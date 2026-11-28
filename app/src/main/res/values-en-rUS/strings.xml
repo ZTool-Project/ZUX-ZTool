@@ -1813,7 +1813,7 @@
     <string name="page_settings_misc_ota_changelog_recovery_title">Recover System Update Changelog</string>
     <string name="page_settings_misc_ota_changelog_online_fetch_title">Fetch changelog from server</string>
     <string name="page_settings_misc_ota_changelog_online_fetch_summary">Enter the full pre-upgrade build identifier to query the official Lenovo OTA server using this device\'s GSN and model</string>
-    <string name="page_settings_misc_ota_changelog_online_fetch_hint">Previous build identifier (e.g. ZUXOS_...)</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_hint">Previous build identifier</string>
     <string name="page_settings_misc_ota_changelog_online_fetch_button">Query</string>
     <string name="page_settings_misc_ota_changelog_online_fetch_loading_label">Querying…</string>
     <string name="page_settings_misc_ota_changelog_device_info_label">Current build: %1$s\nDevice GSN: %2$s</string>
@@ -1831,6 +1831,8 @@
     <string name="page_settings_misc_ota_changelog_mismatch_force_import_button">Import Anyway</string>
     <string name="page_settings_misc_ota_changelog_copy_version_button">Copy target build</string>
     <string name="page_settings_misc_ota_changelog_version_copied_message">Target build copied</string>
+    <string name="page_settings_misc_ota_changelog_copy_changelog_button">Copy text changelog</string>
+    <string name="page_settings_misc_ota_changelog_copied_message">Changelog copied</string>
     <string name="page_settings_misc_ota_changelog_chain_query_button">Chain query from this build</string>
     <string name="page_settings_misc_ota_changelog_chain_querying_label">Chaining…</string>
     <string name="page_settings_misc_ota_changelog_version_detail_label">From: %1$s\nTarget: %2$s\nCurrent: %3$s\nFormat: %4$s</string>

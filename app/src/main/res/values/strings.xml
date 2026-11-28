@@ -1868,8 +1868,8 @@
 
     <string name="page_settings_misc_ota_changelog_recovery_title">恢复系统更新日志</string>
     <string name="page_settings_misc_ota_changelog_online_fetch_title">从服务器查询更新日志</string>
-    <string name="page_settings_misc_ota_changelog_online_fetch_summary">输入升级前的旧版本完整标识，利用本机 GSN 与模型信息从联想服务器拉取更新日志</string>
-    <string name="page_settings_misc_ota_changelog_online_fetch_hint">旧版本完整标识（如 ZUXOS_...）</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_summary">输入升级前的旧版本完整标识，利用本机 GSN 与机型信息从联想服务器拉取更新日志</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_hint">旧版本完整标识</string>
     <string name="page_settings_misc_ota_changelog_online_fetch_button">查询</string>
     <string name="page_settings_misc_ota_changelog_online_fetch_loading_label">查询中…</string>
     <string name="page_settings_misc_ota_changelog_device_info_label">当前版本：%1$s\n本机 GSN：%2$s</string>
@@ -1887,6 +1887,8 @@
     <string name="page_settings_misc_ota_changelog_mismatch_force_import_button">仍要导入</string>
     <string name="page_settings_misc_ota_changelog_copy_version_button">复制目标版本号</string>
     <string name="page_settings_misc_ota_changelog_version_copied_message">已复制目标版本号</string>
+    <string name="page_settings_misc_ota_changelog_copy_changelog_button">复制文本更新日志</string>
+    <string name="page_settings_misc_ota_changelog_copied_message">已复制更新日志</string>
     <string name="page_settings_misc_ota_changelog_chain_query_button">以此版本继续链式查询</string>
     <string name="page_settings_misc_ota_changelog_chain_querying_label">链式查询中…</string>
     <string name="page_settings_misc_ota_changelog_version_detail_label">来源版本：%1$s\n目标版本：%2$s\n本机当前：%3$s\n日志类型：%4$s</string>

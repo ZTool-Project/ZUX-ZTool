@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.HorizontalDivider
@@ -229,6 +230,15 @@ fun SettingsMiscRoute(
                 Toast.makeText(
                     context,
                     R.string.page_settings_misc_ota_changelog_version_copied_message,
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onCopyChangelog = { text ->
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("OTA Changelog", text))
+                Toast.makeText(
+                    context,
+                    R.string.page_settings_misc_ota_changelog_copied_message,
                     Toast.LENGTH_SHORT
                 ).show()
             },
@@ -678,16 +688,13 @@ private fun OtaChangelogOnlineFetchContent(
             ZToolTextInputRow(
                 value = state.oldVersionInput,
                 onValueChange = onOldVersionChanged,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .widthIn(720.dp),
+                modifier = Modifier.weight(1f),
                 label = stringResource(R.string.page_settings_misc_ota_changelog_online_fetch_hint),
                 singleLine = true,
                 enabled = !state.isQuerying && !state.isChainQuerying && !state.isImporting,
                 horizontalPadding = 0.dp
             )
-            Spacer(modifier = Modifier.width(32.dp))
+            Spacer(modifier = Modifier.width(16.dp))
             ZToolButton(
                 onClick = onQuery,
                 enabled = !state.isQuerying && !state.isChainQuerying && !state.isImporting
@@ -768,6 +775,7 @@ private fun OnlineChangelogConfirmDialog(
     isImporting: Boolean,
     isChainQuerying: Boolean,
     onCopyVersion: (String) -> Unit,
+    onCopyChangelog: (String) -> Unit,
     onChainQuery: () -> Unit,
     onConfirmImport: () -> Unit,
     onDismiss: () -> Unit
@@ -866,6 +874,18 @@ private fun OnlineChangelogConfirmDialog(
                     }
                 }
 
+                if (changelog.changelog.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(if (!changelog.matchesCurrentVersion && changelog.updateToVersion.isNotEmpty()) 8.dp else 12.dp))
+                    ZToolButton(
+                        onClick = { onCopyChangelog(changelog.changelog) },
+                        isPrimary = false,
+                        enabled = !isImporting && !isChainQuerying,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.page_settings_misc_ota_changelog_copy_changelog_button))
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(12.dp))
@@ -876,11 +896,13 @@ private fun OnlineChangelogConfirmDialog(
                     color = LocalZToolColorScheme.current.onSurface
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = changelog.changelog,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalZToolColorScheme.current.onSurfaceVariant
-                )
+                SelectionContainer {
+                    Text(
+                        text = changelog.changelog,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalZToolColorScheme.current.onSurfaceVariant
+                    )
+                }
             }
         },
         confirmButton = {
