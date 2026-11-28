@@ -2116,6 +2116,11 @@ object SearchIndex {
             parentKey = "sidebar_drawer_enhance",
             parentMode = SearchParentMode.REQUIRE_ON
         ),
+        freeformBar.item(
+            id = "sidebar_disable_auto_hide",
+            titleRes = R.string.freeform_sidebar_disable_auto_hide_title,
+            summaryRes = R.string.freeform_sidebar_disable_auto_hide_summary
+        ),
 
         appSettings.item(
             id = "app_settings_backup_config",

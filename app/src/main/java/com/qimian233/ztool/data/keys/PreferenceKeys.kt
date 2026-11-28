@@ -92,6 +92,8 @@ object PreferenceKeys {
     // All-apps panel: group the grid by pinyin initial, and filter it from a search field
     val SIDEBAR_ALLAPPS_SECTIONS = BoolKey("sidebar_allapps_sections", true)
     val SIDEBAR_ALLAPPS_SEARCH = BoolKey("sidebar_allapps_search", true)
+    // Keeps the expanded sidebar drawer open instead of auto-collapsing after 3 s of inactivity
+    val SIDEBAR_DISABLE_AUTO_HIDE = BoolKey("sidebar_disable_auto_hide", false)
     val DISABLE_HBM_THERMAL_LIMIT = BoolKey("disable_hbm_thermal_limit", false)
     // Raise media stream volume steps to 150 (Xiaomi fine volume alignment)
     val FINE_VOLUME_STEPS = BoolKey("fine_volume_steps", false)
@@ -525,6 +527,7 @@ object PreferenceKeys {
         SIDEBAR_DRAWER_EDITABLE,
         SIDEBAR_ALLAPPS_SECTIONS,
         SIDEBAR_ALLAPPS_SEARCH,
+        SIDEBAR_DISABLE_AUTO_HIDE,
         ZUI_DIALOG_SKIN, ZUI_DIALOG_HIDE_DIVIDER, ZUI_DIALOG_FOLLOW_SYSTEM_COLORS,
         ZUI_LOADING_INDICATOR, ZUI_LOADING_INDICATOR_FOLLOW_SYSTEM_COLORS,
         ZUI_SWITCH_STYLE, ZUI_SWITCH_FOLLOW_SYSTEM_COLORS,

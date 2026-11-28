@@ -1056,6 +1056,8 @@
     <string name="freeform_sidebar_allapps_sections_summary">全部应用面板按应用名的拼音首字母分组，每组另起一行并显示字母标题；数字与符号开头的应用归入 # 组</string>
     <string name="freeform_sidebar_allapps_search_title">全部应用面板支持搜索</string>
     <string name="freeform_sidebar_allapps_search_summary">在全部应用面板顶部显示搜索框，可按应用名、拼音全拼或拼音首字母筛选</string>
+    <string name="freeform_sidebar_disable_auto_hide_title">禁止侧边栏抽屉自动隐藏</string>
+    <string name="freeform_sidebar_disable_auto_hide_summary">展开侧边栏抽屉后不再因 3 秒无操作自动收起，仅在手动点击空白处、启动应用或滑回时关闭</string>
 
     <string name="freeform_hub_app_name">小窗</string>
     <string name="freeform_hub_app_description">统一管理一视界、小窗与分屏、系统界面小窗行为和桌面小窗入口</string>

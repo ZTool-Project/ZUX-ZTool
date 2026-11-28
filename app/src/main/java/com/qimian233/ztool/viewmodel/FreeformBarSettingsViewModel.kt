@@ -41,6 +41,11 @@ class FreeformBarSettingsViewModel(
         repository.saveAllAppsSearch(enabled)
     }
 
+    fun setDisableAutoHide(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(disableAutoHide = enabled)
+        repository.saveDisableAutoHide(enabled)
+    }
+
     fun setDrawerSlots(count: Int) {
         val slots = count.coerceIn(
             FreeformBarSettingsRepository.SLOTS_MIN,
@@ -87,6 +92,7 @@ data class FreeformBarSettingsUiState(
     val recentSlots: Int = PreferenceKeys.SIDEBAR_DRAWER_RECENT_SLOTS.default,
     val allAppsSections: Boolean = PreferenceKeys.SIDEBAR_ALLAPPS_SECTIONS.default,
     val allAppsSearch: Boolean = PreferenceKeys.SIDEBAR_ALLAPPS_SEARCH.default,
+    val disableAutoHide: Boolean = PreferenceKeys.SIDEBAR_DISABLE_AUTO_HIDE.default,
     val showRestartDialog: Boolean = false
 )
 

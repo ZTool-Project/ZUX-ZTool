@@ -5,6 +5,7 @@ import com.qimian233.ztool.data.keys.PreferenceKeys
 /** Constants for the offline DexKit index. */
 object DexIndexConstants {
 
+    // v14 adds FreeformSidebarDexIndexer for SidebarDisableAutoHideHook.
     // v13 adds LauncherFreeformSwipeTriggerHook keys.
     // v12 adds BigFolderExternalTitleHook keys.
     // v11 restores MobileDesktopDexIndexer for BypassShareWarningHook tile/manager targets.
@@ -14,7 +15,7 @@ object DexIndexConstants {
     // v7 adds LauncherFreeformEntryHook keys for R8-obfuscated A17 ZUI Launcher.
     // v6 rebuilds existing SystemUI indexes for ordered paths and typed callback matching.
     // See docs/research/systemui_charging_animation_android17.md for earlier versions.
-    const val SCHEMA_VERSION = 13
+    const val SCHEMA_VERSION = 14
 
     const val JSON_SCHEMA_VERSION = "schemaVersion"
     const val JSON_GENERATED_AT = "generatedAt"
@@ -55,6 +56,7 @@ object DexIndexConstants {
         val SYSTEMUI_NETWORK_SPEED_DOUBLELAYER = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_DOUBLELAYER.name
         val BYPASS_SHARE_WARNING = PreferenceKeys.BYPASS_SHARE_WARNING.name
         val VOLUME_SLIDER_PERCENTAGE = PreferenceKeys.VOLUME_SLIDER_PERCENTAGE.name
+        val SIDEBAR_DISABLE_AUTO_HIDE = PreferenceKeys.SIDEBAR_DISABLE_AUTO_HIDE.name
     }
 
     /** Output field keys per module. */
@@ -255,5 +257,7 @@ object DexIndexConstants {
         const val TILE_REFRESH_METHOD = "tileRefreshMethod"
         // VolumeSliderPercentageHook
         const val VOLUME_SLIDER_PROGRESS_LISTENER_CLASS = "progressListenerClass"
+        // SidebarDisableAutoHideHook
+        const val SIDEBAR_POPUP_HANDLER_CLASS = "sidebarPopupHandlerClass"
     }
 }

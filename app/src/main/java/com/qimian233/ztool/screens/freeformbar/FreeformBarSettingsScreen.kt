@@ -87,6 +87,7 @@ fun FreeformBarSettingsRoute(
             onRecentSlotsChanged = viewModel::setRecentSlots,
             onAllAppsSectionsChanged = viewModel::setAllAppsSections,
             onAllAppsSearchChanged = viewModel::setAllAppsSearch,
+            onDisableAutoHideChanged = viewModel::setDisableAutoHide,
             onRestartScope = viewModel::showRestartDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -154,6 +155,7 @@ private fun FreeformBarSettingsScreen(
     onRecentSlotsChanged: (Int) -> Unit,
     onAllAppsSectionsChanged: (Boolean) -> Unit,
     onAllAppsSearchChanged: (Boolean) -> Unit,
+    onDisableAutoHideChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -198,7 +200,8 @@ private fun FreeformBarSettingsScreen(
                         onDrawerSlotsChanged = onDrawerSlotsChanged,
                         onRecentSlotsChanged = onRecentSlotsChanged,
                         onAllAppsSectionsChanged = onAllAppsSectionsChanged,
-                        onAllAppsSearchChanged = onAllAppsSearchChanged
+                        onAllAppsSearchChanged = onAllAppsSearchChanged,
+                        onDisableAutoHideChanged = onDisableAutoHideChanged
                     ),
                     bottomPadding = 88.dp,
                     highlightRegistry = highlightRegistry
@@ -216,7 +219,8 @@ private fun freeformBarSettingsSections(
     onDrawerSlotsChanged: (Int) -> Unit,
     onRecentSlotsChanged: (Int) -> Unit,
     onAllAppsSectionsChanged: (Boolean) -> Unit,
-    onAllAppsSearchChanged: (Boolean) -> Unit
+    onAllAppsSearchChanged: (Boolean) -> Unit,
+    onDisableAutoHideChanged: (Boolean) -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -300,6 +304,15 @@ private fun freeformBarSettingsSections(
                         )
                     )
                 }
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.freeform_sidebar_disable_auto_hide_title),
+                        summary = stringResource(R.string.freeform_sidebar_disable_auto_hide_summary),
+                        checked = state.disableAutoHide,
+                        onCheckedChange = onDisableAutoHideChanged,
+                        key = "sidebar_disable_auto_hide"
+                    )
+                )
             }
         )
     )

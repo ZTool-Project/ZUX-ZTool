@@ -1,5 +1,6 @@
 package com.qimian233.ztool.dexindex.base
 
+import com.qimian233.ztool.dexindex.indexer.FreeformSidebarDexIndexer
 import com.qimian233.ztool.dexindex.indexer.LauncherDexIndexer
 import com.qimian233.ztool.dexindex.indexer.MobileDesktopDexIndexer
 import com.qimian233.ztool.dexindex.indexer.SystemUiDexIndexer
@@ -13,5 +14,6 @@ object DexIndexRegistry {
         LauncherDexIndexer(),
         SystemUiDexIndexer(),
         MobileDesktopDexIndexer(),
+        FreeformSidebarDexIndexer(),
     )
 }
