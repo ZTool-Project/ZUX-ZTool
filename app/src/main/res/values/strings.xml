@@ -359,6 +359,13 @@
     <string name="common_restart_no">取消</string>
     <string name="common_restart_success">重启成功</string>
     <string name="common_restart_fail">重启失败：</string>
+    <string name="common_restart_scope_picker_title">选择重启范围</string>
+    <string name="common_restart_scope_picker_message">选择要重启的作用域，本次修改涉及的作用域已自动勾选。</string>
+    <string name="common_restart_scope_picker_empty_message">选择要重启的作用域。</string>
+    <string name="common_restart_scope_modified_label">已修改</string>
+    <string name="common_restart_scope_reboot_summary">整机重启</string>
+    <string name="common_restart_scope_reboot_cover_hint">已包含系统框架，将通过重启整个系统来应用全部更改。</string>
+    <string name="common_restart_scope_reboot_button">重启系统</string>
     <!--游戏助手功能页资源值-->
     <string name="common_select_default">不开启</string>
     <string name="game_tool_select_all_games">全部游戏</string>
@@ -1064,7 +1071,7 @@
     <string name="freeform_hub_system_ui_title">系统界面小窗</string>
     <string name="freeform_hub_launcher_title">桌面小窗</string>
     <string name="freeform_hub_relative_launch_title">关联启动</string>
-    <string name="freeform_hub_restart_button">重启系统</string>
+    <string name="freeform_hub_restart_button">重启作用域</string>
 
     <string name="ui_components_app_name">用户界面组件</string>
     <string name="ui_components_app_description">统一调整系统内 ZUI 前端组件的外观</string>

@@ -54,15 +54,19 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.freeform.FreeformEdgeBubbleConfig
 import com.qimian233.ztool.data.freeform.FreeformHubRepository
+import com.qimian233.ztool.data.freeform.FreeformHubRestartResult
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsRepository
 import com.qimian233.ztool.screens.zuisetting.floatingwindow.FloatingWindow
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.LoadingDialog
+import com.qimian233.ztool.ui.components.RestartScopeOption
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialog
 import com.qimian233.ztool.ui.components.ZToolRestartSystemDialog
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
@@ -80,10 +84,7 @@ import com.qimian233.ztool.viewmodel.SettingsDetailModuleResult
 import com.qimian233.ztool.viewmodel.SettingsDetailOvConfigSelectionResult
 import com.qimian233.ztool.viewmodel.SettingsDetailRestoreResult
 
-/**
- * Consolidated small-window page. Every change applies after a full system reboot,
- * because the set spans framework scopes and the One Vision Magisk mount.
- */
+/** Consolidated small-window settings hub with per-scope and system-reboot restart dispatch. */
 @Composable
 fun FreeformHubSettingsRoute(
     title: String,
@@ -502,13 +503,66 @@ fun FreeformHubSettingsRoute(
             onFreeformSwipeRoundedChanged = viewModel::setFreeformSwipeRounded,
             onFreeformSwipeCornerRadiusDpChanged = viewModel::setFreeformSwipeCornerRadiusDp,
             onForceRelativeAppFreeformChanged = viewModel::setForceRelativeAppFreeform,
-            onRestartSystem = viewModel::showRestartDialog,
+            onRestartScope = viewModel::showRestartScopeDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
     }
 
-    if (uiState.showRestartDialog) {
+    if (uiState.showRestartScopeDialog) {
+        val restartFailPrefix = stringResource(R.string.common_restart_fail_prefix)
+        val options = listOf(
+            RestartScopeOption(
+                scope = ScopeKeys.SETTINGS,
+                label = stringResource(R.string.settings_app_name),
+                modified = ScopeKeys.SETTINGS in uiState.dirtyScopes
+            ),
+            RestartScopeOption(
+                scope = ScopeKeys.SYSTEM_UI,
+                label = stringResource(R.string.system_ui_app_name),
+                modified = ScopeKeys.SYSTEM_UI in uiState.dirtyScopes
+            ),
+            RestartScopeOption(
+                scope = ScopeKeys.LAUNCHER,
+                label = stringResource(R.string.launcher_app_name),
+                modified = ScopeKeys.LAUNCHER in uiState.dirtyScopes
+            ),
+            RestartScopeOption(
+                scope = ScopeKeys.SYSTEM_SERVER,
+                label = stringResource(R.string.system_framework_app_name),
+                modified = ScopeKeys.SYSTEM_SERVER in uiState.dirtyScopes
+            )
+        )
+        ZToolRestartScopeDialog(
+            options = options,
+            selectedScopes = uiState.selectedRestartScopes,
+            onToggleScope = viewModel::toggleRestartScope,
+            onConfirm = {
+                viewModel.confirmRestartSelection { result ->
+                    when (result) {
+                        FreeformHubRestartResult.Success -> Toast.makeText(
+                            context,
+                            R.string.common_restart_success,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        is FreeformHubRestartResult.PartialSuccess -> Toast.makeText(
+                            context,
+                            restartFailPrefix + result.failed.joinToString(),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        is FreeformHubRestartResult.Failure -> Toast.makeText(
+                            context,
+                            restartFailPrefix + result.error,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            },
+            onDismiss = viewModel::dismissRestartScopeDialog
+        )
+    }
+
+    if (uiState.showRestartSystemDialog) {
         val restartFailPrefix = stringResource(R.string.common_restart_fail_prefix)
         ZToolRestartSystemDialog(
             title = stringResource(R.string.system_framework_restart_system_title),
@@ -522,7 +576,7 @@ fun FreeformHubSettingsRoute(
                     ).show()
                 }
             },
-            onDismiss = viewModel::dismissRestartDialog
+            onDismiss = viewModel::dismissRestartSystemDialog
         )
     }
 }
@@ -579,7 +633,7 @@ private fun FreeformHubSettingsScreen(
     onFreeformSwipeRoundedChanged: (Boolean) -> Unit,
     onFreeformSwipeCornerRadiusDpChanged: (Int) -> Unit,
     onForceRelativeAppFreeformChanged: (Boolean) -> Unit,
-    onRestartSystem: () -> Unit,
+    onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
 ) {
@@ -599,7 +653,7 @@ private fun FreeformHubSettingsScreen(
         },
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
-                onClick = onRestartSystem,
+                onClick = onRestartScope,
                 icon = { Icon(ZToolIcons.Refresh, contentDescription = null) },
                 text = { Text(stringResource(R.string.freeform_hub_restart_button)) }
             )

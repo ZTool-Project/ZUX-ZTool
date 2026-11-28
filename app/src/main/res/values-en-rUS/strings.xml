@@ -282,6 +282,13 @@
     <string name="common_restart_no">Cancel</string>
     <string name="common_restart_success">Restarted</string>
     <string name="common_restart_fail">Restart failed: </string>
+    <string name="common_restart_scope_picker_title">Choose restart scope</string>
+    <string name="common_restart_scope_picker_message">Select scopes to restart. Scopes affected by your changes are pre-selected.</string>
+    <string name="common_restart_scope_picker_empty_message">Select the scopes to restart.</string>
+    <string name="common_restart_scope_modified_label">Modified</string>
+    <string name="common_restart_scope_reboot_summary">Full system reboot</string>
+    <string name="common_restart_scope_reboot_cover_hint">Includes System Framework; rebooting the system applies all changes.</string>
+    <string name="common_restart_scope_reboot_button">Reboot system</string>
     <string name="common_select_default">Disabled</string>
     <string name="game_tool_select_all_games">All games</string>
     <string name="common_select_white_list">Whitelist only</string>
@@ -939,7 +946,7 @@
     <string name="freeform_hub_system_ui_title">SystemUI freeform</string>
     <string name="freeform_hub_launcher_title">Launcher freeform</string>
     <string name="freeform_hub_relative_launch_title">Relative launch</string>
-    <string name="freeform_hub_restart_button">Reboot system</string>
+    <string name="freeform_hub_restart_button">Restart scope</string>
 
     <string name="ui_components_app_name">UI components</string>
     <string name="ui_components_app_description">Restyle ZUI frontend components across system apps</string>

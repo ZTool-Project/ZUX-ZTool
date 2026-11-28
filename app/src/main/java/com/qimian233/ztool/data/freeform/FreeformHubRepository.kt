@@ -2,6 +2,7 @@ package com.qimian233.ztool.data.freeform
 
 import android.content.Context
 import com.qimian233.ztool.EnhancedShellExecutor
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.launcher.LauncherSettingsRepository
 import com.qimian233.ztool.data.settings.OvConfigSelection
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
@@ -9,7 +10,15 @@ import com.qimian233.ztool.data.systemframework.FrameworkSettingsRepository
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsRepository
 import com.qimian233.ztool.utils.EmbeddingConfigManager
 import com.qimian233.ztool.utils.OvCommonConfigManager
+import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.FreeformHubUiState
+
+/** Result of restarting one or more non-reboot scopes from the freeform hub. */
+sealed interface FreeformHubRestartResult {
+    data object Success : FreeformHubRestartResult
+    data class PartialSuccess(val failed: List<String>) : FreeformHubRestartResult
+    data class Failure(val error: String) : FreeformHubRestartResult
+}
 
 /**
  * Aggregates the small-window settings owned by the settings, SystemUI, launcher and
@@ -179,7 +188,24 @@ class FreeformHubRepository(
     fun saveForceRelativeAppFreeform(enabled: Boolean) =
         frameworkSettingsRepository.saveForceRelativeAppFreeform(enabled)
 
-    /** Triggers a full reboot; required because the hub also touches framework scopes. */
+    /** Restarts selected app scopes; callers route `RebootSystem` plans to [restartSystem]. */
+    fun restartScopes(scopes: Collection<Scope>): FreeformHubRestartResult {
+        return when (val plan = ScopeUtils.planRestart(scopes)) {
+            ScopeUtils.RestartPlan.RebootSystem ->
+                FreeformHubRestartResult.Failure("System reboot required")
+            is ScopeUtils.RestartPlan.RestartApps -> {
+                when (val result = ScopeUtils.restartScope(plan.scopes, shellExecutor)) {
+                    is ScopeUtils.RestartResult.Success -> FreeformHubRestartResult.Success
+                    is ScopeUtils.RestartResult.PartialSuccess ->
+                        FreeformHubRestartResult.PartialSuccess(result.failed)
+                    is ScopeUtils.RestartResult.Failure ->
+                        FreeformHubRestartResult.Failure(result.message)
+                }
+            }
+        }
+    }
+
+    /** Triggers a full reboot for `SYSTEM_SERVER` / framework-level changes. */
     fun restartSystem(): EnhancedShellExecutor.ShellResult =
         shellExecutor.executeRootCommand("reboot", RESTART_TIMEOUT_SECONDS)
 
