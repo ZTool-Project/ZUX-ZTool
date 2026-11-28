@@ -1857,4 +1857,49 @@
     <string name="resolver_rule_move_up_label">上移</string>
     <string name="resolver_rule_move_down_label">下移</string>
     <string name="resolver_observed_cleared_message">已清空历史观测记录</string>
+
+    <!-- OTA changelog line spacing & recovery -->
+    <string name="system_update_changelog_line_spacing_title">自定义更新日志行距</string>
+    <string name="system_update_changelog_line_spacing_summary">同时作用于系统更新的“发现新版本”与“更新日志”页面</string>
+    <string name="system_update_changelog_line_spacing_dp_title">更新日志行距增量</string>
+    <string name="system_update_changelog_line_spacing_dp_summary">按固定 dp 增减全局行间距（负值收紧，正值拉大）</string>
+    <string name="system_update_changelog_line_spacing_positive_label">+%1$d dp</string>
+    <string name="system_update_changelog_line_spacing_value_label">%1$d dp</string>
+
+    <string name="page_settings_misc_ota_changelog_recovery_title">恢复系统更新日志</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_title">从服务器查询更新日志</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_summary">输入升级前的旧版本完整标识，利用本机 GSN 与模型信息从联想服务器拉取更新日志</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_hint">旧版本完整标识（如 ZUXOS_...）</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_button">查询</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_loading_label">查询中…</string>
+    <string name="page_settings_misc_ota_changelog_device_info_label">当前版本：%1$s\n本机 GSN：%2$s</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_title">手动粘贴导入更新日志</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_summary">粘贴纯文本日志并写入系统更新记录（不保留旧版配图）</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_dialog_title">粘贴导入更新日志</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_version_hint">版本号（可选，留空自动使用当前系统版本）</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_content_hint">更新日志正文</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_button">导入</string>
+    <string name="page_settings_misc_ota_changelog_confirm_title">确认导入更新日志</string>
+    <string name="page_settings_misc_ota_changelog_confirm_button">确认导入</string>
+    <string name="page_settings_misc_ota_changelog_importing_label">导入中…</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_title">目标版本与本机不一致</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_warning_message">查询到的目标版本与本机当前系统版本不一致，可能是中间过渡版本。你可以复制目标版本号继续查询下一跳，或点击下方按钮在应用内自动链式查找当前版本。</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_force_import_button">仍要导入</string>
+    <string name="page_settings_misc_ota_changelog_copy_version_button">复制目标版本号</string>
+    <string name="page_settings_misc_ota_changelog_version_copied_message">已复制目标版本号</string>
+    <string name="page_settings_misc_ota_changelog_chain_query_button">以此版本继续链式查询</string>
+    <string name="page_settings_misc_ota_changelog_chain_querying_label">链式查询中…</string>
+    <string name="page_settings_misc_ota_changelog_version_detail_label">来源版本：%1$s\n目标版本：%2$s\n本机当前：%3$s\n日志类型：%4$s</string>
+    <string name="page_settings_misc_ota_changelog_type_rich_label">图文日志（含配图包）</string>
+    <string name="page_settings_misc_ota_changelog_type_text_label">纯文本日志</string>
+    <string name="page_settings_misc_ota_changelog_preview_title">更新日志预览</string>
+    <string name="page_settings_misc_ota_changelog_empty_old_version_error">请输入升级前的旧版本完整标识</string>
+    <string name="page_settings_misc_ota_changelog_missing_gsn_error">未能读取本机 GSN，无法向联想服务器查询</string>
+    <string name="page_settings_misc_ota_changelog_no_update_message">服务器未返回该旧版本对应的可用更新日志</string>
+    <string name="page_settings_misc_ota_changelog_chain_not_found_message">链式查询未找到匹配本机当前版本的更新日志</string>
+    <string name="page_settings_misc_ota_changelog_chain_max_hops_message">已达到最大链式查询跳数上限，仍未匹配本机当前版本</string>
+    <string name="page_settings_misc_ota_changelog_import_success_message">更新日志已写入系统更新</string>
+    <string name="page_settings_misc_ota_changelog_import_failed_error">写入系统更新日志失败：%1$s</string>
+    <string name="page_settings_misc_ota_changelog_query_failed_error">查询更新日志失败：%1$s</string>
+    <string name="page_settings_misc_ota_changelog_picture_download_failed_error">下载图文资源失败：%1$s</string>
 </resources>

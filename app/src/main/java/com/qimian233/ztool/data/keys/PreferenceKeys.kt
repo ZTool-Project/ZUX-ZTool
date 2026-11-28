@@ -307,6 +307,7 @@ object PreferenceKeys {
     val NO_AUTO_OTA_INSTALL = BoolKey("no_auto_ota_install", false)
     val BLOCK_OTA_INSTALL_DIALOG = BoolKey("block_ota_install_dialog", false)
     val HIDE_OTA_NOTIFICATIONS = BoolKey("hide_ota_notifications", false)
+    val OTA_CHANGELOG_LINE_SPACING = BoolKey("ota_changelog_line_spacing", false)
 
     val DISABLE_TB_ENGINE_AUTO_DOWNLOAD = BoolKey("disable_tbengine_auto_download", false)
     val DISABLE_TB_ENGINE_AUTO_INSTALL = BoolKey("disable_tbengine_auto_install", false)
@@ -417,6 +418,7 @@ object PreferenceKeys {
 
     // Cached thermal_zoneN index matching FIX_SOC_TEMP_ZONE_TYPE for O(1) lookup (-1 = unset)
     val FIX_SOC_TEMP_ZONE_INDEX_HINT = IntKey("fix_soc_temp_zone_index_hint", -1)
+    val OTA_CHANGELOG_LINE_SPACING_DP = IntKey("ota_changelog_line_spacing_dp", 6)
 
     // ═══════════════════════════════════════════════════════════
     // Float keys
@@ -602,7 +604,7 @@ object PreferenceKeys {
         DISGUISE_TB322FC, FIX_CPU_CLOCK, FIX_SOC_TEMP,
         MISTAKE_TOUCH_WHITE_LIST,
         DISABLE_OTA_CHECK, CUSTOM_OTA_PARAMETERS, NO_AUTO_OTA_INSTALL,
-        BLOCK_OTA_INSTALL_DIALOG, HIDE_OTA_NOTIFICATIONS,
+        BLOCK_OTA_INSTALL_DIALOG, HIDE_OTA_NOTIFICATIONS, OTA_CHANGELOG_LINE_SPACING,
         DISABLE_TB_ENGINE_AUTO_DOWNLOAD, DISABLE_TB_ENGINE_AUTO_INSTALL,
         DISABLE_TB_ENGINE_APP_UPDATE, DISABLE_TB_ENGINE_PUSH,
         DISABLE_TB_ENGINE_REPORTING, SIGN_TB_ENGINE_LOCAL_OTA,
@@ -645,7 +647,8 @@ object PreferenceKeys {
         LAUNCHER_FREEFORM_SWIPE_RIGHT_PERCENT, LAUNCHER_FREEFORM_SWIPE_CORNER_RADIUS_DP,
         FREEFORM_EDGE_BUBBLE_TRIGGER_PERCENT,
         FIX_CPU_CLOCK_CORE,
-        FIX_SOC_TEMP_ZONE_INDEX_HINT
+        FIX_SOC_TEMP_ZONE_INDEX_HINT,
+        OTA_CHANGELOG_LINE_SPACING_DP
     )
 
     val floatKeys: List<FloatKey> = listOf(

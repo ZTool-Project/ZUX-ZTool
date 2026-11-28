@@ -13,17 +13,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -46,6 +49,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.qimian233.ztool.MainActivity
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.misc.FirmwareResult
+import com.qimian233.ztool.data.misc.OtaRemoteChangelog
 import com.qimian233.ztool.data.misc.PcFlashFirmwareRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
@@ -54,6 +58,7 @@ import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolButton
 import com.qimian233.ztool.ui.components.ZToolCircularProgressIndicator
 import com.qimian233.ztool.ui.components.ZToolDialog
+import com.qimian233.ztool.ui.components.ZToolOutlinedTextField
 import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
@@ -65,6 +70,7 @@ import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.viewmodel.MiscSettingsUiState
 import com.qimian233.ztool.viewmodel.MiscSettingsViewModel
+import com.qimian233.ztool.viewmodel.OtaChangelogRecoveryUiState
 import com.qimian233.ztool.viewmodel.PcFlashFirmwareUiState
 
 private const val SETTINGS_PACKAGE = "com.android.settings"
@@ -95,6 +101,7 @@ fun SettingsMiscRoute(
     }
     val uiState by viewModel.uiState.collectAsState()
     val firmwareUiState by viewModel.firmwareUiState.collectAsState()
+    val otaChangelogUiState by viewModel.otaChangelogUiState.collectAsState()
 
     val snDefaultHint = stringResource(R.string.system_update_sn_default_hint)
 
@@ -137,6 +144,13 @@ fun SettingsMiscRoute(
         }
     }
 
+    LaunchedEffect(otaChangelogUiState.toastMessage) {
+        otaChangelogUiState.toastMessage?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            viewModel.consumeOtaChangelogToast()
+        }
+    }
+
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
 
@@ -149,12 +163,16 @@ fun SettingsMiscRoute(
         SettingsMiscScreen(
             state = uiState,
             firmwareState = firmwareUiState,
+            otaChangelogState = otaChangelogUiState,
             onBack = onBack,
             onDeleteOtaPackageClick = { viewModel.showDeleteOtaPackageConfirmDialog() },
             onFixNightModeOverride = viewModel::fixNightModeOverride,
             onOpenEngineeringCodes = onOpenEngineeringCodes,
             onFirmwareSnChanged = viewModel::setFirmwareSnInput,
             onFetchFirmware = { viewModel.fetchFirmware(snDefaultHint) },
+            onOldVersionChanged = viewModel::setOldVersionInput,
+            onQueryOnlineChangelog = viewModel::queryOnlineChangelog,
+            onOpenManualImport = viewModel::openManualImportDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -173,18 +191,68 @@ fun SettingsMiscRoute(
             }
         )
     }
+
+    otaChangelogUiState.errorDialogMessage?.let { message ->
+        ZToolDialog(
+            onDismissRequest = viewModel::dismissOtaChangelogErrorDialog,
+            title = { Text(stringResource(R.string.common_error_title)) },
+            text = { Text(message) },
+            confirmButton = {
+                ZToolTextButton(
+                    onClick = viewModel::dismissOtaChangelogErrorDialog,
+                    text = stringResource(R.string.common_confirm)
+                )
+            }
+        )
+    }
+
+    if (otaChangelogUiState.showManualImportDialog) {
+        ManualChangelogImportDialog(
+            versionInput = otaChangelogUiState.manualVersionInput,
+            contentInput = otaChangelogUiState.manualContentInput,
+            isImporting = otaChangelogUiState.isImporting,
+            onVersionChanged = viewModel::setManualVersionInput,
+            onContentChanged = viewModel::setManualContentInput,
+            onConfirm = viewModel::confirmManualImport,
+            onDismiss = viewModel::dismissManualImportDialog
+        )
+    }
+
+    otaChangelogUiState.pendingOnlineConfirm?.let { remoteChangelog ->
+        OnlineChangelogConfirmDialog(
+            changelog = remoteChangelog,
+            isImporting = otaChangelogUiState.isImporting,
+            isChainQuerying = otaChangelogUiState.isChainQuerying,
+            onCopyVersion = { version ->
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("OTA Version", version))
+                Toast.makeText(
+                    context,
+                    R.string.page_settings_misc_ota_changelog_version_copied_message,
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onChainQuery = viewModel::chainQueryFromIntermediate,
+            onConfirmImport = viewModel::confirmOnlineImport,
+            onDismiss = viewModel::dismissOnlineConfirmDialog
+        )
+    }
 }
 
 @Composable
 private fun SettingsMiscScreen(
     state: MiscSettingsUiState,
     firmwareState: PcFlashFirmwareUiState,
+    otaChangelogState: OtaChangelogRecoveryUiState,
     onBack: () -> Unit,
     onDeleteOtaPackageClick: () -> Unit,
     onFixNightModeOverride: () -> Unit,
     onOpenEngineeringCodes: () -> Unit,
     onFirmwareSnChanged: (String) -> Unit,
     onFetchFirmware: () -> Unit,
+    onOldVersionChanged: (String) -> Unit,
+    onQueryOnlineChangelog: () -> Unit,
+    onOpenManualImport: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
 ) {
@@ -221,11 +289,15 @@ private fun SettingsMiscScreen(
                     sections = miscSettingsSections(
                         state = state,
                         firmwareState = firmwareState,
+                        otaChangelogState = otaChangelogState,
                         onDeleteOtaPackageClick = onDeleteOtaPackageClick,
                         onFixNightModeOverride = onFixNightModeOverride,
                         onOpenEngineeringCodes = onOpenEngineeringCodes,
                         onFirmwareSnChanged = onFirmwareSnChanged,
-                        onFetchFirmware = onFetchFirmware
+                        onFetchFirmware = onFetchFirmware,
+                        onOldVersionChanged = onOldVersionChanged,
+                        onQueryOnlineChangelog = onQueryOnlineChangelog,
+                        onOpenManualImport = onOpenManualImport
                     ),
                     bottomPadding = 32.dp
                 )
@@ -238,11 +310,15 @@ private fun SettingsMiscScreen(
 private fun miscSettingsSections(
     state: MiscSettingsUiState,
     firmwareState: PcFlashFirmwareUiState,
+    otaChangelogState: OtaChangelogRecoveryUiState,
     onDeleteOtaPackageClick: () -> Unit,
     onFixNightModeOverride: () -> Unit,
     onOpenEngineeringCodes: () -> Unit,
     onFirmwareSnChanged: (String) -> Unit,
-    onFetchFirmware: () -> Unit
+    onFetchFirmware: () -> Unit,
+    onOldVersionChanged: (String) -> Unit,
+    onQueryOnlineChangelog: () -> Unit,
+    onOpenManualImport: () -> Unit
 ): List<SettingSection> {
     val context = LocalContext.current
     val deleteOtaPackageInProgressString = stringResource(R.string.page_settings_advanced_delete_ota_package_in_progress)
@@ -328,6 +404,28 @@ private fun miscSettingsSections(
                         )
                     },
                     key = "misc_pc_flash_firmware_fetch"
+                )
+            )
+        ),
+        SettingSection(
+            title = stringResource(R.string.page_settings_misc_ota_changelog_recovery_title),
+            items = listOf(
+                SettingItem.Custom(
+                    content = {
+                        OtaChangelogOnlineFetchContent(
+                            state = otaChangelogState,
+                            onOldVersionChanged = onOldVersionChanged,
+                            onQuery = onQueryOnlineChangelog
+                        )
+                    },
+                    key = "misc_ota_changelog_online_fetch"
+                ),
+                SettingItem.Action(
+                    key = "misc_ota_changelog_manual_import",
+                    title = stringResource(R.string.page_settings_misc_ota_changelog_manual_import_title),
+                    summary = stringResource(R.string.page_settings_misc_ota_changelog_manual_import_summary),
+                    onClick = onOpenManualImport,
+                    icon = ZToolIcons.Article
                 )
             )
         ),
@@ -542,4 +640,267 @@ private fun ResultText(
             modifier = Modifier.padding(top = 4.dp)
         )
     }
+}
+
+@Composable
+private fun OtaChangelogOnlineFetchContent(
+    state: OtaChangelogRecoveryUiState,
+    onOldVersionChanged: (String) -> Unit,
+    onQuery: () -> Unit
+) {
+    val unknownText = stringResource(R.string.common_unknown)
+    val deviceContext = state.deviceContext
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 16.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.page_settings_misc_ota_changelog_online_fetch_summary),
+            style = MaterialTheme.typography.titleMedium,
+            color = LocalZToolColorScheme.current.onSurface
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(
+                R.string.page_settings_misc_ota_changelog_device_info_label,
+                deviceContext?.currentVersion?.ifEmpty { unknownText } ?: unknownText,
+                deviceContext?.gsn?.ifEmpty { unknownText } ?: unknownText
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalZToolColorScheme.current.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ZToolTextInputRow(
+                value = state.oldVersionInput,
+                onValueChange = onOldVersionChanged,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .widthIn(720.dp),
+                label = stringResource(R.string.page_settings_misc_ota_changelog_online_fetch_hint),
+                singleLine = true,
+                enabled = !state.isQuerying && !state.isChainQuerying && !state.isImporting,
+                horizontalPadding = 0.dp
+            )
+            Spacer(modifier = Modifier.width(32.dp))
+            ZToolButton(
+                onClick = onQuery,
+                enabled = !state.isQuerying && !state.isChainQuerying && !state.isImporting
+            ) {
+                Text(
+                    if (state.isQuerying) {
+                        stringResource(R.string.page_settings_misc_ota_changelog_online_fetch_loading_label)
+                    } else {
+                        stringResource(R.string.page_settings_misc_ota_changelog_online_fetch_button)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManualChangelogImportDialog(
+    versionInput: String,
+    contentInput: String,
+    isImporting: Boolean,
+    onVersionChanged: (String) -> Unit,
+    onContentChanged: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ZToolDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.page_settings_misc_ota_changelog_manual_import_dialog_title)) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ZToolOutlinedTextField(
+                    value = versionInput,
+                    onValueChange = onVersionChanged,
+                    label = stringResource(R.string.page_settings_misc_ota_changelog_manual_import_version_hint),
+                    singleLine = true,
+                    enabled = !isImporting,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                ZToolOutlinedTextField(
+                    value = contentInput,
+                    onValueChange = onContentChanged,
+                    label = stringResource(R.string.page_settings_misc_ota_changelog_manual_import_content_hint),
+                    singleLine = false,
+                    enabled = !isImporting,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 140.dp, max = 240.dp)
+                )
+            }
+        },
+        confirmButton = {
+            ZToolTextButton(
+                onClick = onConfirm,
+                enabled = contentInput.isNotBlank() && !isImporting,
+                text = if (isImporting) {
+                    stringResource(R.string.page_settings_misc_ota_changelog_importing_label)
+                } else {
+                    stringResource(R.string.page_settings_misc_ota_changelog_manual_import_button)
+                }
+            )
+        },
+        dismissButton = {
+            ZToolTextButton(
+                onClick = onDismiss,
+                enabled = !isImporting,
+                text = stringResource(R.string.common_cancel),
+                isPrimary = false
+            )
+        }
+    )
+}
+
+@Composable
+private fun OnlineChangelogConfirmDialog(
+    changelog: OtaRemoteChangelog,
+    isImporting: Boolean,
+    isChainQuerying: Boolean,
+    onCopyVersion: (String) -> Unit,
+    onChainQuery: () -> Unit,
+    onConfirmImport: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val unknownText = stringResource(R.string.common_unknown)
+    val formatLabel = if (changelog.pictureUrl.isNotEmpty()) {
+        stringResource(R.string.page_settings_misc_ota_changelog_type_rich_label)
+    } else {
+        stringResource(R.string.page_settings_misc_ota_changelog_type_text_label)
+    }
+    val scrollState = rememberScrollState()
+
+    ZToolDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(
+                    if (changelog.matchesCurrentVersion) {
+                        R.string.page_settings_misc_ota_changelog_confirm_title
+                    } else {
+                        R.string.page_settings_misc_ota_changelog_mismatch_title
+                    }
+                )
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 400.dp)
+                    .verticalScroll(scrollState)
+            ) {
+                if (!changelog.matchesCurrentVersion) {
+                    Surface(
+                        color = LocalZToolColorScheme.current.errorContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = ZToolIcons.Warning,
+                                contentDescription = null,
+                                tint = LocalZToolColorScheme.current.onErrorContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.page_settings_misc_ota_changelog_mismatch_warning_message),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocalZToolColorScheme.current.onErrorContainer
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                Text(
+                    text = stringResource(
+                        R.string.page_settings_misc_ota_changelog_version_detail_label,
+                        changelog.queriedFromVersion.ifEmpty { unknownText },
+                        changelog.updateToVersion.ifEmpty { unknownText },
+                        changelog.currentDeviceVersion.ifEmpty { unknownText },
+                        formatLabel
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalZToolColorScheme.current.onSurfaceVariant
+                )
+
+                if (!changelog.matchesCurrentVersion && changelog.updateToVersion.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ZToolButton(
+                        onClick = { onCopyVersion(changelog.updateToVersion) },
+                        isPrimary = false,
+                        enabled = !isImporting && !isChainQuerying,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.page_settings_misc_ota_changelog_copy_version_button))
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ZToolButton(
+                        onClick = onChainQuery,
+                        isPrimary = true,
+                        enabled = !isImporting && !isChainQuerying,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (isChainQuerying) {
+                                stringResource(R.string.page_settings_misc_ota_changelog_chain_querying_label)
+                            } else {
+                                stringResource(R.string.page_settings_misc_ota_changelog_chain_query_button)
+                            }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.page_settings_misc_ota_changelog_preview_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = LocalZToolColorScheme.current.onSurface
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = changelog.changelog,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalZToolColorScheme.current.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            ZToolTextButton(
+                onClick = onConfirmImport,
+                enabled = !isImporting && !isChainQuerying && changelog.changelog.isNotBlank(),
+                text = when {
+                    isImporting -> stringResource(R.string.page_settings_misc_ota_changelog_importing_label)
+                    changelog.matchesCurrentVersion -> stringResource(R.string.page_settings_misc_ota_changelog_confirm_button)
+                    else -> stringResource(R.string.page_settings_misc_ota_changelog_mismatch_force_import_button)
+                }
+            )
+        },
+        dismissButton = {
+            ZToolTextButton(
+                onClick = onDismiss,
+                enabled = !isImporting && !isChainQuerying,
+                text = stringResource(R.string.common_cancel),
+                isPrimary = false
+            )
+        }
+    )
 }

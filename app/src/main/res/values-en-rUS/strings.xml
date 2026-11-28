@@ -1801,4 +1801,49 @@
     <string name="resolver_rule_move_up_label">Move up</string>
     <string name="resolver_rule_move_down_label">Move down</string>
     <string name="resolver_observed_cleared_message">Observed history cleared</string>
+
+    <!-- OTA changelog line spacing & recovery -->
+    <string name="system_update_changelog_line_spacing_title">Custom changelog line spacing</string>
+    <string name="system_update_changelog_line_spacing_summary">Applies to both New Version Found and Update Log screens in System Update</string>
+    <string name="system_update_changelog_line_spacing_dp_title">Changelog line spacing delta</string>
+    <string name="system_update_changelog_line_spacing_dp_summary">Adjusts global line spacing by a fixed dp offset (negative tightens, positive expands)</string>
+    <string name="system_update_changelog_line_spacing_positive_label">+%1$d dp</string>
+    <string name="system_update_changelog_line_spacing_value_label">%1$d dp</string>
+
+    <string name="page_settings_misc_ota_changelog_recovery_title">Recover System Update Changelog</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_title">Fetch changelog from server</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_summary">Enter the full pre-upgrade build identifier to query the official Lenovo OTA server using this device\'s GSN and model</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_hint">Previous build identifier (e.g. ZUXOS_...)</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_button">Query</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_loading_label">Querying…</string>
+    <string name="page_settings_misc_ota_changelog_device_info_label">Current build: %1$s\nDevice GSN: %2$s</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_title">Paste &amp; import changelog</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_summary">Paste plain-text changelog into System Update (clears old rich-text pictures)</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_dialog_title">Import Pasted Changelog</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_version_hint">Version label (optional; leave blank for current OS version)</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_content_hint">Changelog body</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_button">Import</string>
+    <string name="page_settings_misc_ota_changelog_confirm_title">Confirm Changelog Import</string>
+    <string name="page_settings_misc_ota_changelog_confirm_button">Confirm Import</string>
+    <string name="page_settings_misc_ota_changelog_importing_label">Importing…</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_title">Target Version Mismatch</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_warning_message">The queried target build does not match your current system build and may be an intermediate step. You can copy the target identifier or run an automatic chained lookup toward your current build.</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_force_import_button">Import Anyway</string>
+    <string name="page_settings_misc_ota_changelog_copy_version_button">Copy target build</string>
+    <string name="page_settings_misc_ota_changelog_version_copied_message">Target build copied</string>
+    <string name="page_settings_misc_ota_changelog_chain_query_button">Chain query from this build</string>
+    <string name="page_settings_misc_ota_changelog_chain_querying_label">Chaining…</string>
+    <string name="page_settings_misc_ota_changelog_version_detail_label">From: %1$s\nTarget: %2$s\nCurrent: %3$s\nFormat: %4$s</string>
+    <string name="page_settings_misc_ota_changelog_type_rich_label">Rich text (with picture archive)</string>
+    <string name="page_settings_misc_ota_changelog_type_text_label">Plain text</string>
+    <string name="page_settings_misc_ota_changelog_preview_title">Changelog Preview</string>
+    <string name="page_settings_misc_ota_changelog_empty_old_version_error">Please enter the previous build identifier</string>
+    <string name="page_settings_misc_ota_changelog_missing_gsn_error">Unable to read device GSN for server query</string>
+    <string name="page_settings_misc_ota_changelog_no_update_message">No update changelog returned by server for that previous build</string>
+    <string name="page_settings_misc_ota_changelog_chain_not_found_message">Chained lookup did not find a changelog matching the current build</string>
+    <string name="page_settings_misc_ota_changelog_chain_max_hops_message">Reached maximum chained lookup hops without matching the current build</string>
+    <string name="page_settings_misc_ota_changelog_import_success_message">Changelog imported into System Update</string>
+    <string name="page_settings_misc_ota_changelog_import_failed_error">Failed to write System Update changelog: %1$s</string>
+    <string name="page_settings_misc_ota_changelog_query_failed_error">Failed to query changelog: %1$s</string>
+    <string name="page_settings_misc_ota_changelog_picture_download_failed_error">Failed to download picture archive: %1$s</string>
 </resources>

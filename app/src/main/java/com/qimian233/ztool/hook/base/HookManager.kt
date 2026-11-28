@@ -53,8 +53,9 @@ import com.qimian233.ztool.hook.modules.mobiledesktop.DisableNearbyShareAutoOffH
 import com.qimian233.ztool.hook.modules.ota.BlockOtaInstallDialog
 import com.qimian233.ztool.hook.modules.ota.DisableOtaCheck
 import com.qimian233.ztool.hook.modules.ota.HideOtaNotifications
-import com.qimian233.ztool.hook.modules.tbengine.LenovoOTAHook
 import com.qimian233.ztool.hook.modules.ota.NoAutoOtaInstall
+import com.qimian233.ztool.hook.modules.ota.OtaChangelogLineSpacingHook
+import com.qimian233.ztool.hook.modules.tbengine.LenovoOTAHook
 import com.qimian233.ztool.hook.modules.packageinstaller.LenovoPackageInstallerHook
 import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerStyleHook
 import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerV2DarkColorHook
@@ -372,6 +373,7 @@ object HookManager {
         registerHookModule(NoAutoOtaInstall())
         registerHookModule(BlockOtaInstallDialog())
         registerHookModule(HideOtaNotifications())
+        registerHookModule(OtaChangelogLineSpacingHook())
     }
 
     private fun registerWallpaperSettingsModules() {

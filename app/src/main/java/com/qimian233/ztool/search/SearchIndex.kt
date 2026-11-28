@@ -1515,6 +1515,18 @@ object SearchIndex {
             summaryRes = R.string.system_update_disable_ota_notification_and_red_dot_summary
         ),
         ota.item(
+            id = "ota_changelog_line_spacing",
+            titleRes = R.string.system_update_changelog_line_spacing_title,
+            summaryRes = R.string.system_update_changelog_line_spacing_summary
+        ),
+        ota.item(
+            id = "ota_changelog_line_spacing_dp",
+            titleRes = R.string.system_update_changelog_line_spacing_dp_title,
+            summaryRes = R.string.system_update_changelog_line_spacing_dp_summary,
+            parentTitleRes = R.string.system_update_changelog_line_spacing_title,
+            parentKey = "ota_changelog_line_spacing"
+        ),
+        ota.item(
             id = "ota_info_fetch",
             titleRes = R.string.system_update_ota_info_fetch_title
         ),
@@ -2326,6 +2338,16 @@ object SearchIndex {
             id = "misc_pc_flash_firmware_fetch",
             titleRes = R.string.system_update_pc_flash_firmware_fetch_title,
             summaryRes = R.string.system_update_pc_flash_firmware_fetch_summary
+        ),
+        miscSettings.item(
+            id = "misc_ota_changelog_online_fetch",
+            titleRes = R.string.page_settings_misc_ota_changelog_online_fetch_title,
+            summaryRes = R.string.page_settings_misc_ota_changelog_online_fetch_summary
+        ),
+        miscSettings.item(
+            id = "misc_ota_changelog_manual_import",
+            titleRes = R.string.page_settings_misc_ota_changelog_manual_import_title,
+            summaryRes = R.string.page_settings_misc_ota_changelog_manual_import_summary
         ),
 
         aboutScreen.item(

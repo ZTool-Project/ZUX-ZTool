@@ -55,6 +55,7 @@ import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.viewmodel.OtaInfoResult
 import com.qimian233.ztool.viewmodel.OtaSettingsUiState
 import com.qimian233.ztool.viewmodel.OtaSettingsViewModel
+import kotlin.math.roundToInt
 
 @Composable
 fun OtaSettingsRoute(
@@ -108,6 +109,8 @@ fun OtaSettingsRoute(
             onDisableOtaAutoInstallChanged = viewModel::setDisableAutoOtaInstall,
             onBlockOtaInstallDialogChanged = viewModel::setBlockOtaInstallDialog,
             onDisableOtaNotificationAndRedDot = viewModel::setDisableOtaNotificationAndRedDot,
+            onChangelogLineSpacingEnabledChanged = viewModel::setChangelogLineSpacingEnabled,
+            onChangelogLineSpacingDpChanged = viewModel::setChangelogLineSpacingDp,
             onFetchOtaInfo = {
                 viewModel.fetchOtaInfo(otaInfoFetchFailed)
             },
@@ -169,6 +172,8 @@ private fun OtaSettingsScreen(
     onDisableOtaAutoInstallChanged: (Boolean) -> Unit,
     onBlockOtaInstallDialogChanged: (Boolean) -> Unit,
     onDisableOtaNotificationAndRedDot: (Boolean) -> Unit,
+    onChangelogLineSpacingEnabledChanged: (Boolean) -> Unit,
+    onChangelogLineSpacingDpChanged: (Int) -> Unit,
     onFetchOtaInfo: () -> Unit,
     onCopyDownloadLink: (String) -> Unit,
     onCopyChangelog: (String) -> Unit,
@@ -218,7 +223,9 @@ private fun OtaSettingsScreen(
                         onCopyChangelog = onCopyChangelog,
                         onDisableOtaAutoInstallChanged = onDisableOtaAutoInstallChanged,
                         onBlockOtaInstallDialogChanged = onBlockOtaInstallDialogChanged,
-                        onDisableOtaNotificationAndRedDot = onDisableOtaNotificationAndRedDot
+                        onDisableOtaNotificationAndRedDot = onDisableOtaNotificationAndRedDot,
+                        onChangelogLineSpacingEnabledChanged = onChangelogLineSpacingEnabledChanged,
+                        onChangelogLineSpacingDpChanged = onChangelogLineSpacingDpChanged
                     ),
                     bottomPadding = 88.dp,
                     highlightRegistry = highlightRegistry
@@ -236,6 +243,8 @@ private fun otaSettingsSections(
     onDisableOtaAutoInstallChanged: (Boolean) -> Unit,
     onBlockOtaInstallDialogChanged: (Boolean) -> Unit,
     onDisableOtaNotificationAndRedDot: (Boolean) -> Unit,
+    onChangelogLineSpacingEnabledChanged: (Boolean) -> Unit,
+    onChangelogLineSpacingDpChanged: (Int) -> Unit,
     onFetchOtaInfo: () -> Unit,
     onCopyDownloadLink: (String) -> Unit,
     onCopyChangelog: (String) -> Unit
@@ -243,40 +252,85 @@ private fun otaSettingsSections(
     return listOf(
         SettingSection(
             title = stringResource(R.string.system_update_ota_setting_title),
-            items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_update_ota_disable_title),
-                    summary = stringResource(R.string.system_update_ota_disable_summary),
-                    checked = state.disableOtaCheck,
-                    onCheckedChange = onDisableOtaCheckChanged,
-                    key = "ota_disable_update"
-                ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_update_disable_ota_auto_install_title),
-                    checked = state.noAutoOtaInstall,
-                    onCheckedChange = onDisableOtaAutoInstallChanged,
-                    key = "ota_disable_auto_install"
-                ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_update_block_ota_install_dialog_title),
-                    checked = state.blockOtaInstallDialog,
-                    onCheckedChange = onBlockOtaInstallDialogChanged,
-                    key = "ota_block_install_dialog"
-                ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_update_hide_ota_update_hint),
-                    checked = state.hideOtaUpdateHint,
-                    onCheckedChange = onHideOtaUpdateHintChanged,
-                    key = "ota_hide_update_hint"
-                ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_update_disable_ota_notification_and_red_dot_title),
-                    summary = stringResource(R.string.system_update_disable_ota_notification_and_red_dot_summary),
-                    checked = state.disableOtaNotificationAndRedDot,
-                    onCheckedChange = onDisableOtaNotificationAndRedDot,
-                    key = "ota_disable_notification_and_red_dot"
+            items = buildList {
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_update_ota_disable_title),
+                        summary = stringResource(R.string.system_update_ota_disable_summary),
+                        checked = state.disableOtaCheck,
+                        onCheckedChange = onDisableOtaCheckChanged,
+                        key = "ota_disable_update"
+                    )
                 )
-            )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_update_disable_ota_auto_install_title),
+                        checked = state.noAutoOtaInstall,
+                        onCheckedChange = onDisableOtaAutoInstallChanged,
+                        key = "ota_disable_auto_install"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_update_block_ota_install_dialog_title),
+                        checked = state.blockOtaInstallDialog,
+                        onCheckedChange = onBlockOtaInstallDialogChanged,
+                        key = "ota_block_install_dialog"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_update_hide_ota_update_hint),
+                        checked = state.hideOtaUpdateHint,
+                        onCheckedChange = onHideOtaUpdateHintChanged,
+                        key = "ota_hide_update_hint"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_update_disable_ota_notification_and_red_dot_title),
+                        summary = stringResource(R.string.system_update_disable_ota_notification_and_red_dot_summary),
+                        checked = state.disableOtaNotificationAndRedDot,
+                        onCheckedChange = onDisableOtaNotificationAndRedDot,
+                        key = "ota_disable_notification_and_red_dot"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_update_changelog_line_spacing_title),
+                        summary = stringResource(R.string.system_update_changelog_line_spacing_summary),
+                        checked = state.changelogLineSpacingEnabled,
+                        onCheckedChange = onChangelogLineSpacingEnabledChanged,
+                        key = "ota_changelog_line_spacing"
+                    )
+                )
+                if (state.changelogLineSpacingEnabled) {
+                    add(
+                        SettingItem.Slider(
+                            title = stringResource(R.string.system_update_changelog_line_spacing_dp_title),
+                            summary = stringResource(R.string.system_update_changelog_line_spacing_dp_summary),
+                            value = state.changelogLineSpacingDp.toFloat(),
+                            onValueChange = { onChangelogLineSpacingDpChanged(it.roundToInt()) },
+                            valueRange = OtaSettingsRepository.CHANGELOG_LINE_SPACING_MIN_DP.toFloat()..
+                                OtaSettingsRepository.CHANGELOG_LINE_SPACING_MAX_DP.toFloat(),
+                            steps = OtaSettingsRepository.CHANGELOG_LINE_SPACING_MAX_DP -
+                                OtaSettingsRepository.CHANGELOG_LINE_SPACING_MIN_DP - 1,
+                            valueText = if (state.changelogLineSpacingDp > 0) {
+                                stringResource(
+                                    R.string.system_update_changelog_line_spacing_positive_label,
+                                    state.changelogLineSpacingDp
+                                )
+                            } else {
+                                stringResource(
+                                    R.string.system_update_changelog_line_spacing_value_label,
+                                    state.changelogLineSpacingDp
+                                )
+                            },
+                            key = "ota_changelog_line_spacing_dp"
+                        )
+                    )
+                }
+            }
         ),
         SettingSection(
             title = stringResource(R.string.system_update_ota_info_fetch_title),
