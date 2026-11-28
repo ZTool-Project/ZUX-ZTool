@@ -847,7 +847,10 @@ private fun OnlineChangelogConfirmDialog(
                     color = LocalZToolColorScheme.current.onSurfaceVariant
                 )
 
-                if (!changelog.matchesCurrentVersion && changelog.updateToVersion.isNotEmpty()) {
+                val showMismatchActions = !changelog.matchesCurrentVersion && changelog.updateToVersion.isNotEmpty()
+                val showCopyChangelogAction = changelog.changelog.isNotBlank()
+
+                if (showMismatchActions) {
                     Spacer(modifier = Modifier.height(12.dp))
                     ZToolButton(
                         onClick = { onCopyVersion(changelog.updateToVersion) },
@@ -857,6 +860,21 @@ private fun OnlineChangelogConfirmDialog(
                     ) {
                         Text(stringResource(R.string.page_settings_misc_ota_changelog_copy_version_button))
                     }
+                }
+
+                if (showCopyChangelogAction) {
+                    Spacer(modifier = Modifier.height(if (showMismatchActions) 8.dp else 12.dp))
+                    ZToolButton(
+                        onClick = { onCopyChangelog(changelog.changelog) },
+                        isPrimary = false,
+                        enabled = !isImporting && !isChainQuerying,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.page_settings_misc_ota_changelog_copy_changelog_button))
+                    }
+                }
+
+                if (showMismatchActions) {
                     Spacer(modifier = Modifier.height(8.dp))
                     ZToolButton(
                         onClick = onChainQuery,
@@ -871,18 +889,6 @@ private fun OnlineChangelogConfirmDialog(
                                 stringResource(R.string.page_settings_misc_ota_changelog_chain_query_button)
                             }
                         )
-                    }
-                }
-
-                if (changelog.changelog.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(if (!changelog.matchesCurrentVersion && changelog.updateToVersion.isNotEmpty()) 8.dp else 12.dp))
-                    ZToolButton(
-                        onClick = { onCopyChangelog(changelog.changelog) },
-                        isPrimary = false,
-                        enabled = !isImporting && !isChainQuerying,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.page_settings_misc_ota_changelog_copy_changelog_button))
                     }
                 }
 
