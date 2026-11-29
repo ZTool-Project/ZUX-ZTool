@@ -10,17 +10,21 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -31,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -47,6 +52,7 @@ import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.LocalSearchOverlayState
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
+import com.qimian233.ztool.ui.components.ZToolCheckbox
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolScaffold
@@ -54,6 +60,7 @@ import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.utils.LogExportOptions
 import com.qimian233.ztool.viewmodel.SettingsUiState
 import com.qimian233.ztool.viewmodel.rememberSettingsViewModel
 
@@ -74,6 +81,24 @@ fun SettingsMainRoute(
     val uiState by viewModel.uiState.collectAsState()
     var showRestoreConfirmDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteLogsConfirmDialog by rememberSaveable { mutableStateOf(false) }
+    var showExportLogsDialog by rememberSaveable { mutableStateOf(false) }
+    var exportIncludeAppLogs by rememberSaveable { mutableStateOf(true) }
+    var exportIncludeLsposedLogs by rememberSaveable { mutableStateOf(true) }
+    var exportIncludeSystemBrief by rememberSaveable { mutableStateOf(true) }
+    var exportIncludeLogcat by rememberSaveable { mutableStateOf(false) }
+    fun resetExportOptions() {
+        val defaults = LogExportOptions()
+        exportIncludeAppLogs = defaults.includeAppLogs
+        exportIncludeLsposedLogs = defaults.includeLsposedLogs
+        exportIncludeSystemBrief = defaults.includeSystemBrief
+        exportIncludeLogcat = defaults.includeLogcat
+    }
+    val currentExportOptions = LogExportOptions(
+        includeAppLogs = exportIncludeAppLogs,
+        includeLsposedLogs = exportIncludeLsposedLogs,
+        includeSystemBrief = exportIncludeSystemBrief,
+        includeLogcat = exportIncludeLogcat,
+    )
     val defaultConfigRestoredStr = stringResource(R.string.page_settings_default_config_restored)
     // Docked search is permanently docked under the top bar; only the expanded
     // result state toggles.
@@ -114,11 +139,13 @@ fun SettingsMainRoute(
     val exportLogLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
+        val options = currentExportOptions
+        resetExportOptions()
         if (uri != null) {
             // The export now runs logcat/LSPosed sync before zipping, so give
             // immediate feedback instead of a silent multi-second wait.
             Toast.makeText(context, exportLogsStartedStr, Toast.LENGTH_SHORT).show()
-            viewModel.exportLogsToUri(uri) { success, error ->
+            viewModel.exportLogsToUri(uri, options) { success, error ->
                 activity.runOnUiThread {
                     Toast.makeText(
                         context,
@@ -179,7 +206,10 @@ fun SettingsMainRoute(
                 showRestoreConfirmDialog = false
                 onOpenAbout()
             },
-            onExportLogs = { exportLogLauncher.launch(viewModel.exportFileName()) },
+            onExportLogs = {
+                resetExportOptions()
+                showExportLogsDialog = true
+            },
             onDeleteAllLogs = { showDeleteLogsConfirmDialog = true },
             onOpenAdvanced = onOpenAdvanced,
             onOpenMisc = onOpenMisc,
@@ -202,6 +232,22 @@ fun SettingsMainRoute(
     SettingsDialogs(
         showRestoreConfirmDialog = showRestoreConfirmDialog,
         showDeleteLogsConfirmDialog = showDeleteLogsConfirmDialog,
+        showExportLogsDialog = showExportLogsDialog,
+        exportOptions = currentExportOptions,
+        onExportOptionsChange = { updated ->
+            exportIncludeAppLogs = updated.includeAppLogs
+            exportIncludeLsposedLogs = updated.includeLsposedLogs
+            exportIncludeSystemBrief = updated.includeSystemBrief
+            exportIncludeLogcat = updated.includeLogcat
+        },
+        onExportLogsConfirm = {
+            showExportLogsDialog = false
+            exportLogLauncher.launch(viewModel.exportFileName())
+        },
+        onExportLogsDismiss = {
+            showExportLogsDialog = false
+            resetExportOptions()
+        },
         onRestoreConfirm = {
             viewModel.restoreDefaultConfig()
             showRestoreConfirmDialog = false
@@ -231,6 +277,11 @@ fun SettingsMainRoute(
 private fun SettingsDialogs(
     showRestoreConfirmDialog: Boolean,
     showDeleteLogsConfirmDialog: Boolean,
+    showExportLogsDialog: Boolean,
+    exportOptions: LogExportOptions,
+    onExportOptionsChange: (LogExportOptions) -> Unit,
+    onExportLogsConfirm: () -> Unit,
+    onExportLogsDismiss: () -> Unit,
     onRestoreConfirm: () -> Unit,
     onRestoreDismiss: () -> Unit,
     onDeleteLogsConfirm: () -> Unit,
@@ -246,6 +297,14 @@ private fun SettingsDialogs(
         DeleteLogsConfirmDialog(
             onConfirm = onDeleteLogsConfirm,
             onDismiss = onDeleteLogsDismiss
+        )
+    }
+    if (showExportLogsDialog) {
+        ExportLogsDialog(
+            options = exportOptions,
+            onOptionsChange = onExportOptionsChange,
+            onConfirm = onExportLogsConfirm,
+            onDismiss = onExportLogsDismiss
         )
     }
 }
@@ -650,4 +709,101 @@ private fun DeleteLogsConfirmDialog(
             )
         }
     )
+}
+
+@Composable
+private fun ExportLogsDialog(
+    options: LogExportOptions,
+    onOptionsChange: (LogExportOptions) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalZToolColorScheme.current
+    ZToolDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.page_settings_export_logs)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                ExportLogOptionRow(
+                    title = stringResource(R.string.page_settings_export_logs_app_title),
+                    summary = stringResource(R.string.page_settings_export_logs_app_summary),
+                    checked = options.includeAppLogs,
+                    onCheckedChange = { onOptionsChange(options.copy(includeAppLogs = it)) }
+                )
+                ExportLogOptionRow(
+                    title = stringResource(R.string.page_settings_export_logs_lsposed_title),
+                    summary = stringResource(R.string.page_settings_export_logs_lsposed_summary),
+                    checked = options.includeLsposedLogs,
+                    onCheckedChange = { onOptionsChange(options.copy(includeLsposedLogs = it)) }
+                )
+                ExportLogOptionRow(
+                    title = stringResource(R.string.page_settings_export_logs_system_brief_title),
+                    summary = stringResource(R.string.page_settings_export_logs_system_brief_summary),
+                    checked = options.includeSystemBrief,
+                    onCheckedChange = { onOptionsChange(options.copy(includeSystemBrief = it)) }
+                )
+                ExportLogOptionRow(
+                    title = stringResource(R.string.page_settings_export_logs_logcat_title),
+                    summary = stringResource(R.string.page_settings_export_logs_logcat_summary),
+                    summaryColor = colors.error,
+                    checked = options.includeLogcat,
+                    onCheckedChange = { onOptionsChange(options.copy(includeLogcat = it)) }
+                )
+            }
+        },
+        confirmButton = {
+            ZToolTextButton(
+                enabled = options.hasAnySelected,
+                onClick = onConfirm,
+                text = stringResource(R.string.common_confirm)
+            )
+        },
+        dismissButton = {
+            ZToolTextButton(
+                onClick = onDismiss,
+                text = stringResource(R.string.common_cancel),
+                isPrimary = false
+            )
+        }
+    )
+}
+
+@Composable
+private fun ExportLogOptionRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    summaryColor: androidx.compose.ui.graphics.Color = LocalZToolColorScheme.current.onSurfaceVariant
+) {
+    val colors = LocalZToolColorScheme.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ZToolCheckbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onSurface
+            )
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = summaryColor
+            )
+        }
+    }
 }

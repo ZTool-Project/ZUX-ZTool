@@ -22,6 +22,7 @@ import com.qimian233.ztool.ui.theme.MaterialColorSpec
 import com.qimian233.ztool.ui.theme.MaterialPalette
 import com.qimian233.ztool.ui.theme.ThemeMode
 import com.qimian233.ztool.utils.FileManager
+import com.qimian233.ztool.utils.LogExportOptions
 import com.qimian233.ztool.utils.LogUtils
 import com.qimian233.ztool.viewmodel.SettingsUiState
 
@@ -426,7 +427,10 @@ class SettingsRepository(
 
     fun exportFileName(): String = LogUtils.exportFileName()
 
-    fun exportLogsToUri(uri: Uri): Boolean = LogUtils.exportLogsToUri(context, uri)
+    fun exportLogsToUri(
+        uri: Uri,
+        options: LogExportOptions = LogExportOptions()
+    ): Boolean = LogUtils.exportLogsToUri(context, uri, options)
 
     fun cleanupAppLogsIfNeeded() = LogUtils.cleanupAppLogsIfNeeded(context)
 

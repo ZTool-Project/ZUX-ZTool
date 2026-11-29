@@ -194,6 +194,14 @@
     <string name="page_settings_export_logs_started">Starting log export</string>
     <string name="page_settings_export_logs_failed">Failed to export logs</string>
     <string name="page_settings_export_logs">Export Logs</string>
+    <string name="page_settings_export_logs_app_title">App Logs</string>
+    <string name="page_settings_export_logs_app_summary">Runtime logs from this app</string>
+    <string name="page_settings_export_logs_lsposed_title">LSPosed Logs</string>
+    <string name="page_settings_export_logs_lsposed_summary">Module injection logs, including runtime info from other modules</string>
+    <string name="page_settings_export_logs_system_brief_title">System Brief</string>
+    <string name="page_settings_export_logs_system_brief_summary">Records basic device info, libxposed service status, and scope status</string>
+    <string name="page_settings_export_logs_logcat_title">Logcat</string>
+    <string name="page_settings_export_logs_logcat_summary">Full system logs — check for personal information before sharing!</string>
     <string name="page_settings_delete_all_logs">Delete All Logs</string>
     <string name="page_settings_delete_all_logs_summary">Clear all collected app logs and LSPosed logs</string>
     <string name="page_settings_delete_logs_success">All logs deleted</string>

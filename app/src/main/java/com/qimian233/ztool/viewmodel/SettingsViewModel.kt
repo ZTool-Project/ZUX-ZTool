@@ -11,6 +11,7 @@ import com.qimian233.ztool.ui.theme.MaterialColorSpec
 import com.qimian233.ztool.ui.theme.MaterialPalette
 import com.qimian233.ztool.ui.theme.ThemeMode
 import com.qimian233.ztool.ui.theme.ZToolThemeSettings
+import com.qimian233.ztool.utils.LogExportOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -213,10 +214,14 @@ class SettingsViewModel(
 
     fun exportFileName(): String = repository.exportFileName()
 
-    fun exportLogsToUri(uri: Uri, onResult: (Boolean, String?) -> Unit) {
+    fun exportLogsToUri(
+        uri: Uri,
+        options: LogExportOptions = LogExportOptions(),
+        onResult: (Boolean, String?) -> Unit
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val result = repository.exportLogsToUri(uri)
+                val result = repository.exportLogsToUri(uri, options)
                 withContext(Dispatchers.Main) {
                     onResult(result, null)
                 }

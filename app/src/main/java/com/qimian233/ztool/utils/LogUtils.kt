@@ -11,6 +11,17 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Non-persisted selection of content categories to include in a log archive. */
+data class LogExportOptions(
+    val includeAppLogs: Boolean = true,
+    val includeLsposedLogs: Boolean = true,
+    val includeSystemBrief: Boolean = true,
+    val includeLogcat: Boolean = false,
+) {
+    val hasAnySelected: Boolean
+        get() = includeAppLogs || includeLsposedLogs || includeSystemBrief || includeLogcat
+}
+
 /**
  * Log utilities: manage app logs (export, cleanup, LSPosed sync)
  */
@@ -38,33 +49,68 @@ object LogUtils {
             ".zip"
     }
 
-    fun exportLogsToUri(context: Context, uri: Uri): Boolean {
-        syncLsposedLogs(context)
-        dumpSystemLogcat(context)
+    fun exportLogsToUri(
+        context: Context,
+        uri: Uri,
+        options: LogExportOptions = LogExportOptions()
+    ): Boolean {
+        if (!options.hasAnySelected) return false
 
-        val systemBrief = try {
-            SystemBriefBuilder.build(context)
-        } catch (e: Exception) {
-            // The brief is an extra; never let it block an otherwise valid log export.
-            Log.w(TAG, "failed to build system brief: ${e.message}")
+        if (options.includeLsposedLogs) {
+            syncLsposedLogs(context)
+        }
+        if (options.includeLogcat) {
+            dumpSystemLogcat(context)
+        }
+
+        val systemBrief = if (options.includeSystemBrief) {
+            try {
+                SystemBriefBuilder.build(context)
+            } catch (e: Exception) {
+                // The brief is an extra; never let it block an otherwise valid log export.
+                Log.w(TAG, "failed to build system brief: ${e.message}")
+                null
+            }
+        } else {
             null
         }
 
-        val zipFile = zipLogDir(context, systemBrief) ?: return false
-        return FileManager.exportFileWithSAF(
-            context,
-            uri,
-            "logs_" + SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(Date()) + ".zip",
-            zipFile
-        )
+        val zipFile = zipSelectedLogs(context, options, systemBrief) ?: return false
+        return try {
+            FileManager.exportFileWithSAF(
+                context,
+                uri,
+                "logs_" + SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(Date()) + ".zip",
+                zipFile
+            )
+        } finally {
+            zipFile.delete()
+        }
     }
 
-    private fun zipLogDir(context: Context, systemBrief: String?): File? {
-        val dir = logDir(context)
-        if (!dir.exists() || !dir.isDirectory()) return null
+    private fun zipSelectedLogs(
+        context: Context,
+        options: LogExportOptions,
+        systemBrief: String?
+    ): File? {
+        val selectedDirs = linkedMapOf<String, File>()
+        if (options.includeAppLogs) {
+            selectedDirs[APP_LOG_SUBDIR] = appLogDir(context)
+        }
+        if (options.includeLsposedLogs) {
+            selectedDirs[LSPOSED_SUBDIR] = lsposedLogDir(context)
+        }
+        if (options.includeLogcat) {
+            selectedDirs[LOGCAT_SUBDIR] = logcatDumpDir(context)
+        }
 
-        val entries = dir.listFiles()
-        if (entries.isNullOrEmpty()) return null
+        val extraEntries = if (systemBrief == null) {
+            emptyMap()
+        } else {
+            mapOf(SystemBriefBuilder.FILE_NAME to systemBrief.toByteArray(Charsets.UTF_8))
+        }
+
+        if (selectedDirs.isEmpty() && extraEntries.isEmpty()) return null
 
         val outputDir = File(context.cacheDir, "temp")
         if (!outputDir.exists() && !outputDir.mkdirs()) return null
@@ -73,12 +119,12 @@ object LogUtils {
             outputDir,
             "logs_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date()) + ".zip"
         )
-        val extraEntries = if (systemBrief == null) {
-            emptyMap()
+        return if (FileUtils.createZipFromEntries(selectedDirs, zipFile, extraEntries)) {
+            zipFile
         } else {
-            mapOf(SystemBriefBuilder.FILE_NAME to systemBrief.toByteArray(Charsets.UTF_8))
+            zipFile.delete()
+            null
         }
-        return if (FileUtils.createZipFromDirectory(dir, zipFile, extraEntries)) zipFile else null
     }
 
     /**

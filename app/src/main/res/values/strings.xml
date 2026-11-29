@@ -205,6 +205,14 @@
     <string name="page_settings_export_logs_started">开始导出日志</string>
     <string name="page_settings_export_logs_failed">日志导出失败</string>
     <string name="page_settings_export_logs">导出日志</string>
+    <string name="page_settings_export_logs_app_title">APP 日志</string>
+    <string name="page_settings_export_logs_app_summary">应用自身运行日志</string>
+    <string name="page_settings_export_logs_lsposed_title">LSPosed 日志</string>
+    <string name="page_settings_export_logs_lsposed_summary">模块注入日志，包含其他模块的运行信息</string>
+    <string name="page_settings_export_logs_system_brief_title">系统摘要</string>
+    <string name="page_settings_export_logs_system_brief_summary">记录设备基本信息、libxposed 服务状态和作用域情况</string>
+    <string name="page_settings_export_logs_logcat_title">Logcat</string>
+    <string name="page_settings_export_logs_logcat_summary">全量系统日志，请在分享前检查是否含个人信息！</string>
     <string name="page_settings_delete_all_logs">删除所有日志</string>
     <string name="page_settings_delete_all_logs_summary">清除全部已采集的应用日志和 LSPosed 日志</string>
     <string name="page_settings_delete_logs_success">日志已全部删除</string>
