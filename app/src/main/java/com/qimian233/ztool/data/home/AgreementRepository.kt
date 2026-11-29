@@ -1,13 +1,15 @@
 package com.qimian233.ztool.data.home
 
 import android.content.Context
+import androidx.annotation.RawRes
 import com.qimian233.ztool.R
 import java.io.File
 
 class AgreementRepository(context: Context) {
     private val appContext = context.applicationContext
     private val agreementFile = File(appContext.noBackupFilesDir, AGREEMENT_FILE_NAME)
-    private val agreementMarkdown by lazy { loadAgreementMarkdownInternal() }
+    private val agreementMarkdown by lazy { loadRawMarkdown(R.raw.agreement) }
+    private val privacyPolicyMarkdown by lazy { loadRawMarkdown(R.raw.privacy_policy) }
     private val currentAgreementVersionValue by lazy { parseAgreementVersion(agreementMarkdown) }
 
     fun getCurrentAgreementVersion(): String {
@@ -45,8 +47,12 @@ class AgreementRepository(context: Context) {
         return agreementMarkdown
     }
 
-    private fun loadAgreementMarkdownInternal(): String {
-        appContext.resources.openRawResource(R.raw.agreement).bufferedReader(Charsets.UTF_8).use {
+    fun loadPrivacyPolicyMarkdown(): String {
+        return privacyPolicyMarkdown
+    }
+
+    private fun loadRawMarkdown(@RawRes resId: Int): String {
+        appContext.resources.openRawResource(resId).bufferedReader(Charsets.UTF_8).use {
             return it.readText().trim()
         }
     }

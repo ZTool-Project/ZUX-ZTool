@@ -2390,6 +2390,11 @@ object SearchIndex {
             summaryRes = R.string.page_settings_about_user_agreement_summary
         ),
         aboutScreen.item(
+            id = "about_privacy_policy",
+            titleRes = R.string.page_settings_about_privacy_policy_title,
+            summaryRes = R.string.page_settings_about_privacy_policy_summary
+        ),
+        aboutScreen.item(
             id = "about_prerelease_update",
             titleRes = R.string.page_settings_about_prerelease_update_title,
             summaryRes = R.string.page_settings_about_prerelease_update_summary

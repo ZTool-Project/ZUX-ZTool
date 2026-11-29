@@ -26,6 +26,9 @@
     <string name="page_firstrun_agreement_dismiss">I disagree, exit</string>
     <string name="page_firstrun_agreement_screen_title">First-run notice</string>
     <string name="page_firstrun_agreement_screen_subtitle">First, please read this user agreement carefully</string>
+    <string name="page_firstrun_privacy_policy_title">Privacy Policy</string>
+    <string name="page_firstrun_privacy_policy_summary">Please read this privacy policy carefully to learn how this module handles network requests and logs</string>
+    <string name="page_firstrun_privacy_policy_read_title">Swipe to read the complete privacy policy</string>
     <string name="page_firstrun_permissions_title">Permission setup</string>
     <string name="page_firstrun_verify_title">Extra verification</string>
     <string name="page_firstrun_verify_subtitle">Enter the repository name or GitHub URL</string>
@@ -1276,6 +1279,8 @@
     <string name="page_settings_about_license_summary">This project is released under Apache License 2.0</string>
     <string name="page_settings_about_user_agreement_title">User Agreement</string>
     <string name="page_settings_about_user_agreement_summary">View the full ZTool user agreement</string>
+    <string name="page_settings_about_privacy_policy_title">Privacy Policy</string>
+    <string name="page_settings_about_privacy_policy_summary">View the full ZTool privacy policy</string>
     <string name="page_settings_about_project_info_title">Project Information</string>
     <string name="page_settings_about_qimian233_summary">Initiator, Hooks and User Interface</string>
     <string name="page_settings_about_wasd_destroy_summary">Hooks and User Interface</string>

@@ -190,10 +190,15 @@ private fun SettingsAboutScreen(
             onCheckUpdate()
         }
     }
-    val agreementMarkdown = remember(context) {
-        AgreementRepository(context).loadAgreementMarkdown()
+    val agreementRepository = remember(context) { AgreementRepository(context) }
+    val agreementMarkdown = remember(agreementRepository) {
+        agreementRepository.loadAgreementMarkdown()
+    }
+    val privacyPolicyMarkdown = remember(agreementRepository) {
+        agreementRepository.loadPrivacyPolicyMarkdown()
     }
     var showAgreementDialog by remember { mutableStateOf(false) }
+    var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
     var selectedDeveloper by remember { mutableStateOf<DeveloperProfile?>(null) }
 
     ZToolScaffold(
@@ -241,7 +246,7 @@ private fun SettingsAboutScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                AboutSectionCard(stringResource(R.string.page_settings_about_project_info_title), 5) { getModifier ->
+                AboutSectionCard(stringResource(R.string.page_settings_about_project_info_title), 6) { getModifier ->
                     AboutActionRow(
                         title = stringResource(R.string.page_settings_about_view_source_title),
                         summary = null,
@@ -285,6 +290,14 @@ private fun SettingsAboutScreen(
                         highlightKey = "about_user_agreement",
                         modifier = getModifier(4),
                         icon = ZToolIcons.Article
+                    )
+                    AboutActionRow(
+                        title = stringResource(R.string.page_settings_about_privacy_policy_title),
+                        summary = stringResource(R.string.page_settings_about_privacy_policy_summary),
+                        onClick = { showPrivacyPolicyDialog = true },
+                        highlightKey = "about_privacy_policy",
+                        modifier = getModifier(5),
+                        icon = ZToolIcons.Security
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
@@ -332,6 +345,22 @@ private fun SettingsAboutScreen(
                 ZToolTextButton(
                     text = stringResource(R.string.settings_close_button),
                     onClick = { showAgreementDialog = false }
+                )
+            }
+        )
+    }
+
+    if (showPrivacyPolicyDialog) {
+        ZToolDialog(
+            onDismissRequest = { showPrivacyPolicyDialog = false },
+            title = { Text(stringResource(R.string.page_settings_about_privacy_policy_title)) },
+            text = {
+                AgreementContentCard(markdownText = privacyPolicyMarkdown)
+            },
+            confirmButton = {
+                ZToolTextButton(
+                    text = stringResource(R.string.settings_close_button),
+                    onClick = { showPrivacyPolicyDialog = false }
                 )
             }
         )

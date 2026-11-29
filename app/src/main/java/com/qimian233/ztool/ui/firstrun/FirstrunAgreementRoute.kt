@@ -124,13 +124,15 @@ fun FirstrunAgreementRoute(
     }
     val uiState by viewModel.uiState.collectAsState()
     val agreementReadScrollState = rememberScrollState()
+    val privacyPolicyReadScrollState = rememberScrollState()
     val permissionPageScrollState = rememberScrollState()
     val reportPageScrollState = rememberScrollState()
     val themePageScrollState = rememberScrollState()
     val updatePageScrollState = rememberScrollState()
     val revealController = LocalThemeRevealController.current
     val introCoverColor = ztoolRevealCoverColor()
-    val gate = remember { ScrollToBottomAgreementGate() }
+    val agreementGate = remember { ScrollToBottomAgreementGate() }
+    val privacyPolicyGate = remember { ScrollToBottomAgreementGate() }
     // Pages to replay, frozen once per flow session: acceptance marks written
     // while the flow runs must not shrink the list under the user's feet.
     // Splash always opens the flow and is not part of the registry.
@@ -182,7 +184,12 @@ fun FirstrunAgreementRoute(
     }
 
     DisposableEffect(agreementReadScrollState.value, agreementReadScrollState.maxValue) {
-        gate.onScrollChanged(agreementReadScrollState.value < agreementReadScrollState.maxValue)
+        agreementGate.onScrollChanged(agreementReadScrollState.value < agreementReadScrollState.maxValue)
+        onDispose { }
+    }
+
+    DisposableEffect(privacyPolicyReadScrollState.value, privacyPolicyReadScrollState.maxValue) {
+        privacyPolicyGate.onScrollChanged(privacyPolicyReadScrollState.value < privacyPolicyReadScrollState.maxValue)
         onDispose { }
     }
 
@@ -269,12 +276,32 @@ fun FirstrunAgreementRoute(
                     )
                     FirstrunPage.Agreement -> AgreementPage(
                         showHeader = agreementDisplayMode == FirstrunDisplayMode.FirstRun,
+                        headerTitle = stringResource(R.string.page_firstrun_agreement_screen_title),
+                        headerSubtitle = stringResource(R.string.page_firstrun_agreement_screen_subtitle),
+                        sectionTitle = stringResource(R.string.page_firstrun_agreement_title),
                         isLastPage = page == pages.last(),
                         markdownText = uiState.agreementMarkdown,
                         readScrollState = agreementReadScrollState,
-                        firstPageReady = gate.satisfied,
+                        readReady = agreementGate.satisfied,
                         onNext = { tapAnchor ->
                             navigateForward(tapAnchor) { viewModel.completeAgreementPage() }
+                        },
+                        onDisagree = { _ ->
+                            viewModel.declineAgreement()
+                            onAgreementDeclined()
+                        }
+                    )
+                    FirstrunPage.PrivacyPolicy -> AgreementPage(
+                        showHeader = true,
+                        headerTitle = stringResource(R.string.page_firstrun_privacy_policy_title),
+                        headerSubtitle = stringResource(R.string.page_firstrun_privacy_policy_summary),
+                        sectionTitle = stringResource(R.string.page_firstrun_privacy_policy_read_title),
+                        isLastPage = page == pages.last(),
+                        markdownText = uiState.privacyPolicyMarkdown,
+                        readScrollState = privacyPolicyReadScrollState,
+                        readReady = privacyPolicyGate.satisfied,
+                        onNext = { tapAnchor ->
+                            navigateForward(tapAnchor) { viewModel.completePrivacyPolicyPage() }
                         },
                         onDisagree = { _ ->
                             viewModel.declineAgreement()
@@ -462,10 +489,13 @@ private fun SplashPage(
 @Composable
 private fun AgreementPage(
     showHeader: Boolean,
+    headerTitle: String,
+    headerSubtitle: String,
+    sectionTitle: String,
     isLastPage: Boolean,
     markdownText: String,
     readScrollState: ScrollState,
-    firstPageReady: Boolean,
+    readReady: Boolean,
     onNext: (Offset) -> Unit,
     onDisagree: (Offset) -> Unit
 ) {
@@ -477,13 +507,13 @@ private fun AgreementPage(
     ) {
         if (showHeader) {
             PageHeader(
-                title = stringResource(R.string.page_firstrun_agreement_screen_title),
-                subtitle = stringResource(R.string.page_firstrun_agreement_screen_subtitle)
+                title = headerTitle,
+                subtitle = headerSubtitle
             )
         }
 
         Text(
-            text = stringResource(R.string.page_firstrun_agreement_title),
+            text = sectionTitle,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
@@ -499,7 +529,7 @@ private fun AgreementPage(
             nextText = stringResource(
                 if (isLastPage) R.string.page_firstrun_agreement_confirm else R.string.page_firstrun_next_step
             ),
-            nextEnabled = firstPageReady,
+            nextEnabled = readReady,
             onNext = onNext,
             onDisagree = onDisagree
         )
@@ -958,6 +988,7 @@ private class FirstrunAgreementViewModelFactory(
 private enum class FirstrunPage {
     Splash,
     Agreement,
+    PrivacyPolicy,
     SourceVerify,
     Report,
     Permissions,
@@ -967,6 +998,7 @@ private enum class FirstrunPage {
 
 private fun FirstrunPageSchema.toFirstrunPage(): FirstrunPage = when (this) {
     FirstrunPageSchema.AGREEMENT -> FirstrunPage.Agreement
+    FirstrunPageSchema.PRIVACY_POLICY -> FirstrunPage.PrivacyPolicy
     FirstrunPageSchema.SOURCE_VERIFY -> FirstrunPage.SourceVerify
     FirstrunPageSchema.REPORT -> FirstrunPage.Report
     FirstrunPageSchema.PERMISSIONS -> FirstrunPage.Permissions
