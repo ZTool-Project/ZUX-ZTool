@@ -155,6 +155,7 @@ class MainActivity : ComponentActivity(),
                                 onIntroRevealPlayed = { firstrunIntroRevealPending = false },
                                 onAgreementAccepted = {
                                     firstrunDisplayMode = null
+                                    startLsposedLogSyncIfNeeded()
                                 },
                                 onAgreementDeclined = { finishAffinity() }
                             )
@@ -184,10 +185,10 @@ class MainActivity : ComponentActivity(),
             startupScope.launch(Dispatchers.IO) {
                 settingsRepo.cleanupAppLogsIfNeeded()
             }
+        }
 
-            startupScope.launch(EnhancedShellExecutor.shellWorkDispatcher) {
-                settingsRepo.syncLsposedLogs()
-            }
+        if (firstrunDisplayMode == null) {
+            startLsposedLogSyncIfNeeded(settingsRepo)
         }
     }
 
@@ -221,6 +222,16 @@ class MainActivity : ComponentActivity(),
 
     fun reopenFirstrun() {
         firstrunDisplayMode = FirstrunDisplayMode.FirstRun
+    }
+
+    private fun startLsposedLogSyncIfNeeded(
+        settingsRepo: SettingsRepository = SettingsRepository(applicationContext)
+    ) {
+        if (lsposedLogSyncStarted.compareAndSet(false, true)) {
+            ZToolApplication.startupScope.launch(EnhancedShellExecutor.shellWorkDispatcher) {
+                settingsRepo.syncLsposedLogs()
+            }
+        }
     }
 
     override fun onServiceStarted() {
@@ -296,6 +307,7 @@ class MainActivity : ComponentActivity(),
         private const val KEY_FIRSTRUN_DISPLAY_MODE = "firstrun_display_mode"
 
         private val maintenanceStarted = AtomicBoolean(false)
+        private val lsposedLogSyncStarted = AtomicBoolean(false)
     }
 }
 
