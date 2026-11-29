@@ -68,6 +68,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -123,7 +124,6 @@ fun FirstrunAgreementRoute(
     }
     val uiState by viewModel.uiState.collectAsState()
     val agreementReadScrollState = rememberScrollState()
-    val agreementPageScrollState = rememberScrollState()
     val permissionPageScrollState = rememberScrollState()
     val reportPageScrollState = rememberScrollState()
     val themePageScrollState = rememberScrollState()
@@ -271,7 +271,6 @@ fun FirstrunAgreementRoute(
                         showHeader = agreementDisplayMode == FirstrunDisplayMode.FirstRun,
                         isLastPage = page == pages.last(),
                         markdownText = uiState.agreementMarkdown,
-                        pageScrollState = agreementPageScrollState,
                         readScrollState = agreementReadScrollState,
                         firstPageReady = gate.satisfied,
                         onNext = { tapAnchor ->
@@ -465,45 +464,38 @@ private fun AgreementPage(
     showHeader: Boolean,
     isLastPage: Boolean,
     markdownText: String,
-    pageScrollState: ScrollState,
     readScrollState: ScrollState,
     firstPageReady: Boolean,
     onNext: (Offset) -> Unit,
     onDisagree: (Offset) -> Unit
 ) {
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(20.dp)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(pageScrollState)
-                .padding(bottom = 88.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (showHeader) {
-                PageHeader(
-                    title = stringResource(R.string.page_firstrun_agreement_screen_title),
-                    subtitle = stringResource(R.string.page_firstrun_agreement_screen_subtitle)
-                )
-            }
-
-            Text(
-                text = stringResource(R.string.page_firstrun_agreement_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-
-            AgreementContentCard(
-                markdownText = markdownText,
-                scrollState = readScrollState
+        if (showHeader) {
+            PageHeader(
+                title = stringResource(R.string.page_firstrun_agreement_screen_title),
+                subtitle = stringResource(R.string.page_firstrun_agreement_screen_subtitle)
             )
         }
 
+        Text(
+            text = stringResource(R.string.page_firstrun_agreement_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+
+        AgreementContentCard(
+            markdownText = markdownText,
+            modifier = Modifier.weight(1f),
+            scrollState = readScrollState,
+            containerHeight = Dp.Unspecified
+        )
+
         BottomActionBar(
-            modifier = Modifier.align(Alignment.BottomCenter),
             nextText = stringResource(
                 if (isLastPage) R.string.page_firstrun_agreement_confirm else R.string.page_firstrun_next_step
             ),
