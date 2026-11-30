@@ -2,8 +2,7 @@ name: PR Check
 
 on:
   pull_request:
-    # android-17 是过渡期的活跃分支，合并并删除后从列表中移除。
-    branches: [ "master", "android-17" ]
+    branches: [ "master" ]
 
 concurrency:
   group: pr-check-${{ github.ref }}
