@@ -23,9 +23,6 @@ on:
         description: 'Exact versionName for an official release (e.g. v1.0.0)'
         type: string
         default: ''
-  pull_request:
-    # android-17 是过渡期的活跃分支，合并并删除后从列表中移除。
-    branches: [ "master", "android-17" ]   # PR 触发 Debug 构建
 
 # ---- 过渡期构建目标 ----
 # android-17 是当前活跃分支，预计合并进默认分支后删除。GitHub 的 schedule 只会执行
@@ -35,18 +32,18 @@ env:
   ZTOOL_ACTIVE_BRANCH: android-17
 
 # 为 workflow run 设置友好的标题
-run-name: ${{ github.event_name == 'schedule' && 'Nightly' || github.event_name == 'workflow_dispatch' && 'Manual' || 'PR' }} build #${{ github.run_number }}
+run-name: ${{ github.event_name == 'schedule' && 'Nightly' || github.event_name == 'workflow_dispatch' && 'Manual' || 'Release' }} build #${{ github.run_number }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    # 每夜构建会发布（并清理旧的）canary Release；PR 的 fork token 仍是只读的。
+    # 每夜构建会发布（并清理旧的）canary Release。
     permissions:
       contents: write
 
     steps:
       # ---- 解析本次实际构建的分支 ----
-      # PR 与 Draft a Release 必须检出各自事件自带的 ref，只有定时/手动运行才可能重定向。
+      # Draft a Release 必须检出事件自带的 ref，只有定时/手动运行才可能重定向。
       - name: Resolve build target
         id: target
         env:
@@ -54,7 +51,7 @@ jobs:
           REQUESTED_REF: ${{ inputs.ref }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" || "$GITHUB_EVENT_NAME" == "workflow_call" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_call" ]]; then
             echo "ref=" >> "$GITHUB_OUTPUT"
             echo "branch=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
             echo "cache_key=$(printf '%s' "$GITHUB_REF_NAME" | tr '/' '-')" >> "$GITHUB_OUTPUT"
@@ -137,7 +134,7 @@ jobs:
       - name: Determine if build is needed
         id: check
         run: |
-          if [[ "${{ github.event_name }}" == "pull_request" || "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             echo "should_build=true" >> $GITHUB_OUTPUT
             echo "Event ${{ github.event_name }} → building."
           elif [[ "${{ github.event_name }}" == "schedule" ]]; then
@@ -175,13 +172,13 @@ jobs:
         run: chmod +x gradlew
 
       # ---- 只有在需要时才执行构建 ----
-      # Debug 构建（PR 总是构建，其他事件则根据 should_build）
+      # Debug 构建（根据 should_build 决定是否执行）
       - name: Build debug APK
-        if: github.event_name == 'pull_request' || (github.event_name != 'pull_request' && steps.check.outputs.should_build == 'true')
+        if: steps.check.outputs.should_build == 'true'
         run: ./gradlew assembleDebug
 
       - name: Upload debug APK
-        if: github.event_name == 'pull_request' || (github.event_name != 'pull_request' && steps.check.outputs.should_build == 'true')
+        if: steps.check.outputs.should_build == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: ZTool-debug-apk-${{ steps.commit-info.outputs.sha }}

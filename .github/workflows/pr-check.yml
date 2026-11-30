@@ -1,0 +1,58 @@
+name: PR Check
+
+on:
+  pull_request:
+    # android-17 是过渡期的活跃分支，合并并删除后从列表中移除。
+    branches: [ "master", "android-17" ]
+
+concurrency:
+  group: pr-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Compile, Lint, Unit Tests & Strings
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Check unused strings and locale sync
+        run: python3 tools/check_unused_strings.py --strict --no-lint --print-all
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Verify release compile, lint, and resources
+        run: |
+          ./gradlew \
+            compileReleaseKotlin \
+            lintVitalRelease \
+            processReleaseResources \
+            checkReleaseAarMetadata \
+            checkReleaseDuplicateClasses
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest
+
+      - name: Upload failure reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pr-check-reports-${{ github.run_id }}
+          if-no-files-found: ignore
+          path: |
+            app/build/reports/lint-results-release*
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/unused_strings_report.md
