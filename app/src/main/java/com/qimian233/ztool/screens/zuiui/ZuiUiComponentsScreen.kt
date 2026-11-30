@@ -5,17 +5,13 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.CircularProgressIndicator
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -46,6 +43,7 @@ import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolArgbColorTextFieldRow
+import com.qimian233.ztool.ui.components.ZToolCircularProgressIndicator
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
 import com.qimian233.ztool.ui.components.ZToolScaffold
@@ -64,6 +62,7 @@ fun ZuiUiComponentsRoute(
     targetId: String? = null
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val owner = LocalViewModelStoreOwner.current
         ?: error("ZuiUiComponentsRoute requires a ViewModelStoreOwner")
     val viewModel = remember(owner) {
@@ -140,7 +139,7 @@ fun ZuiUiComponentsRoute(
                     onResult = { outcome ->
                         Toast.makeText(
                             context,
-                            context.getString(
+                            resources.getString(
                                 R.string.ui_components_reload_result_message,
                                 outcome.succeeded,
                                 outcome.failed
@@ -163,15 +162,15 @@ fun ZuiUiComponentsRoute(
                     viewModel.applyRecommendedScope { outcome ->
                         val message = when (outcome) {
                             is ScopeRequestOutcome.Approved ->
-                                context.getString(R.string.ui_components_recommend_approved)
+                                resources.getString(R.string.ui_components_recommend_approved)
 
-                            is ScopeRequestOutcome.Failed -> context.getString(
+                            is ScopeRequestOutcome.Failed -> resources.getString(
                                 R.string.ui_components_recommend_failed,
                                 outcome.reason
                             )
 
                             ScopeRequestOutcome.Unavailable ->
-                                context.getString(R.string.ui_components_recommend_unavailable)
+                                resources.getString(R.string.ui_components_recommend_unavailable)
                         }
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     }
@@ -233,7 +232,7 @@ private fun ZuiUiComponentsScreen(
                 title = title,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(ZToolIcons.ArrowBack, contentDescription = null)
                     }
                 }
             )
@@ -241,7 +240,7 @@ private fun ZuiUiComponentsScreen(
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
                 onClick = onApply,
-                icon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
+                icon = { Icon(ZToolIcons.Refresh, contentDescription = null) },
                 text = { Text(stringResource(R.string.ui_components_reload_button)) }
             )
         }
@@ -441,7 +440,6 @@ private fun zuiUiComponentsSections(
                     )
                 )
                 if (state.loadingIndicatorEnabled) {
-                    // Adding a style only needs a new LoadingIndicatorStyle entry plus its string.
                     val styleLabels = LoadingIndicatorStyle.entries.associateWith {
                         stringResource(it.labelRes)
                     }
@@ -587,13 +585,10 @@ private fun zuiUiComponentsSections(
                         summary = scanSummary(scanState),
                         onClick = onScan,
                         enabled = !scanState.running,
-                        icon = if (scanState.running) null else Icons.Rounded.Search,
+                        icon = if (scanState.running) null else ZToolIcons.Search,
                         trailingContent = if (scanState.running) {
                             {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.height(20.dp),
-                                    strokeWidth = 2.dp
-                                )
+                                ZToolCircularProgressIndicator(modifier = Modifier.size(28.dp))
                             }
                         } else null
                     )

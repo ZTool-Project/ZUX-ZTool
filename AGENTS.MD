@@ -26,7 +26,9 @@ Use English for new agent-facing documentation where practical. Existing user-fa
 - Xposed API: libxposed API 102
 - Hidden API bypass: `org.lsposed.hiddenapibypass:hiddenapibypass:4.3`
 - DexKit: `org.luckypray:dexkit:2.3.0`
+- Build variants: `debug` (fast edit loop), `dev` (debuggable + R8, for on-device verification), `release` (distribution)
 - Main verification command: `.\gradlew.bat assembleDebug` (Windows PowerShell or CMD) or `./gradlew.bat assembleDebug` (WSL2 and Git Bash)
+- On-device install command: `.\gradlew.bat assembleDev` — required when the target device runs LSPosed, see "On-Device Builds"
 
 For any Miuix API or component behavior, consult the official [Dokka site](https://compose-miuix-ui.github.io/miuix/dokka/index.html) instead of decompiling or reading locally downloaded dependencies:
 
@@ -66,7 +68,7 @@ Core files (all Kotlin):
 - `hook/base/BaseHookModule.kt`: base class; `AppHookModule` for app hooks, `SystemHookModule` for system-framework hooks.
 - `hook/base/HookManager.kt`: registration and dispatch for Hook modules.
 - `hook/base/DexIndexStore.kt`: hook-side offline DexKit index reader (only index class allowed to touch libxposed).
-- `utils/ModulePreferencesUtils.kt`: app-side SharedPreferences read/write; uses `PreferenceKeys` list-based matching for backup/restore type inference.
+- `utils/ModulePreferencesUtils.kt`: app-side SharedPreferences read/write; treats local `xposed_module_config` as the SSOT with write-through and `onServiceBind` diff sync to LSPosed `RemotePreferences`, and uses `PreferenceKeys` list-based matching for backup/restore type inference (note: manual `adb` edits to the local XML require `am force-stop` + relaunch to sync).
 
 **libxposed Hook design patterns**: This project uses the libxposed API, NOT the legacy Rovo89 Xposed API — the two are almost entirely different syntactically. An agent unfamiliar with Hook development here should read the [guide](docs/hook/libxposed_guide_ztool_ver.md) instead of scanning hook sources; it defines the project's canonical Hook patterns (base-class choice, required method trio, ClassLoader acquisition, `findField`/`findMethod`, `hookWithId` with per-scope unique IDs, Chain SAM syntax, remote preferences reads, and the DexKit offline-index anti-obfuscation rule):
 
@@ -170,6 +172,8 @@ General UI rules:
 - Prefer shared components in `app/src/main/java/com/qimian233/ztool/ui/components`.
 - Keep business screens style-agnostic; route Material/Miuix differences through theme and shared component adapters.
 - Use `ZToolTheme` and `MaterialTheme.colorScheme` for normal app colors.
+- `ZToolTheme` bridges `ZToolDefaultFontFamily` and `MaterialTheme.typography` <-> `MiuixTheme.textStyles` for both styles; business screens should continue using `MaterialTheme.typography.*` / `material3.Text`, and avoid hardcoding any `FontFamily` or mixing `MiuixText` outside Miuix-only glue components. `ZToolDefaultFontFamily` must remain `FontFamily.SansSerif` (not `FontFamily.Default`) so ZUI theme fonts apply; see `docs/research/zui_theme_font_compose_bridge.md`.
+- All UI icons must go through `com.qimian233.ztool.ui.icons.ZToolIcons`. Screens, firstrun pages, and shared UI components must not import or reference `androidx.compose.material.icons.*` or `top.yukonga.miuix.kmp.icon.*` directly; register new icons in `ZToolIcons` instead (with a Miuix pairing when an idiomatic HyperOS glyph exists). `ZToolIconsContractTest` enforces this at test time.
 - Keep frontend style, theme mode, dynamic color, manual seed color, and AMOLED behavior in the theme settings layer, not in feature pages.
 - Do not reintroduce XML navigation, View-based screen scaffolding, old adapters, or Fragment navigation for new work.
 - Do not put shell/root operations, raw threads, preference I/O, or imperative dialogs directly in Composables. Use Repository/ViewModel/state.
@@ -213,8 +217,8 @@ scope: `reference/**`, `assets/embedding/**`.
 
 ## String Resource Discipline
 
-Out of scope: `reference/**`, `assets/embedding/**`, `tools/*.py`, `更新日志.txt`,
-`UpdateCheck.json`, `res/raw/*.md`. Non-UI user-visible text (Repository / Service /
+Out of scope: `reference/**`, `assets/embedding/**`, `tools/*.py`, `docs/changelog/**`,
+`res/raw/*.md`. Non-UI user-visible text (Repository / Service /
 shell-command messages) is **not** covered by this round — do not expand a string change
 into the data layer.
 
@@ -236,6 +240,29 @@ into the data layer.
   literal must match the resource character-for-character and must be updated in the
   same commit as the resource. Fallbacks may never diverge.
 
+## On-Device Builds (LSPosed)
+
+LSPosed 2.2.x re-obfuscates the whole dex set of a module APK whenever that APK is
+replaced (`ObfuscationManager.obfuscateDex` in `lspd`), holding a lock that blocks every
+process specialization in the meantime. On the ZUI/Android 17 test device the debug APK
+carries 73.8 MB of dex (20 files), which pushes the stall past AMS `PROC_START_TIMEOUT`
+(10 s): the relaunched app shows a black screen and is then killed, which reads as a
+crash. The `dev` variant R8-minifies to 18.2 MB of dex and keeps the worst-case stall at
+about 5 s.
+
+Rules:
+
+- Use `.\gradlew.bat assembleDebug` for the edit/compile loop (about 5 s incremental).
+- Use `.\gradlew.bat assembleDev` and install `app-dev.apk` for anything verified on a
+  device that has LSPosed enabled. Incremental cost is about 26 s, and the variant keeps
+  `LeakCanary` and Compose `ui-tooling` so it stays close to debug behaviour.
+- Never benchmark or verify update/relaunch behaviour with an unminified `debug` APK on
+  an LSPosed device; the timeout masks real results.
+- Worst case is installing the module APK and starting any app within the next few
+  seconds. Check the gap between `D Zygote: Forked child process <pid>` and
+  `I Zygote: Process <pid> created for <pkg>`: under 1 s is healthy, near 10 s means the
+  process will be killed.
+
 ## Verification
 
 Follow the steps below:
@@ -247,6 +274,10 @@ Follow the steps below:
     - Manifest, resources, Gradle files, or embedded assets.
 
     For documentation-only changes, a build is usually unnecessary; verify with `git diff --check` at minimum. Comment/KDoc-only edits inside `.kt` files do not require a build either.
+
+    If the artifact is meant to be installed on a device that runs LSPosed, use
+    `.\gradlew.bat assembleDev` and install `app-dev.apk` instead of the debug APK
+    (see "On-Device Builds").
 2. If a string resource was added, renamed, or removed, run
    `python tools/check_unused_strings.py` and confirm the report shows `values/` and
    `values-en-rUS/` in sync (0 missing) and no new UNUSED entries. When the string is a
@@ -254,7 +285,9 @@ Follow the steps below:
    resource text in the same review.
 3. If a setting row or feature entry was added, moved, or renamed, run
    `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.SearchIndexConsistencyTest"`.
-4. Commit your changes.
+4. If UI icons were added or screen icon imports changed, run
+   `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.ui.icons.ZToolIconsContractTest"`.
+5. Commit your changes.
 
 Not automated yet (no CI gate — decided later): the KDoc line cap, the `Text("...")`
 hardcoded-literal check, and the hook-fallback sync check are currently review-time
@@ -276,6 +309,7 @@ disciplines.
 ```powershell
 git status --short
 .\gradlew.bat assembleDebug
+.\gradlew.bat assembleDev
 git diff --check
 git commit ...
 ```

@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Refresh
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -86,7 +84,9 @@ fun PackageInstallerSettingsRoute(
             onSkipWarnPageChanged = viewModel::setSkipWarnPage,
             onDisableInstallerAdChanged = viewModel::setDisableInstallerAd,
             onPackageInstallerStyleHookChanged = viewModel::setPackageInstallerStyleHook,
+            onV2DarkColorFixChanged = viewModel::setV2DarkColorFix,
             onDisableDeletePackageChanged = viewModel::setDisableDeletePackage,
+            onLockDeleteCheckBoxChanged = viewModel::setLockDeleteCheckBox,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -130,7 +130,9 @@ internal fun PackageInstallerSettingsScreen(
     onSkipWarnPageChanged: (Boolean) -> Unit,
     onDisableInstallerAdChanged: (Boolean) -> Unit,
     onPackageInstallerStyleHookChanged: (Boolean) -> Unit,
+    onV2DarkColorFixChanged: (Boolean) -> Unit,
     onDisableDeletePackageChanged: (Boolean) -> Unit,
+    onLockDeleteCheckBoxChanged: (Boolean) -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
 ) {
@@ -141,7 +143,7 @@ internal fun PackageInstallerSettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = ZToolIcons.ArrowBack,
                             contentDescription = null
                         )
                     }
@@ -151,7 +153,7 @@ internal fun PackageInstallerSettingsScreen(
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
                 onClick = onRestart,
-                icon = {Icon(imageVector = Icons.Rounded.Refresh, contentDescription = null)},
+                icon = {Icon(imageVector = ZToolIcons.Refresh, contentDescription = null)},
                 text = {Text(stringResource(R.string.common_restart_yes))})
         }
     ) { innerPadding ->
@@ -176,7 +178,9 @@ internal fun PackageInstallerSettingsScreen(
                         onSkipWarnPageChanged = onSkipWarnPageChanged,
                         onDisableInstallerAdChanged = onDisableInstallerAdChanged,
                         onPackageInstallerStyleHookChanged = onPackageInstallerStyleHookChanged,
-                        onDisableDeletePackageChanged = onDisableDeletePackageChanged
+                        onV2DarkColorFixChanged = onV2DarkColorFixChanged,
+                        onDisableDeletePackageChanged = onDisableDeletePackageChanged,
+                        onLockDeleteCheckBoxChanged = onLockDeleteCheckBoxChanged
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -194,7 +198,9 @@ internal fun packageInstallerSettingsSections(
     onSkipWarnPageChanged: (Boolean) -> Unit,
     onDisableInstallerAdChanged: (Boolean) -> Unit,
     onPackageInstallerStyleHookChanged: (Boolean) -> Unit,
-    onDisableDeletePackageChanged: (Boolean) -> Unit
+    onV2DarkColorFixChanged: (Boolean) -> Unit,
+    onDisableDeletePackageChanged: (Boolean) -> Unit,
+    onLockDeleteCheckBoxChanged: (Boolean) -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -209,6 +215,17 @@ internal fun packageInstallerSettingsSections(
                         key = "package_installer_enable_row_style"
                     )
                 )
+                if (state.packageInstallerStyleHook) {
+                    add(
+                        SettingItem.Switch(
+                            title = stringResource(R.string.package_installer_v2_dark_color_fix_title),
+                            summary = stringResource(R.string.package_installer_v2_dark_color_fix_summary),
+                            checked = state.v2DarkColorFix,
+                            onCheckedChange = onV2DarkColorFixChanged,
+                            key = "package_installer_v2_dark_color_fix"
+                        )
+                    )
+                }
                 if (!state.packageInstallerStyleHook) {
                     add(
                         SettingItem.Switch(
@@ -228,6 +245,17 @@ internal fun packageInstallerSettingsSections(
                             key = "package_installer_disable_delete_package"
                         )
                     )
+                    if (state.disableDeletePackage) {
+                        add(
+                            SettingItem.Switch(
+                                title = stringResource(R.string.package_installer_lock_delete_checkbox_title),
+                                summary = stringResource(R.string.package_installer_lock_delete_checkbox_summary),
+                                checked = state.lockDeleteCheckBox,
+                                onCheckedChange = onLockDeleteCheckBoxChanged,
+                                key = "package_installer_lock_delete_checkbox"
+                            )
+                        )
+                    }
                     add(
                         SettingItem.Switch(
                             title = stringResource(R.string.package_installer_disable_scan_apk_title),

@@ -26,6 +26,7 @@ class ControlCenterSettingsRepository(
             customDate = prefsUtils.loadBooleanSetting(KEY_CUSTOM_DATE, false),
             dateFormat = loadedDateFormat,
             datePreview = buildDatePreview(loadedDateFormat),
+            dateSample = formatDateSample(loadedDateFormat),
             textSize = prefsUtils.loadFloatSetting(KEY_TEXT_SIZE, 16.0f),
             textSizeEnabled = prefsUtils.loadBooleanSetting(KEY_TEXT_SIZE_ENABLED, false),
             letterSpacing = prefsUtils.loadFloatSetting(KEY_LETTER_SPACING, 0.1f),
@@ -41,6 +42,7 @@ class ControlCenterSettingsRepository(
             customSecondLabelColor = prefsUtils.loadBooleanSetting(KEY_CUSTOM_SECOND_LABEL_COLOR, false),
             noTileLabels = prefsUtils.loadBooleanSetting(KEY_NO_TILE_LABELS, false),
             mediaOutputDialogCenter = prefsUtils.loadBooleanSetting(KEY_MEDIA_OUTPUT_DIALOG_CENTER, false),
+            mediaOutputDialogColor = prefsUtils.loadBooleanSetting(KEY_MEDIA_OUTPUT_DIALOG_COLOR, true),
             customQsActiveColor = prefsUtils.loadIntegerSetting(KEY_CUSTOM_QS_ACTIVE_COLOR_VAL, DEFAULT_QS_ACTIVE_COLOR),
             customLabelActiveColor = prefsUtils.loadIntegerSetting(KEY_CUSTOM_LABEL_ACTIVE_COLOR_VAL, DEFAULT_LABEL_ACTIVE_COLOR),
             customSecondLabelActiveColor = prefsUtils.loadIntegerSetting(
@@ -64,6 +66,7 @@ class ControlCenterSettingsRepository(
             qsTileColumns = prefsUtils.loadIntegerSetting(KEY_QS_TILE_COLUMNS, DEFAULT_QS_TILE_COLUMNS),
             customizeSliderStyle = prefsUtils.loadBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE, false),
             sliderStyleIsVertical = prefsUtils.loadBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE_VALUE, false),
+            swapSlidersPosition = prefsUtils.loadBooleanSetting(KEY_SWAP_SLIDERS_POSITION, false),
             sliderStyleForcedByQsPanel = prefsUtils.loadBooleanSetting(KEY_EXPAND_QS_PANEL_PORTRAIT, false)
                     && prefsUtils.loadBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE, false)
         )
@@ -78,7 +81,10 @@ class ControlCenterSettingsRepository(
             context.getString(R.string.system_ui_preview_default)
         } else {
             try {
-                context.getString(R.string.system_ui_preview_display, CustomDateFormatter.format(format, Date()))
+                context.getString(
+                    R.string.system_ui_preview_display,
+                    CustomDateFormatter.format(format, Date(), context.resources)
+                )
             } catch (e: Exception) {
                 Log.e(TAG, "Error formatting date: $format", e)
                 context.getString(R.string.system_ui_preview_invalid) +
@@ -88,6 +94,10 @@ class ControlCenterSettingsRepository(
             }
         }
     }
+
+    /** Formats [format] against the current time; an invalid pattern falls back to the raw text. */
+    fun formatDateSample(format: String): String =
+        runCatching { CustomDateFormatter.format(format, Date(), context.resources) }.getOrDefault(format)
 
     fun saveCustomDate(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_CUSTOM_DATE, enabled)
@@ -155,6 +165,10 @@ class ControlCenterSettingsRepository(
 
     fun saveMediaOutputDialogCenter(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_MEDIA_OUTPUT_DIALOG_CENTER, enabled)
+    }
+
+    fun saveMediaOutputDialogColor(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_MEDIA_OUTPUT_DIALOG_COLOR, enabled)
     }
 
     fun saveCustomQsActiveColor(color: Int) {
@@ -236,6 +250,10 @@ class ControlCenterSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE_VALUE, isVertical)
     }
 
+    fun saveSwapSlidersPosition(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SWAP_SLIDERS_POSITION, enabled)
+    }
+
     fun saveQsPanelWidthPercent(value: Int) {
         prefsUtils.saveIntegerSetting(
             KEY_QS_PANEL_WIDTH_PERCENT,
@@ -293,6 +311,7 @@ class ControlCenterSettingsRepository(
         private val KEY_CUSTOM_SECOND_LABEL_COLOR = PreferenceKeys.CUSTOM_SECOND_LABEL_COLOR.name
         private val KEY_NO_TILE_LABELS = PreferenceKeys.CONTROL_CENTER_NO_TILE_LABELS.name
         private val KEY_MEDIA_OUTPUT_DIALOG_CENTER = PreferenceKeys.MEDIA_OUTPUT_DIALOG_CENTER.name
+        private val KEY_MEDIA_OUTPUT_DIALOG_COLOR = PreferenceKeys.MEDIA_OUTPUT_DIALOG_COLOR.name
         private val KEY_CUSTOM_QS_ACTIVE_COLOR_VAL = PreferenceKeys.CUSTOM_QS_ACTIVE_COLOR_VAL.name
         private val KEY_CUSTOM_LABEL_ACTIVE_COLOR_VAL = PreferenceKeys.CUSTOM_LABEL_ACTIVE_COLOR_VAL.name
         private val KEY_CUSTOM_SECOND_LABEL_ACTIVE_COLOR_VAL = PreferenceKeys.CUSTOM_SECOND_LABEL_ACTIVE_COLOR_VAL.name
@@ -310,6 +329,7 @@ class ControlCenterSettingsRepository(
         private val KEY_QS_TILE_COLUMNS = PreferenceKeys.QS_TILE_COLUMNS.name
         private val KEY_CUSTOMIZE_SLIDER_STYLE = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE.name
         private val KEY_CUSTOMIZE_SLIDER_STYLE_VALUE = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_VALUE.name
+        private val KEY_SWAP_SLIDERS_POSITION = PreferenceKeys.SWAP_SLIDERS_POSITION.name
         private val KEY_CUSTOMIZE_SLIDER_STYLE_PREVIOUS = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_PREVIOUS.name
         private val KEY_CUSTOMIZE_SLIDER_STYLE_PREVIOUS_VALUE = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_PREVIOUS_VALUE.name
         const val QS_PANEL_WIDTH_MIN = 0

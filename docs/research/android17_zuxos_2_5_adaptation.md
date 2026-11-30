@@ -40,18 +40,30 @@ jadx shows a Kotlin `metadata` display name that differs from the runtime name
   RequestCallbackImpl)`, `mCanBeLongScreenshotMotoFlag`, `window`, `context` and
   `scrollCaptureExecutor`. `ScreenshotView.canLongScreenshot` now takes a
   `Context`. The AOSP scroll-capture pipeline is a stub in this build
-  (`ScrollCaptureExecutor`, `ScrollCaptureClient`, `ScrollCaptureController`,
-  `ImageTileSet` are empty; `scroll/LongScreenshot` is missing), so the AOSP
-  reroute cannot be restored; the stock long screenshot goes through the Moto
-  `QuickScreenshotImpl`/`LongScreenshotOverlay` path.
+  (`ScrollCaptureExecutor`/`ImageTileSet` are empty, `ScrollCaptureClient` only
+  keeps a constant, `ScrollCaptureController` only keeps a ratio getter, and
+  `scroll/LongScreenshot` is missing), so the existing AOSP driver cannot be
+  restored by renaming Hook targets; the stock long screenshot goes through the Moto
+  `QuickScreenshotImpl`/`LongScreenshotOverlay` path. Its app-side framework
+  implementation automatically discovers and scrolls Views; vendor SDK adoption
+  is not required. Device tests reported by the user still find only a small
+  number of popular applications working through that channel. Android 17 must
+  therefore restore standard AOSP capture with a module-owned driver; the current
+  stock fallback does not complete adaptation. See
+  [the focused investigation](lenovo_long_screenshot_android17.md) for evidence,
+  the retained standard framework protocol and required implementation direction.
 - Face auth: `ZuiFaceAuthDelegate` and `KeyguardFaceUnlockManager` are gone.
   `ZuiFaceAuthAIDLDelegate` only reads enrollment/vibration state and delegates
   detection to `DeviceEntryFaceAuthRepositoryImpl`/`faceManager.detectFace`.
   The timeout gates are on the platform side: `LockSettingsStrongAuth`
-  (24h non-strong-biometric, idle timeout using BackupManager constants) and
+  (24h non-strong-biometric fallback and 4h non-strong-biometric idle timeout) and
   `DevicePolicyManager.DEFAULT_STRONG_AUTH_TIMEOUT_MS` (72h). No 12h constant
   exists in the three decompiled trees; the ZUI 12h gate either disappeared with
   the delegate or lives in `com.zui.uface`/vendor code that is not in this set.
+  The 4h timer and eligibility propagation are confirmed in
+  [the focused investigation](face_auth_four_hour_idle_timeout.md).
+  Jadx's equal-value BackupManager constant substitution does not imply a
+  dependency on backup configuration.
 - Volume panel: `SystemUIDialog.updateWindowSize` takes a `Window`.
 - Media output: `MediaOutputBaseDialog` is gone; `MediaOutputDialogManager`
   exposes `createAndShow(UserHandle, String, boolean, Controller, boolean,

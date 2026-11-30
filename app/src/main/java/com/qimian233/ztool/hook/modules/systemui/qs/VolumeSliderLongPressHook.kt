@@ -38,6 +38,7 @@ import androidx.core.graphics.drawable.toDrawable
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
+import com.qimian233.ztool.hook.base.ModuleResources
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Method
 import java.util.Locale
@@ -57,10 +58,10 @@ import androidx.core.graphics.withClip
  * module classes cannot subclass SystemUI classes, and the relevant SystemUI
  * entry points (SystemUIDialog, CustomizeTileView) are only reachable that way.
  *
- * Container: stock `SystemUIDialog` built via its public 3-arg constructor
- * (it self-wires Dependency-based singletons, SCREEN_OFF dismissal and system
- * window flags), themed like BrightnessDetailDialog
- * (Theme_SystemUI_Dialog_GlobalActionsLite).
+ * Container: stock `SystemUIDialog` (it self-wires Dependency-based
+ * singletons, SCREEN_OFF dismissal and system window flags), themed like
+ * BrightnessDetailDialog (Theme_SystemUI_Dialog_GlobalActionsLite). The
+ * constructor signature differs across builds; see [newSystemDialog].
  *
  * Tiles: real QSTile instances created via the SystemUI QSFactoryImpl
  * (captured by hooking createTile) — "mute", "dnd", "vibrate" — each bound to
@@ -226,7 +227,8 @@ class VolumeSliderLongPressHook : AppHookModule() {
         private const val BASE_PERCENT_COLOR = 0xffd8d8d8.toInt()
         private const val ICON_BASE_COLOR = 0x4Dffffff
         private const val SYSTEMUI_PACKAGE = "com.android.systemui"
-        private const val MODULE_PACKAGE = "com.qimian233.ztool"
+        private const val STRING_MEDIA_OUTPUT_LABEL = "ztool_media_output_label"
+        private const val FALLBACK_MEDIA_OUTPUT_LABEL = "媒体输出"
         private const val MEDIA_OUTPUT_RECEIVER_CLASS =
             "com.android.systemui.media.dialog.MediaOutputDialogReceiver"
         // Public AOSP SystemUI action consumed by MediaOutputDialogReceiver.
@@ -369,6 +371,36 @@ class VolumeSliderLongPressHook : AppHookModule() {
     // Panel construction
     // ------------------------------------------------------------------
 
+    /**
+     * Stock SystemUIDialog container. Android 17 replaced the public
+     * `(Context, themeRes, registerDismissReceiver)` constructor with
+     * `(themeRes, unused, Context)`, so the running build's signature is tried
+     * first and the pre-17 one is kept as the fallback.
+     */
+    private fun newSystemDialog(
+        context: Context,
+        themeRes: Int,
+        classLoader: ClassLoader
+    ): Dialog {
+        val dialogClass = classLoader.loadClass(SYSTEM_UI_DIALOG_CLASS)
+        try {
+            val current = dialogClass.getDeclaredConstructor(
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                Context::class.java
+            )
+            current.isAccessible = true
+            return current.newInstance(themeRes, 0, context) as Dialog
+        } catch (_: NoSuchMethodException) {
+            // Android 16 and earlier.
+        }
+        val legacy = dialogClass.getDeclaredConstructor(
+            Context::class.java, Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType
+        )
+        legacy.isAccessible = true
+        return legacy.newInstance(context, themeRes, true) as Dialog
+    }
+
     private fun buildAndShowPanel(
         context: Context,
         classLoader: ClassLoader,
@@ -376,12 +408,7 @@ class VolumeSliderLongPressHook : AppHookModule() {
     ) {
         val themeRes = resolveStyleId(context)
             ?: android.R.style.Theme_DeviceDefault_Dialog
-        val dialogClass = classLoader.loadClass(SYSTEM_UI_DIALOG_CLASS)
-        val ctor = dialogClass.getDeclaredConstructor(
-            Context::class.java, Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType
-        )
-        ctor.isAccessible = true
-        val dialog = ctor.newInstance(context, themeRes, true) as Dialog
+        val dialog = newSystemDialog(context, themeRes, classLoader)
 
         // Fullscreen transparent root: the control-center blur behind the shade
         // IS the background (BrightnessDetailDialog does the same; dim stays 0).
@@ -1264,6 +1291,11 @@ class VolumeSliderLongPressHook : AppHookModule() {
         return entries
     }
 
+    /**
+     * One app-volume column. The audio write follows every 1% drag step, like
+     * the media/ring columns; only the Settings.System mirror waits for
+     * release, because persisting rewrites the whole uid/pct list.
+     */
     private fun buildAppColumn(
         context: Context,
         entry: AppVolumeEntry
@@ -1272,28 +1304,53 @@ class VolumeSliderLongPressHook : AppHookModule() {
             ?.let { context.packageManager.getApplicationIcon(it) }
             ?: resolveDrawableId(context, "ic_volume_media_zui")
                 ?.let { context.getDrawable(it) }
+        var appliedPercent = entry.initialPercent
         val column = buildSliderColumn(
             context, null, icon,
             initial = entry.initialPercent,
             maxValue = 100,
-            onStop = { progress -> commitAppVolume(context, entry.uid, progress) }
+            onProgress = { percent ->
+                // The 0..1000 bar reports every step; the write is 1%-granular.
+                if (percent != appliedPercent) {
+                    appliedPercent = percent
+                    applyAppVolume(context, entry.uid, percent)
+                }
+            },
+            onStop = { percent ->
+                appliedPercent = percent
+                applyAppVolume(context, entry.uid, percent)
+                persistAppVolume(context, entry.uid, percent)
+            }
         )
         (column.layoutParams as? LinearLayout.LayoutParams)?.marginStart = dp(context, 28)
         return column
     }
 
+    /** Resolved once: the app sliders write on every 1% drag step. */
+    private var setParametersMethod: Method? = null
+    private var setParametersUnavailable = false
+
     /** Same call path as RelativeVolumeHelper.setRelativeVolumeInternal. */
-    private fun commitAppVolume(context: Context, uid: Int, percent: Int) {
+    private fun applyAppVolume(context: Context, uid: Int, percent: Int) {
+        if (setParametersUnavailable) return
         val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val value = percent / 100.0f
+        val setParameters = setParametersMethod ?: try {
+            am.javaClass.getMethod("setParameters", String::class.java)
+                .apply { isAccessible = true }
+                .also { setParametersMethod = it }
+        } catch (t: Throwable) {
+            setParametersUnavailable = true
+            logger.error("app volume: AudioManager.setParameters unavailable", t)
+            return
+        }
         try {
-            val setParameters = am.javaClass.getMethod("setParameters", String::class.java)
-            setParameters.isAccessible = true
-            setParameters.invoke(am, String.format(Locale.US, "uid=%d;app_volume=%f", uid, value))
+            setParameters.invoke(
+                am,
+                String.format(Locale.US, "uid=%d;app_volume=%f", uid, percent / 100.0f)
+            )
         } catch (t: Throwable) {
             logger.error("app volume setParameters failed for uid=$uid", t)
         }
-        persistAppVolume(context, uid, percent)
     }
 
     private fun loadPersistedAppVolumes(context: Context): Map<Int, Float> {
@@ -1372,6 +1429,30 @@ class VolumeSliderLongPressHook : AppHookModule() {
                 .invoke(factory, spec)
         } catch (t: Throwable) {
             logger.warn("volume panel: createTile($spec) failed: ${t.message}")
+            null
+        }
+    }
+
+    /**
+     * Expandable for a tile view: a flattened static through Android 16, the
+     * nested `Expandable$Companion` on Android 17 (Expandable became a final
+     * class there). Null is safe — it only skips the launch animations.
+     */
+    private fun resolveExpandable(classLoader: ClassLoader, tileView: View): Any? {
+        val expandableClass = classLoader.loadClass(EXPANDABLE_CLASS)
+        try {
+            return findMethod(expandableClass, "fromView", View::class.java)
+                .invoke(null, tileView)
+        } catch (_: Throwable) {
+            // Android 17 moved fromView to the companion object.
+        }
+        return try {
+            val companion = classLoader.loadClass("$EXPANDABLE_CLASS\$Companion")
+            val fromView = companion.getDeclaredMethod("fromView", View::class.java)
+            fromView.isAccessible = true
+            fromView.invoke(null, tileView)
+        } catch (t: Throwable) {
+            logger.warn("volume panel: Expandable.fromView unavailable: ${t.message}")
             null
         }
     }
@@ -1478,25 +1559,14 @@ class VolumeSliderLongPressHook : AppHookModule() {
         }
     }
 
-    /**
-     * Reads a string from ZTool's own package resources, so tile labels get
-     * proper i18n from the app's strings.xml instead of literals baked into
-     * the hook code (same cross-package read as RecentTaskMemoryViewHook).
-     */
-    private fun moduleString(hostContext: Context): String {
-        return try {
-            val moduleContext = hostContext.createPackageContext(
-                MODULE_PACKAGE, Context.CONTEXT_IGNORE_SECURITY
-            )
-            val resId = moduleContext.resources.getIdentifier(
-                "ztool_media_output_label", "string", MODULE_PACKAGE
-            )
-            if (resId != 0) moduleContext.resources.getString(resId) else "媒体输出"
-        } catch (t: Throwable) {
-            logger.warn("volume panel: module string ztool_media_output_label failed: ${t.message}")
-            "媒体输出"
-        }
-    }
+    /** Reads the media output tile label from ZTool's package resources with Chinese fallback. */
+    private fun moduleString(hostContext: Context): String = ModuleResources.getString(
+        hostContext,
+        STRING_MEDIA_OUTPUT_LABEL,
+        FALLBACK_MEDIA_OUTPUT_LABEL,
+        xposed,
+        logger
+    )
 
     /**
      * Binds a real QSTile to a stock CustomizeTileView, mirroring the native
@@ -1567,22 +1637,9 @@ class VolumeSliderLongPressHook : AppHookModule() {
                 Boolean::class.javaPrimitiveType)
 
             // Expandable from the view, same as the native dialog's
-            // Expandable.Companion.fromView. R8 flattened the Companion, so
-            // fromView lives directly on the interface as a static; fall back
-            // to a hand-rolled implementation — transitionView() returns the
-            // tile, the transition-controller methods return null (their
-            // absence only skips launch animations, never the action).
-            val expandableClass = classLoader.loadClass(EXPANDABLE_CLASS)
-            val expandable: Any = try {
-                findMethod(expandableClass, "fromView", View::class.java)
-                    .invoke(null, tileView)
-            } catch (_: Throwable) {
-                java.lang.reflect.Proxy.newProxyInstance(
-                    classLoader, arrayOf(expandableClass)
-                ) { _, method, _ ->
-                    if (method.name == "transitionView") tileView else null
-                }
-            }
+            // Expandable.Companion.fromView. A null Expandable is safe: the
+            // tiles only use it for launch animations.
+            val expandable = resolveExpandable(classLoader, tileView)
 
             fun refresh() {
                 try {

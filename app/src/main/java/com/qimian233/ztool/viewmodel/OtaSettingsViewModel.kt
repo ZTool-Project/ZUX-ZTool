@@ -3,6 +3,7 @@ package com.qimian233.ztool.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.ota.OtaRestartResult
 import com.qimian233.ztool.data.ota.OtaSettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +62,20 @@ class OtaSettingsViewModel(
     fun setDisableOtaNotificationAndRedDot(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableOtaNotificationAndRedDot = enabled)
         repository.saveBlockOtaNotificationAndRedDot(enabled)
+    }
+
+    fun setChangelogLineSpacingEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(changelogLineSpacingEnabled = enabled)
+        repository.saveChangelogLineSpacingEnabled(enabled)
+    }
+
+    fun setChangelogLineSpacingDp(dp: Int) {
+        val clamped = dp.coerceIn(
+            OtaSettingsRepository.CHANGELOG_LINE_SPACING_MIN_DP,
+            OtaSettingsRepository.CHANGELOG_LINE_SPACING_MAX_DP
+        )
+        _uiState.value = _uiState.value.copy(changelogLineSpacingDp = clamped)
+        repository.saveChangelogLineSpacingDp(clamped)
     }
 
     fun fetchOtaInfo(errorPrefix: String) {
@@ -137,4 +152,6 @@ data class OtaSettingsUiState(
     val noAutoOtaInstall: Boolean = false,
     val disableOtaNotificationAndRedDot: Boolean = false,
     val blockOtaInstallDialog: Boolean = false,
+    val changelogLineSpacingEnabled: Boolean = false,
+    val changelogLineSpacingDp: Int = PreferenceKeys.OTA_CHANGELOG_LINE_SPACING_DP.default,
 )

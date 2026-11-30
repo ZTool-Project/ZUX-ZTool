@@ -512,3 +512,88 @@ Result: succeeded on 2026-06-09 after removing obsolete feature Activity shells 
 transition helpers.
 - After those subtrees are Compose-owned, remove the old feature Activity launch paths,
   Manifest entries, and Activity transition helpers.
+
+
+## 2026-11-16 — Material 3 Expressive adapters
+
+Migrated shared Material theme, navigation, button/FAB, loading, menu, and segmented
+settings adapters to Material 3 1.5.0-rc01 with the user's approval (1.5.0 final is not
+published). Kept Miuix layout, existing settings/search keys, and palette behavior.
+Search highlighting now tints the official opaque list surfaces.
+
+Verification: assembleDebug and both SearchIndexConsistencyTest checks passed;
+debugRuntimeClasspath resolves material3-android to 1.5.0-rc01.
+Next: verify appearance and interactions with an assembleDev APK on the LSPosed device.
+See docs/research/material3_expressive_migration.md for API and compatibility notes.
+
+
+## 2026-11-16 — Inline loading indicators
+
+Seven busy setting rows (component scanning, preference import, DexKit refresh,
+value reset, hook hot reload, OTA package deletion, and night-mode repair) now use
+ZToolCircularProgressIndicator at the same 28dp size as LoadingDialog. Material uses
+LoadingIndicator; Miuix uses InfiniteProgressIndicator. Existing row keys and actions
+remain unchanged.
+
+Verification: assembleDebug passed. Device installation was not performed.
+
+
+## 2026-11-17 — Conditional custom-row overlap
+
+Fixed the passive Material segmented container to wrap custom content in a single
+Column. Custom rows emitting a switch and conditional fields now measure their full
+height and place all children vertically instead of overlapping.
+
+Verification: assembleDebug, assembleDev, and both search consistency tests passed.
+Installed the dev APK on the wired LSPosed device and verified Sogou half-width
+punctuation content expanded, collapsed, and re-expanded without overlap. Restored
+the initial switch state and preserved its text value.
+
+
+## 2026-11-17 — Separate half-width punctuation input row
+
+Sogou half-width punctuation settings now use a Switch item and a conditional
+TextInput item, matching the settings-detail screen pattern. Removed the custom
+compound-row helper. The input has its own search entry and falls back to its parent
+switch when hidden; existing text resources and persistence callbacks are reused.
+
+Verification: assembleDebug, assembleDev, and both search consistency tests passed.
+Installed the dev APK on the wired LSPosed device and verified separate segmented
+rows, collapse, and re-expansion without overlap. Restored the initial enabled state
+and preserved the punctuation value.
+
+
+## 2026-11-17 — Capsule search in app-selection dialogs
+
+AppChooserDialog now uses a shared ZToolSearchField instead of a settings text-input
+row. Material uses SearchBarDefaults.InputField with TextFieldState, SearchBarState,
+official capsule styling, and a clear action. Miuix uses its InputField search
+component. Results stay in the existing inline list.
+
+Verification: assembleDebug and assembleDev passed; string resources have zero locale
+differences and no newly unused entries. Installed the dev APK on the wired LSPosed
+device and verified the Material capsule, name/package filtering, clearing, and search
+submission. Left the dialog open with an empty query and its original selection.
+
+
+## 2026-11-17 — Capsule search for policy lookup
+
+The policy lookup page now uses ZToolSearchField with the existing keyword and result
+callbacks. The search button remains, and the shared field accepts an optional search
+callback so the keyboard search action also submits the current keyword. The input
+and button share the card's horizontal inset.
+
+Verification: assembleDebug and assembleDev passed. Installed the dev APK on the wired
+LSPosed device and verified the Material capsule, button and keyboard submissions,
+clearing, and an empty-result query. Restored the initial ztool query and policy result.
+
+
+## 2026-11-17 — Primary colors for selected dropdown items
+
+The Material dropdown adapter now supplies MenuDefaults.selectableItemColors with
+primaryContainer for the selected surface and onPrimaryContainer for selected text,
+leading icons, and trailing content.
+
+Verification: assembleDebug and assembleDev passed. Installed the dev APK on the wired
+LSPosed device and verified the selected Material entry uses the blue primary
+container with readable foreground content. Left the theme-style menu open.

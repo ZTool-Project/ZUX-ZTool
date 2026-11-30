@@ -20,15 +20,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,8 +38,8 @@ import com.qimian233.ztool.R
 import com.qimian233.ztool.ui.components.ZToolCheckbox
 import com.qimian233.ztool.ui.components.ZToolCircularProgressIndicator
 import com.qimian233.ztool.ui.components.ZToolDialog
+import com.qimian233.ztool.ui.components.ZToolSearchField
 import com.qimian233.ztool.ui.components.ZToolTextButton
-import com.qimian233.ztool.ui.components.ZToolTextInputRow
 import com.qimian233.ztool.ui.components.showPlatformComposeDialog
 import java.util.concurrent.Executors
 
@@ -220,25 +218,20 @@ private fun AppChooserContent(
     onConfirm: (Set<String>) -> Unit,
     onCancel: () -> Unit
 ) {
-    var query by remember { mutableStateOf("") }
     val selectedPackages = remember {
         mutableStateListOf<String>().apply {
             addAll(apps.filter { it.isSelected }.map { it.packageName })
         }
     }
-    val filteredApps = remember(query, apps, selectedPackages.size) {
-        val normalizedQuery = query.trim().lowercase()
-        if (normalizedQuery.isEmpty()) {
-            apps
-        } else {
-            apps.filter { app ->
-                app.appName.lowercase().contains(normalizedQuery) ||
-                    app.packageName.lowercase().contains(normalizedQuery)
-            }
-        }
-    }
 
-    ZToolDialog(
+    com.qimian233.ztool.ui.components.ZToolSearchableListDialog(
+        title = title,
+        items = apps,
+        itemKey = { it.packageName },
+        matchesQuery = { app, normalizedQuery ->
+            app.appName.lowercase().contains(normalizedQuery) ||
+                app.packageName.lowercase().contains(normalizedQuery)
+        },
         onDismissRequest = onCancel,
         confirmButton = {
             ZToolTextButton(
@@ -255,55 +248,30 @@ private fun AppChooserContent(
                 modifier = Modifier
             )
         },
-        title = if (!title.isNullOrBlank()) {
-            { Text(text = title, fontWeight = FontWeight.SemiBold) }
-        } else null,
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                ZToolTextInputRow(
-                    label = stringResource(R.string.common_search_hint),
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true
-                )
-
-                Text(
-                    text = stringResource(R.string.common_app_search_page_selected_string, selectedPackages.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = LocalZToolColorScheme.current.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp, start = 24.dp)
-                )
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 360.dp)
-                ) {
-                    items(
-                        items = filteredApps,
-                        key = { it.packageName }
-                    ) { app ->
-                        val selected = app.packageName in selectedPackages
-                        AppChooserRow(
-                            app = app,
-                            selected = selected,
-                            onSelectedChange = { checked ->
-                                if (checked) {
-                                    if (app.packageName !in selectedPackages) {
-                                        selectedPackages.add(app.packageName)
-                                    }
-                                } else {
-                                    selectedPackages.remove(app.packageName)
-                                }
-                            }
-                        )
+        headerContent = {
+            Text(
+                text = stringResource(R.string.common_app_search_page_selected_string, selectedPackages.size),
+                style = MaterialTheme.typography.labelMedium,
+                color = LocalZToolColorScheme.current.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp, start = 24.dp)
+            )
+        }
+    ) { app ->
+        val selected = app.packageName in selectedPackages
+        AppChooserRow(
+            app = app,
+            selected = selected,
+            onSelectedChange = { checked ->
+                if (checked) {
+                    if (app.packageName !in selectedPackages) {
+                        selectedPackages.add(app.packageName)
                     }
+                } else {
+                    selectedPackages.remove(app.packageName)
                 }
             }
-        }
-    )
+        )
+    }
 }
 
 @Composable

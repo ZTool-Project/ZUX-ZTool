@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Refresh
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -33,6 +31,7 @@ import com.qimian233.ztool.data.sogouime.SogouEnterKeyMode
 import com.qimian233.ztool.data.sogouime.SogouImeSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
+import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
@@ -79,8 +78,6 @@ fun SogouImeSettingsRoute(
             title = title,
             state = uiState,
             onBack = onBack,
-            onHalfWidthPunctChanged = viewModel::setHalfWidthPunct,
-            onHalfWidthPunctSignsChanged = viewModel::setHalfWidthPunctSigns,
             onEnterKeyEnabledChanged = viewModel::setEnterKeyEnabled,
             onEnterKeyModeChanged = viewModel::setEnterKeyMode,
             onRestartScope = viewModel::showRestartDialog,
@@ -144,8 +141,6 @@ private fun SogouImeSettingsScreen(
     title: String,
     state: com.qimian233.ztool.viewmodel.SogouImeSettingsUiState,
     onBack: () -> Unit,
-    onHalfWidthPunctChanged: (Boolean) -> Unit,
-    onHalfWidthPunctSignsChanged: (String) -> Unit,
     onEnterKeyEnabledChanged: (Boolean) -> Unit,
     onEnterKeyModeChanged: (SogouEnterKeyMode) -> Unit,
     onRestartScope: () -> Unit,
@@ -158,7 +153,7 @@ private fun SogouImeSettingsScreen(
                 title = title,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(ZToolIcons.ArrowBack, contentDescription = null)
                     }
                 }
             )
@@ -166,7 +161,7 @@ private fun SogouImeSettingsScreen(
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
                 onClick = onRestartScope,
-                icon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
+                icon = { Icon(ZToolIcons.Refresh, contentDescription = null) },
                 text = { Text(stringResource(R.string.common_restart_yes)) }
             )
         }
@@ -187,8 +182,6 @@ private fun SogouImeSettingsScreen(
                 ZToolSettingsList(
                     sections = sogouImeSettingsSections(
                         state = state,
-                        onHalfWidthPunctChanged = onHalfWidthPunctChanged,
-                        onHalfWidthPunctSignsChanged = onHalfWidthPunctSignsChanged,
                         onEnterKeyEnabledChanged = onEnterKeyEnabledChanged,
                         onEnterKeyModeChanged = onEnterKeyModeChanged
                     ),
@@ -203,8 +196,6 @@ private fun SogouImeSettingsScreen(
 @Composable
 private fun sogouImeSettingsSections(
     state: com.qimian233.ztool.viewmodel.SogouImeSettingsUiState,
-    onHalfWidthPunctChanged: (Boolean) -> Unit,
-    onHalfWidthPunctSignsChanged: (String) -> Unit,
     onEnterKeyEnabledChanged: (Boolean) -> Unit,
     onEnterKeyModeChanged: (SogouEnterKeyMode) -> Unit
 ): List<SettingSection> {
@@ -213,26 +204,11 @@ private fun sogouImeSettingsSections(
         SogouEnterKeyMode.EnterNewline to stringResource(R.string.sogou_ime_enter_key_mode_newline)
     )
     return listOf(
-        com.qimian233.ztool.ui.components.SettingSection(
-            title = stringResource(R.string.sogou_ime_punct_section_title),
-            items = listOf(
-                com.qimian233.ztool.ui.components.SettingItem.Custom(
-                    content = {
-                        HalfWidthPunctSettingsContent(
-                            state = state,
-                            onHalfWidthPunctChanged = onHalfWidthPunctChanged,
-                            onHalfWidthPunctSignsChanged = onHalfWidthPunctSignsChanged
-                        )
-                    },
-                    key = "sogou_ime_half_width_punct"
-                )
-            )
-        ),
-        com.qimian233.ztool.ui.components.SettingSection(
+        SettingSection(
             title = stringResource(R.string.sogou_ime_enter_key_section_title),
             items = buildList {
                 add(
-                    com.qimian233.ztool.ui.components.SettingItem.Switch(
+                    SettingItem.Switch(
                         title = stringResource(R.string.sogou_ime_enter_key_title),
                         summary = stringResource(R.string.sogou_ime_enter_key_summary),
                         checked = state.enterKeyEnabled,
@@ -242,7 +218,7 @@ private fun sogouImeSettingsSections(
                 )
                 if (state.enterKeyEnabled) {
                     add(
-                        com.qimian233.ztool.ui.components.SettingItem.Dropdown(
+                        SettingItem.Dropdown(
                             label = stringResource(R.string.sogou_ime_enter_key_mode_title),
                             value = modeLabels.getValue(state.enterKeyMode),
                             options = SogouEnterKeyMode.entries,

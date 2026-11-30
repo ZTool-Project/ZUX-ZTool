@@ -7,15 +7,8 @@ enum class HowToRestart {
     AmStop,
     Reboot
 }
-/**
- * String variables storing scope package names. Reduces errors and duplicated input,
- * and lets IDE auto-completion handle everything.
- *
- * Could be improved further by also describing the preferred way to restart each scope.
- *
- */
+/** Package names and restart policies for hook targets. */
 object ScopeKeys {
-    val UNRESTRICTED = Scope ("all", HowToRestart.Reboot) // For AiInputExpand.kt only
     val SETTINGS = Scope("com.android.settings", HowToRestart.AmStop)
     val PERMISSION_CONTROLLER = Scope("com.android.permissioncontroller", HowToRestart.AmStop)
     val ZUI_SAFE_CENTER = Scope("com.zui.safecenter", HowToRestart.AmStop)
@@ -23,7 +16,6 @@ object ScopeKeys {
     val TB_ENGINE = Scope("com.lenovo.tbengine", HowToRestart.KillAll)
     val LENOVO_SAFE_CENTER = Scope("com.lenovo.safecenter", HowToRestart.AmStop)
     val DOCUMENTS_UI = Scope("com.android.documentsui", HowToRestart.AmStop)
-    val ANDROID_SYSTEM = Scope("android", HowToRestart.Reboot)
     val SYSTEM_SERVER = Scope("system", HowToRestart.Reboot)
     val GAME_SERVICE = Scope("com.zui.game.service", HowToRestart.AmStop)
     val PACKAGE_INSTALLER = Scope("com.android.packageinstaller", HowToRestart.AmStop)
@@ -37,4 +29,5 @@ object ScopeKeys {
     val LENOVO_DEVICE_SERVICE = Scope("com.lenovo.lsf.device", HowToRestart.AmStop)
     val TAB_PUSHOUT = Scope("com.tblenovo.tabpushout", HowToRestart.AmStop)
     val FREEFORM_SIDEBAR = Scope("com.zui.freeform.sidebar", HowToRestart.KillAll)
+    val ZUI_RESOLVER = Scope("com.zui.resolver", HowToRestart.AmStop)
 }

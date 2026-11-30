@@ -6,12 +6,14 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Log
+import androidx.core.content.edit
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.qimian233.ztool.BuildConfig
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.theme.ThemePreferencesRepository
+import com.qimian233.ztool.data.update.UpdatePreferenceKeys
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.data.keys.LogLevel
 import com.qimian233.ztool.data.keys.PreferenceKeys
@@ -20,6 +22,7 @@ import com.qimian233.ztool.ui.theme.MaterialColorSpec
 import com.qimian233.ztool.ui.theme.MaterialPalette
 import com.qimian233.ztool.ui.theme.ThemeMode
 import com.qimian233.ztool.utils.FileManager
+import com.qimian233.ztool.utils.LogExportOptions
 import com.qimian233.ztool.utils.LogUtils
 import com.qimian233.ztool.viewmodel.SettingsUiState
 
@@ -28,6 +31,9 @@ class SettingsRepository(
 ) {
     private val themePreferences = ThemePreferencesRepository(context)
     private val prefsUtils = ModulePreferencesUtils(context)
+    private val updatePreferences by lazy {
+        context.getSharedPreferences(UpdatePreferenceKeys.PREF_NAME, Context.MODE_PRIVATE)
+    }
 
     fun loadState(): SettingsUiState {
         val themeSettings = themePreferences.loadSettings()
@@ -45,6 +51,8 @@ class SettingsRepository(
             themeSettings = themeSettings,
             manualSeedColorText = formatSeedColor(themeSettings.manualSeedColor),
             isAutoCheckUpdateEnabled = prefsUtils.loadBooleanSetting(KEY_AUTO_CHECK_UPDATE, true),
+            isGhProxyUpdateEnabled = isGhProxyUpdateEnabled(),
+            isPrereleaseUpdateEnabled = isPrereleaseChannelEnabled(),
         )
     }
 
@@ -150,6 +158,33 @@ class SettingsRepository(
 
     fun setAutoCheckUpdateEnabled(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_AUTO_CHECK_UPDATE, enabled)
+    }
+
+    fun setGhProxyUpdateEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_USE_GH_PROXY_FOR_UPDATE, enabled)
+    }
+
+    fun isGhProxyUpdateEnabled(): Boolean = prefsUtils.loadBooleanSetting(
+        KEY_USE_GH_PROXY_FOR_UPDATE,
+        PreferenceKeys.USE_GH_PROXY_FOR_UPDATE.default
+    )
+
+    /**
+     * Pre-selects the ghproxy source for users whose language suggests it, unless
+     * they already chose. Returns whether the recommendation was written.
+     */
+    fun applyGhProxyUpdateRecommendation(recommendsAcceleration: Boolean): Boolean {
+        if (!recommendsAcceleration) return false
+        if (prefsUtils.containsSetting(KEY_USE_GH_PROXY_FOR_UPDATE)) return false
+        prefsUtils.saveBooleanSetting(KEY_USE_GH_PROXY_FOR_UPDATE, true)
+        return true
+    }
+
+    fun isPrereleaseChannelEnabled(): Boolean =
+        updatePreferences.getBoolean(UpdatePreferenceKeys.KEY_RECEIVE_PRERELEASE, false)
+
+    fun setPrereleaseChannelEnabled(enabled: Boolean) {
+        updatePreferences.edit { putBoolean(UpdatePreferenceKeys.KEY_RECEIVE_PRERELEASE, enabled) }
     }
 
     /**
@@ -392,7 +427,10 @@ class SettingsRepository(
 
     fun exportFileName(): String = LogUtils.exportFileName()
 
-    fun exportLogsToUri(uri: Uri): Boolean = LogUtils.exportLogsToUri(context, uri)
+    fun exportLogsToUri(
+        uri: Uri,
+        options: LogExportOptions = LogExportOptions()
+    ): Boolean = LogUtils.exportLogsToUri(context, uri, options)
 
     fun cleanupAppLogsIfNeeded() = LogUtils.cleanupAppLogsIfNeeded(context)
 
@@ -410,6 +448,7 @@ class SettingsRepository(
         private val KEY_DISPLAY_ENTRY_IN_SETTINGS = PreferenceKeys.ZTOOL_SETTINGS_ENTRY.name
         private val KEY_SHOW_ALL_APPS = PreferenceKeys.ZTOOL_SETTINGS_SHOW_ALL_APPS.name
         private val KEY_AUTO_CHECK_UPDATE = PreferenceKeys.AUTO_CHECK_UPDATE.name
+        private val KEY_USE_GH_PROXY_FOR_UPDATE = PreferenceKeys.USE_GH_PROXY_FOR_UPDATE.name
         private val KEY_HIDE_FROM_RECENTS = PreferenceKeys.HIDE_FROM_RECENTS.name
         private const val LAUNCHER_ALIAS_CLASS = "com.qimian233.ztool.LauncherAlias"
         private const val LAUNCHER_ALIAS_ALT_CLASS = "com.qimian233.ztool.LauncherAliasAlt"

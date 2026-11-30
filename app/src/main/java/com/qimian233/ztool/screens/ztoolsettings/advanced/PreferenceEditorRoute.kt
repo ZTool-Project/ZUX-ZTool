@@ -9,8 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +47,7 @@ import com.qimian233.ztool.viewmodel.PreferenceEditorViewModel
 
 /**
  * SharedPreference Editor screen: read/write/list/delete raw preference values
- * of the module remote config or the theme local config.
+ * of the module config or the theme config.
  */
 @Composable
 fun PreferenceEditorRoute(
@@ -109,7 +108,7 @@ private fun PreferenceEditorScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = ZToolIcons.ArrowBack,
                             contentDescription = null
                         )
                     }
@@ -327,7 +326,7 @@ private fun ResultTitle(text: String) {
     )
 }
 
-/** Remote/local-fallback tag; null for local-only targets. */
+/** Remote sync status tag; null for local-only targets. */
 @Composable
 private fun ViaRemoteFooter(viaRemote: Boolean?) {
     if (viaRemote == null) return

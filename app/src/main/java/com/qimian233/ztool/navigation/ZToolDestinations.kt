@@ -22,6 +22,8 @@ internal enum class MainRoute(
 internal object HiddenRoute {
     const val SETTINGS_THEME = "SettingsTheme"
     const val SETTINGS_ABOUT = "SettingsAbout"
+    const val SETTINGS_ACKNOWLEDGEMENTS = "SettingsAcknowledgements"
+    const val SETTINGS_CHANGELOG = "SettingsChangelog"
     const val SETTINGS_ADVANCED = "SettingsAdvanced"
     const val SETTINGS_MISC = "SettingsMisc"
     const val SETTINGS_ENGINEERING_CODES = "SettingsEngineeringCodes"
@@ -34,4 +36,5 @@ internal object HiddenRoute {
     const val SYSTEM_UI_ANIMATION_WALLPAPER = "feature/system-ui/animation-wallpaper"
     const val SYSTEM_UI_MISC = "feature/system-ui/misc"
     const val SETTINGS_DETAIL_MAGIC_WINDOW_SEARCH = "feature/settings-detail/magic-window-search"
+    const val SETTINGS_DETAIL_FONT_MANAGER = "feature/settings-detail/font-manager"
 }

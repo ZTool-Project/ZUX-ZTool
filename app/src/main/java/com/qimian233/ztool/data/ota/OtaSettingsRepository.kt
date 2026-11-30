@@ -36,6 +36,14 @@ class OtaSettingsRepository(
             noAutoOtaInstall = prefsUtils.loadBooleanSetting(KEY_DISABLE_NIGHT_AUTO_INSTALL, false),
             blockOtaInstallDialog = prefsUtils.loadBooleanSetting(KEY_BLOCK_OTA_INSTALL_DIALOG, false),
             disableOtaNotificationAndRedDot = prefsUtils.loadBooleanSetting(KEY_BLOCK_OTA_NOTIFICATION_AND_RED_DOT, false),
+            changelogLineSpacingEnabled = prefsUtils.loadBooleanSetting(
+                KEY_CHANGELOG_LINE_SPACING,
+                PreferenceKeys.OTA_CHANGELOG_LINE_SPACING.default
+            ),
+            changelogLineSpacingDp = prefsUtils.loadIntegerSetting(
+                KEY_CHANGELOG_LINE_SPACING_DP,
+                PreferenceKeys.OTA_CHANGELOG_LINE_SPACING_DP.default
+            ).coerceIn(CHANGELOG_LINE_SPACING_MIN_DP, CHANGELOG_LINE_SPACING_MAX_DP),
             currentVersion = context.getString(R.string.system_update_loading_ellipsis)
         )
     }
@@ -58,6 +66,17 @@ class OtaSettingsRepository(
 
     fun saveBlockOtaNotificationAndRedDot(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_BLOCK_OTA_NOTIFICATION_AND_RED_DOT, enabled)
+    }
+
+    fun saveChangelogLineSpacingEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_CHANGELOG_LINE_SPACING, enabled)
+    }
+
+    fun saveChangelogLineSpacingDp(dp: Int) {
+        prefsUtils.saveIntegerSetting(
+            KEY_CHANGELOG_LINE_SPACING_DP,
+            dp.coerceIn(CHANGELOG_LINE_SPACING_MIN_DP, CHANGELOG_LINE_SPACING_MAX_DP)
+        )
     }
 
     fun loadCurrentDeviceInfo(): CurrentDeviceInfo {
@@ -213,6 +232,10 @@ class OtaSettingsRepository(
         private val KEY_DISABLE_NIGHT_AUTO_INSTALL = PreferenceKeys.NO_AUTO_OTA_INSTALL.name
         private val KEY_BLOCK_OTA_INSTALL_DIALOG = PreferenceKeys.BLOCK_OTA_INSTALL_DIALOG.name
         private val KEY_BLOCK_OTA_NOTIFICATION_AND_RED_DOT = PreferenceKeys.HIDE_OTA_NOTIFICATIONS.name
+        private val KEY_CHANGELOG_LINE_SPACING = PreferenceKeys.OTA_CHANGELOG_LINE_SPACING.name
+        private val KEY_CHANGELOG_LINE_SPACING_DP = PreferenceKeys.OTA_CHANGELOG_LINE_SPACING_DP.name
+        const val CHANGELOG_LINE_SPACING_MIN_DP = -4
+        const val CHANGELOG_LINE_SPACING_MAX_DP = 16
     }
 }
 

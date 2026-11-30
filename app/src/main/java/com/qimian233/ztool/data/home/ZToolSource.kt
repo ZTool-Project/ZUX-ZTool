@@ -6,7 +6,7 @@ package com.qimian233.ztool.data.home
  * the page names the accepted forms but must never print the answer.
  */
 object ZToolSource {
-    const val GITHUB_OWNER = "qwqawa64"
+    const val GITHUB_OWNER = "ZTool-Project"
     const val GITHUB_REPO = "ZUX-ZTool"
     const val GITHUB_URL = "https://github.com/$GITHUB_OWNER/$GITHUB_REPO"
 }
@@ -20,9 +20,9 @@ private const val SCHEME_MARKER = "://"
  * of the address:
  *
  * 1. the bare repository name — `ZUX-ZTool`;
- * 2. `owner/repository` — `qwqawa64/ZUX-ZTool`;
- * 3. the full URL — `https://github.com/qwqawa64/ZUX-ZTool`;
- * 4. a URL with any suffix — `https://github.com/qwqawa64/ZUX-ZTool/releases`.
+ * 2. `owner/repository` — `ZTool-Project/ZUX-ZTool`;
+ * 3. the full URL — `https://github.com/ZTool-Project/ZUX-ZTool`;
+ * 4. a URL with any suffix — `https://github.com/ZTool-Project/ZUX-ZTool/releases`.
  *
  * Matching is case-insensitive and tolerant of a missing scheme, a `www.`
  * prefix, and trailing slashes. Anything pointing at a different repository

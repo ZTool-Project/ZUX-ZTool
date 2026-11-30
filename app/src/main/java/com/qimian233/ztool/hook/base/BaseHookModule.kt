@@ -68,10 +68,13 @@ abstract class BaseHookModule {
         this.logger = ModuleLog(getModuleName(), xposed)
     }
 
+    /** Whether to run when a target package loads as a secondary package in another process. */
+    protected open val allowSecondaryPackage: Boolean = false
+
     open fun supportsPackage(packageName: String?): Boolean {
         val targets = getTargetPackages()
         for (target in targets) {
-            if (target == packageName || target == ScopeKeys.UNRESTRICTED.packageName) {
+            if (target == packageName) {
                 return true
             }
         }
@@ -98,6 +101,7 @@ abstract class BaseHookModule {
     }
 
     fun safeHandleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
+        if (!param.isFirstPackage && !allowSecondaryPackage) return
         val packageName = param.packageName
         if (!supportsPackage(packageName)) return
         if (!isEnabled()) {
@@ -116,6 +120,7 @@ abstract class BaseHookModule {
 
     fun safeHandleSystemServerStarting(
             param: XposedModuleInterface.SystemServerStartingParam) {
+        if (!supportsPackage(ScopeKeys.SYSTEM_SERVER.packageName)) return
         if (!isEnabled()) {
             if (ModuleLog.shouldLog(LogLevel.DEBUG)) Log.d(TAG, "module disabled for system server: " + getModuleName())
             return

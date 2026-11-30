@@ -49,6 +49,11 @@ class FirstrunAgreementViewModel(
         _uiState.value = _uiState.value.copy(accepted = true)
     }
 
+    /** Records that the user passed the privacy policy page at its current schema version. */
+    fun completePrivacyPolicyPage() {
+        schemaRepository.markPageAccepted(FirstrunPageSchema.PRIVACY_POLICY)
+    }
+
     /** Records that the user passed the source-verify page at its current schema version. */
     fun completeSourceVerifyPage() {
         schemaRepository.markPageAccepted(FirstrunPageSchema.SOURCE_VERIFY)
@@ -105,7 +110,8 @@ class FirstrunAgreementViewModel(
     init {
         _uiState.value = _uiState.value.copy(
             checkState = repository.loadInitialState(),
-            agreementMarkdown = agreementRepository.loadAgreementMarkdown()
+            agreementMarkdown = agreementRepository.loadAgreementMarkdown(),
+            privacyPolicyMarkdown = agreementRepository.loadPrivacyPolicyMarkdown()
         )
     }
 }
@@ -116,6 +122,7 @@ data class FirstrunAgreementUiState(
     val declined: Boolean = false,
     val checkState: FirstrunCheckState = FirstrunCheckState(),
     val agreementMarkdown: String = "",
+    val privacyPolicyMarkdown: String = "",
     val reportCountdownRemaining: Int = REPORT_COUNTDOWN_SECONDS,
     val reportCountdownFinished: Boolean = false
 )

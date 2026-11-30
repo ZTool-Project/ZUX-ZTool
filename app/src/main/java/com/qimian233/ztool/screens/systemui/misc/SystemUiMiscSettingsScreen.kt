@@ -1,5 +1,6 @@
 package com.qimian233.ztool.screens.systemui.misc
 
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
@@ -9,9 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Refresh
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -81,7 +80,6 @@ fun SystemUiMiscSettingsRoute(
             state = uiState,
             onBack = onBack,
             onGuestModeChanged = viewModel::setGuestModeController,
-            onDisableBiometricErrorVibrationChanged = viewModel::setDisableBiometricErrorVibration,
             onBypassFaceAuthTimeoutChanged = viewModel::setBypassFaceAuthTimeout,
             onAospScrollCaptureChanged = viewModel::setAospScrollCapture,
             onShadeReboundFixChanged = viewModel::setShadeReboundFix,
@@ -126,7 +124,6 @@ private fun SystemUiMiscSettingsScreen(
     state: SystemUiMiscSettingsUiState,
     onBack: () -> Unit,
     onGuestModeChanged: (Boolean) -> Unit,
-    onDisableBiometricErrorVibrationChanged: (Boolean) -> Unit,
     onBypassFaceAuthTimeoutChanged: (Boolean) -> Unit,
     onAospScrollCaptureChanged: (Boolean) -> Unit,
     onShadeReboundFixChanged: (Boolean) -> Unit,
@@ -141,7 +138,7 @@ private fun SystemUiMiscSettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = ZToolIcons.ArrowBack,
                             contentDescription = null
                         )
                     }
@@ -151,7 +148,7 @@ private fun SystemUiMiscSettingsScreen(
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
                 onClick = onRestartScope,
-                icon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
+                icon = { Icon(ZToolIcons.Refresh, contentDescription = null) },
                 text = { Text(stringResource(R.string.common_restart_yes)) }
             )
         }
@@ -173,7 +170,6 @@ private fun SystemUiMiscSettingsScreen(
                     sections = systemUiMiscSettingsSections(
                         state = state,
                         onGuestModeChanged = onGuestModeChanged,
-                        onDisableBiometricErrorVibrationChanged = onDisableBiometricErrorVibrationChanged,
                         onBypassFaceAuthTimeoutChanged = onBypassFaceAuthTimeoutChanged,
                         onAospScrollCaptureChanged = onAospScrollCaptureChanged,
                         onShadeReboundFixChanged = onShadeReboundFixChanged,
@@ -190,7 +186,6 @@ private fun SystemUiMiscSettingsScreen(
 private fun systemUiMiscSettingsSections(
     state: SystemUiMiscSettingsUiState,
     onGuestModeChanged: (Boolean) -> Unit,
-    onDisableBiometricErrorVibrationChanged: (Boolean) -> Unit,
     onBypassFaceAuthTimeoutChanged: (Boolean) -> Unit,
     onAospScrollCaptureChanged: (Boolean) -> Unit,
     onShadeReboundFixChanged: (Boolean) -> Unit,
@@ -210,18 +205,12 @@ private fun systemUiMiscSettingsSections(
                 )
                 add(
                     SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_disable_biometric_error_vibration_title),
-                        checked = state.disableBiometricErrorVibration,
-                        onCheckedChange = onDisableBiometricErrorVibrationChanged,
-                        key = "system_ui_misc_disable_biometric_error_vibration"
-                    )
-                )
-                add(
-                    SettingItem.Switch(
                         title = stringResource(R.string.system_ui_misc_bypass_face_auth_timeout_title),
                         summary = stringResource(R.string.system_ui_misc_bypass_face_auth_timeout_summary),
                         checked = state.bypassFaceAuthTimeout,
                         onCheckedChange = onBypassFaceAuthTimeoutChanged,
+                        maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
+                        unsupportedHint = stringResource(R.string.system_ui_misc_bypass_face_auth_timeout_unsupported_hint),
                         key = "system_ui_misc_bypass_face_auth_timeout"
                     )
                 )
@@ -231,31 +220,26 @@ private fun systemUiMiscSettingsSections(
                         summary = stringResource(R.string.system_ui_misc_aosp_scroll_capture_summary),
                         checked = state.aospScrollCapture,
                         onCheckedChange = onAospScrollCaptureChanged,
+                        maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
                         key = "system_ui_misc_aosp_scroll_capture"
                     )
                 )
-                if (state.shadeReboundFixFixed) {
-                    add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_misc_shade_rebound_fix_title),
-                            summary = stringResource(R.string.system_ui_misc_shade_rebound_fix_fixed_summary),
-                            checked = false,
-                            onCheckedChange = {},
-                            enabled = false,
-                            key = "system_ui_misc_shade_rebound_fix"
-                        )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_misc_shade_rebound_fix_title),
+                        summary = stringResource(R.string.system_ui_misc_shade_rebound_fix_summary),
+                        checked = state.shadeReboundFix,
+                        onCheckedChange = onShadeReboundFixChanged,
+                        minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM,
+                        maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
+                        unsupportedHint = if (Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA) {
+                            stringResource(R.string.system_ui_misc_shade_rebound_fix_fixed_summary)
+                        } else {
+                            null
+                        },
+                        key = "system_ui_misc_shade_rebound_fix"
                     )
-                } else {
-                    add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_misc_shade_rebound_fix_title),
-                            summary = stringResource(R.string.system_ui_misc_shade_rebound_fix_summary),
-                            checked = state.shadeReboundFix,
-                            onCheckedChange = onShadeReboundFixChanged,
-                            key = "system_ui_misc_shade_rebound_fix"
-                        )
-                    )
-                }
+                )
             }
         )
     )

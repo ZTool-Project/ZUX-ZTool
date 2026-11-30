@@ -1,6 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.gradle.api.tasks.Copy
 import org.gradle.api.tasks.Delete
+import org.gradle.api.tasks.Sync
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -26,8 +27,25 @@ fun getGitCommitHash(): String {
     }
 }
 
-fun getBuildTime(): String {
+fun getBuildDateStamp(): String {
     return SimpleDateFormat("yyMMdd").format(Date())
+}
+
+fun buildChannelOf(versionName: String): String = when {
+    versionName.contains("-canary") -> "canary"
+    versionName.contains("-beta") || versionName.contains("-rc") -> "beta"
+    versionName.contains("-dev") -> "dev"
+    else -> "stable"
+}
+
+// The About page's changelog screen reads these files from assets at runtime.
+val generatedChangelogAssets = layout.buildDirectory.dir("generated/changelogAssets")
+val prepareChangelogAssets = tasks.register<Sync>("prepareChangelogAssets") {
+    from(rootProject.layout.projectDirectory.dir("docs/changelog")) {
+        include("v*/**/*.md")
+        into("changelog")
+    }
+    into(generatedChangelogAssets)
 }
 
 plugins {
@@ -66,15 +84,28 @@ android {
     namespace = "com.qimian233.ztool"
     compileSdk = 37
 
+    // Official releases provide the exact tag; everything else derives a
+    // channel-suffixed identity from the base version in gradle.properties.
+    val explicitVersionName = providers.gradleProperty("ztool.versionName")
+        .orNull?.takeIf { it.isNotBlank() }
+    val versionBase = providers.gradleProperty("ztool.version.base")
+        .orNull?.takeIf { it.isNotBlank() } ?: "1.0.0"
+    val resolvedVersionName = explicitVersionName ?: when (System.getenv("ZTOOL_BUILD_CHANNEL")?.lowercase()) {
+        "canary" -> "v$versionBase-canary.${getBuildDateStamp()}"
+        else -> "v$versionBase-dev.${getGitCommitHash()}"
+    }
+    val commitCount = getGitCommitCount()
+
     defaultConfig {
         applicationId = "com.qimian233.ztool"
         minSdk = 27
         targetSdk = 37
 
-        versionCode = getGitCommitCount()
-        versionName = "Beta/${getBuildTime()}"
-        buildConfigField("int", "GIT_COMMIT_COUNT", "${getGitCommitCount()}")
+        versionCode = commitCount
+        versionName = resolvedVersionName
+        buildConfigField("int", "GIT_COMMIT_COUNT", "$commitCount")
         buildConfigField("String", "GIT_COMMIT_HASH", "\"${getGitCommitHash()}\"")
+        buildConfigField("String", "UPDATE_CHANNEL", "\"${buildChannelOf(resolvedVersionName)}\"")
         buildConfigField("boolean", "IS_DEV_BUILD", "${!isOfficialReleaseBuild}")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -103,6 +134,20 @@ android {
                 "proguard-rules.pro"
             )
         }
+
+        // Debuggable but R8-minified variant: same dependency set as debug, used to
+        // keep the module APK's dex small enough for LSPosed's post-update reload.
+        create("dev") {
+            initWith(getByName("debug"))
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            matchingFallbacks += listOf("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -120,6 +165,14 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_11)
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            prepareChangelogAssets
+        ) { it.destinationDirectory }
     }
 }
 
@@ -175,6 +228,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.navigationevent.compose)
     implementation(libs.miuix.android)
+    implementation(libs.miuix.icons)
     implementation(libs.miuix.blur)
     implementation(libs.material.color.utilities)
     implementation(libs.androidx.lifecycle.runtime)
@@ -185,6 +239,8 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.leakcanary.android)
+    "devImplementation"(libs.androidx.compose.ui.tooling)
+    "devImplementation"(libs.leakcanary.android)
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)

@@ -1,27 +1,16 @@
 package com.qimian233.ztool.data.home
 
 /**
- * Registry of every page participating in the first-run (OOBE) flow, in flow
- * order. Each page owns a schema version: bump it whenever the page's content
- * or semantics change in a way the user must see again — the next launch then
- * replays the flow and re-records acceptance.
- *
- * AGREEMENT.schemaVersion tracks the packaged agreement markdown version
- * (res/raw/agreement.md, "协议版本：x.y"); keep the two in sync when bumping.
- *
- * Fixing a defect in an existing page's logic (for example widening the set of
- * accepted answers) is not a reason to bump: the user learns nothing new and
- * the page must not be replayed. Bump only when the page shows new content or
- * changes semantics the user has to acknowledge again.
- *
- * New pages must be inserted here with their position in [order]; the flow
- * decision in MainActivity and the page wiring in FirstrunAgreementRoute both
- * derive from this registry.
+ * Registry of first-run (OOBE) pages in flow order, each with a schema version.
+ * Bump `schemaVersion` only when content or semantics change so users see it
+ * again; keep `AGREEMENT` and `PRIVACY_POLICY` in sync with `res/raw/`.
  */
 enum class FirstrunPageSchema(val order: Int, val schemaVersion: Int) {
-    AGREEMENT(order = 0, schemaVersion = 1),
-    SOURCE_VERIFY(order = 1, schemaVersion = 1),
-    REPORT(order = 2, schemaVersion = 1),
-    PERMISSIONS(order = 3, schemaVersion = 2),
-    THEME(order = 4, schemaVersion = 1);
+    AGREEMENT(order = 0, schemaVersion = 2),
+    PRIVACY_POLICY(order = 1, schemaVersion = 1),
+    SOURCE_VERIFY(order = 2, schemaVersion = 2),
+    REPORT(order = 3, schemaVersion = 1),
+    PERMISSIONS(order = 4, schemaVersion = 2),
+    THEME(order = 5, schemaVersion = 1),
+    UPDATE_SOURCE(order = 6, schemaVersion = 1);
 }

@@ -2,6 +2,7 @@ package com.qimian233.ztool.data.freeform
 
 import android.content.Context
 import com.qimian233.ztool.EnhancedShellExecutor
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.launcher.LauncherSettingsRepository
 import com.qimian233.ztool.data.settings.OvConfigSelection
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
@@ -9,7 +10,15 @@ import com.qimian233.ztool.data.systemframework.FrameworkSettingsRepository
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsRepository
 import com.qimian233.ztool.utils.EmbeddingConfigManager
 import com.qimian233.ztool.utils.OvCommonConfigManager
+import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.FreeformHubUiState
+
+/** Result of restarting one or more non-reboot scopes from the freeform hub. */
+sealed interface FreeformHubRestartResult {
+    data object Success : FreeformHubRestartResult
+    data class PartialSuccess(val failed: List<String>) : FreeformHubRestartResult
+    data class Failure(val error: String) : FreeformHubRestartResult
+}
 
 /**
  * Aggregates the small-window settings owned by the settings, SystemUI, launcher and
@@ -39,6 +48,7 @@ class FreeformHubRepository(
             moduleEnabled = detail.moduleEnabled,
             showZuiForceConfig = detail.showZuiForceConfig,
             forceFreeformEntryHookEnabled = detail.forceFreeformEntryHookEnabled,
+            unlockOvCommonAppList = detail.unlockOvCommonAppList,
             edgeBubbleEnabled = detail.edgeBubbleEnabled,
             edgeBubbleTriggerPercent = detail.edgeBubbleTriggerPercent,
             floatMandatory = detail.floatMandatory,
@@ -49,15 +59,30 @@ class FreeformHubRepository(
             freeformBottomEdgeResize = misc.freeformBottomEdgeResize,
             cornerHandleAutoHide = misc.cornerHandleAutoHide,
             freeformNoForehead = misc.freeformNoForehead,
+            freeformNonlinearAnim = misc.freeformNonlinearAnim,
+            freeformNonlinearAnimOpen = misc.freeformNonlinearAnimOpen,
+            freeformNonlinearAnimClose = misc.freeformNonlinearAnimClose,
+            freeformNonlinearAnimBoundsChange = misc.freeformNonlinearAnimBoundsChange,
+            freeformNonlinearAnimEdgeSnapBack = misc.freeformNonlinearAnimEdgeSnapBack,
+            freeformNonlinearAnimEdgeDock = misc.freeformNonlinearAnimEdgeDock,
+            freeformNonlinearAnimBubbleRestore = misc.freeformNonlinearAnimBubbleRestore,
+            freeformHandleMenuAnim = misc.freeformHandleMenuAnim,
             forceFreeformEntry = launcher.forceFreeformEntry,
-            freeformKeepAliveEnabled = launcher.freeformKeepAliveEnabled,
-            freeformKeepAlivePackages = launcher.freeformKeepAlivePackages,
+            freeformSwipeTrigger = launcher.freeformSwipeTrigger,
+            freeformSwipeTopPercent = launcher.freeformSwipeTopPercent,
+            freeformSwipeLeftPercent = launcher.freeformSwipeLeftPercent,
+            freeformSwipeRightPercent = launcher.freeformSwipeRightPercent,
+            freeformSwipeRounded = launcher.freeformSwipeRounded,
+            freeformSwipeCornerRadiusDp = launcher.freeformSwipeCornerRadiusDp,
             forceRelativeAppFreeform = framework.forceRelativeAppFreeform
         )
     }
 
     fun saveRemoveBlacklist(enabled: Boolean) =
         settingsDetailRepository.saveRemoveBlacklist(enabled)
+
+    fun saveUnlockOvCommonAppList(enabled: Boolean) =
+        settingsDetailRepository.saveUnlockOvCommonAppList(enabled)
 
     fun isModuleEnabled(): Boolean = settingsDetailRepository.isModuleEnabled()
 
@@ -118,22 +143,69 @@ class FreeformHubRepository(
     fun saveFreeformNoForehead(enabled: Boolean) =
         systemUiMiscSettingsRepository.saveFreeformNoForehead(enabled)
 
+    fun saveFreeformNonlinearAnim(enabled: Boolean) =
+        systemUiMiscSettingsRepository.saveFreeformNonlinearAnim(enabled)
+
+    fun saveFreeformNonlinearAnimOpen(enabled: Boolean) =
+        systemUiMiscSettingsRepository.saveFreeformNonlinearAnimOpen(enabled)
+
+    fun saveFreeformNonlinearAnimClose(enabled: Boolean) =
+        systemUiMiscSettingsRepository.saveFreeformNonlinearAnimClose(enabled)
+
+    fun saveFreeformNonlinearAnimBoundsChange(enabled: Boolean) =
+        systemUiMiscSettingsRepository.saveFreeformNonlinearAnimBoundsChange(enabled)
+
+    fun saveFreeformNonlinearAnimEdgeSnapBack(enabled: Boolean) =
+        systemUiMiscSettingsRepository.saveFreeformNonlinearAnimEdgeSnapBack(enabled)
+
+    fun saveFreeformNonlinearAnimEdgeDock(enabled: Boolean) =
+        systemUiMiscSettingsRepository.saveFreeformNonlinearAnimEdgeDock(enabled)
+
+    fun saveFreeformNonlinearAnimBubbleRestore(enabled: Boolean) =
+        systemUiMiscSettingsRepository.saveFreeformNonlinearAnimBubbleRestore(enabled)
+
+    fun saveFreeformHandleMenuAnim(enabled: Boolean) =
+        systemUiMiscSettingsRepository.saveFreeformHandleMenuAnim(enabled)
+
     fun saveForceFreeformEntry(enabled: Boolean) =
         launcherSettingsRepository.saveForceFreeformEntry(enabled)
 
-    fun saveFreeformKeepAliveEnabled(enabled: Boolean) =
-        launcherSettingsRepository.saveFreeformKeepAliveEnabled(enabled)
+    fun saveFreeformSwipeTrigger(enabled: Boolean) =
+        launcherSettingsRepository.saveFreeformSwipeTrigger(enabled)
 
-    fun saveFreeformKeepAlivePackages(packageNames: List<String>) =
-        launcherSettingsRepository.saveFreeformKeepAlivePackages(packageNames)
+    fun saveFreeformSwipeTopPercent(percent: Int) =
+        launcherSettingsRepository.saveFreeformSwipeTopPercent(percent)
 
-    fun loadUserInstalledPackageNames(): List<String> =
-        launcherSettingsRepository.loadUserInstalledPackageNames()
+    fun saveFreeformSwipeMargins(left: Int, right: Int) =
+        launcherSettingsRepository.saveFreeformSwipeMargins(left, right)
+
+    fun saveFreeformSwipeRounded(enabled: Boolean) =
+        launcherSettingsRepository.saveFreeformSwipeRounded(enabled)
+
+    fun saveFreeformSwipeCornerRadiusDp(dp: Int) =
+        launcherSettingsRepository.saveFreeformSwipeCornerRadiusDp(dp)
 
     fun saveForceRelativeAppFreeform(enabled: Boolean) =
         frameworkSettingsRepository.saveForceRelativeAppFreeform(enabled)
 
-    /** Triggers a full reboot; required because the hub also touches framework scopes. */
+    /** Restarts selected app scopes; callers route `RebootSystem` plans to [restartSystem]. */
+    fun restartScopes(scopes: Collection<Scope>): FreeformHubRestartResult {
+        return when (val plan = ScopeUtils.planRestart(scopes)) {
+            ScopeUtils.RestartPlan.RebootSystem ->
+                FreeformHubRestartResult.Failure("System reboot required")
+            is ScopeUtils.RestartPlan.RestartApps -> {
+                when (val result = ScopeUtils.restartScope(plan.scopes, shellExecutor)) {
+                    is ScopeUtils.RestartResult.Success -> FreeformHubRestartResult.Success
+                    is ScopeUtils.RestartResult.PartialSuccess ->
+                        FreeformHubRestartResult.PartialSuccess(result.failed)
+                    is ScopeUtils.RestartResult.Failure ->
+                        FreeformHubRestartResult.Failure(result.message)
+                }
+            }
+        }
+    }
+
+    /** Triggers a full reboot for `SYSTEM_SERVER` / framework-level changes. */
     fun restartSystem(): EnhancedShellExecutor.ShellResult =
         shellExecutor.executeRootCommand("reboot", RESTART_TIMEOUT_SECONDS)
 

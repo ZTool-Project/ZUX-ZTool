@@ -10,34 +10,21 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.Article
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.HideSource
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.RestorePage
-import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.SettingsBackupRestore
-import androidx.compose.material.icons.rounded.Update
-import androidx.compose.material.icons.rounded.VisibilityOff
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -64,6 +52,7 @@ import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.LocalSearchOverlayState
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
+import com.qimian233.ztool.ui.components.ZToolCheckbox
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolScaffold
@@ -71,6 +60,7 @@ import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.utils.LogExportOptions
 import com.qimian233.ztool.viewmodel.SettingsUiState
 import com.qimian233.ztool.viewmodel.rememberSettingsViewModel
 
@@ -91,6 +81,24 @@ fun SettingsMainRoute(
     val uiState by viewModel.uiState.collectAsState()
     var showRestoreConfirmDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteLogsConfirmDialog by rememberSaveable { mutableStateOf(false) }
+    var showExportLogsDialog by rememberSaveable { mutableStateOf(false) }
+    var exportIncludeAppLogs by rememberSaveable { mutableStateOf(true) }
+    var exportIncludeLsposedLogs by rememberSaveable { mutableStateOf(true) }
+    var exportIncludeSystemBrief by rememberSaveable { mutableStateOf(true) }
+    var exportIncludeLogcat by rememberSaveable { mutableStateOf(false) }
+    fun resetExportOptions() {
+        val defaults = LogExportOptions()
+        exportIncludeAppLogs = defaults.includeAppLogs
+        exportIncludeLsposedLogs = defaults.includeLsposedLogs
+        exportIncludeSystemBrief = defaults.includeSystemBrief
+        exportIncludeLogcat = defaults.includeLogcat
+    }
+    val currentExportOptions = LogExportOptions(
+        includeAppLogs = exportIncludeAppLogs,
+        includeLsposedLogs = exportIncludeLsposedLogs,
+        includeSystemBrief = exportIncludeSystemBrief,
+        includeLogcat = exportIncludeLogcat,
+    )
     val defaultConfigRestoredStr = stringResource(R.string.page_settings_default_config_restored)
     // Docked search is permanently docked under the top bar; only the expanded
     // result state toggles.
@@ -131,11 +139,13 @@ fun SettingsMainRoute(
     val exportLogLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
+        val options = currentExportOptions
+        resetExportOptions()
         if (uri != null) {
             // The export now runs logcat/LSPosed sync before zipping, so give
             // immediate feedback instead of a silent multi-second wait.
             Toast.makeText(context, exportLogsStartedStr, Toast.LENGTH_SHORT).show()
-            viewModel.exportLogsToUri(uri) { success, error ->
+            viewModel.exportLogsToUri(uri, options) { success, error ->
                 activity.runOnUiThread {
                     Toast.makeText(
                         context,
@@ -196,11 +206,15 @@ fun SettingsMainRoute(
                 showRestoreConfirmDialog = false
                 onOpenAbout()
             },
-            onExportLogs = { exportLogLauncher.launch(viewModel.exportFileName()) },
+            onExportLogs = {
+                resetExportOptions()
+                showExportLogsDialog = true
+            },
             onDeleteAllLogs = { showDeleteLogsConfirmDialog = true },
             onOpenAdvanced = onOpenAdvanced,
             onOpenMisc = onOpenMisc,
             onAutoCheckUpdateChanged = viewModel::setAutoCheckUpdateEnabled,
+            onGhProxyUpdateChanged = viewModel::setGhProxyUpdateEnabled,
             searchExpanded = searchExpanded,
             onSearchExpandedChange = { expanded ->
                 searchExpanded = expanded
@@ -218,6 +232,22 @@ fun SettingsMainRoute(
     SettingsDialogs(
         showRestoreConfirmDialog = showRestoreConfirmDialog,
         showDeleteLogsConfirmDialog = showDeleteLogsConfirmDialog,
+        showExportLogsDialog = showExportLogsDialog,
+        exportOptions = currentExportOptions,
+        onExportOptionsChange = { updated ->
+            exportIncludeAppLogs = updated.includeAppLogs
+            exportIncludeLsposedLogs = updated.includeLsposedLogs
+            exportIncludeSystemBrief = updated.includeSystemBrief
+            exportIncludeLogcat = updated.includeLogcat
+        },
+        onExportLogsConfirm = {
+            showExportLogsDialog = false
+            exportLogLauncher.launch(viewModel.exportFileName())
+        },
+        onExportLogsDismiss = {
+            showExportLogsDialog = false
+            resetExportOptions()
+        },
         onRestoreConfirm = {
             viewModel.restoreDefaultConfig()
             showRestoreConfirmDialog = false
@@ -247,6 +277,11 @@ fun SettingsMainRoute(
 private fun SettingsDialogs(
     showRestoreConfirmDialog: Boolean,
     showDeleteLogsConfirmDialog: Boolean,
+    showExportLogsDialog: Boolean,
+    exportOptions: LogExportOptions,
+    onExportOptionsChange: (LogExportOptions) -> Unit,
+    onExportLogsConfirm: () -> Unit,
+    onExportLogsDismiss: () -> Unit,
     onRestoreConfirm: () -> Unit,
     onRestoreDismiss: () -> Unit,
     onDeleteLogsConfirm: () -> Unit,
@@ -262,6 +297,14 @@ private fun SettingsDialogs(
         DeleteLogsConfirmDialog(
             onConfirm = onDeleteLogsConfirm,
             onDismiss = onDeleteLogsDismiss
+        )
+    }
+    if (showExportLogsDialog) {
+        ExportLogsDialog(
+            options = exportOptions,
+            onOptionsChange = onExportOptionsChange,
+            onConfirm = onExportLogsConfirm,
+            onDismiss = onExportLogsDismiss
         )
     }
 }
@@ -308,6 +351,7 @@ private fun SettingsRoute(
     onOpenAdvanced: () -> Unit,
     onOpenMisc: () -> Unit,
     onAutoCheckUpdateChanged: (Boolean) -> Unit,
+    onGhProxyUpdateChanged: (Boolean) -> Unit,
     searchExpanded: Boolean,
     onSearchExpandedChange: (Boolean) -> Unit,
     onOpenEntry: (com.qimian233.ztool.search.SearchEntry) -> Unit
@@ -372,6 +416,7 @@ private fun SettingsRoute(
                             onOpenAdvanced = onOpenAdvanced,
                             onOpenMisc = onOpenMisc,
                             onAutoCheckUpdateChanged = onAutoCheckUpdateChanged,
+                            onGhProxyUpdateChanged = onGhProxyUpdateChanged,
                         ),
                         bottomPadding = 32.dp
                     )
@@ -399,7 +444,8 @@ private fun settingsSections(
     onDeleteAllLogs: () -> Unit,
     onOpenAdvanced: () -> Unit,
     onOpenMisc: () -> Unit,
-    onAutoCheckUpdateChanged: (Boolean) -> Unit
+    onAutoCheckUpdateChanged: (Boolean) -> Unit,
+    onGhProxyUpdateChanged: (Boolean) -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -409,10 +455,10 @@ private fun settingsSections(
                     key = "app_settings_backup_config",
                     title = stringResource(R.string.page_settings_backup_config_to_file),
                     onClick = onBackup,
-                    icon = Icons.Rounded.Backup,
+                    icon = ZToolIcons.Backup,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -422,10 +468,10 @@ private fun settingsSections(
                     key = "app_settings_restore_config",
                     title = stringResource(R.string.page_settings_restore_config_from_file),
                     onClick = onRestore,
-                    icon = Icons.Rounded.RestorePage,
+                    icon = ZToolIcons.RestorePage,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -435,10 +481,10 @@ private fun settingsSections(
                     key = "app_settings_restore_default",
                     title = stringResource(R.string.page_settings_restore_default_config),
                     onClick = onRestoreDefault,
-                    icon = Icons.Rounded.SettingsBackupRestore,
+                    icon = ZToolIcons.SettingsBackupRestore,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -455,7 +501,7 @@ private fun settingsSections(
                     summary = stringResource(R.string.page_settings_display_entry_in_settings_summary),
                     checked = state.isEntryDisplayedInSettings,
                     onCheckedChange = onEntryDisplayChanged,
-                    icon = Icons.AutoMirrored.Rounded.OpenInNew
+                    icon = ZToolIcons.OpenInNew
                 ),
                 SettingItem.Switch(
                     key = "app_settings_show_all_apps",
@@ -463,7 +509,7 @@ private fun settingsSections(
                     summary = stringResource(R.string.page_settings_show_all_apps_summary),
                     checked = state.isShowAllAppsEnabled,
                     onCheckedChange = onShowAllAppsChanged,
-                    icon = Icons.Rounded.Apps
+                    icon = ZToolIcons.Apps
                 ),
                 SettingItem.Switch(
                     key = "app_settings_hide_launcher_icon",
@@ -471,21 +517,28 @@ private fun settingsSections(
                     summary = stringResource(R.string.page_settings_hide_launcher_icon_summary),
                     checked = state.isLauncherIconHidden,
                     onCheckedChange = onHideLauncherIconChanged,
-                    icon = Icons.Rounded.HideSource
+                    icon = ZToolIcons.HideSource
                 ),
                 SettingItem.Switch(
                     key = "app_settings_hide_from_recents",
                     title = stringResource(R.string.page_settings_hide_from_recents),
                     checked = state.isHideFromRecentsEnabled,
                     onCheckedChange = onHideFromRecentsChanged,
-                    icon = Icons.Rounded.VisibilityOff
+                    icon = ZToolIcons.VisibilityOff
                 ),
                 SettingItem.Switch(
                     key = "app_settings_auto_check_update",
                     title = stringResource(R.string.page_settings_auto_check_update_title),
                     checked = state.isAutoCheckUpdateEnabled,
                     onCheckedChange = onAutoCheckUpdateChanged,
-                    icon = Icons.Rounded.Update
+                    icon = ZToolIcons.Update
+                ),
+                SettingItem.Switch(
+                    key = "app_settings_use_gh_proxy_update",
+                    title = stringResource(R.string.page_settings_use_gh_proxy_update_title),
+                    checked = state.isGhProxyUpdateEnabled,
+                    onCheckedChange = onGhProxyUpdateChanged,
+                    icon = ZToolIcons.Speed
                 )
             )
         ),
@@ -500,16 +553,16 @@ private fun settingsSections(
                     options = LogLevel.entries,
                     optionLabel = { it.name },
                     onOptionSelected = onLogLevelChanged,
-                    icon = Icons.AutoMirrored.Rounded.Article
+                    icon = ZToolIcons.Article
                 ),
                 SettingItem.Action(
                     key = "app_settings_export_logs",
                     title = stringResource(R.string.page_settings_export_logs),
                     onClick = onExportLogs,
-                    icon = Icons.Rounded.Save,
+                    icon = ZToolIcons.Save,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -520,10 +573,10 @@ private fun settingsSections(
                     title = stringResource(R.string.page_settings_delete_all_logs),
                     summary = stringResource(R.string.page_settings_delete_all_logs_summary),
                     onClick = onDeleteAllLogs,
-                    icon = Icons.Rounded.DeleteForever,
+                    icon = ZToolIcons.DeleteForever,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -537,10 +590,10 @@ private fun settingsSections(
                     key = "app_settings_ui_theme",
                     title = stringResource(R.string.page_settings_app_ui_theme_settings),
                     onClick = onOpenThemeSettings,
-                    icon = Icons.Rounded.Palette,
+                    icon = ZToolIcons.Palette,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -550,10 +603,10 @@ private fun settingsSections(
                     key = "app_settings_language",
                     title = stringResource(R.string.page_settings_app_language_settings),
                     onClick = onOpenLanguageSettings,
-                    icon = Icons.Rounded.Language,
+                    icon = ZToolIcons.Language,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -564,10 +617,10 @@ private fun settingsSections(
                     title = stringResource(R.string.page_settings_misc_title),
                     summary = stringResource(R.string.page_settings_misc_summary),
                     onClick = onOpenMisc,
-                    icon = Icons.Rounded.Category,
+                    icon = ZToolIcons.Category,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -578,10 +631,10 @@ private fun settingsSections(
                     title = stringResource(R.string.page_settings_advanced_title),
                     summary = stringResource(R.string.page_settings_advanced_summary),
                     onClick = onOpenAdvanced,
-                    icon = Icons.Rounded.Build,
+                    icon = ZToolIcons.Build,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -595,10 +648,10 @@ private fun settingsSections(
                     key = "app_settings_about",
                     title = stringResource(R.string.page_settings_show_about_page),
                     onClick = onAbout,
-                    icon = Icons.Rounded.Info,
+                    icon = ZToolIcons.Info,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -656,4 +709,101 @@ private fun DeleteLogsConfirmDialog(
             )
         }
     )
+}
+
+@Composable
+private fun ExportLogsDialog(
+    options: LogExportOptions,
+    onOptionsChange: (LogExportOptions) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalZToolColorScheme.current
+    ZToolDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.page_settings_export_logs)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                ExportLogOptionRow(
+                    title = stringResource(R.string.page_settings_export_logs_app_title),
+                    summary = stringResource(R.string.page_settings_export_logs_app_summary),
+                    checked = options.includeAppLogs,
+                    onCheckedChange = { onOptionsChange(options.copy(includeAppLogs = it)) }
+                )
+                ExportLogOptionRow(
+                    title = stringResource(R.string.page_settings_export_logs_lsposed_title),
+                    summary = stringResource(R.string.page_settings_export_logs_lsposed_summary),
+                    checked = options.includeLsposedLogs,
+                    onCheckedChange = { onOptionsChange(options.copy(includeLsposedLogs = it)) }
+                )
+                ExportLogOptionRow(
+                    title = stringResource(R.string.page_settings_export_logs_system_brief_title),
+                    summary = stringResource(R.string.page_settings_export_logs_system_brief_summary),
+                    checked = options.includeSystemBrief,
+                    onCheckedChange = { onOptionsChange(options.copy(includeSystemBrief = it)) }
+                )
+                ExportLogOptionRow(
+                    title = stringResource(R.string.page_settings_export_logs_logcat_title),
+                    summary = stringResource(R.string.page_settings_export_logs_logcat_summary),
+                    summaryColor = colors.error,
+                    checked = options.includeLogcat,
+                    onCheckedChange = { onOptionsChange(options.copy(includeLogcat = it)) }
+                )
+            }
+        },
+        confirmButton = {
+            ZToolTextButton(
+                enabled = options.hasAnySelected,
+                onClick = onConfirm,
+                text = stringResource(R.string.common_confirm)
+            )
+        },
+        dismissButton = {
+            ZToolTextButton(
+                onClick = onDismiss,
+                text = stringResource(R.string.common_cancel),
+                isPrimary = false
+            )
+        }
+    )
+}
+
+@Composable
+private fun ExportLogOptionRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    summaryColor: androidx.compose.ui.graphics.Color = LocalZToolColorScheme.current.onSurfaceVariant
+) {
+    val colors = LocalZToolColorScheme.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ZToolCheckbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onSurface
+            )
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = summaryColor
+            )
+        }
+    }
 }

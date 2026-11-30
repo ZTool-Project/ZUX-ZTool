@@ -1,5 +1,4 @@
 system
-android
 com.android.systemui
 com.android.settings
 com.android.packageinstaller
@@ -18,3 +17,4 @@ com.sohu.inputmethod.sogou.oem
 com.lenovo.lsf.device
 com.tblenovo.tabpushout
 com.zui.freeform.sidebar
+com.zui.resolver

@@ -1,11 +1,14 @@
 package com.qimian233.ztool.service
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.os.Build
@@ -19,66 +22,50 @@ import android.view.ViewConfiguration
 import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.view.animation.OvershootInterpolator
-import androidx.core.graphics.toColorInt
+import com.qimian233.ztool.data.freeform.EdgeBubbleGeometry
 import kotlin.math.abs
 import kotlin.math.min
 
 /**
- * The edge-bubble capsule for one minimized freeform task — 1:1 replica of the Oplus
- * `FloatHandleView` visual stack (see docs/research/oplus-float-handle-gesture-spec.md
- * and the oplus-framework-res sources):
- *
- * - Container: `zoom_float_handle_view_relative_layout` — width = icon(48) + 2×inner(8)
- *   + screenMargin(30) = 94dp, height = icon + 2×inner = 64dp, OPAQUE background
- *   #f0f0f0 (light) / #444444 (dark), smooth-rounded outline (squircle, weight≈3,
- *   radius 18dp), clipToOutline, elevation 3.33dp with #38000000 shadows.
- * - Icon: 48dp, top/bottom margin 8dp; marginStart = screenMargin+inner (38dp) on the
- *   LEFT side, inner (8dp) on the RIGHT side — the screenMargin part of the container
- *   always hangs offscreen toward the docked edge (that IS the "connection pad"; there
- *   is no separate connector view in Oplus).
- * - FULL: only the screenMargin part offscreen; HALF: all but `collapse` (16dp)
- *   offscreen, icon invisible. Mode switch animates translationX inside a window wide
- *   enough for both positions (no per-frame updateViewLayout).
+ * Edge-bubble capsule view for one minimized freeform task, replicating Oplus's float-handle
+ * visual layout and FULL/HALF rail collapse behavior.
  */
+// See docs/research/oplus-float-handle-gesture-spec.md
 class EdgeBubbleView(
     context: Context,
     private val taskId: Int,
     initialSide: Int,
     initialCenterYRatio: Float,
-    private val listener: Listener
+    private val listener: Listener,
+    startStaged: Boolean = false
 ) : View(context) {
 
     interface Listener {
         /** Restore the task (tap or qualifying fling). */
-        fun onBubbleRestore(taskId: Int)
+        fun onBubbleRestore(taskId: Int, bubbleRect: Rect, side: Int)
         /** The bubble settled at `side` (0 left / 1 right) with remembered y ratio. */
         fun onBubbleSettled(taskId: Int, side: Int, centerYRatio: Float)
     }
 
     companion object {
-        private const val SIDE_LEFT = 0
-        private const val SIDE_RIGHT = 1
+        private const val SIDE_LEFT = EdgeBubbleGeometry.SIDE_LEFT
+        private const val SIDE_RIGHT = EdgeBubbleGeometry.SIDE_RIGHT
         private const val MODE_FULL = 2
         private const val MODE_HALF = 4
 
-        // Oplus values (oplus-framework-res + FloatHandleView/FloatHandleUIParams).
-        private const val ICON_SIZE_DP = 48f
-        private const val INNER_MARGIN_DP = 8f
-        private const val SCREEN_MARGIN_DP = 30f
-        // How much of the container hangs offscreen in FULL. Oplus reuses
-        // screen_margin here, but that retracts the bubble 30dp when pressed and
-        // breaks the "attached to the edge" look — keep the FULL hang small.
-        private const val FULL_HANG_DP = 24f
-        private const val CONTAINER_RADIUS_DP = 18f
-        private const val COLLAPSE_DP = 16f
-        private const val SQUIRCLE_WEIGHT = 3f
-        private const val ELEVATION_DP = 3.33f
-        /** Whole-bubble alpha in the collapsed state. */
-        private const val HALF_ALPHA = 0.45f
-        private const val SHADOW_COLOR_INT = 0x38000000
+        private const val ICON_SIZE_DP = EdgeBubbleGeometry.ICON_SIZE_DP
+        private const val INNER_MARGIN_DP = EdgeBubbleGeometry.INNER_MARGIN_DP
+        private const val SCREEN_MARGIN_DP = EdgeBubbleGeometry.SCREEN_MARGIN_DP
+        private const val FULL_HANG_DP = EdgeBubbleGeometry.FULL_HANG_DP
+        private const val CONTAINER_RADIUS_DP = EdgeBubbleGeometry.CONTAINER_RADIUS_DP
+        private const val COLLAPSE_DP = EdgeBubbleGeometry.COLLAPSE_DP
+        private const val SQUIRCLE_WEIGHT = EdgeBubbleGeometry.SQUIRCLE_WEIGHT
+        private const val ELEVATION_DP = EdgeBubbleGeometry.ELEVATION_DP
+        private const val HALF_ALPHA = EdgeBubbleGeometry.HALF_ALPHA
+        private const val SHADOW_COLOR_INT = EdgeBubbleGeometry.SHADOW_COLOR_INT
 
-        val BG_LIGHT = "#f0f0f0".toColorInt()
-        val BG_DARK = "#444444".toColorInt()
+        val BG_LIGHT = EdgeBubbleGeometry.BG_LIGHT_INT
+        val BG_DARK = EdgeBubbleGeometry.BG_DARK_INT
 
         private const val HALF_HIDE_DELAY_MS = 50L
         private const val APPEAR_FULL_MS = 600L
@@ -124,9 +111,13 @@ class EdgeBubbleView(
     private var downWinX = 0
     private var downWinY = 0
     private var dragging = false
+    private var staged = startStaged
+    val isStaged: Boolean get() = staged
+    private var exiting = false
     private var removed = false
     private var modeAnimator: ValueAnimator? = null
     private var snapAnimator: ValueAnimator? = null
+    private var restoreExpandAnimator: ValueAnimator? = null
     private var appIcon: Drawable? = null
 
     val layoutParams: WindowManager.LayoutParams = WindowManager.LayoutParams().apply {
@@ -134,7 +125,8 @@ class EdgeBubbleView(
         flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            (if (startStaged) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0)
         format = android.graphics.PixelFormat.TRANSLUCENT
         width = containerWpx + modeShiftPx
         height = containerHpx
@@ -149,20 +141,22 @@ class EdgeBubbleView(
         context,
         object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(e: MotionEvent): Boolean {
-                listener.onBubbleRestore(taskId)
+                if (exiting || removed) return false
+                listener.onBubbleRestore(taskId, currentBubbleScreenRect(), side)
                 return true
             }
 
             override fun onFling(
                 e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float
             ): Boolean {
+                if (exiting || removed) return false
                 val distance = abs(e2.rawX - (e1?.rawX ?: e2.rawX))
                 val velocity = abs(velocityX)
                 val fast = velocity > FLING_VELOCITY_PX && distance > FLING_DISTANCE_PX
                 val slow = velocity > (FLING_VELOCITY_PX + 0.5f) / 5f &&
                     distance > FLING_DISTANCE_PX * 5
                 if (fast || slow) {
-                    listener.onBubbleRestore(taskId)
+                    listener.onBubbleRestore(taskId, currentBubbleScreenRect(), side)
                     return true
                 }
                 return false
@@ -198,6 +192,21 @@ class EdgeBubbleView(
         outlineAmbientShadowColor = SHADOW_COLOR_INT
         outlineSpotShadowColor = SHADOW_COLOR_INT
         // Window anchor is the FULL position — no initial translation needed.
+        if (startStaged) {
+            alpha = 0f
+        } else {
+            scheduleHalfHide(APPEAR_FULL_MS)
+        }
+    }
+
+    /** Reveals a pre-attached invisible bubble when the dock animation finishes. */
+    fun revealFromStagedDock() {
+        if (removed || !staged) return
+        staged = false
+        layoutParams.flags = layoutParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        postApply()
+        alpha = 1f
+        invalidate()
         scheduleHalfHide(APPEAR_FULL_MS)
     }
 
@@ -230,7 +239,7 @@ class EdgeBubbleView(
         if (side == SIDE_LEFT) modeShiftPx.toFloat() else 0f
 
     private fun clampY(top: Int): Int {
-        val limit = dip(8f).toInt()
+        val limit = dip(EdgeBubbleGeometry.VERTICAL_CLAMP_MARGIN_DP).toInt()
         return top.coerceIn(limit, screenHeight - containerHpx - limit)
     }
 
@@ -273,16 +282,81 @@ class EdgeBubbleView(
 
     private fun scheduleHalfHide(delay: Long = HALF_HIDE_DELAY_MS) {
         mainHandler.postDelayed({
-            if (!dragging && mode != MODE_HALF && !removed) {
+            if (!dragging && !exiting && mode != MODE_HALF && !removed) {
                 setMode(MODE_HALF, animate = true)
             }
         }, delay)
     }
 
-    fun release() {
-        removed = true
+    fun currentBubbleScreenRect(): Rect {
+        val left = (layoutParams.x + containerOriginX() + translationX).toInt()
+        val top = layoutParams.y
+        return Rect(left, top, left + containerWpx, top + containerHpx)
+    }
+
+    /** Screen rect when the bubble is settled in FULL mode (`translationX == 0f`). */
+    fun fullBubbleScreenRect(): Rect {
+        val left = (layoutParams.x + containerOriginX()).toInt()
+        val top = layoutParams.y
+        return Rect(left, top, left + containerWpx, top + containerHpx)
+    }
+
+    /** Expands the bubble to FULL if collapsed, then invokes [onExpanded] with its rect. */
+    fun expandToFullForRestore(onExpanded: (Rect) -> Unit) {
+        if (exiting || removed) return
+        exiting = true
+        mode = MODE_FULL
+        mainHandler.removeCallbacksAndMessages(null)
         modeAnimator?.cancel()
         snapAnimator?.cancel()
+        restoreExpandAnimator?.cancel()
+        animate().setListener(null).cancel()
+        val fromTx = translationX
+        val fromAlpha = alpha
+        if (abs(fromTx) < 1f && fromAlpha >= 0.98f) {
+            translationX = 0f
+            alpha = 1f
+            onExpanded(fullBubbleScreenRect())
+            return
+        }
+        val frac = (abs(fromTx) / modeShiftPx.coerceAtLeast(1)).coerceIn(0.35f, 1f)
+        var cancelled = false
+        restoreExpandAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = (MODE_ANIM_MS * frac).toLong().coerceIn(80L, MODE_ANIM_MS)
+            interpolator = OvershootInterpolator(0.6f)
+            addUpdateListener { anim ->
+                val t = anim.animatedValue as Float
+                translationX = fromTx * (1f - t)
+                alpha = (fromAlpha + (1f - fromAlpha) * t.coerceIn(0f, 1f)).coerceIn(0f, 1f)
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: Animator) {
+                    cancelled = true
+                    if (restoreExpandAnimator === animation) restoreExpandAnimator = null
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    if (restoreExpandAnimator === animation) restoreExpandAnimator = null
+                    if (cancelled || removed) return
+                    translationX = 0f
+                    alpha = 1f
+                    onExpanded(fullBubbleScreenRect())
+                }
+            })
+            start()
+        }
+    }
+
+    fun release() {
+        removed = true
+        mainHandler.removeCallbacksAndMessages(null)
+        modeAnimator?.cancel()
+        snapAnimator?.cancel()
+        restoreExpandAnimator?.cancel()
+        modeAnimator = null
+        snapAnimator = null
+        restoreExpandAnimator = null
+        animate().setListener(null).cancel()
     }
 
     // endregion
@@ -290,7 +364,9 @@ class EdgeBubbleView(
     // region touch handling
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (staged || exiting || removed) return false
         gestureDetector.onTouchEvent(event)
+        if (exiting || removed) return true
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 mainHandler.removeCallbacksAndMessages(null)

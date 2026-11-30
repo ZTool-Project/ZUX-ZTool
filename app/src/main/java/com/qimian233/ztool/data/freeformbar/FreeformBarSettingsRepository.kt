@@ -35,6 +35,9 @@ class FreeformBarSettingsRepository(
             ),
             allAppsSearch = prefsUtils.loadBooleanSetting(
                 KEY_ALLAPPS_SEARCH, PreferenceKeys.SIDEBAR_ALLAPPS_SEARCH.default
+            ),
+            disableAutoHide = prefsUtils.loadBooleanSetting(
+                KEY_DISABLE_AUTO_HIDE, PreferenceKeys.SIDEBAR_DISABLE_AUTO_HIDE.default
             )
         )
     }
@@ -53,6 +56,10 @@ class FreeformBarSettingsRepository(
 
     fun saveAllAppsSearch(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_ALLAPPS_SEARCH, enabled)
+    }
+
+    fun saveDisableAutoHide(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_DISABLE_AUTO_HIDE, enabled)
     }
 
     /** Stores the drawer capacity, clamped to the range the UI offers. */
@@ -95,5 +102,6 @@ class FreeformBarSettingsRepository(
         private val KEY_RECENT_SLOTS = PreferenceKeys.SIDEBAR_DRAWER_RECENT_SLOTS.name
         private val KEY_ALLAPPS_SECTIONS = PreferenceKeys.SIDEBAR_ALLAPPS_SECTIONS.name
         private val KEY_ALLAPPS_SEARCH = PreferenceKeys.SIDEBAR_ALLAPPS_SEARCH.name
+        private val KEY_DISABLE_AUTO_HIDE = PreferenceKeys.SIDEBAR_DISABLE_AUTO_HIDE.name
     }
 }

@@ -1,31 +1,34 @@
 package com.qimian233.ztool.utils
 
 import android.app.Activity
+import android.app.BroadcastOptions
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.qimian233.ztool.data.freeform.FreeformAnimContract
+import com.qimian233.ztool.data.keys.ScopeKeys
 
 /**
  * App-side client for the freeform edge-bubble bridge inside system_server.
- *
- * The channel is ordered broadcasts (SELinux forbids publishing custom services from
- * system_server): commands go out as package-targeted ordered broadcasts to "android"
- * and the return value comes back via the broadcast result; hook-side events arrive as
- * broadcasts to ZTool. Must stay in sync with
- * [com.qimian233.ztool.hook.modules.systemframework.FreeformEdgeBubbleHook].
+ * Commands use ordered broadcasts to "android"; events arrive via broadcasts to ZTool.
  */
 object FreeformBubbleBridge {
 
     private const val TAG = "FreeformBubbleBridge"
     const val ACTION_COMMAND = "com.qimian233.ztool.action.FREEFORM_BUBBLE_COMMAND"
-    const val ACTION_EVENT = "com.qimian233.ztool.action.FREEFORM_BUBBLE_EVENT"
+    const val ACTION_EVENT = FreeformAnimContract.ACTION_BUBBLE_EVENT
     const val EVENT_BUBBLE_ADDED = 11
     const val EVENT_BUBBLE_REMOVED = 12
+    const val EVENT_BUBBLE_HIDE_HANDOFF = FreeformAnimContract.EVENT_BUBBLE_HIDE_HANDOFF
+    const val EVENT_BUBBLE_PREPARE_DOCK = FreeformAnimContract.EVENT_BUBBLE_PREPARE_DOCK
+    const val EVENT_BUBBLE_CANCEL_DOCK = FreeformAnimContract.EVENT_BUBBLE_CANCEL_DOCK
 
     /** A minimized freeform task as reported by the hook. */
     data class MinimizedTask(val taskId: Int, val side: Int, val packageName: String?)
@@ -40,6 +43,38 @@ object FreeformBubbleBridge {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    private fun sendOrderedWithIdentity(
+        context: Context,
+        intent: Intent,
+        resultReceiver: BroadcastReceiver
+    ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val options = BroadcastOptions.makeBasic()
+                .setShareIdentityEnabled(true)
+                .toBundle()
+            context.sendOrderedBroadcast(
+                intent,
+                null,
+                options,
+                resultReceiver,
+                mainHandler,
+                Activity.RESULT_CANCELED,
+                null,
+                null
+            )
+        } else {
+            context.sendOrderedBroadcast(
+                intent,
+                null,
+                resultReceiver,
+                mainHandler,
+                Activity.RESULT_CANCELED,
+                null,
+                null
+            )
+        }
+    }
+
     /**
      * Sends a command and delivers the hook's resultCode/resultExtras to [onResult]
      * on the main thread. Returns false immediately when the ordered broadcast has no
@@ -50,18 +85,18 @@ object FreeformBubbleBridge {
         onResult: (resultCode: Int, extras: Bundle?) -> Unit
     ): Boolean {
         val intent = Intent(ACTION_COMMAND).setPackage("android")
+            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
         build(intent)
         return try {
             val context = appContext ?: return false
-            context.sendOrderedBroadcast(
+            sendOrderedWithIdentity(
+                context,
                 intent,
-                null,
                 object : BroadcastReceiver() {
                     override fun onReceive(ctx: Context, received: Intent) {
                         onResult(resultCode, getResultExtras(true))
                     }
-                },
-                mainHandler, Activity.RESULT_CANCELED, null, null
+                }
             )
             true
         } catch (t: Throwable) {
@@ -87,6 +122,72 @@ object FreeformBubbleBridge {
     fun restoreTask(taskId: Int, onResult: (Boolean) -> Unit = {}) {
         sendCommand({ it.putExtra("cmd", 2).putExtra("task_id", taskId) }
         ) { code, _ -> onResult(code == 1) }
+    }
+
+    /** Sends the bubble's screen rect to SystemUI before restoring the task. */
+    fun notifySystemUiRestoreHint(
+        taskId: Int,
+        bubbleRect: Rect,
+        side: Int,
+        onDone: (accepted: Boolean) -> Unit
+    ) {
+        val context = appContext
+        if (context == null) {
+            onDone(false)
+            return
+        }
+        val intent = Intent(FreeformAnimContract.ACTION_SYSTEMUI_ANIM_CMD)
+            .setPackage(ScopeKeys.SYSTEM_UI.packageName)
+            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+            .apply {
+                putExtra(FreeformAnimContract.EXTRA_CMD, FreeformAnimContract.CMD_PREPARE_RESTORE)
+                putExtra(FreeformAnimContract.EXTRA_TASK_ID, taskId)
+                putExtra(FreeformAnimContract.EXTRA_SIDE, side)
+                putExtra(FreeformAnimContract.EXTRA_BUBBLE_LEFT, bubbleRect.left)
+                putExtra(FreeformAnimContract.EXTRA_BUBBLE_TOP, bubbleRect.top)
+                putExtra(FreeformAnimContract.EXTRA_BUBBLE_RIGHT, bubbleRect.right)
+                putExtra(FreeformAnimContract.EXTRA_BUBBLE_BOTTOM, bubbleRect.bottom)
+            }
+        try {
+            sendOrderedWithIdentity(
+                context,
+                intent,
+                object : BroadcastReceiver() {
+                    override fun onReceive(ctx: Context, received: Intent) {
+                        onDone(resultCode == 1)
+                    }
+                }
+            )
+        } catch (t: Throwable) {
+            Log.w(TAG, "notifySystemUiRestoreHint failed: ${t.message}")
+            onDone(false)
+        }
+    }
+
+    /** Asks SystemUI to dismiss its dock morph overlay once EdgeBubbleView renders. */
+    fun notifySystemUiDockOverlayDone(taskId: Int) {
+        val context = appContext ?: return
+        val intent = Intent(FreeformAnimContract.ACTION_SYSTEMUI_ANIM_CMD)
+            .setPackage(ScopeKeys.SYSTEM_UI.packageName)
+            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+            .apply {
+                putExtra(
+                    FreeformAnimContract.EXTRA_CMD,
+                    FreeformAnimContract.CMD_DOCK_OVERLAY_DONE
+                )
+                putExtra(FreeformAnimContract.EXTRA_TASK_ID, taskId)
+            }
+        try {
+            sendOrderedWithIdentity(
+                context,
+                intent,
+                object : BroadcastReceiver() {
+                    override fun onReceive(ctx: Context, received: Intent) = Unit
+                }
+            )
+        } catch (t: Throwable) {
+            Log.w(TAG, "notifySystemUiDockOverlayDone failed: ${t.message}")
+        }
     }
 
     fun listMinimized(onResult: (List<MinimizedTask>) -> Unit = {}) {
@@ -156,17 +257,37 @@ object FreeformBubbleBridge {
      */
     fun registerEventReceiver(
         context: Context,
-        onBubbleAdded: (taskId: Int, side: Int, pkg: String?) -> Unit,
-        onBubbleRemoved: (taskId: Int) -> Unit
+        onBubbleAdded: (taskId: Int, side: Int, pkg: String?, centerYRatio: Float) -> Unit,
+        onBubbleRemoved: (taskId: Int) -> Unit,
+        onBubbleHideHandoff: (taskId: Int) -> Unit = {},
+        onBubblePrepareDock: (taskId: Int, side: Int, pkg: String?, centerYRatio: Float) -> Unit =
+            { _, _, _, _ -> },
+        onBubbleCancelDock: (taskId: Int) -> Unit = {}
     ): BroadcastReceiver {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
-                when (intent.getIntExtra("event", -1)) {
+                when (intent.getIntExtra(FreeformAnimContract.EXTRA_EVENT, -1)) {
                     EVENT_BUBBLE_ADDED -> onBubbleAdded(
-                        intent.getIntExtra("task_id", -1),
-                        intent.getIntExtra("side", 0),
-                        intent.getStringExtra("pkg"))
-                    EVENT_BUBBLE_REMOVED -> onBubbleRemoved(intent.getIntExtra("task_id", -1))
+                        intent.getIntExtra(FreeformAnimContract.EXTRA_TASK_ID, -1),
+                        intent.getIntExtra(FreeformAnimContract.EXTRA_SIDE, 0),
+                        intent.getStringExtra(FreeformAnimContract.EXTRA_PKG),
+                        intent.getFloatExtra(FreeformAnimContract.EXTRA_CENTER_Y_RATIO, Float.NaN)
+                    )
+                    EVENT_BUBBLE_REMOVED -> onBubbleRemoved(
+                        intent.getIntExtra(FreeformAnimContract.EXTRA_TASK_ID, -1)
+                    )
+                    EVENT_BUBBLE_HIDE_HANDOFF -> onBubbleHideHandoff(
+                        intent.getIntExtra(FreeformAnimContract.EXTRA_TASK_ID, -1)
+                    )
+                    EVENT_BUBBLE_PREPARE_DOCK -> onBubblePrepareDock(
+                        intent.getIntExtra(FreeformAnimContract.EXTRA_TASK_ID, -1),
+                        intent.getIntExtra(FreeformAnimContract.EXTRA_SIDE, 0),
+                        intent.getStringExtra(FreeformAnimContract.EXTRA_PKG),
+                        intent.getFloatExtra(FreeformAnimContract.EXTRA_CENTER_Y_RATIO, Float.NaN)
+                    )
+                    EVENT_BUBBLE_CANCEL_DOCK -> onBubbleCancelDock(
+                        intent.getIntExtra(FreeformAnimContract.EXTRA_TASK_ID, -1)
+                    )
                 }
             }
         }
