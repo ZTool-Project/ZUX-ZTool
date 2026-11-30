@@ -2,15 +2,23 @@
 
 One or two sentences on what this release is about.
 
-## 功能
+## 重要说明
 
 - item
 
-## 修复
+## 行为变更
 
 - item
 
-## 优化
+## 新增功能
+
+- item
+
+## 功能修复
+
+- item
+
+## 功能优化
 
 - item
 
