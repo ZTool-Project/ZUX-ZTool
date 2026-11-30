@@ -5,9 +5,9 @@ on:
     - cron: '0 16 * * *'         # UTC 16:00 = 北京时间 (UTC+8) 次日 0:00
   workflow_dispatch:              # 手动触发（总是构建）
     inputs:
-      # 留空时使用下方 ZTOOL_ACTIVE_BRANCH；显式填写可临时构建任意分支、标签或 SHA。
+      # 留空时构建当前触发分支（默认分支）；显式填写可临时构建任意分支、标签或 SHA。
       ref:
-        description: 'Branch, tag, or SHA to build (empty = ZTOOL_ACTIVE_BRANCH)'
+        description: 'Branch, tag, or SHA to build (empty = current branch)'
         type: string
         default: ''
   workflow_call:                  # 供其他工作流复用（如 Draft a Release）
@@ -24,13 +24,6 @@ on:
         type: string
         default: ''
 
-# ---- 过渡期构建目标 ----
-# android-17 是当前活跃分支，预计合并进默认分支后删除。GitHub 的 schedule 只会执行
-# 默认分支（master）上的本文件，因此定时任务无法"跟随"android-17，只能在这里显式指定。
-# 置空表示构建默认分支；迁移结束、删除 android-17 后移除本变量即可。
-env:
-  ZTOOL_ACTIVE_BRANCH: android-17
-
 # 为 workflow run 设置友好的标题
 run-name: ${{ github.event_name == 'schedule' && 'Nightly' || github.event_name == 'workflow_dispatch' && 'Manual' || 'Release' }} build #${{ github.run_number }}
 
@@ -42,46 +35,27 @@ jobs:
       contents: write
 
     steps:
-      # ---- 解析本次实际构建的分支 ----
-      # Draft a Release 必须检出事件自带的 ref，只有定时/手动运行才可能重定向。
+      # ---- 解析本次实际构建的目标 ----
+      # 定时构建与 Draft a Release 始终使用事件自带的 ref（默认分支或发布分支）；
+      # 手动触发可通过 inputs.ref 临时指定任意分支、标签或 SHA。
       - name: Resolve build target
         id: target
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REQUESTED_REF: ${{ inputs.ref }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_call" ]]; then
-            echo "ref=" >> "$GITHUB_OUTPUT"
-            echo "branch=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
-            echo "cache_key=$(printf '%s' "$GITHUB_REF_NAME" | tr '/' '-')" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          target="${REQUESTED_REF:-$ZTOOL_ACTIVE_BRANCH}"
-          target="${target:-$GITHUB_REF_NAME}"
-
-          if [[ -n "$REQUESTED_REF" ]]; then
-            # 手动指定的 ref 交给 checkout 解析（可以是分支、标签或 SHA）。
-            sha="$REQUESTED_REF"
-          elif sha=$(gh api "repos/$GITHUB_REPOSITORY/branches/$target" --jq .commit.sha 2>/dev/null); then
-            # 固定在分支当前提交上，避免解析与检出之间分支移动。
-            :
-          elif [[ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch 2>/dev/null || true)" == "$GITHUB_REF_NAME" ]]; then
-            # 活跃分支被删除后自动回落到默认分支，避免过渡期结束后每夜构建永久失败。
-            echo "::warning::Branch '$target' does not exist; building '$GITHUB_REF_NAME' instead. Remove ZTOOL_ACTIVE_BRANCH from android.yml once the migration is done."
-            target="$GITHUB_REF_NAME"
-            sha="$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && -n "$REQUESTED_REF" ]]; then
+            target="$REQUESTED_REF"
+            ref="$REQUESTED_REF"
           else
-            # API 不可达时宁可失败，也不要静默构建一个并非目标的旧分支。
-            echo "::error::Cannot resolve branch '$target' and the repository API is unreachable; refusing to build an unintended branch."
-            exit 1
+            target="$GITHUB_REF_NAME"
+            ref=""
           fi
 
-          echo "ref=$sha" >> "$GITHUB_OUTPUT"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "branch=$target" >> "$GITHUB_OUTPUT"
           echo "cache_key=$(printf '%s' "$target" | tr '/' '-')" >> "$GITHUB_OUTPUT"
-          echo "Building $target at $sha"
+          echo "Building $target${ref:+ (ref: $ref)}"
 
       - name: Checkout code
         uses: actions/checkout@v7
@@ -245,10 +219,8 @@ jobs:
           name=$(jq -r '.elements[0].versionName' "$metadata")
           code=$(jq -r '.elements[0].versionCode' "$metadata")
           test -n "$name" && test -n "$code" && test "$code" != "null"
-          # 旧版 build.gradle 不识别 ZTOOL_BUILD_CHANNEL。若回落到尚未合并的分支，
-          # 必须先拦住，避免用 Beta/… 覆盖并清理掉有效的 canary Release。
           if [[ "$name" != *-canary.* ]]; then
-            echo "::error::Scheduled build produced '$name' instead of a canary version; refusing to publish. Check that ZTOOL_ACTIVE_BRANCH points at a branch with the canary versioning."
+            echo "::error::Scheduled build produced '$name' instead of a canary version; refusing to publish."
             exit 1
           fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
@@ -310,7 +282,7 @@ jobs:
           tag="$VERSION_NAME"
           # Same-day rebuild replaces the existing release instead of failing.
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
-          # 目标必须是实际构建的提交：定时任务运行在默认分支，github.sha 指向 master 而非 android-17。
+          # 固定指向本次实际构建的提交 SHA。
           gh release create "$tag" \
             --target "${{ steps.commit-info.outputs.sha }}" \
             --title "$VERSION_NAME (c$VERSION_CODE)" \
