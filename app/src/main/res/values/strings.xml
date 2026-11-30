@@ -1150,9 +1150,9 @@
     <string name="ui_components_reload_starting_message">开始热重载</string>
     <string name="ui_components_reload_result_message">热重载完成：成功 %1$d 个，失败 %2$d 个</string>
     <string name="ui_components_reload_unsupported_message">当前框架不支持热重载</string>
-    <string name="system_framework_half_width_punct_summary">中文模式下，列表中的符号强制以半角上屏。默认 #*-+=，与 PC 输入法惯例一致；纯中文标点（。，《》等）不受影响。</string>
+    <string name="system_framework_half_width_punct_summary" formatted="false">中文模式下，列表中的符号强制以半角上屏。默认 #*-+=&amp;%^，与 PC 输入法惯例一致；纯中文标点（。，《》等）不受影响。</string>
     <string name="system_framework_half_width_punct_hint">需要半角输出的符号列表</string>
-    <string name="system_framework_half_width_punct_supporting">全角/半角等价，配对符号自动成对生效。例：#*-+=</string>
+    <string name="system_framework_half_width_punct_supporting" formatted="false">全角/半角等价，配对符号自动成对生效。例：#*-+=&amp;%^</string>
     <string name="system_framework_screen_and_display_title">屏幕与显示</string>
     <string name="system_framework_keep_rotation_enable_title">保持屏幕方向为竖屏</string>
     <string name="system_framework_keep_rotation_enable_summary">将默认屏幕方向由横屏改为竖屏</string>
@@ -1174,7 +1174,6 @@
     <string name="system_framework_disable_hbm_thermal_limit_title">禁用高温降低亮度</string>
     <!--系统框架 · 包管理服务-->
     <string name="system_framework_pkgmgr_section_title">包管理服务</string>
-    <string name="system_framework_pkgmgr_android16_note">提示：核心破解功能组仅针对 Android 16 适配，在其他系统版本上可能不生效或引发异常。</string>
     <string name="system_framework_pkgmgr_allow_downgrade_title">允许降级安装</string>
     <string name="system_framework_pkgmgr_allow_downgrade_summary">跳过 versionCode 比较，允许安装版本号低于已装版本的 APK</string>
     <string name="system_framework_pkgmgr_bypass_verification_title">绕过签名校验</string>
@@ -1625,7 +1624,6 @@
     <string name="system_ui_animation_wallpaper_setting_title">动画与壁纸</string>
     <string name="system_ui_animation_wallpaper_setting_summary">充电动画与桌面动态壁纸设置</string>
     <string name="system_ui_misc_setting_summary">访客模式、人脸识别超时等杂项设置</string>
-    <string name="search_title">搜索</string>
     <string name="search_hint">搜索功能与设置</string>
     <string name="search_no_results">没有匹配的结果</string>
     <string name="search_empty_hint">输入关键词以查找本应用的功能与设置项</string>

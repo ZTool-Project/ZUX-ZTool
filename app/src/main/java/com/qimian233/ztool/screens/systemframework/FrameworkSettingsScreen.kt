@@ -513,12 +513,6 @@ private fun frameworkSettingsSections(
             title = stringResource(R.string.system_framework_pkgmgr_section_title),
             items = buildList {
                 add(
-                    SettingItem.Custom(
-                        key = "deco_framework_android16_note",
-                        content = { PkgMgrAndroid16Note() }
-                    )
-                )
-                add(
                     SettingItem.Switch(
                         title = stringResource(R.string.system_framework_pkgmgr_allow_downgrade_title),
                         summary = stringResource(R.string.system_framework_pkgmgr_allow_downgrade_summary),
@@ -706,16 +700,6 @@ private fun frameworkSettingsSections(
                 }
             }
         )
-    )
-}
-
-@Composable
-private fun PkgMgrAndroid16Note() {
-    Text(
-        text = stringResource(R.string.system_framework_pkgmgr_android16_note),
-        style = MaterialTheme.typography.bodySmall,
-        color = LocalZToolColorScheme.current.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
     )
 }
 

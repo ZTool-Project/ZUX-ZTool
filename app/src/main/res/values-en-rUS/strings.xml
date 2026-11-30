@@ -1023,9 +1023,9 @@
     <string name="ui_components_reload_starting_message">Starting hot reload</string>
     <string name="ui_components_reload_result_message">Hot reload finished: %1$d succeeded, %2$d failed</string>
     <string name="ui_components_reload_unsupported_message">This framework does not support hot reload</string>
-    <string name="system_framework_half_width_punct_summary">In Chinese mode, symbols in the list are always committed half-width. Defaults to #*-+=, matching PC IME conventions; pure CJK punctuation (。，《》 etc.) is unaffected.</string>
+    <string name="system_framework_half_width_punct_summary" formatted="false">In Chinese mode, symbols in the list are always committed half-width. Defaults to #*-+=&amp;%^, matching PC IME conventions; pure CJK punctuation (。，《》 etc.) is unaffected.</string>
     <string name="system_framework_half_width_punct_hint">Symbols to force half-width</string>
-    <string name="system_framework_half_width_punct_supporting">Full/half-width are equivalent; bracket pairs apply as a pair. Example: #*-+=</string>
+    <string name="system_framework_half_width_punct_supporting" formatted="false">Full/half-width are equivalent; bracket pairs apply as a pair. Example: #*-+=&amp;%^</string>
     <string name="system_framework_screen_and_display_title">Screen and Display</string>
     <string name="system_framework_keep_rotation_enable_title">Keep screen orientation portrait</string>
     <string name="system_framework_keep_rotation_enable_summary">Change the default screen orientation from landscape to portrait.</string>
@@ -1047,7 +1047,6 @@
     <string name="system_framework_disable_hbm_thermal_limit_title">Disable brightness reduction at high temperature</string>
     <!-- Framework · Package manager service -->
     <string name="system_framework_pkgmgr_section_title">Package manager service</string>
-    <string name="system_framework_pkgmgr_android16_note">Note: the Core Patch feature set is only adapted for Android 16. It may not work or cause unexpected behavior on other system versions.</string>
     <string name="system_framework_pkgmgr_allow_downgrade_title">Allow downgrade installs</string>
     <string name="system_framework_pkgmgr_allow_downgrade_summary">Skip the versionCode check and allow installing APKs with a lower versionCode than the installed one.</string>
     <string name="system_framework_pkgmgr_bypass_verification_title">Bypass signature verification</string>
@@ -1569,7 +1568,6 @@
     <string name="system_ui_animation_wallpaper_setting_title">Animation &amp; wallpaper</string>
     <string name="system_ui_animation_wallpaper_setting_summary">Charging animation and desktop live wallpaper settings</string>
     <string name="system_ui_misc_setting_summary">Guest mode, face authentication timeout and other misc settings</string>
-    <string name="search_title">Search</string>
     <string name="search_hint">Search features &amp; settings</string>
     <string name="search_no_results">No matching results</string>
     <string name="search_empty_hint">Type keywords to find features and settings in this app</string>

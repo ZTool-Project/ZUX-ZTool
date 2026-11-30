@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemframework
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.SystemHookModule
@@ -18,6 +19,7 @@ import java.security.cert.Certificate
  *   signature block when "reuse previous signatures" is disabled
  * - hasCommonAncestor lets sharedUser ancestry checks pass on the verifySignatures call path
  */
+@SuppressLint("PrivateApi")
 class PackageManagerDigestBypassHook : SystemHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.PKG_MGR_BYPASS_DIGEST.name
@@ -170,8 +172,10 @@ class PackageManagerDigestBypassHook : SystemHookModule() {
                     val block = pkcs7Ctor.newInstance(chain.getArg(0))
                     val signerInfos = getSignerInfos.invoke(block) as Array<*>
                     if (signerInfos.isEmpty()) return@hookWithId original
-                    val chainResult = getCertificateChain.invoke(signerInfos[0], block)
-                    when (chainResult) {
+                    when (
+                        val chainResult = getCertificateChain.invoke(signerInfos[0], block)
+                            ?: return@hookWithId original
+                    ) {
                         is Array<*> -> chainResult
                         is List<*> -> {
                             val certs = chainResult.filterIsInstance<Certificate>()

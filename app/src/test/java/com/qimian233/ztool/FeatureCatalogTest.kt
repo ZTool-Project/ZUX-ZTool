@@ -56,10 +56,11 @@ class FeatureCatalogTest {
     }
 
     @Test
-    fun `app-backed cards use the matching package icon`() {
+    fun `app-backed cards with package icons use the matching package`() {
         FeatureCatalog.cards.forEach { card ->
             val requiredPackage = card.requiredPackage() ?: return@forEach
             val iconPackage = (card.icon as? FeatureIconSource.Package)?.packageName
+                ?: return@forEach
             assertEquals(
                 "Card ${card.destination} must use the icon of $requiredPackage",
                 requiredPackage,

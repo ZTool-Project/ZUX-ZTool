@@ -159,15 +159,13 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
                 return true
             }
             val connectMethod = pcModeConnectDisplay
-            if (connectMethod != null &&
+            val inConnectDisplay = connectMethod != null &&
                 runCatching {
                     connectMethod.invoke(null, did) as? Boolean == true
                 }.getOrDefault(false)
-            ) {
-                return true
-            }
-            return runCatching { pcModeZuiDesktop?.invoke(null) as? Boolean == true }
-                .getOrDefault(false)
+            return inConnectDisplay ||
+                runCatching { pcModeZuiDesktop?.invoke(null) as? Boolean == true }
+                    .getOrDefault(false)
         }
 
         fun isVisibleRequested(taskInfo: ActivityManager.RunningTaskInfo): Boolean =
@@ -283,10 +281,8 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
         val sessionRepositionBounds: Field?,
         val execInitBounds: Field?,
         val execRescaleBounds: Field?,
-        val execTmpRescaleBounds: Field?,
         val organizerScaleTaskSurface: Method?,
         val organizerApplyTransaction: Method?,
-        val wctClass: Class<*>?,
         val wctCtor: java.lang.reflect.Constructor<*>?,
         val wctSetBounds: Method?,
         val transitionsStartTransition: Method?
@@ -591,6 +587,7 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
         }
         set.addAnimation(scale)
         set.addAnimation(alpha)
+        @Suppress("DEPRECATION")
         set.detachWallpaper = true
         set.fillAfter = true
         set.initialize(rect.width(), rect.height(), rect.width(), rect.height())
@@ -616,6 +613,7 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
         }
         set.addAnimation(scale)
         set.addAnimation(alpha)
+        @Suppress("DEPRECATION")
         set.detachWallpaper = true
         set.fillAfter = true
         set.initialize(rect.width(), rect.height(), rect.width(), rect.height())
@@ -2787,9 +2785,6 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
             },
             execInitBounds = executorClass?.let { optionalField(it, "mInitTaskBounds") },
             execRescaleBounds = executorClass?.let { optionalField(it, "mRescaleSurfaceBounds") },
-            execTmpRescaleBounds = executorClass?.let {
-                optionalField(it, "mTmpRescaleSurfaceBounds")
-            },
             organizerScaleTaskSurface = organizerClass?.let {
                 findMethodOptional(
                     it,
@@ -2806,7 +2801,6 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
             } else {
                 null
             },
-            wctClass = wctClass,
             wctCtor = runCatching { wctClass?.getConstructor() }.getOrNull(),
             wctSetBounds = if (wctClass != null && tokenClass != null) {
                 findMethodOptional(wctClass, "setBounds", tokenClass, Rect::class.java)
@@ -2832,8 +2826,8 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
             val ctrl = drag.listenerPinnedController?.get(listener) ?: return@runCatching false
             drag.pinnedIsPinned?.invoke(ctrl, taskId) as? Boolean == true
         }.getOrDefault(false)
-        if (pinnedByCtrl) return true
-        return runCatching { drag.listenerIsPinned?.getBoolean(listener) == true }.getOrDefault(false)
+        return pinnedByCtrl ||
+            runCatching { drag.listenerIsPinned?.getBoolean(listener) == true }.getOrDefault(false)
     }
 
     private fun positionerFieldsFor(target: Any, drag: DragReflect): PositionerFields? =
@@ -2966,15 +2960,16 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
         val point = PointF(rawX, dropBounds.top.toFloat())
         val paramTypes = calc.parameterTypes
         val indicatorType = runCatching {
-            when {
-                paramTypes.size == 2 &&
-                    (paramTypes[0] == Int::class.javaPrimitiveType ||
-                        paramTypes[0] == Int::class.javaObjectType) ->
+            when (paramTypes.size) {
+                2 -> if (
+                    paramTypes[0] == Int::class.javaPrimitiveType ||
+                    paramTypes[0] == Int::class.javaObjectType
+                ) {
                     calc.invoke(indicator, displayId, point)
-                paramTypes.size == 2 ->
+                } else {
                     calc.invoke(indicator, taskInfo, point)
-                paramTypes.size == 3 ->
-                    calc.invoke(indicator, displayLayout, taskInfo, point)
+                }
+                3 -> calc.invoke(indicator, displayLayout, taskInfo, point)
                 else -> null
             }
         }.getOrNull() ?: return true
@@ -3178,7 +3173,6 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
         const val RESTORE_HINT_TTL_MS = 3000L
         const val VELOCITY_STALE_MS = 120L
         const val RESTORE_START_ALPHA = 0.2f
-        const val BUBBLE_CORNER_RADIUS_DP = 18f
         const val DEFAULT_WINDOW_CORNER_RADIUS_DP = 24f
     }
 }

@@ -36,7 +36,7 @@ Outputs (UTF-8):
   - app/build/reports/unused_strings.json   (for later rename/cleanup tooling)
 
 Usage:
-  python tools/check_unused_strings.py [--no-lint] [--print-all]
+  python tools/check_unused_strings.py [--no-lint] [--print-all] [--strict]
 
 Scan scope: app/src/** (kt/java/xml/json/sh/prop/list/txt/md/...), plus
 app/build.gradle.kts and app/proguard-rules.pro. Generated build output and
@@ -199,6 +199,8 @@ def main() -> int:
                     help="skip cross-check against lint report")
     ap.add_argument("--print-all", action="store_true",
                     help="print full unused list to console, not only a preview")
+    ap.add_argument("--strict", action="store_true",
+                    help="exit with code 1 on unused strings/plurals/arrays or locale sync mismatches")
     args = ap.parse_args()
 
     default, locales, plurals_default, arrays_default = parse_declared()
@@ -384,6 +386,10 @@ def main() -> int:
     for locale, info in sync.items():
         print(f"locale {locale}: missing {len(info['missing'])}, "
               f"extra {len(info['extra'])}")
+        for n in info["missing"]:
+            print(f"  missing ({locale}): {n}")
+        for n in info["extra"]:
+            print(f"  extra ({locale}): {n}")
     if lint_names is not None:
         print(f"lint cross-check: flagged {len(lint_names)}, "
               f"agreement {len(payload['lint']['agreement'])}")
@@ -405,6 +411,22 @@ def main() -> int:
             print("  ... see full list in the report file")
     print(f"\nreport: {report_md}")
     print(f"json:   {report_json}")
+    if args.strict:
+        issues = []
+        if unused:
+            issues.append(f"{len(unused)} unused string(s)")
+        if plurals_unused:
+            issues.append(f"{len(plurals_unused)} unused plural(s)")
+        if arrays_unused:
+            issues.append(f"{len(arrays_unused)} unused string-array(s)")
+        for locale, info in sync.items():
+            if info["missing"]:
+                issues.append(f"{locale}: {len(info['missing'])} missing translation(s)")
+            if info["extra"]:
+                issues.append(f"{locale}: {len(info['extra'])} extra translation(s)")
+        if issues:
+            print("\n[strict] failed: " + "; ".join(issues), file=sys.stderr)
+            return 1
     return 0
 
 
