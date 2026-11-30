@@ -6,7 +6,7 @@
 - [x] Wire a searchable frontend toggle and both required scopes.
 - [x] Record findings and device verification steps in docs/research.
 - [x] Run required builds, search consistency, string checks, and diff review.
-- [ ] Archive this completed plan and commit scoped changes.
+- [x] Archive this completed plan and commit scoped changes.
 
 Expected scope: the two immersive hooks, HookManager, policy tests,
 Framework Repository/ViewModel/screen, FeatureCatalog, SearchIndex, both string locales,
