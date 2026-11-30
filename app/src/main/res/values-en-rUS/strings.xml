@@ -1568,7 +1568,6 @@
     <string name="system_ui_animation_wallpaper_setting_title">Animation &amp; wallpaper</string>
     <string name="system_ui_animation_wallpaper_setting_summary">Charging animation and desktop live wallpaper settings</string>
     <string name="system_ui_misc_setting_summary">Guest mode, face authentication timeout and other misc settings</string>
-    <string name="search_title">Search</string>
     <string name="search_hint">Search features &amp; settings</string>
     <string name="search_no_results">No matching results</string>
     <string name="search_empty_hint">Type keywords to find features and settings in this app</string>

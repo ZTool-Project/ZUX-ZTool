@@ -1624,7 +1624,6 @@
     <string name="system_ui_animation_wallpaper_setting_title">动画与壁纸</string>
     <string name="system_ui_animation_wallpaper_setting_summary">充电动画与桌面动态壁纸设置</string>
     <string name="system_ui_misc_setting_summary">访客模式、人脸识别超时等杂项设置</string>
-    <string name="search_title">搜索</string>
     <string name="search_hint">搜索功能与设置</string>
     <string name="search_no_results">没有匹配的结果</string>
     <string name="search_empty_hint">输入关键词以查找本应用的功能与设置项</string>
