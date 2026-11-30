@@ -1150,9 +1150,9 @@
     <string name="ui_components_reload_starting_message">开始热重载</string>
     <string name="ui_components_reload_result_message">热重载完成：成功 %1$d 个，失败 %2$d 个</string>
     <string name="ui_components_reload_unsupported_message">当前框架不支持热重载</string>
-    <string name="system_framework_half_width_punct_summary">中文模式下，列表中的符号强制以半角上屏。默认 #*-+=，与 PC 输入法惯例一致；纯中文标点（。，《》等）不受影响。</string>
+    <string name="system_framework_half_width_punct_summary" formatted="false">中文模式下，列表中的符号强制以半角上屏。默认 #*-+=&amp;%^，与 PC 输入法惯例一致；纯中文标点（。，《》等）不受影响。</string>
     <string name="system_framework_half_width_punct_hint">需要半角输出的符号列表</string>
-    <string name="system_framework_half_width_punct_supporting">全角/半角等价，配对符号自动成对生效。例：#*-+=</string>
+    <string name="system_framework_half_width_punct_supporting" formatted="false">全角/半角等价，配对符号自动成对生效。例：#*-+=&amp;%^</string>
     <string name="system_framework_screen_and_display_title">屏幕与显示</string>
     <string name="system_framework_keep_rotation_enable_title">保持屏幕方向为竖屏</string>
     <string name="system_framework_keep_rotation_enable_summary">将默认屏幕方向由横屏改为竖屏</string>

@@ -462,7 +462,7 @@ object PreferenceKeys {
         StringKey("pen_haptic_waveform_redirect_rules", "")
     // Forced half-width punctuation list; canonical ASCII forms, parsed with
     // fullwidth/halfwidth normalization and auto pairing on the hook side
-    val HALF_WIDTH_PUNCT_SIGNS = StringKey("half_width_punct_signs", "#*-+=")
+    val HALF_WIDTH_PUNCT_SIGNS = StringKey("half_width_punct_signs", "#*-+=&%^")
     val SOGOU_ENTER_KEY_MODE = StringKey("sogou_enter_key_mode", "enter_send")
     val CUSTOM_CONTROL_CENTER_DATE_FORMAT = StringKey("Custom_ControlCenterDateFormat", "yyyy年MM月dd日 EEEE")
     // Default lock-screen quote fetches the xygeng quote API; regex extracts the "content" field from the response

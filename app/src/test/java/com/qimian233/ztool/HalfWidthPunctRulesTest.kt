@@ -1,6 +1,7 @@
 package com.qimian233.ztool
 
 import android.text.InputType
+import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.hook.modules.systemframework.input.HalfWidthPunctRules
 import com.qimian233.ztool.hook.modules.systemframework.input.isPasswordInputType
 import org.junit.Assert.assertEquals
@@ -13,14 +14,18 @@ class HalfWidthPunctRulesTest {
 
     @Test
     fun buildPunctTable_defaultsMatchPcImeConventions() {
-        val table = HalfWidthPunctRules.buildPunctTable("#*-+=")
+        assertEquals("#*-+=&%^", PreferenceKeys.HALF_WIDTH_PUNCT_SIGNS.default)
+        val table = HalfWidthPunctRules.buildPunctTable(PreferenceKeys.HALF_WIDTH_PUNCT_SIGNS.default)
         assertEquals(
             mapOf(
                 '＃' to '#',
                 '＊' to '*',
                 '－' to '-',
                 '＋' to '+',
-                '＝' to '='
+                '＝' to '=',
+                '＆' to '&',
+                '％' to '%',
+                '＾' to '^'
             ),
             table
         )
@@ -29,8 +34,8 @@ class HalfWidthPunctRulesTest {
     @Test
     fun buildPunctTable_fullwidthAndHalfwidthConfigsAreEquivalent() {
         assertEquals(
-            HalfWidthPunctRules.buildPunctTable("#*-+="),
-            HalfWidthPunctRules.buildPunctTable("＃＊－＋＝")
+            HalfWidthPunctRules.buildPunctTable("#*-+=&%^"),
+            HalfWidthPunctRules.buildPunctTable("＃＊－＋＝＆％＾")
         )
     }
 
