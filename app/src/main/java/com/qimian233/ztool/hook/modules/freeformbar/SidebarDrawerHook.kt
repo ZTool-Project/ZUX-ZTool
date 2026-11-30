@@ -363,8 +363,8 @@ class SidebarDrawerHook : AppHookModule() {
     /** Host default order: pinyin-sorted launcher apps, keyed `pkg:userId`. */
     private fun allKeys(context: Context): List<String> {
         val method = generateLauncherApp ?: return emptyList()
-        val list = runCatching { method.invoke(null, context) as? List<Any> }.getOrNull()
-        return list?.mapNotNull { SidebarReflect.keyOf(it) } ?: emptyList()
+        val list = runCatching { method.invoke(null, context) as? List<*> }.getOrNull()
+        return list?.mapNotNull { it?.let(SidebarReflect::keyOf) } ?: emptyList()
     }
 
     private fun visibleFreeformKeys(context: Context): List<String> {
@@ -601,7 +601,7 @@ class SidebarDrawerHook : AppHookModule() {
     private fun installAllAppsPanel(context: Context) {
         val panel = allAppLayoutField?.get(context) as? android.view.ViewGroup ?: return
         val grid = appIconGvField?.get(context) as? android.view.View ?: return
-        val apps = appAllListField?.get(context) as? List<Any> ?: emptyList()
+        val apps = (appAllListField?.get(context) as? List<*>)?.filterNotNull() ?: emptyList()
         val palette = paletteFor(context)
         SidebarPressScale.palette = palette
         val gridImpl = allAppsGrid
@@ -676,7 +676,7 @@ class SidebarDrawerHook : AppHookModule() {
     private fun refreshAllApps(context: Context) {
         val grid = allAppsGrid ?: return
         if (!grid.isAdopted()) return
-        val apps = appAllListField?.get(context) as? List<Any> ?: return
+        val apps = (appAllListField?.get(context) as? List<*>)?.filterNotNull() ?: return
         val palette = paletteFor(context)
         grid.applyPalette(palette)
         grid.refresh(apps)
@@ -729,7 +729,8 @@ class SidebarDrawerHook : AppHookModule() {
     }
 
     private fun visibleKeys(context: Context): List<String> =
-        runCatching { visibleAppsList?.invoke(context) as? List<String> }.getOrNull() ?: emptyList()
+        runCatching { (visibleAppsList?.invoke(context) as? List<*>)?.filterIsInstance<String>() }
+            .getOrNull() ?: emptyList()
 
     /**
      * The host's "more" footer is identified by view identity, so the mapping survives the
