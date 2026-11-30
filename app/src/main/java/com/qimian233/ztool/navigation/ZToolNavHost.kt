@@ -29,6 +29,7 @@ import com.qimian233.ztool.screens.launcher.LauncherSettingsRoute
 import com.qimian233.ztool.screens.mobiledesktop.MobileDesktopSettingsRoute
 import com.qimian233.ztool.screens.ota.OtaSettingsRoute
 import com.qimian233.ztool.screens.packageinstaller.PackageInstallerSettingsRoute
+import com.qimian233.ztool.screens.resolver.ResolverMenuSettingsRoute
 import com.qimian233.ztool.screens.safecenter.SafeCenterSettingsRoute
 import com.qimian233.ztool.screens.sogouime.SogouImeSettingsRoute
 import com.qimian233.ztool.screens.pp.ZuiPerformanceSettingsRoute
@@ -37,6 +38,8 @@ import com.qimian233.ztool.screens.lsfdevice.DeviceServiceSettingsRoute
 import com.qimian233.ztool.screens.ztoolsettings.SettingsMainRoute
 import com.qimian233.ztool.screens.ztoolsettings.about.SettingsAboutRoute
 import com.qimian233.ztool.screens.ztoolsettings.about.SettingsAboutRouteName
+import com.qimian233.ztool.screens.ztoolsettings.about.SettingsAcknowledgementsRoute
+import com.qimian233.ztool.screens.ztoolsettings.about.SettingsChangelogRoute
 import com.qimian233.ztool.screens.ztoolsettings.advanced.EngineeringCodesRoute
 import com.qimian233.ztool.screens.ztoolsettings.advanced.PreferenceEditorRoute
 import com.qimian233.ztool.screens.ztoolsettings.advanced.SettingsAdvancedRoute
@@ -49,6 +52,7 @@ import com.qimian233.ztool.screens.systemui.controlcenter.ControlCenterSettingsR
 import com.qimian233.ztool.screens.systemui.lockscreen.LockScreenSettingsRoute
 import com.qimian233.ztool.screens.systemui.misc.SystemUiMiscSettingsRoute
 import com.qimian233.ztool.screens.systemui.statusbar.StatusBarSettingsRoute
+import com.qimian233.ztool.screens.zuisetting.FontManagerRoute
 import com.qimian233.ztool.screens.zuisetting.SettingsDetailRoute
 import com.qimian233.ztool.screens.zuisetting.magicwindowsearch.SearchPageRoute
 import com.qimian233.ztool.screens.zuiui.ZuiUiComponentsRoute
@@ -309,7 +313,54 @@ internal fun MainRouteNavHost(
                         }
                     }
                 },
+                onOpenAcknowledgements = {
+                    navController.navigate(HiddenRoute.SETTINGS_ACKNOWLEDGEMENTS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenChangelog = {
+                    navController.navigate(HiddenRoute.SETTINGS_CHANGELOG) {
+                        launchSingleTop = true
+                    }
+                },
                 targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.SETTINGS_ACKNOWLEDGEMENTS),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            SettingsAcknowledgementsRoute(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(HiddenRoute.SETTINGS_ABOUT) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.SETTINGS_CHANGELOG),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) {
+            SettingsChangelogRoute(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(HiddenRoute.SETTINGS_ABOUT) {
+                            launchSingleTop = true
+                        }
+                    }
+                }
             )
         }
         composable(
@@ -460,6 +511,31 @@ internal fun MainRouteNavHost(
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                onOpenFontManager = {
+                    navController.navigate(HiddenRoute.SETTINGS_DETAIL_FONT_MANAGER) {
+                        launchSingleTop = true
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.SETTINGS_DETAIL_FONT_MANAGER),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            FontManagerRoute(
+                title = stringResource(R.string.settings_font_manager_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.SettingsDetail.route) {
                             launchSingleTop = true
                         }
                     }
@@ -910,6 +986,27 @@ internal fun MainRouteNavHost(
                 targetId = backStackEntry.highlightTarget(),
             )
         }
+        composable(
+            route = routeWithTarget(FeatureDestination.ResolverMenu.route),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            ResolverMenuSettingsRoute(
+                title = stringResource(R.string.resolver_app_name),
+                packageName = ScopeKeys.ZUI_RESOLVER.packageName,
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(MainRoute.Features.name) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
     }
 
     NavHost(
@@ -996,6 +1093,7 @@ private fun navigationRouteIndex(rawRoute: String?): Int {
         HiddenRoute.SYSTEM_UI_ANIMATION_WALLPAPER -> 3
         HiddenRoute.SYSTEM_UI_MISC -> 3
         HiddenRoute.SETTINGS_DETAIL_MAGIC_WINDOW_SEARCH -> 3
+        HiddenRoute.SETTINGS_DETAIL_FONT_MANAGER -> 3
         FeatureDestination.Launcher.route -> 2
         FeatureDestination.MobileDesktop.route -> 2
         FeatureDestination.Framework.route -> 2
@@ -1007,9 +1105,12 @@ private fun navigationRouteIndex(rawRoute: String?): Int {
         FeatureDestination.FreeformBar.route -> 2
         FeatureDestination.UiComponents.route -> 2
         FeatureDestination.FreeformHub.route -> 2
+        FeatureDestination.ResolverMenu.route -> 2
         MainRoute.Settings.name -> 3
         HiddenRoute.SETTINGS_THEME -> 4
         HiddenRoute.SETTINGS_ABOUT -> 4
+        HiddenRoute.SETTINGS_ACKNOWLEDGEMENTS -> 5
+        HiddenRoute.SETTINGS_CHANGELOG -> 5
         HiddenRoute.SETTINGS_ADVANCED -> 4
         HiddenRoute.SETTINGS_MISC -> 4
         HiddenRoute.SETTINGS_ENGINEERING_CODES -> 5

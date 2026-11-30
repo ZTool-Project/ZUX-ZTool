@@ -36,14 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.Numbers
-import androidx.compose.material.icons.rounded.QueryStats
-import androidx.compose.material.icons.rounded.RestartAlt
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
@@ -67,6 +60,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.imageResource
@@ -74,6 +68,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -90,6 +85,7 @@ import com.qimian233.ztool.data.home.FirstrunPageSchema
 import com.qimian233.ztool.data.home.FirstrunSchemaRepository
 import com.qimian233.ztool.data.home.ZToolSource
 import com.qimian233.ztool.data.home.isVerifiedSourceInput
+import com.qimian233.ztool.data.update.recommendsGhProxyAcceleration
 import com.qimian233.ztool.ui.components.ZToolButton
 import com.qimian233.ztool.ui.components.ZToolCard
 import com.qimian233.ztool.ui.components.ZToolOutlinedTextField
@@ -128,13 +124,15 @@ fun FirstrunAgreementRoute(
     }
     val uiState by viewModel.uiState.collectAsState()
     val agreementReadScrollState = rememberScrollState()
-    val agreementPageScrollState = rememberScrollState()
+    val privacyPolicyReadScrollState = rememberScrollState()
     val permissionPageScrollState = rememberScrollState()
     val reportPageScrollState = rememberScrollState()
     val themePageScrollState = rememberScrollState()
+    val updatePageScrollState = rememberScrollState()
     val revealController = LocalThemeRevealController.current
     val introCoverColor = ztoolRevealCoverColor()
-    val gate = remember { ScrollToBottomAgreementGate() }
+    val agreementGate = remember { ScrollToBottomAgreementGate() }
+    val privacyPolicyGate = remember { ScrollToBottomAgreementGate() }
     // Pages to replay, frozen once per flow session: acceptance marks written
     // while the flow runs must not shrink the list under the user's feet.
     // Splash always opens the flow and is not part of the registry.
@@ -186,7 +184,12 @@ fun FirstrunAgreementRoute(
     }
 
     DisposableEffect(agreementReadScrollState.value, agreementReadScrollState.maxValue) {
-        gate.onScrollChanged(agreementReadScrollState.value < agreementReadScrollState.maxValue)
+        agreementGate.onScrollChanged(agreementReadScrollState.value < agreementReadScrollState.maxValue)
+        onDispose { }
+    }
+
+    DisposableEffect(privacyPolicyReadScrollState.value, privacyPolicyReadScrollState.maxValue) {
+        privacyPolicyGate.onScrollChanged(privacyPolicyReadScrollState.value < privacyPolicyReadScrollState.maxValue)
         onDispose { }
     }
 
@@ -273,13 +276,32 @@ fun FirstrunAgreementRoute(
                     )
                     FirstrunPage.Agreement -> AgreementPage(
                         showHeader = agreementDisplayMode == FirstrunDisplayMode.FirstRun,
+                        headerTitle = stringResource(R.string.page_firstrun_agreement_screen_title),
+                        headerSubtitle = stringResource(R.string.page_firstrun_agreement_screen_subtitle),
+                        sectionTitle = stringResource(R.string.page_firstrun_agreement_title),
                         isLastPage = page == pages.last(),
                         markdownText = uiState.agreementMarkdown,
-                        pageScrollState = agreementPageScrollState,
                         readScrollState = agreementReadScrollState,
-                        firstPageReady = gate.satisfied,
+                        readReady = agreementGate.satisfied,
                         onNext = { tapAnchor ->
                             navigateForward(tapAnchor) { viewModel.completeAgreementPage() }
+                        },
+                        onDisagree = { _ ->
+                            viewModel.declineAgreement()
+                            onAgreementDeclined()
+                        }
+                    )
+                    FirstrunPage.PrivacyPolicy -> AgreementPage(
+                        showHeader = true,
+                        headerTitle = stringResource(R.string.page_firstrun_privacy_policy_title),
+                        headerSubtitle = stringResource(R.string.page_firstrun_privacy_policy_summary),
+                        sectionTitle = stringResource(R.string.page_firstrun_privacy_policy_read_title),
+                        isLastPage = page == pages.last(),
+                        markdownText = uiState.privacyPolicyMarkdown,
+                        readScrollState = privacyPolicyReadScrollState,
+                        readReady = privacyPolicyGate.satisfied,
+                        onNext = { tapAnchor ->
+                            navigateForward(tapAnchor) { viewModel.completePrivacyPolicyPage() }
                         },
                         onDisagree = { _ ->
                             viewModel.declineAgreement()
@@ -370,6 +392,28 @@ fun FirstrunAgreementRoute(
                             onBack = navigateBack
                         )
                     }
+                    FirstrunPage.UpdateSource -> {
+                        val settingsViewModel = rememberSettingsViewModel(activity)
+                        val settingsUiState by settingsViewModel.uiState.collectAsState()
+                        val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
+                        LaunchedEffect(languageTag) {
+                            settingsViewModel.applyGhProxyUpdateRecommendation(
+                                recommendsGhProxyAcceleration(languageTag)
+                            )
+                        }
+                        FirstrunUpdatePage(
+                            isGhProxyUpdateEnabled = settingsUiState.isGhProxyUpdateEnabled,
+                            isAutoCheckUpdateEnabled = settingsUiState.isAutoCheckUpdateEnabled,
+                            isPrereleaseUpdateEnabled = settingsUiState.isPrereleaseUpdateEnabled,
+                            isLastPage = page == pages.last(),
+                            pageScrollState = updatePageScrollState,
+                            onGhProxyUpdateChanged = settingsViewModel::setGhProxyUpdateEnabled,
+                            onAutoCheckUpdateChanged = settingsViewModel::setAutoCheckUpdateEnabled,
+                            onPrereleaseUpdateChanged = settingsViewModel::setPrereleaseUpdateEnabled,
+                            onNext = { tapAnchor -> navigateForward(tapAnchor, null) },
+                            onBack = navigateBack
+                        )
+                    }
                 }
             }
         }
@@ -445,51 +489,47 @@ private fun SplashPage(
 @Composable
 private fun AgreementPage(
     showHeader: Boolean,
+    headerTitle: String,
+    headerSubtitle: String,
+    sectionTitle: String,
     isLastPage: Boolean,
     markdownText: String,
-    pageScrollState: ScrollState,
     readScrollState: ScrollState,
-    firstPageReady: Boolean,
+    readReady: Boolean,
     onNext: (Offset) -> Unit,
     onDisagree: (Offset) -> Unit
 ) {
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(20.dp)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(pageScrollState)
-                .padding(bottom = 88.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (showHeader) {
-                PageHeader(
-                    title = stringResource(R.string.page_firstrun_agreement_screen_title),
-                    subtitle = stringResource(R.string.page_firstrun_agreement_screen_subtitle)
-                )
-            }
-
-            Text(
-                text = stringResource(R.string.page_firstrun_agreement_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-
-            AgreementContentCard(
-                markdownText = markdownText,
-                scrollState = readScrollState
+        if (showHeader) {
+            PageHeader(
+                title = headerTitle,
+                subtitle = headerSubtitle
             )
         }
 
+        Text(
+            text = sectionTitle,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+
+        AgreementContentCard(
+            markdownText = markdownText,
+            modifier = Modifier.weight(1f),
+            scrollState = readScrollState,
+            containerHeight = Dp.Unspecified
+        )
+
         BottomActionBar(
-            modifier = Modifier.align(Alignment.BottomCenter),
             nextText = stringResource(
                 if (isLastPage) R.string.page_firstrun_agreement_confirm else R.string.page_firstrun_next_step
             ),
-            nextEnabled = firstPageReady,
+            nextEnabled = readReady,
             onNext = onNext,
             onDisagree = onDisagree
         )
@@ -537,6 +577,18 @@ private fun SourceVerifyPage(
                 text = stringResource(R.string.page_firstrun_verify_body),
                 style = MaterialTheme.typography.bodyMedium
             )
+
+            ZToolCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = LocalZToolColorScheme.current.tertiaryContainer
+            ) {
+                Text(
+                    text = stringResource(R.string.page_firstrun_verify_migration_notice),
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalZToolColorScheme.current.onTertiaryContainer
+                )
+            }
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -645,21 +697,21 @@ private fun PermissionPage(
                         title = stringResource(R.string.page_firstrun_root_title),
                         summary = stringResource(R.string.page_firstrun_root_summary),
                         checked = state.hasRoot,
-                        icon = Icons.Rounded.Numbers,
+                        icon = ZToolIcons.Numbers,
                         onClick = onRequestRoot
                     ),
                     ActionEntry(
                         title = stringResource(R.string.page_firstrun_module_title),
                         summary = stringResource(R.string.page_firstrun_module_summary),
                         checked = state.isModuleActive,
-                        icon = Icons.Rounded.Extension,
+                        icon = ZToolIcons.Extension,
                         onClick = onCheckModule
                     ),
                     ActionEntry(
                         title = stringResource(R.string.page_firstrun_packages_title),
                         summary = stringResource(R.string.page_firstrun_packages_summary),
                         checked = state.canListApps,
-                        icon = Icons.Rounded.Apps,
+                        icon = ZToolIcons.Apps,
                         onClick = onRequestPackages
                     )
                 )
@@ -674,21 +726,21 @@ private fun PermissionPage(
                         title = stringResource(R.string.page_firstrun_usage_title),
                         summary = stringResource(R.string.page_firstrun_usage_summary),
                         checked = state.hasUsageStats,
-                        icon = Icons.Rounded.QueryStats,
+                        icon = ZToolIcons.QueryStats,
                         onClick = onRequestUsage
                     ),
                     ActionEntry(
                         title = stringResource(R.string.page_firstrun_overlay_title),
                         summary = stringResource(R.string.page_firstrun_overlay_summary),
                         checked = state.hasOverlay,
-                        icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                        icon = ZToolIcons.OpenInNew,
                         onClick = onRequestOverlay
                     ),
                     ActionEntry(
                         title = stringResource(R.string.page_firstrun_autostart_title),
                         summary = stringResource(R.string.page_firstrun_autostart_summary),
                         checked = state.hasAutoStart,
-                        icon = Icons.Rounded.RestartAlt,
+                        icon = ZToolIcons.RestartAlt,
                         onClick = onRequestAutoStart
                     )
                 )
@@ -848,7 +900,7 @@ private fun FirstrunActionCard(
                     modifier = Modifier.weight(1f)
                 )
                 if (checked) {
-                    Icon(imageVector = Icons.Rounded.Check, contentDescription = null, tint = LocalZToolColorScheme.current.primary)
+                    Icon(imageVector = ZToolIcons.Check, contentDescription = null, tint = LocalZToolColorScheme.current.primary)
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -936,18 +988,22 @@ private class FirstrunAgreementViewModelFactory(
 private enum class FirstrunPage {
     Splash,
     Agreement,
+    PrivacyPolicy,
     SourceVerify,
     Report,
     Permissions,
-    Theme
+    Theme,
+    UpdateSource
 }
 
 private fun FirstrunPageSchema.toFirstrunPage(): FirstrunPage = when (this) {
     FirstrunPageSchema.AGREEMENT -> FirstrunPage.Agreement
+    FirstrunPageSchema.PRIVACY_POLICY -> FirstrunPage.PrivacyPolicy
     FirstrunPageSchema.SOURCE_VERIFY -> FirstrunPage.SourceVerify
     FirstrunPageSchema.REPORT -> FirstrunPage.Report
     FirstrunPageSchema.PERMISSIONS -> FirstrunPage.Permissions
     FirstrunPageSchema.THEME -> FirstrunPage.Theme
+    FirstrunPageSchema.UPDATE_SOURCE -> FirstrunPage.UpdateSource
 }
 
 /**

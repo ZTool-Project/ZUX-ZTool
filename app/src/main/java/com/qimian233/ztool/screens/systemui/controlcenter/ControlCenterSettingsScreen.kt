@@ -5,6 +5,7 @@ package com.qimian233.ztool.screens.systemui.controlcenter
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
@@ -18,10 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Refresh
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -158,6 +156,7 @@ fun ControlCenterSettingsRoute(
             onCustomSecondLabelActiveColorEditingFinished = viewModel::finishCustomSecondLabelActiveColorEditing,
             onNoTileLabelsChanged = viewModel::setNoTileLabels,
             onMediaOutputDialogCenterChanged = viewModel::setMediaOutputDialogCenter,
+            onMediaOutputDialogColorChanged = viewModel::setMediaOutputDialogColor,
             onCustomQsColorSwitchChanged = viewModel::setCustomQsColorSwitch,
             onNotificationCenterBlurEnabledChanged = viewModel::setNotificationCenterBlurEnabled,
             onNotificationCenterBlurPercentChanged = viewModel::setNotificationCenterBlurPercent,
@@ -172,6 +171,7 @@ fun ControlCenterSettingsRoute(
             onQsTileColumnsChanged = viewModel::setQsTileColumns,
             onCustomizeSliderStyleChanged = viewModel::setCustomizeSliderStyle,
             onSliderStyleValueChanged = viewModel::setSliderStyleValue,
+            onSwapSlidersPositionChanged = viewModel::setSwapSlidersPosition,
             onRestartScope = viewModel::showRestartDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -261,6 +261,7 @@ private fun ControlCenterSettingsScreen(
     onCustomSecondLabelActiveColorEditingFinished: () -> Unit,
     onNoTileLabelsChanged: (Boolean) -> Unit,
     onMediaOutputDialogCenterChanged: (Boolean) -> Unit,
+    onMediaOutputDialogColorChanged: (Boolean) -> Unit,
     onCustomQsColorSwitchChanged: (Boolean) -> Unit,
     onNotificationCenterBlurEnabledChanged: (Boolean) -> Unit,
     onNotificationCenterBlurPercentChanged: (Int) -> Unit,
@@ -277,6 +278,7 @@ private fun ControlCenterSettingsScreen(
     onQsTileColumnsChanged: (Int) -> Unit,
     onCustomizeSliderStyleChanged: (Boolean) -> Unit,
     onSliderStyleValueChanged: (Boolean) -> Unit,
+    onSwapSlidersPositionChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -288,7 +290,7 @@ private fun ControlCenterSettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = ZToolIcons.ArrowBack,
                             contentDescription = null
                         )
                     }
@@ -298,7 +300,7 @@ private fun ControlCenterSettingsScreen(
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
                 onClick = onRestartScope,
-                icon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
+                icon = { Icon(ZToolIcons.Refresh, contentDescription = null) },
                 text = { Text(stringResource(R.string.common_restart_yes)) }
             )
         }
@@ -347,6 +349,7 @@ private fun ControlCenterSettingsScreen(
                         onCustomSecondLabelActiveColorEditingFinished = onCustomSecondLabelActiveColorEditingFinished,
                         onNoTileLabelsChanged = onNoTileLabelsChanged,
                         onMediaOutputDialogCenterChanged = onMediaOutputDialogCenterChanged,
+                        onMediaOutputDialogColorChanged = onMediaOutputDialogColorChanged,
                         onCustomQsColorSwitchChanged = onCustomQsColorSwitchChanged,
                         onNotificationCenterBlurEnabledChanged = onNotificationCenterBlurEnabledChanged,
                         onNotificationCenterBlurPercentChanged = onNotificationCenterBlurPercentChanged,
@@ -363,6 +366,7 @@ private fun ControlCenterSettingsScreen(
                         onQsTileColumnsChanged = onQsTileColumnsChanged,
                         onCustomizeSliderStyleChanged = onCustomizeSliderStyleChanged,
                         onSliderStyleValueChanged = onSliderStyleValueChanged,
+                        onSwapSlidersPositionChanged = onSwapSlidersPositionChanged,
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -401,6 +405,7 @@ private fun controlCenterSettingsSections(
     onCustomSecondLabelActiveColorEditingFinished: () -> Unit,
     onNoTileLabelsChanged: (Boolean) -> Unit,
     onMediaOutputDialogCenterChanged: (Boolean) -> Unit,
+    onMediaOutputDialogColorChanged: (Boolean) -> Unit,
     onCustomQsColorSwitchChanged: (Boolean) -> Unit,
     onNotificationCenterBlurEnabledChanged: (Boolean) -> Unit,
     onNotificationCenterBlurPercentChanged: (Int) -> Unit,
@@ -415,6 +420,7 @@ private fun controlCenterSettingsSections(
     onQsTileColumnsChanged: (Int) -> Unit,
     onCustomizeSliderStyleChanged: (Boolean) -> Unit,
     onSliderStyleValueChanged: (Boolean) -> Unit,
+    onSwapSlidersPositionChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -465,13 +471,22 @@ private fun controlCenterSettingsSections(
                         key = "control_center_long_press"
                     )
                 )
+                SettingItem.Switch(
+                    title = stringResource(R.string.system_ui_media_output_dialog_center_title),
+                    summary = stringResource(R.string.system_ui_media_output_dialog_center_summary),
+                    checked = state.mediaOutputDialogCenter,
+                    onCheckedChange = onMediaOutputDialogCenterChanged,
+                    maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
+                    unsupportedHint = stringResource(R.string.system_ui_media_output_dialog_center_native_summary),
+                    key = "control_center_media_output_dialog_center"
+                )
                 add(
                     SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_media_output_dialog_center_title),
-                        summary = stringResource(R.string.system_ui_media_output_dialog_center_summary),
-                        checked = state.mediaOutputDialogCenter,
-                        onCheckedChange = onMediaOutputDialogCenterChanged,
-                        key = "control_center_media_output_dialog_center"
+                        title = stringResource(R.string.system_ui_media_output_dialog_color_title),
+                        summary = stringResource(R.string.system_ui_media_output_dialog_color_summary),
+                        checked = state.mediaOutputDialogColor,
+                        onCheckedChange = onMediaOutputDialogColorChanged,
+                        key = "control_center_media_output_dialog_color"
                     )
                 )
                 add(
@@ -702,6 +717,15 @@ private fun controlCenterSettingsSections(
                         )
                     )
                 }
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_control_center_swap_sliders_title),
+                        summary = stringResource(R.string.system_ui_control_center_swap_sliders_summary),
+                        checked = state.swapSlidersPosition,
+                        onCheckedChange = onSwapSlidersPositionChanged,
+                        key = "control_center_swap_sliders"
+                    )
+                )
             }
         ),
         SettingSection(
@@ -896,7 +920,7 @@ private fun CustomDateSettingsContent(
             modifier = Modifier.padding(start = 12.dp)
         ) {
             Icon(
-                imageVector = Icons.Rounded.Info,
+                imageVector = ZToolIcons.Info,
                 contentDescription = stringResource(R.string.system_ui_common_tooltip_content_description),
                 tint = LocalZToolColorScheme.current.onSurfaceVariant
             )

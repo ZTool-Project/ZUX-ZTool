@@ -1,5 +1,6 @@
 package com.qimian233.ztool.screens.systemui.lockscreen
 
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
@@ -13,10 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Refresh
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -95,6 +93,7 @@ fun LockScreenSettingsRoute(
             state = uiState,
             onBack = onBack,
             onYiYanChanged = viewModel::setYiYanEnabled,
+            onOverrideDeviceOwnerInfoChanged = viewModel::setOverrideDeviceOwnerInfo,
             onNativeAodChanged = viewModel::setNativeAodEnabled,
             onLenovoAodChanged = viewModel::setLenovoAodEnabled,
             onOpenLenovoAodSettings = viewModel::openLenovoAodSettings,
@@ -179,6 +178,7 @@ private fun LockScreenSettingsScreen(
     state: LockScreenSettingsUiState,
     onBack: () -> Unit,
     onYiYanChanged: (Boolean) -> Unit,
+    onOverrideDeviceOwnerInfoChanged: (Boolean) -> Unit,
     onNativeAodChanged: (Boolean) -> Unit,
     onLenovoAodChanged: (Boolean) -> Unit,
     onOpenLenovoAodSettings: () -> Unit,
@@ -207,7 +207,7 @@ private fun LockScreenSettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = ZToolIcons.ArrowBack,
                             contentDescription = null
                         )
                     }
@@ -217,7 +217,7 @@ private fun LockScreenSettingsScreen(
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
                 onClick = onRestartScope,
-                icon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
+                icon = { Icon(ZToolIcons.Refresh, contentDescription = null) },
                 text = { Text(stringResource(R.string.common_restart_yes)) }
             )
         }
@@ -239,6 +239,7 @@ private fun LockScreenSettingsScreen(
                     sections = lockScreenSettingsSections(
                         state = state,
                         onYiYanChanged = onYiYanChanged,
+                        onOverrideDeviceOwnerInfoChanged = onOverrideDeviceOwnerInfoChanged,
                         onNativeAodChanged = onNativeAodChanged,
                         onLenovoAodChanged = onLenovoAodChanged,
                         onOpenLenovoAodSettings = onOpenLenovoAodSettings,
@@ -269,6 +270,7 @@ private fun LockScreenSettingsScreen(
 private fun lockScreenSettingsSections(
     state: LockScreenSettingsUiState,
     onYiYanChanged: (Boolean) -> Unit,
+    onOverrideDeviceOwnerInfoChanged: (Boolean) -> Unit,
     onNativeAodChanged: (Boolean) -> Unit,
     onLenovoAodChanged: (Boolean) -> Unit,
     onOpenLenovoAodSettings: () -> Unit,
@@ -299,6 +301,15 @@ private fun lockScreenSettingsSections(
         )
         if (state.yiYanEnabled) {
             add(
+                SettingItem.Switch(
+                    title = stringResource(R.string.system_ui_lock_screen_override_device_owner_title),
+                    summary = stringResource(R.string.system_ui_lock_screen_override_device_owner_summary),
+                    checked = state.overrideDeviceOwnerInfo,
+                    onCheckedChange = onOverrideDeviceOwnerInfoChanged,
+                    key = "lock_screen_override_device_owner"
+                )
+            )
+            add(
                 SettingItem.Custom(
                     key = "lock_screen_yi_yan_config",
                     content = {
@@ -314,45 +325,36 @@ private fun lockScreenSettingsSections(
                 )
             )
         }
-        if (state.nativeClockColorAvailable) {
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.system_ui_lock_screen_clock_color_title),
+                summary = stringResource(R.string.system_ui_lock_screen_clock_color_summary),
+                checked = state.clockColorCustom,
+                onCheckedChange = onClockColorCustomChanged,
+                maxSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM,
+                unsupportedHint = stringResource(R.string.system_ui_lock_screen_clock_color_native_summary),
+                key = "lock_screen_clock_color"
+            )
+        )
+        if (state.clockColorCustom &&
+            Build.VERSION.SDK_INT <= Build.VERSION_CODES.VANILLA_ICE_CREAM
+        ) {
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_ui_lock_screen_clock_color_title),
-                    summary = stringResource(R.string.system_ui_lock_screen_clock_color_native_summary),
-                    checked = false,
-                    onCheckedChange = {},
-                    enabled = false,
-                    key = "lock_screen_clock_color"
+                SettingItem.Custom(
+                    key = "lock_screen_clock_color_picker",
+                    content = {
+                        ZToolArgbColorTextFieldRow(
+                            label = stringResource(R.string.system_ui_lock_screen_clock_color_picker_label),
+                            value = state.clockColorText,
+                            onValueChange = onClockColorTextChanged,
+                            defaultText = "FFFFFFFF",
+                            summary = "#%08X".format(state.clockColor),
+                            errorText = stringResource(R.string.system_ui_common_argb_color_input_error),
+                            onEditingFinished = onClockColorEditingFinished
+                        )
+                    }
                 )
             )
-        } else {
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_ui_lock_screen_clock_color_title),
-                    summary = stringResource(R.string.system_ui_lock_screen_clock_color_summary),
-                    checked = state.clockColorCustom,
-                    onCheckedChange = onClockColorCustomChanged,
-                    key = "lock_screen_clock_color"
-                )
-            )
-            if (state.clockColorCustom) {
-                add(
-                    SettingItem.Custom(
-                        key = "lock_screen_clock_color_picker",
-                        content = {
-                            ZToolArgbColorTextFieldRow(
-                                label = stringResource(R.string.system_ui_lock_screen_clock_color_picker_label),
-                                value = state.clockColorText,
-                                onValueChange = onClockColorTextChanged,
-                                defaultText = "FFFFFFFF",
-                                summary = "#%08X".format(state.clockColor),
-                                errorText = stringResource(R.string.system_ui_common_argb_color_input_error),
-                                onEditingFinished = onClockColorEditingFinished
-                            )
-                        }
-                    )
-                )
-            }
         }
     }
 
@@ -381,7 +383,7 @@ private fun lockScreenSettingsSections(
                     onClick = onOpenLenovoAodSettings,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -405,7 +407,6 @@ private fun lockScreenSettingsSections(
             )
         )
 
-        // Expand sub-switches when "actual power" is selected
         val isActualWatts = state.chargeWattsOption == stringResource(R.string.system_ui_common_watt_option_actual)
         if (isActualWatts) {
             if (!state.customFormatEnabled) {
@@ -451,7 +452,6 @@ private fun lockScreenSettingsSections(
                     )
                 )
             }
-            // Advanced custom format
             add(
                 SettingItem.Switch(
                     title = stringResource(R.string.system_ui_lock_screen_realwatts_custom_format_enabled),

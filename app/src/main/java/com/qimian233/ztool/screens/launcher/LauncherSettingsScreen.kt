@@ -1,5 +1,6 @@
 package com.qimian233.ztool.screens.launcher
 
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
@@ -14,10 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Refresh
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +34,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.WallpaperZoomModes
+import com.qimian233.ztool.data.launcher.IconPackInfo
 import com.qimian233.ztool.data.launcher.LauncherPreviewRepository
 import com.qimian233.ztool.data.launcher.LauncherRestartResult
 import com.qimian233.ztool.data.launcher.LauncherSettingsRepository
@@ -44,6 +44,7 @@ import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolDialog
+import com.qimian233.ztool.ui.components.wallpaperZoomModeDropdown
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
 import com.qimian233.ztool.ui.components.ZToolPopupMenuSettingRow
 import com.qimian233.ztool.ui.components.ZToolScaffold
@@ -53,7 +54,6 @@ import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.utils.AppChooserDialog
-import com.qimian233.ztool.viewmodel.BigFolderTuneKey
 import com.qimian233.ztool.viewmodel.ForceStopMode
 import com.qimian233.ztool.viewmodel.LauncherSettingsUiState
 import com.qimian233.ztool.viewmodel.LauncherSettingsViewModel
@@ -135,8 +135,11 @@ fun LauncherSettingsRoute(
             onDisableRecentAppDisplayChanged = viewModel::setDisableRecentAppDisplay,
             onLauncherBatchUninstallChanged = viewModel::setLauncherBatchUninstall,
             onBigFolderAlignChanged = viewModel::setBigFolderAlign,
+            onBigFolderSquareStyleChanged = viewModel::setBigFolderSquareStyle,
+            onBigFolderStripStyleChanged = viewModel::setBigFolderStripStyle,
+            onBigFolderWideStyleChanged = viewModel::setBigFolderWideStyle,
+            onBigFolderExternalTitleChanged = viewModel::setBigFolderExternalTitle,
             onBigFolderBlurGuardChanged = viewModel::setBigFolderBlurGuard,
-            onBigFolderTuneChanged = viewModel::setBigFolderTune,
             onAppIconUnmaskChanged = viewModel::setAppIconUnmask,
             onAppIconUnmaskDynamicChanged = viewModel::setAppIconUnmaskDynamic,
             onWideGridChanged = viewModel::setWideGrid,
@@ -145,6 +148,10 @@ fun LauncherSettingsRoute(
             onWideGridParityPreset = viewModel::applyColorOsSideInsetPreset,
             onIconScaleOverrideChanged = viewModel::setIconScaleOverride,
             onIconScaleValueChanged = viewModel::setIconScaleValue,
+            onIconPackEnabledChanged = viewModel::setIconPackEnabled,
+            onIconPackPackageChanged = viewModel::setIconPackPackage,
+            onQuickstepWallpaperZoomChanged = viewModel::setQuickstepWallpaperZoom,
+            onQuickstepWallpaperZoomModeChanged = viewModel::setQuickstepWallpaperZoomMode,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -221,8 +228,11 @@ private fun LauncherSettingsScreen(
     onDisableRecentAppDisplayChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
     onBigFolderAlignChanged: (Boolean) -> Unit,
+    onBigFolderSquareStyleChanged: (Boolean) -> Unit,
+    onBigFolderStripStyleChanged: (Boolean) -> Unit,
+    onBigFolderWideStyleChanged: (Boolean) -> Unit,
+    onBigFolderExternalTitleChanged: (Boolean) -> Unit,
     onBigFolderBlurGuardChanged: (Boolean) -> Unit,
-    onBigFolderTuneChanged: (BigFolderTuneKey, Int) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
     onAppIconUnmaskDynamicChanged: (Boolean) -> Unit,
     onWideGridChanged: (Boolean) -> Unit,
@@ -231,6 +241,10 @@ private fun LauncherSettingsScreen(
     onWideGridParityPreset: () -> Unit,
     onIconScaleOverrideChanged: (Boolean) -> Unit,
     onIconScaleValueChanged: (Float) -> Unit,
+    onIconPackEnabledChanged: (Boolean) -> Unit,
+    onIconPackPackageChanged: (String) -> Unit,
+    onQuickstepWallpaperZoomChanged: (Boolean) -> Unit,
+    onQuickstepWallpaperZoomModeChanged: (String) -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry,
 ) {
@@ -241,7 +255,7 @@ private fun LauncherSettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = ZToolIcons.ArrowBack,
                             contentDescription = null
                         )
                     }
@@ -251,7 +265,7 @@ private fun LauncherSettingsScreen(
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
                 onClick = onRestart,
-                icon = {Icon(imageVector = Icons.Rounded.Refresh, contentDescription = null)},
+                icon = {Icon(imageVector = ZToolIcons.Refresh, contentDescription = null)},
                 text = {Text(stringResource(R.string.common_restart_yes))})
         }
     ) { innerPadding ->
@@ -295,8 +309,11 @@ private fun LauncherSettingsScreen(
                         onDisableRecentAppDisplayChanged = onDisableRecentAppDisplayChanged,
                         onLauncherBatchUninstallChanged = onLauncherBatchUninstallChanged,
                         onBigFolderAlignChanged = onBigFolderAlignChanged,
+                        onBigFolderSquareStyleChanged = onBigFolderSquareStyleChanged,
+                        onBigFolderStripStyleChanged = onBigFolderStripStyleChanged,
+                        onBigFolderWideStyleChanged = onBigFolderWideStyleChanged,
+                        onBigFolderExternalTitleChanged = onBigFolderExternalTitleChanged,
                         onBigFolderBlurGuardChanged = onBigFolderBlurGuardChanged,
-            onBigFolderTuneChanged = onBigFolderTuneChanged,
                         onAppIconUnmaskChanged = onAppIconUnmaskChanged,
                         onAppIconUnmaskDynamicChanged = onAppIconUnmaskDynamicChanged,
                         onWideGridChanged = onWideGridChanged,
@@ -305,6 +322,10 @@ private fun LauncherSettingsScreen(
                         onWideGridParityPreset = onWideGridParityPreset,
                         onIconScaleOverrideChanged = onIconScaleOverrideChanged,
                         onIconScaleValueChanged = onIconScaleValueChanged,
+                        onIconPackEnabledChanged = onIconPackEnabledChanged,
+                        onIconPackPackageChanged = onIconPackPackageChanged,
+                        onQuickstepWallpaperZoomChanged = onQuickstepWallpaperZoomChanged,
+                        onQuickstepWallpaperZoomModeChanged = onQuickstepWallpaperZoomModeChanged,
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -337,8 +358,11 @@ private fun launcherSettingsSections(
     onDisableRecentAppDisplayChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
     onBigFolderAlignChanged: (Boolean) -> Unit,
+    onBigFolderSquareStyleChanged: (Boolean) -> Unit,
+    onBigFolderStripStyleChanged: (Boolean) -> Unit,
+    onBigFolderWideStyleChanged: (Boolean) -> Unit,
+    onBigFolderExternalTitleChanged: (Boolean) -> Unit,
     onBigFolderBlurGuardChanged: (Boolean) -> Unit,
-    onBigFolderTuneChanged: (BigFolderTuneKey, Int) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
     onAppIconUnmaskDynamicChanged: (Boolean) -> Unit,
     onWideGridChanged: (Boolean) -> Unit,
@@ -347,6 +371,10 @@ private fun launcherSettingsSections(
     onWideGridParityPreset: () -> Unit,
     onIconScaleOverrideChanged: (Boolean) -> Unit,
     onIconScaleValueChanged: (Float) -> Unit,
+    onIconPackEnabledChanged: (Boolean) -> Unit,
+    onIconPackPackageChanged: (String) -> Unit,
+    onQuickstepWallpaperZoomChanged: (Boolean) -> Unit,
+    onQuickstepWallpaperZoomModeChanged: (String) -> Unit,
 ): List<SettingSection> {
 
     val launcherLayoutItems = buildList {
@@ -500,115 +528,50 @@ private fun launcherSettingsSections(
             )
         )
         if (state.bigFolderAlign) {
-            // Six independent hand tuning offsets; order follows docs/research/big_folder_tuning.md.
-            val tuneRange = LauncherSettingsRepository.BIG_FOLDER_TUNE_MIN.toFloat()..
-                LauncherSettingsRepository.BIG_FOLDER_TUNE_MAX.toFloat()
-            val tuneSteps = (LauncherSettingsRepository.BIG_FOLDER_TUNE_MAX -
-                LauncherSettingsRepository.BIG_FOLDER_TUNE_MIN) /
-                LauncherSettingsRepository.TUNE_STEP - 1
             add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.launcher_big_folder_tune_gap_h_title),
-                    summary = stringResource(R.string.launcher_big_folder_tune_summary),
-                    value = state.bigFolderTuneGapH.toFloat(),
-                    valueText = stringResource(
-                        R.string.launcher_big_folder_tune_value, state.bigFolderTuneGapH
-                    ),
-                    valueRange = tuneRange,
-                    steps = tuneSteps,
-                    onValueChange = {
-                        onBigFolderTuneChanged(BigFolderTuneKey.GAP_H, it.toInt())
-                    },
-                    key = "launcher_big_folder_tune_gap_h"
+                SettingItem.Switch(
+                    title = stringResource(R.string.launcher_big_folder_square_style_title),
+                    summary = stringResource(R.string.launcher_big_folder_square_style_summary),
+                    checked = state.bigFolderSquareStyle,
+                    onCheckedChange = onBigFolderSquareStyleChanged,
+                    key = "launcher_big_folder_square_style"
                 )
             )
             add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.launcher_big_folder_tune_gap_v_title),
-                    summary = stringResource(R.string.launcher_big_folder_tune_summary),
-                    value = state.bigFolderTuneGapV.toFloat(),
-                    valueText = stringResource(
-                        R.string.launcher_big_folder_tune_value, state.bigFolderTuneGapV
-                    ),
-                    valueRange = tuneRange,
-                    steps = tuneSteps,
-                    onValueChange = {
-                        onBigFolderTuneChanged(BigFolderTuneKey.GAP_V, it.toInt())
-                    },
-                    key = "launcher_big_folder_tune_gap_v"
+                SettingItem.Switch(
+                    title = stringResource(R.string.launcher_big_folder_strip_style_title),
+                    summary = stringResource(R.string.launcher_big_folder_strip_style_summary),
+                    checked = state.bigFolderStripStyle,
+                    onCheckedChange = onBigFolderStripStyleChanged,
+                    key = "launcher_big_folder_strip_style"
                 )
             )
             add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.launcher_big_folder_tune_bg_x_title),
-                    summary = stringResource(R.string.launcher_big_folder_tune_summary),
-                    value = state.bigFolderTuneBgX.toFloat(),
-                    valueText = stringResource(
-                        R.string.launcher_big_folder_tune_value, state.bigFolderTuneBgX
-                    ),
-                    valueRange = tuneRange,
-                    steps = tuneSteps,
-                    onValueChange = {
-                        onBigFolderTuneChanged(BigFolderTuneKey.BG_X, it.toInt())
-                    },
-                    key = "launcher_big_folder_tune_bg_x"
-                )
-            )
-            add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.launcher_big_folder_tune_bg_y_title),
-                    summary = stringResource(R.string.launcher_big_folder_tune_summary),
-                    value = state.bigFolderTuneBgY.toFloat(),
-                    valueText = stringResource(
-                        R.string.launcher_big_folder_tune_value, state.bigFolderTuneBgY
-                    ),
-                    valueRange = tuneRange,
-                    steps = tuneSteps,
-                    onValueChange = {
-                        onBigFolderTuneChanged(BigFolderTuneKey.BG_Y, it.toInt())
-                    },
-                    key = "launcher_big_folder_tune_bg_y"
-                )
-            )
-            add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.launcher_big_folder_tune_shift_x_title),
-                    summary = stringResource(R.string.launcher_big_folder_tune_summary),
-                    value = state.bigFolderTuneShiftX.toFloat(),
-                    valueText = stringResource(
-                        R.string.launcher_big_folder_tune_value, state.bigFolderTuneShiftX
-                    ),
-                    valueRange = tuneRange,
-                    steps = tuneSteps,
-                    onValueChange = {
-                        onBigFolderTuneChanged(BigFolderTuneKey.SHIFT_X, it.toInt())
-                    },
-                    key = "launcher_big_folder_tune_shift_x"
-                )
-            )
-            add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.launcher_big_folder_tune_shift_y_title),
-                    summary = stringResource(R.string.launcher_big_folder_tune_summary),
-                    value = state.bigFolderTuneShiftY.toFloat(),
-                    valueText = stringResource(
-                        R.string.launcher_big_folder_tune_value, state.bigFolderTuneShiftY
-                    ),
-                    valueRange = tuneRange,
-                    steps = tuneSteps,
-                    onValueChange = {
-                        onBigFolderTuneChanged(BigFolderTuneKey.SHIFT_Y, it.toInt())
-                    },
-                    key = "launcher_big_folder_tune_shift_y"
+                SettingItem.Switch(
+                    title = stringResource(R.string.launcher_big_folder_wide_style_title),
+                    summary = stringResource(R.string.launcher_big_folder_wide_style_summary),
+                    checked = state.bigFolderWideStyle,
+                    onCheckedChange = onBigFolderWideStyleChanged,
+                    key = "launcher_big_folder_wide_style"
                 )
             )
         }
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_big_folder_external_title_title),
+                summary = stringResource(R.string.launcher_big_folder_external_title_summary),
+                checked = state.bigFolderExternalTitle,
+                onCheckedChange = onBigFolderExternalTitleChanged,
+                key = "launcher_big_folder_external_title"
+            )
+        )
         add(
             SettingItem.Switch(
                 title = stringResource(R.string.launcher_big_folder_blur_guard_title),
                 summary = stringResource(R.string.launcher_big_folder_blur_guard_summary),
                 checked = state.bigFolderBlurGuard,
                 onCheckedChange = onBigFolderBlurGuardChanged,
+                maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
                 key = "launcher_big_folder_blur_guard"
             )
         )
@@ -632,18 +595,41 @@ private fun launcherSettingsSections(
                 )
             )
         }
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_icon_pack_title),
+                summary = stringResource(R.string.launcher_icon_pack_summary),
+                checked = state.iconPackEnabled,
+                onCheckedChange = onIconPackEnabledChanged,
+                key = "launcher_icon_pack"
+            )
+        )
+        if (state.iconPackEnabled) {
+            add(
+                SettingItem.Custom(
+                    key = "launcher_icon_pack_package",
+                    content = {
+                        IconPackRow(
+                            packs = state.iconPacks,
+                            selectedPackage = state.iconPackPackage,
+                            onSelect = onIconPackPackageChanged
+                        )
+                    }
+                )
+            )
+        }
     }
 
     val dockBarLayoutItems = buildList {
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_disable_recent_app_display),
-                checked = state.disableRecentAppDisplay,
-                onCheckedChange = onDisableRecentAppDisplayChanged,
-                key = "launcher_disable_recent_app_display"
-            )
-        )
         if (!state.disableDockBar) {
+            add(
+                SettingItem.Switch(
+                    title = stringResource(R.string.launcher_disable_recent_app_display),
+                    checked = state.disableRecentAppDisplay,
+                    onCheckedChange = onDisableRecentAppDisplayChanged,
+                    key = "launcher_disable_recent_app_display"
+                )
+            )
             add(
                 SettingItem.Switch(
                     title = stringResource(R.string.launcher_larger_dock_title),
@@ -754,6 +740,25 @@ private fun launcherSettingsSections(
                 )
             )
         }
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_quickstep_wallpaper_zoom_title),
+                summary = stringResource(R.string.launcher_quickstep_wallpaper_zoom_summary),
+                checked = state.quickstepWallpaperZoom,
+                onCheckedChange = onQuickstepWallpaperZoomChanged,
+                key = "launcher_quickstep_wallpaper_zoom"
+            )
+        )
+        if (state.quickstepWallpaperZoom) {
+            add(
+                wallpaperZoomModeDropdown(
+                    selectedMode = state.quickstepWallpaperZoomMode,
+                    onModeSelected = onQuickstepWallpaperZoomModeChanged,
+                    key = "launcher_quickstep_wallpaper_zoom_mode",
+                    options = WallpaperZoomModes.quickstepEntries
+                )
+            )
+        }
     }
 
     return listOf(
@@ -815,12 +820,43 @@ private fun WhitelistRow(
         )
         Spacer(modifier = Modifier.width(16.dp))
         Icon(
-            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+            imageVector = ZToolIcons.ArrowForward,
             contentDescription = null,
             tint = LocalZToolColorScheme.current.onSurfaceVariant
         )
     }
 }
+
+@Composable
+private fun IconPackRow(
+    packs: List<IconPackInfo>,
+    selectedPackage: String,
+    onSelect: (String) -> Unit
+) {
+    val defaultLabel = stringResource(R.string.launcher_icon_pack_default)
+    val emptyLabel = stringResource(R.string.launcher_icon_pack_none_installed)
+    val options = remember(packs, defaultLabel) {
+        buildList {
+            add(IconPackChoice("", defaultLabel))
+            packs.forEach { add(IconPackChoice(it.packageName, it.label)) }
+        }
+    }
+    val value = options.firstOrNull { it.packageName == selectedPackage }?.label ?: defaultLabel
+    ZToolPopupMenuSettingRow(
+        title = stringResource(R.string.launcher_icon_pack_package_title),
+        summary = if (packs.isEmpty()) {
+            emptyLabel
+        } else {
+            stringResource(R.string.launcher_icon_pack_package_summary)
+        },
+        value = value,
+        options = options,
+        optionLabel = { it.label },
+        onOptionSelected = { onSelect(it.packageName) }
+    )
+}
+
+private data class IconPackChoice(val packageName: String, val label: String)
 
 @Composable
 private fun GridSliderRow(

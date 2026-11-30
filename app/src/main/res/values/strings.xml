@@ -20,16 +20,21 @@
     <string name="page_home_framework">框架信息</string>
     <string name="settings_misc">杂项</string>
     <string name="common_app_icon">应用图标</string>
+    <string name="common_android_version_unsupported_hint">当前系统版本不支持此功能</string>
     <!--FirstRun资源值-->
     <string name="page_firstrun_agreement_title">请滑动阅读用户协议</string>
     <string name="page_firstrun_agreement_confirm">同意并进入</string>
     <string name="page_firstrun_agreement_dismiss">不同意并退出</string>
     <string name="page_firstrun_agreement_screen_title">首次运行说明</string>
     <string name="page_firstrun_agreement_screen_subtitle">首先，请仔细阅读用户协议</string>
+    <string name="page_firstrun_privacy_policy_title">隐私政策</string>
+    <string name="page_firstrun_privacy_policy_summary">请仔细阅读隐私政策，了解本模块的网络通信与日志处理方式</string>
+    <string name="page_firstrun_privacy_policy_read_title">请滑动阅读隐私政策</string>
     <string name="page_firstrun_permissions_title">权限配置</string>
     <string name="page_firstrun_verify_title">额外确认</string>
     <string name="page_firstrun_verify_subtitle">输入仓库名或 GitHub 链接</string>
     <string name="page_firstrun_verify_body">近期注意到部分平台在未经原作者授权的情况下上架本软件副本。这些副本可能已经经过修改，可能包含可利用 Root 权限执行的恶意代码。建议您仅从以下渠道下载软件：</string>
+    <string name="page_firstrun_verify_migration_notice">本项目的 GitHub 仓库已迁移至 ZTool-Project 组织。旧仓库地址不再通过验证，请使用迁移后的地址；也可点击下方按钮直接打开当前仓库。</string>
     <string name="page_firstrun_verify_channel_1">我们的 Xposed 模块仓库</string>
     <string name="page_firstrun_verify_channel_2">我们的 GitHub 仓库 release 页面</string>
     <string name="page_firstrun_verify_instruction">为了核对来源，请输入以下任意一种形式，四种方式均可通过验证。如果您从 Xposed 模块仓库下载本模块，可以查看源码 url 获取相关信息；不知道相关信息时，也可以点击下方按钮访问我们的 GitHub 仓库：</string>
@@ -75,6 +80,13 @@
     <string name="page_firstrun_theme_summary">先挑一套顺眼的界面风格，之后随时可以再改</string>
     <string name="page_firstrun_theme_hint">下面的选项会立即生效，并应用到整个应用。你可以在「设置 - 应用主题模式」中随时调整这些设置。</string>
     <string name="page_firstrun_theme_finish_button">完成</string>
+    <string name="page_firstrun_update_title">更新检查</string>
+    <string name="page_firstrun_update_summary">决定 ZTool 如何检查并接收更新</string>
+    <string name="page_firstrun_update_hint">使用 ghproxy 时，更新检查请求会经由第三方镜像中转。位于中国大陆的用户建议开启，否则可能无法连接 GitHub；其他地区的用户通常无需开启。</string>
+    <string name="page_firstrun_update_gh_proxy_title">使用 ghproxy 获取更新信息</string>
+    <string name="page_firstrun_update_auto_check_title">自动检查更新</string>
+    <string name="page_firstrun_update_prerelease_title">接收测试版更新</string>
+    <string name="page_firstrun_update_prerelease_summary">测试版可能不稳定</string>
     <string name="page_firstrun_report_title">问题反馈指南</string>
     <string name="page_firstrun_report_subtitle">遇到问题时，请先按以下步骤准备信息</string>
     <string name="page_firstrun_report_hint">缺少复现步骤或日志的问题往往难以排查，按顺序完成以下准备可以帮助我们更快定位并修复问题：</string>
@@ -104,6 +116,7 @@
     <string name="page_home_update_button_update">立即更新</string>
     <string name="page_home_update_button_ignore">跳过此版本</string>
     <string name="page_home_update_ignore_toast">已忽略此版本，将不再提醒</string>
+    <string name="page_home_update_media_hint">含图片或视频说明，点击「立即更新」查看完整内容</string>
     <string name="page_settings_app_name" translatable="false">ZTool</string>
     <string name="page_home_build_code" translatable="false">%s (Build %d)</string>
     <string name="page_home_device_code_name">设备代号</string>
@@ -156,7 +169,7 @@
     <string name="safe_center_app_name">安全中心</string>
     <string name="safe_center_app_description">存储选择，安全扫描设置，app自启</string>
     <string name="tb_engine_app_name">UDS 实时连接引擎</string>
-    <string name="tb_engine_app_description">更新引擎自动下载、自动安装、预装应用更新与推送设置</string>
+    <string name="tb_engine_app_description">更新引擎的下载与安装策略、推送与上报开关、OTA 请求伪装与本地安装包重签</string>
     <string name="zui_pp_app_name">ZUI 性能服务</string>
     <string name="zui_pp_app_description">省电策略云端同步与游戏策略 OTA 下发的屏蔽设置</string>
     <string name="zui_pp_setting_title">云端策略屏蔽</string>
@@ -166,19 +179,19 @@
     <string name="zui_pp_block_game_policy_summary">阻止性能服务接收 UDS 引擎推送的游戏/性能策略包（gamepolicy.zip），保留系统内置策略</string>
     <string name="tb_engine_setting_title">更新引擎行为</string>
     <string name="tb_engine_disable_auto_download_title">禁用固件自动下载</string>
-    <string name="tb_engine_disable_auto_download_summary">阻止引擎在发现新版本后自动下载固件包，不影响手动下载</string>
+    <string name="tb_engine_disable_auto_download_summary">阻止引擎在发现新版本后自动下载固件包，不影响手动下载；已经开始的下载不会被中止</string>
     <string name="tb_engine_disable_auto_install_title">禁用自动安装</string>
-    <string name="tb_engine_disable_auto_install_summary">阻止 A/B 无缝后台安装与重启进 Recovery 安装（开启后手动确认的重启安装也会被拦截）</string>
-    <string name="tb_engine_disable_app_update_title">禁用预装应用自动更新</string>
-    <string name="tb_engine_disable_app_update_summary">阻止引擎自动下载并安装预装应用与数据包更新，不影响用户手动确认</string>
+    <string name="tb_engine_disable_auto_install_summary">阻止引擎后台自动安装：A/B 设备为无缝后台安装，A-only 设备为重启进 Recovery 安装。开启后手动确认的安装（包括本地安装包）同样会被拦截，已经开始的安装不会被中止</string>
+    <string name="tb_engine_disable_app_update_title">禁用预装应用与数据包更新</string>
+    <string name="tb_engine_disable_app_update_summary">阻止引擎自动下载并安装预装应用与数据包更新；开启后手动确认的更新也不会开始，已下载的更新包仍会继续安装</string>
     <string name="tb_engine_disable_push_title">禁用 UPS 推送</string>
-    <string name="tb_engine_disable_push_summary">阻止引擎向联想推送服务注册设备和接收更新推送</string>
+    <string name="tb_engine_disable_push_summary">阻止引擎向联想推送服务注册本机；已经注册过的设备不会被注销</string>
     <string name="tb_engine_disable_reporting_title">禁用数据上报</string>
     <string name="tb_engine_disable_reporting_summary">阻止引擎向联想用户体验平台（UE）上报更新埋点、向推送服务回执消息，以及上送设备注册信息</string>
     <string name="tb_engine_sign_local_ota_title">本地安装包重签</string>
-    <string name="tb_engine_sign_local_ota_summary">让未经联想官方签名的 OTA 包可被安装。注意安全补丁降级时会触发自动格式化。</string>
+    <string name="tb_engine_sign_local_ota_summary">让未经联想官方签名的 OTA 包可被安装：包需放在内部存储根目录的 ota.zip，并先安装证书信任模块。开启“禁用自动安装”时本地安装不会启动；安全补丁降级时会触发自动格式化</string>
     <string name="tb_engine_cert_module_success">证书信任模块安装成功，重启后生效</string>
-    <string name="tb_engine_cert_missing">签名证书尚未生成，请先开关任意设置后重试</string>
+    <string name="tb_engine_cert_missing">签名证书尚未生成，请重新进入本页后重试</string>
     <string name="tb_engine_cert_module_build_failed">证书模块打包失败：%1$s</string>
     <string name="tb_engine_cert_module_install_failed">证书模块安装失败：%1$s</string>
     <string name="tb_engine_cert_module_required_title">需要安装证书信任模块</string>
@@ -192,6 +205,14 @@
     <string name="page_settings_export_logs_started">开始导出日志</string>
     <string name="page_settings_export_logs_failed">日志导出失败</string>
     <string name="page_settings_export_logs">导出日志</string>
+    <string name="page_settings_export_logs_app_title">APP 日志</string>
+    <string name="page_settings_export_logs_app_summary">应用自身运行日志</string>
+    <string name="page_settings_export_logs_lsposed_title">LSPosed 日志</string>
+    <string name="page_settings_export_logs_lsposed_summary">模块注入日志，包含其他模块的运行信息</string>
+    <string name="page_settings_export_logs_system_brief_title">系统摘要</string>
+    <string name="page_settings_export_logs_system_brief_summary">记录设备基本信息、libxposed 服务状态和作用域情况</string>
+    <string name="page_settings_export_logs_logcat_title">Logcat</string>
+    <string name="page_settings_export_logs_logcat_summary">全量系统日志，请在分享前检查是否含个人信息！</string>
     <string name="page_settings_delete_all_logs">删除所有日志</string>
     <string name="page_settings_delete_all_logs_summary">清除全部已采集的应用日志和 LSPosed 日志</string>
     <string name="page_settings_delete_logs_success">日志已全部删除</string>
@@ -221,6 +242,32 @@
     <string name="page_settings_brief_scope_entry">%1$s：%2$s</string>
     <string name="page_settings_brief_scope_not_installed">未安装</string>
     <string name="page_settings_brief_scope_empty">（未读取到作用域列表）</string>
+    <string name="page_settings_brief_scope_check_title">[作用域检测]</string>
+    <string name="page_settings_brief_scope_service_connected_message">框架服务：已连接（当前已勾选 %1$d 个应用）</string>
+    <string name="page_settings_brief_scope_service_disconnected_message">框架服务：未连接（无法读取实际作用域）</string>
+    <string name="page_settings_brief_scope_check_unavailable_message">功能作用域检测：无法检测（未获取到已安装应用列表）</string>
+    <string name="page_settings_brief_scope_check_ok_message">功能作用域检测：正常（无缺失）</string>
+    <string name="page_settings_brief_scope_check_missing_message">功能作用域检测：缺失 %1$d 个应用</string>
+    <string name="page_settings_brief_scope_missing_list_label">缺失作用域：</string>
+    <string name="page_settings_brief_scope_affected_features_label">受影响功能：</string>
+    <string name="page_settings_brief_scope_affected_feature_entry_label">- %1$s：%2$s</string>
+    <string name="page_settings_brief_scope_dismissed_message">已忽略缺失提示：%1$s</string>
+    <string name="page_settings_brief_scope_extra_list_label">额外勾选作用域（%1$d）：</string>
+    <string name="page_settings_brief_scope_entry_status_label">%1$s：%2$s [%3$s]</string>
+    <string name="page_settings_brief_scope_selected_label">已勾选</string>
+    <string name="page_settings_brief_scope_unselected_label">未勾选</string>
+    <string name="page_settings_brief_zui_scope_title">[ZUI 组件作用域探测与维护]</string>
+    <string name="page_settings_brief_zui_scan_running_message">扫描状态：扫描进行中（%1$d / %2$d）</string>
+    <string name="page_settings_brief_zui_scan_never_message">扫描状态：尚未执行过扫描</string>
+    <string name="page_settings_brief_zui_scan_done_message">扫描状态：已完成首次扫描</string>
+    <string name="page_settings_brief_zui_scan_done_with_time_message">扫描状态：已完成首次扫描（最近扫描：%1$s）</string>
+    <string name="page_settings_brief_zui_cache_summary">缓存维护：已安装 %1$d 个，最新 %2$d 个，未扫描 %3$d 个，已过期 %4$d 个，待清理卸载残留 %5$d 个</string>
+    <string name="page_settings_brief_zui_cache_unavailable_message">缓存维护：无法校验（未获取到已安装应用列表；本地缓存 %1$d 个）</string>
+    <string name="page_settings_brief_zui_apps_summary">ZUI 组件应用：共 %1$d 个（已勾选 %2$d 个，未勾选 %3$d 个）</string>
+    <string name="page_settings_brief_zui_apps_disconnected_summary">ZUI 组件应用：共 %1$d 个（框架未连接，无法校验勾选状态）</string>
+    <string name="page_settings_brief_zui_pending_list_label">未勾选的 ZUI 组件应用（%1$d）：</string>
+    <string name="page_settings_brief_zui_selected_list_label">已勾选的 ZUI 组件应用（%1$d）：</string>
+    <string name="page_settings_brief_zui_detected_list_label">已探测的 ZUI 组件应用（%1$d）：</string>
 
     <!--设置页资源值-->
     <string name="page_settings_title">设置</string>
@@ -247,15 +294,18 @@
     <string name="page_settings_config_backup_success">配置已备份</string>
     <string name="page_settings_about_ztool_title">关于ZTool</string>
     <string name="page_settings_about_developers_title">开发者</string>
-    <string name="page_settings_about_acknowledgements_title">致谢</string>
+    <string name="page_settings_about_acknowledgements_title">致谢与开源许可</string>
     <string name="page_settings_about_project_info_title">项目信息</string>
     <string name="page_settings_about_app_update_section_title">应用更新</string>
     <string name="page_settings_about_app_update_title">检查应用更新</string>
-    <string name="page_settings_about_beta_build_title">获取测试版</string>
-    <string name="page_settings_about_beta_build_summary">获取每夜构建版（可能不稳定）。需登录 GitHub 账号才能下载构建产物</string>
+    <string name="page_settings_about_prerelease_update_title">接收测试版更新</string>
+    <string name="page_settings_about_prerelease_update_summary">接收 Beta 与 Canary 构建的更新（可能不稳定）</string>
     <string name="page_settings_about_app_update_placeholder_summary">点击检查 ZTool 应用更新</string>
     <string name="page_settings_about_app_update_latest_summary">当前已是最新版本</string>
     <string name="page_settings_about_app_update_failed_summary">检查失败：%1$s，点击重试</string>
+    <string name="page_settings_about_changelog_title">更新日志</string>
+    <string name="page_settings_about_changelog_summary">查看过往版本的更新内容</string>
+    <string name="page_settings_about_changelog_empty">没有可显示的更新日志</string>
     <string name="page_settings_about_view_source_title">在 GitHub 查看源码</string>
     <string name="page_settings_about_view_issues_title">在 GitHub 反馈问题</string>
     <string name="page_settings_about_view_issues_summary">提交 Bug 报告或功能建议</string>
@@ -263,11 +313,51 @@
     <string name="page_settings_about_license_summary">本项目遵守 Apache 2.0 协议发布</string>
     <string name="page_settings_about_user_agreement_title">用户协议</string>
     <string name="page_settings_about_user_agreement_summary">查看 ZTool 用户协议全文</string>
+    <string name="page_settings_about_privacy_policy_title">隐私政策</string>
+    <string name="page_settings_about_privacy_policy_summary">查看 ZTool 隐私政策全文</string>
     <string name="page_settings_about_qimian233_summary">项目发起人、Hook、用户界面</string>
     <string name="page_settings_about_wasd_destroy_summary">部分 Hook、部分用户界面</string>
-    <string name="page_settings_about_uuuddddl">部分 Hook</string>
+    <string name="page_settings_about_wasd_destroy_description" translatable="false">"正解は無いんだ　負けなんて無いんだ".</string>
+    <string name="page_settings_about_uuuddddl_summary">原生通知图标 Hook Android 16 修复</string>
     <string name="page_settings_about_unfuckzui_summary">部分功能灵感和参考</string>
-    <string name="page_settings_about_zuxos_plus_summary">部分功能灵感</string>
+    <string name="page_settings_about_zuxos_plus_summary">部分功能灵感，并促使本项目复更</string>
+    <string name="page_settings_about_zuomengshu_summary">提供一视界拓展模块的原始适配规则</string>
+    <string name="page_settings_about_acknowledgements_entry_summary">查看特别致谢与项目使用的开源软件</string>
+    <string name="page_settings_about_acknowledgements_special_thanks_title">特别致谢</string>
+    <string name="page_settings_about_acknowledgements_open_source_title">开源软件</string>
+    <string name="page_settings_about_acknowledgements_license_apache_2_0" translatable="false">Apache-2.0</string>
+    <string name="page_settings_about_acknowledgements_license_bsd_2_clause" translatable="false">BSD-2-Clause</string>
+    <string name="page_settings_about_acknowledgements_license_isc" translatable="false">ISC</string>
+    <string name="page_settings_about_acknowledgements_license_mit" translatable="false">MIT</string>
+    <string name="page_settings_about_acknowledgements_license_unstated_label">未声明许可证</string>
+    <string name="page_settings_about_acknowledgements_oss_androidx_name" translatable="false">AndroidX / Jetpack Compose</string>
+    <string name="page_settings_about_acknowledgements_oss_androidx_summary">Android 官方基础库，提供 Compose UI、Navigation、Lifecycle 等组件</string>
+    <string name="page_settings_about_acknowledgements_oss_kotlin_name" translatable="false">Kotlin</string>
+    <string name="page_settings_about_acknowledgements_oss_kotlin_summary">本项目使用的编程语言与标准库</string>
+    <string name="page_settings_about_acknowledgements_oss_miuix_name" translatable="false">Miuix</string>
+    <string name="page_settings_about_acknowledgements_oss_miuix_summary">面向 Compose Multiplatform 的 MIUI 风格界面组件库</string>
+    <string name="page_settings_about_acknowledgements_oss_material_color_name" translatable="false">Material Color Utilities</string>
+    <string name="page_settings_about_acknowledgements_oss_material_color_summary">Material You 动态取色与配色算法库</string>
+    <string name="page_settings_about_acknowledgements_oss_libxposed_name" translatable="false">libxposed API</string>
+    <string name="page_settings_about_acknowledgements_oss_libxposed_summary">现代 Xposed 模块 API，用于实现各应用的 Hook</string>
+    <string name="page_settings_about_acknowledgements_oss_dexkit_name" translatable="false">DexKit</string>
+    <string name="page_settings_about_acknowledgements_oss_dexkit_summary">高性能 Dex 反混淆与类、方法检索库</string>
+    <string name="page_settings_about_acknowledgements_oss_gson_name" translatable="false">Gson</string>
+    <string name="page_settings_about_acknowledgements_oss_gson_summary">Java 对象与 JSON 互转的序列化库</string>
+    <string name="page_settings_about_acknowledgements_oss_commonmark_name" translatable="false">commonmark-java</string>
+    <string name="page_settings_about_acknowledgements_oss_commonmark_summary">Markdown 解析与渲染库</string>
+    <string name="page_settings_about_acknowledgements_oss_lunar_name" translatable="false">Lunar</string>
+    <string name="page_settings_about_acknowledgements_oss_lunar_summary">农历、节气与传统日历计算库</string>
+    <string name="page_settings_about_acknowledgements_oss_tinypinyin_name" translatable="false">TinyPinyin</string>
+    <string name="page_settings_about_acknowledgements_oss_tinypinyin_summary">快速、低内存占用的汉字转拼音库</string>
+    <string name="page_settings_about_acknowledgements_oss_hidden_api_bypass_name" translatable="false">HiddenApiBypass</string>
+    <string name="page_settings_about_acknowledgements_oss_hidden_api_bypass_summary">绕过 Android 非 SDK 接口限制的库</string>
+    <string name="page_settings_about_acknowledgements_oss_gh_proxy_name" translatable="false">gh-proxy</string>
+    <string name="page_settings_about_acknowledgements_oss_gh_proxy_summary">GitHub Release、Archive 与项目文件的加速服务</string>
+    <string name="page_settings_about_acknowledgements_oss_koa_api_name" translatable="false">koa-api</string>
+    <string name="page_settings_about_acknowledgements_oss_koa_api_summary">锁屏随机签名默认一言 API 的服务端实现（api.xygeng.cn/one）</string>
+    <string name="page_settings_about_acknowledgements_oss_leakcanary_name" translatable="false">LeakCanary</string>
+    <string name="page_settings_about_acknowledgements_oss_leakcanary_summary">Debug 构建使用的 Android 内存泄漏检测工具</string>
     <string name="page_settings_final_confirmation_title">最后一次确认</string>
     <string name="page_settings_restore_default_confirmation">你确定要恢复默认配置吗？这将重置所有设置到初始状态。</string>
     <string name="page_settings_default_config_restored">已恢复默认配置</string>
@@ -282,6 +372,13 @@
     <string name="common_restart_no">取消</string>
     <string name="common_restart_success">重启成功</string>
     <string name="common_restart_fail">重启失败：</string>
+    <string name="common_restart_scope_picker_title">选择重启范围</string>
+    <string name="common_restart_scope_picker_message">选择要重启的作用域，本次修改涉及的作用域已自动勾选。</string>
+    <string name="common_restart_scope_picker_empty_message">选择要重启的作用域。</string>
+    <string name="common_restart_scope_modified_label">已修改</string>
+    <string name="common_restart_scope_reboot_summary">整机重启</string>
+    <string name="common_restart_scope_reboot_cover_hint">已包含系统框架，将通过重启整个系统来应用全部更改。</string>
+    <string name="common_restart_scope_reboot_button">重启系统</string>
     <!--游戏助手功能页资源值-->
     <string name="common_select_default">不开启</string>
     <string name="game_tool_select_all_games">全部游戏</string>
@@ -297,11 +394,80 @@
     <string name="game_tool_game_audio_summary">游戏声音忽大忽小可以尝试开启，需重启系统，建议配合设置中的允许关闭杜比使用</string>
     <string name="game_tool_game_audio_setting_title">音频</string>
     <string name="game_tool_device_model_disguise">机型伪装</string>
-    <string name="game_tool_device_model_disguise_summary">针对游戏助手伪装机型Y700四代启用对应功能，如旁路充电等</string>
+    <string name="game_tool_device_model_disguise_summary">让游戏助手把本机认作所选机型，以启用对应机型的功能，如旁路充电等</string>
+    <string name="game_tool_device_model_disguise_model_label">伪装机型</string>
+    <string name="game_tool_device_model_disguise_model_summary">仅改变游戏助手的机型判定，系统区域（ROW/PRC）与硬件能力仍取自本机</string>
+    <!--机型伪装可选机型名称，按 host 常量名索引；未列出的常量在界面上直接显示型号代码-->
+    <string name="game_tool_device_model_disguise_apex_label">昭阳 K11</string>
+    <string name="game_tool_device_model_disguise_asphalt_prc_label">拯救者 Y700 第二代</string>
+    <string name="game_tool_device_model_disguise_baldur_prc_label">拯救者 Y700 第五代</string>
+    <string name="game_tool_device_model_disguise_beryl_label">拯救者 Y900 11 寸（2026）</string>
+    <string name="game_tool_device_model_disguise_cava_5g_comm_label">昭阳 K12C</string>
+    <string name="game_tool_device_model_disguise_cava_wifi_comm_label">昭阳 K12C WLAN 版</string>
+    <string name="game_tool_device_model_disguise_cava_wifi_cons_label">小新平板 12.1</string>
+    <string name="game_tool_device_model_disguise_diablo_label">拯救者 Y90 电竞手机</string>
+    <string name="game_tool_device_model_disguise_doom_label">拯救者电竞手机 2 Pro</string>
+    <string name="game_tool_device_model_disguise_elden_prc_label">拯救者 Y700 第四代</string>
+    <string name="game_tool_device_model_disguise_halo_label">拯救者手机 Y70</string>
+    <string name="game_tool_device_model_disguise_inception_lte_prc_label">拯救者 Y900 第一代（国行）</string>
+    <string name="game_tool_device_model_disguise_inception_lte_row_label">拯救者 Y900 第一代</string>
+    <string name="game_tool_device_model_disguise_inception_wifi_prc_label">拯救者 Y900 第一代（国行，WLAN）</string>
+    <string name="game_tool_device_model_disguise_inception_wifi_row_label">拯救者 Y900 第一代（WLAN）</string>
+    <string name="game_tool_device_model_disguise_kirby_prc_label">拯救者 Y700 2025 （第三代）</string>
+    <string name="game_tool_device_model_disguise_lapis_prc_label">YOGA Pad Pro AI 元启版</string>
+    <string name="game_tool_device_model_disguise_malbec_label">小新平板 Pro 13</string>
+    <string name="game_tool_device_model_disguise_malibu_label">小新平板 12.1 2025</string>
+    <string name="game_tool_device_model_disguise_malibu_lte_label">小新平板 12.1 2025 蜂窝版</string>
+    <string name="game_tool_device_model_disguise_moba_label">拯救者电竞手机 Pro</string>
+    <string name="game_tool_device_model_disguise_mojito_label">拯救者 Y900 13 寸（2026）</string>
+    <string name="game_tool_device_model_disguise_olivine_label">小新平板 Pro 2022（骁龙 870）</string>
+    <string name="game_tool_device_model_disguise_onyx_label">小新平板 Pro 2022（迅鲲 1300T）</string>
+    <string name="game_tool_device_model_disguise_p8_label">拯救者 Y700 第一代（P8）</string>
+    <string name="game_tool_device_model_disguise_peridot_label">小新平板 Pro 12.7</string>
+    <string name="game_tool_device_model_disguise_sycamore_label">小新平板 11</string>
+    <string name="game_tool_device_model_disguise_sycamore_5g_label">小新平板 11 蜂窝版</string>
+    <string name="game_tool_device_model_disguise_tenet_label">YOGA Pad Pro 14.5</string>
+    <string name="game_tool_device_model_disguise_topaz_label">小新平板 Pro GT</string>
+    <string name="game_tool_device_model_disguise_wuji_prc_label">拯救者 Y700 无极</string>
+    <string name="game_tool_device_model_disguise_zhiyu_label">小新平板 Pro GT 13</string>
     <string name="game_tool_f_ix_cpu_frequency">修复CPU频率显示</string>
-    <string name="game_tool_f_ix_cpu_frequency_summary">仅在 TB710FU 上通过测试，解决使用Y700四代游戏助手后频率展示始终为0的问题</string>
+    <string name="game_tool_f_ix_cpu_frequency_summary">从选定核心与频率节点读取实时 CPU 频率，解决游戏助手频率显示始终为 0 的问题</string>
+    <string name="game_tool_cpu_freq_core_title">目标 CPU 核心</string>
+    <string name="game_tool_cpu_freq_core_summary">选择读取频率的处理器核心；仅列出本机可访问的核心</string>
+    <string name="game_tool_cpu_freq_core_auto_title">自动（最高编号核心）</string>
+    <string name="game_tool_cpu_freq_core_auto_desc">默认策略：通常对应大核或超大核</string>
+    <string name="game_tool_cpu_freq_core_item_title">核心 %1$d</string>
+    <string name="game_tool_cpu_freq_core_cluster">簇 %1$d</string>
+    <string name="game_tool_cpu_freq_node_title">频率读取节点</string>
+    <string name="game_tool_cpu_freq_node_summary">仅显示所选核心有权限读取的 cpufreq 节点</string>
+    <string name="game_tool_cpu_freq_node_scaling_cur_desc">当前调频策略目标频率（推荐，兼容性最好）</string>
+    <string name="game_tool_cpu_freq_node_cpuinfo_cur_desc">硬件当前瞬时频率（部分设备无读取权限）</string>
+    <string name="game_tool_cpu_freq_node_scaling_max_desc">当前策略允许的最大频率（受温控限制）</string>
+    <string name="game_tool_cpu_freq_node_cpuinfo_max_desc">硬件标称最高频率（固定上限）</string>
     <string name="game_tool_fix_soc_temp">修复 SoC 温度显示</string>
-    <string name="game_tool_fix_soc_temp_summary">按热区名称自动匹配传感器，解决温度展示始终为 0 度的问题；已在 TB710FU 上通过测试</string>
+    <string name="game_tool_fix_soc_temp_summary">从选定传感器热区读取温度，解决游戏助手温度显示始终为 0 度的问题</string>
+    <string name="game_tool_soc_temp_zone_title">目标温度传感器</string>
+    <string name="game_tool_soc_temp_zone_auto_title">自动推荐（按系统热区优先级）</string>
+    <string name="game_tool_soc_temp_zone_auto_summary">自动：按优先热区名匹配</string>
+    <string name="game_tool_soc_temp_zone_auto_desc">依次尝试 soc_max、user_temp、skin 等常用传感器节点</string>
+    <string name="game_tool_soc_temp_zone_selected_live">%1$s（%2$s，当前 %3$s）</string>
+    <string name="game_tool_soc_temp_zone_selected_fallback">已选热区：%1$s</string>
+    <string name="game_tool_soc_temp_zone_dialog_title">选择温度传感器</string>
+    <string name="game_tool_soc_temp_zone_search_hint">搜索热区名或说明</string>
+    <string name="game_tool_soc_temp_zone_empty_desc">未找到可读取的温度传感器节点</string>
+    <string name="game_tool_soc_temp_zone_row_meta">thermal_zone%1$d · %2$s</string>
+    <string name="game_tool_soc_temp_zone_desc_soc">SoC 综合 / 主核心温度（Android 首选 SoC 热区）</string>
+    <string name="game_tool_soc_temp_zone_desc_cpu">CPU 核心集群温度（常用于观测处理器发热）</string>
+    <string name="game_tool_soc_temp_zone_desc_gpu">GPU 图形处理器温度</string>
+    <string name="game_tool_soc_temp_zone_desc_aoss">SoC 子系统（AOSS / NPU / DSP）片上温度</string>
+    <string name="game_tool_soc_temp_zone_desc_skin">机身外壳 / 主板表面热敏电阻（Android TYPE_SKIN，代表体感握持温度）</string>
+    <string name="game_tool_soc_temp_zone_desc_battery">电池电芯 / 电量计温度（Android 电池温控基准）</string>
+    <string name="game_tool_soc_temp_zone_desc_memory">内存（LPDDR）/ 闪存（UFS）温度</string>
+    <string name="game_tool_soc_temp_zone_desc_pmic">电源管理芯片（PMIC）温度</string>
+    <string name="game_tool_soc_temp_zone_desc_charger">充电芯片 / USB 接口温度</string>
+    <string name="game_tool_soc_temp_zone_desc_display">屏幕面板 / 显示驱动温度</string>
+    <string name="game_tool_soc_temp_zone_desc_modem">基带 / 射频功放 / Wi-Fi 模块温度</string>
+    <string name="game_tool_soc_temp_zone_desc_other">其他硬件温区传感器</string>
     <!--系统更新功能页资源值-->
     <string name="system_update_firmware_download_link">下载链接：</string>
     <string name="system_update_firmware_extract_password">解压密码：</string>
@@ -337,7 +503,7 @@
     <string name="system_update_password_copied">密码已复制到剪贴板</string>
     <string name="system_update_pc_flash_firmware_fetch_failed_message">获取下载链接的过程中出错。检查网络状况并确认SN是否正确输入，然后再试一次。</string>
     <string name="system_update_custom_params_title">OTA请求伪装</string>
-    <string name="system_update_custom_params_desc">覆盖 OTA 请求中的参数以获取不同版本的增量包或者全量包，使用内测SN可升级至内测开发版本。留空则表示保持系统原值。</string>
+    <string name="system_update_custom_params_desc">覆盖系统版本查询请求中的系统版本号与机器 SN，以获取其他版本的增量包或全量包；使用内测 SN 可升级至内测开发版本。留空则表示保持系统原值。</string>
     <string name="system_update_current_version_fmt">当前系统版本: %1$s</string>
     <string name="system_update_current_sn_fmt">当前机器SN: %1$s</string>
     <string name="system_update_loading_ellipsis">加载中…</string>
@@ -377,7 +543,7 @@
     <string name="settings_confirm_button">确认</string>
     <string name="settings_restoring_module">正在还原模块…</string>
     <string name="settings_restore_success_message">模块还原成功，重启系统生效</string>
-    <string name="settings_select_ttf_file">选择TTF字体文件</string>
+    <string name="settings_select_ttf_file">选择字体文件（TTF / OTF）</string>
     <string name="settings_no_file_manager_found">未找到文件管理器</string>
     <string name="settings_preparing_font_file">正在准备字体文件…</string>
     <string name="settings_unknown_font_filename">unknown_font.ttf</string>
@@ -385,7 +551,7 @@
     <string name="settings_default_font_description">自定义导入的字体%1$s</string>
     <string name="settings_importing_font">正在导入字体…</string>
     <string name="settings_import_success_title">导入成功</string>
-    <string name="settings_import_success_message">字体已成功导入到系统字体库\n前往 设置-个性定制-字体-本地 即可查看</string>
+    <string name="settings_import_success_message">字体已导入到本地字体库，现在可以直接在 ZTool 内应用或管理。</string>
     <string name="settings_import_failed_title">导入失败</string>
     <string name="common_font_language">简体</string>
     <string name="common_font_author">Import By ZTool</string>
@@ -409,6 +575,9 @@
     <string name="edge_bubble_notification_title">小窗贴边气泡已启用</string>
     <string name="edge_bubble_notification_text">保持此服务运行以显示贴边气泡</string>
     <string name="settings_zui_force_fixed_summary">与自由小窗冲突，强制指定应用使用固定比例小窗</string>
+    <string name="settings_zui_force_config_native_summary">ZUXOS 2.5 已原生支持浮窗缩放模式与分屏应用管理；可开启下方解锁开关后在系统设置 -> 一视界中配置</string>
+    <string name="settings_unlock_ov_common_app_list_title">解锁原生浮窗与分屏应用列表</string>
+    <string name="settings_unlock_ov_common_app_list_summary">解除系统设置「一视界」中应用浮窗与分屏管理页的名单过滤，显示并允许配置系统应用与预装应用</string>
     <string name="settings_saving_config">正在保存系统配置…</string>
     <string name="settings_save_success_message">保存成功</string>
     <string name="settings_module_config_tips">Tips:当前已使用模块配置文件，已适配应用策略数量：%d</string>
@@ -479,13 +648,47 @@
     <string name="settings_split_screen_mandatory_summary">强制所有APP能够分屏运行，仅安卓15及以下</string>
     <!--设置页：杂项资源值-->
     <string name="settings_font_settings_title">字体</string>
+    <string name="settings_font_manager_title">字体管理</string>
+    <string name="settings_font_manager_title_suffix">\ - 字体管理</string>
+    <string name="settings_font_manager_summary">导入、预览、应用与删除由 ZTool 导入的本地字体</string>
     <string name="settings_import_font_title">导入字体</string>
-    <string name="settings_import_font_summary">支持ttf格式，导入字体到系统的字体管理器</string>
+    <string name="settings_import_font_summary">支持 TTF/OTF 格式，导入字体并直接在 ZTool 内应用管理</string>
+    <string name="settings_font_manager_restore_default_title">切换回系统默认字体</string>
+    <string name="settings_font_manager_restore_default_summary">恢复系统内置默认字体</string>
+    <string name="settings_font_manager_restore_default_current_summary">将系统字体恢复为默认字体（%1$s），当前：%2$s</string>
+    <string name="settings_font_manager_restore_default_already_summary">当前已使用系统默认字体（%1$s）</string>
+    <string name="settings_font_manager_list_title">ZTool 导入的字体</string>
+    <string name="settings_font_manager_empty_message">暂未发现由 ZTool 导入的字体。点击上方「导入字体」添加 TTF/OTF 字体。</string>
+    <string name="settings_font_manager_root_required_message">需要 Root 权限才能扫描、应用或删除本地字体目录。</string>
+    <string name="settings_font_manager_preview_example">ZUX OS 字体预览 AaBbCc 0123456789</string>
+    <string name="settings_font_manager_preview_unavailable_hint">暂无法加载实时预览</string>
+    <string name="settings_font_manager_in_use_label">使用中</string>
+    <string name="settings_font_manager_apply_button">应用</string>
+    <string name="settings_font_manager_applied_button">已应用</string>
+    <string name="settings_font_manager_delete_button">删除</string>
+    <string name="settings_font_manager_applying_message">正在应用字体…</string>
+    <string name="settings_font_manager_restoring_message">正在切换回系统默认字体…</string>
+    <string name="settings_font_manager_deleting_message">正在删除字体…</string>
+    <string name="settings_font_manager_apply_success_message">已应用字体「%1$s」</string>
+    <string name="settings_font_manager_restore_success_message">已切换回系统默认字体</string>
+    <string name="settings_font_manager_delete_success_message">已删除字体「%1$s」</string>
+    <string name="settings_font_manager_action_failed_title">操作失败</string>
+    <string name="settings_font_manager_delete_title">删除字体</string>
+    <string name="settings_font_manager_delete_message">确定要删除字体「%1$s」吗？此操作将移除其本地字体文件。</string>
+    <string name="settings_font_manager_delete_active_title">删除当前正在使用的字体</string>
+    <string name="settings_font_manager_delete_active_message">字体「%1$s」当前正在使用。删除该字体前将会先自动切换回系统默认字体（%2$s），是否继续？</string>
+    <string name="settings_font_manager_delete_active_button">切换并删除</string>
+    <string name="settings_font_manager_invalid_file_error">无效的字体文件，请选择有效的 TTF 或 OTF 字体</string>
+    <string name="settings_font_manager_empty_name_error">字体名称不能为空</string>
+    <string name="settings_font_manager_invalid_name_error">字体名称不能包含斜杠、换行或 &quot;..&quot; 等非法字符</string>
+    <string name="settings_font_manager_reserved_name_error">该字体名称为系统保留名称，请更换名称</string>
+    <string name="settings_font_manager_duplicate_name_error">已存在同名字体，请更换其他名称</string>
+    <string name="settings_font_manager_empty_description_error">字体描述不能为空</string>
     <string name="settings_allow_disable_dolby">允许关闭杜比</string>
-    <string name="settings_allow_disable_dolby_summary">允许关闭杜比全景声，但是可能导致音量变小</string>
+    <string name="settings_allow_disable_dolby_summary">关闭杜比全景声可能导致原厂音量均衡失效。更改开关状态后建议重启一次设备。</string>
     <string name="settings_allow_adding_language">允许在 PRC ROM 添加其他语言</string>
     <string name="settings_native_permission_controller_enable_title">原生权限控制器样式</string>
-    <string name="settings_native_permission_controller_enable_summary">启用原生风格的权限控制器，Android14及以下生效</string>
+    <string name="settings_native_permission_controller_enable_summary">启用原生风格的权限控制器</string>
     <!--应用包安装程序功能页资源值-->
     <string name="package_installer_disable_scan_apk_title">跳过安全扫描</string>
     <string name="package_installer_disable_scan_apk_summary">跳过安全扫描，节省时间</string>
@@ -500,8 +703,12 @@
     <string name="package_installer_disable_installer_ad_summary">安装完成后的界面不再显示广告</string>
     <string name="package_installer_enable_row_style_title">启用原生安装器</string>
     <string name="package_installer_enable_row_style_summary">启用原生安装器样式</string>
+    <string name="package_installer_v2_dark_color_fix_title">修复原生安装器深色模式配色</string>
+    <string name="package_installer_v2_dark_color_fix_summary">修复原生安装器在深色模式下容器、文字与按钮仍显示浅色导致看不清的问题</string>
     <string name="package_installer_disable_delete_package_title">不要删除安装包</string>
-    <string name="package_installer_disable_delete_package_summary">拦截安装器安装完成后的删除安装包行为</string>
+    <string name="package_installer_disable_delete_package_summary">安装完成后默认取消勾选删除安装包</string>
+    <string name="package_installer_lock_delete_checkbox_title">锁定删除安装包勾选项</string>
+    <string name="package_installer_lock_delete_checkbox_summary">保持删除安装包选项始终未勾选，禁止手动重新勾选</string>
     <!--系统界面 一级功能页导航资源值-->
     <string name="system_ui_status_bar_setting_title">状态栏设置</string>
     <string name="system_ui_status_bar_setting_summary">自定义状态栏时钟、通知图标等设置</string>
@@ -526,9 +733,11 @@
     <string name="system_ui_common_misc">杂项</string>
     <string name="system_ui_misc_disable_guest_user_enable_title">禁止访客用户自动创建</string>
     <string name="system_ui_misc_disable_guest_user_enable_summary">仅在多用户启用时允许创建访客用户</string>
-    <string name="system_ui_misc_disable_biometric_error_vibration_title">关闭生物识别失败震动</string>
-    <string name="system_ui_misc_bypass_face_auth_timeout_title">跳过人脸识别超时限制</string>
-    <string name="system_ui_misc_bypass_face_auth_timeout_summary">移除 4 小时未使用人脸需密码/图案验证的超时门禁</string>
+    <string name="system_ui_misc_bypass_face_auth_timeout_title">跳过弱生物识别超时</string>
+    <string name="system_ui_misc_bypass_face_auth_timeout_summary">跳过 Android 16 及以下 ZUI 人脸解锁的 4/12/24 小时超时认证限制</string>
+    <string name="system_ui_misc_bypass_face_auth_timeout_unsupported_hint">请使用系统框架功能页提供的跳过弱生物识别超时功能</string>
+    <string name="system_framework_bypass_weak_biometric_timeout_title">跳过弱生物识别超时</string>
+    <string name="system_framework_bypass_weak_biometric_timeout_summary">跳过 Android 17 及以上弱生物识别的 4 小时空闲与 24 小时认证超时限制</string>
     <string name="system_ui_misc_aosp_scroll_capture_title">AOSP 长截屏</string>
     <string name="system_ui_misc_aosp_scroll_capture_summary">借用 AOSP 基础设施让长截屏功能始终可用，不保证截屏效果良好。</string>
     <string name="system_ui_misc_shade_rebound_fix_title">修复控制中心回弹延迟</string>
@@ -537,6 +746,10 @@
     <!--系统界面 状态栏时钟页资源值-->
     <string name="system_ui_status_bar_clock_settings_title">状态栏时钟</string>
     <string name="system_ui_status_bar_display_seconds_title">显示秒数</string>
+    <string name="system_ui_status_bar_display_seconds_long_press_title">长按时钟切换显秒</string>
+    <string name="system_ui_status_bar_display_seconds_long_press_summary">长按状态栏或通知中心时钟 3 秒临时切换秒数显示，并屏蔽原有短按操作</string>
+    <string name="system_ui_status_bar_clock_red_one_title">小时红 1</string>
+    <string name="system_ui_status_bar_clock_red_one_summary">将状态栏与通知中心时钟小时位置的数字 1 显示为一加红</string>
     <string name="system_ui_status_bar_custom_clock_title">自定义时钟</string>
     <string name="system_ui_status_bar_clock_format_hint">输入时钟格式</string>
     <!--系统界面 状态栏通知资源值-->
@@ -547,6 +760,30 @@
     <string name="system_ui_status_bar_notification_overflow_dot_summary">通知图标放不下时不再显示圆点占位</string>
     <string name="system_ui_status_bar_notification_icon_native_title">使用原生通知图标</string>
     <string name="system_ui_status_bar_notification_icon_native_summary">对未适配APP无效</string>
+    <!--系统界面 状态栏实况通知胶囊资源值-->
+    <string name="system_ui_status_bar_chips_title">实况通知胶囊</string>
+    <string name="system_ui_status_bar_chips_filter_title">自定义隐藏状态栏胶囊</string>
+    <string name="system_ui_status_bar_chips_filter_summary">按种类隐藏状态栏实况通知胶囊，并同步禁用对应种类的展开悬浮卡片</string>
+    <string name="system_ui_status_bar_chips_hide_notification_title">隐藏通知胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_notification_summary">隐藏实况通知胶囊并禁用通知展开卡片</string>
+    <string name="system_ui_status_bar_chips_hide_media_title">隐藏媒体胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_media_summary">隐藏媒体播放胶囊并禁用媒体展开卡片</string>
+    <string name="system_ui_status_bar_chips_hide_charging_title">隐藏充电胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_charging_summary">隐藏状态栏充电状态胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_flashlight_title">隐藏手电筒胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_flashlight_summary">隐藏手电筒状态胶囊并禁用手电筒展开卡片</string>
+    <string name="system_ui_status_bar_chips_hide_bluetooth_headset_title">隐藏蓝牙耳机胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_bluetooth_headset_summary">隐藏蓝牙耳机状态胶囊（当前系统版本若未启用则预留生效）</string>
+    <string name="system_ui_status_bar_chips_hide_welcome_back_title">隐藏欢迎回来胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_welcome_back_summary">隐藏“欢迎回来”提示胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_call_title">隐藏通话胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_call_summary">隐藏正在通话胶囊并禁用通话展开卡片</string>
+    <string name="system_ui_status_bar_chips_hide_screen_record_title">隐藏录屏胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_screen_record_summary">隐藏原生屏幕录制胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_share_to_app_title">隐藏应用共享胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_share_to_app_summary">隐藏向应用共享屏幕时的状态胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_cast_to_other_device_title">隐藏投屏胶囊</string>
+    <string name="system_ui_status_bar_chips_hide_cast_to_other_device_summary">隐藏向其他设备投屏时的状态胶囊</string>
     <string name="system_ui_status_bar_title_suffix">\ - 状态栏设置</string>
     <string-array name="notify_num_size_options">
         <item>0</item>
@@ -581,12 +818,38 @@
     <string name="system_ui_status_bar_network_hide_both_summary">关闭时仅下行低于阈值即隐藏</string>
     <!--系统界面 状态栏电池显示资源值-->
     <string name="system_ui_status_bar_battery_title">电池</string>
+    <string name="system_ui_status_bar_battery_indicator_title">自定义电池指示器</string>
+    <string name="system_ui_status_bar_battery_indicator_summary">开启后允许自定义电池样式，并支持 1% 精确电量渲染</string>
+    <string name="system_ui_status_bar_battery_style_label">电池图标样式</string>
+    <string name="system_ui_status_bar_battery_style_summary">选择状态栏电池图标的显示样式</string>
+    <string name="system_ui_status_bar_battery_style_default_framed_name">默认线框</string>
+    <string name="system_ui_status_bar_battery_style_frameless_name">无边框胶囊</string>
+    <string name="system_ui_status_bar_battery_style_ios_style_name">iOS 风格</string>
+    <string name="system_ui_status_bar_battery_style_vertical_name">立式电池</string>
+    <string name="system_ui_status_bar_battery_style_ring_name">圆环</string>
+    <string name="system_ui_status_bar_battery_style_pie_name">饼图</string>
+    <string name="system_ui_status_bar_battery_style_segmented_name">经典分段</string>
+    <string name="system_ui_status_bar_battery_segmented_classic_color_title">经典亮绿色填充</string>
+    <string name="system_ui_status_bar_battery_segmented_classic_color_summary">开启时在常规状态下使用经典亮绿色填充，关闭时跟随外边框单色显示（不影响充电、低电量、省电或性能模式颜色）</string>
+    <string name="system_ui_status_bar_battery_segmented_charging_style_label">分段式充电动画样式</string>
+    <string name="system_ui_status_bar_battery_segmented_charging_style_summary">选择经典分段式电池在充电时的填充动画方式</string>
+    <string name="system_ui_status_bar_battery_segmented_charging_fill_from_empty_name">清空后填充至当前电量段</string>
+    <string name="system_ui_status_bar_battery_segmented_charging_blink_current_name">仅闪烁当前电量段</string>
     <string name="system_ui_status_bar_syatus_battery_external_title">强制电池外百分比</string>
     <string name="system_ui_status_bar_syatus_battery_external_summary">在电池图标右侧显示剩余的电量，请先关闭系统设置的百分比显示</string>
+    <string name="system_ui_status_bar_battery_external_segmented_summary">经典分段样式不支持在电池内部显示百分比，仅支持在电池右侧外部显示；开启后将强制在右侧显示电量</string>
+    <string name="system_ui_status_bar_battery_percent_bold_title">粗体电量百分比</string>
+    <string name="system_ui_status_bar_battery_percent_bold_summary">切换状态栏电池百分比文字的粗体与常规字重，图标内外模式均生效</string>
+    <string name="system_ui_status_bar_battery_charging_color_title">充电速度指示颜色</string>
+    <string name="system_ui_status_bar_battery_charging_color_summary">根据充电状态为电量填充部分着色：普通充电为绿色，快速充电为亮紫色</string>
+    <string name="system_ui_status_bar_battery_performance_color_title">性能模式指示颜色</string>
+    <string name="system_ui_status_bar_battery_performance_color_summary">在游戏助手野兽模式、性能模式或超神模式下将电量填充着色为亮蓝色</string>
     <!--系统界面 锁屏页资源值-->
     <string name="system_ui_lock_screen_widgets_title">锁屏组件</string>
     <string name="system_ui_lock_screen_yi_yan_switch_title">随机锁屏签名</string>
     <string name="system_ui_lock_screen_yi_yan_summary">在锁屏页面显示从网络获取的随机文本</string>
+    <string name="system_ui_lock_screen_override_device_owner_title">覆写设备级锁屏签名配置</string>
+    <string name="system_ui_lock_screen_override_device_owner_summary">用随机文本替换设备级锁屏签名的显示，适用于配置了管理策略签名的设备</string>
     <string name="system_ui_animation_charge_anim_duration_title">自定义充电动画时长</string>
     <string name="system_ui_animation_charge_anim_duration_slider_title">动画时长</string>
     <string name="system_ui_animation_charge_anim_duration_value">%.1f 秒</string>
@@ -655,6 +918,7 @@
     <string name="system_ui_status_bar_text_size_title">修改字体大小</string>
     <string name="system_ui_status_bar_letter_spacing_title">修改字间距</string>
     <string name="system_ui_status_bar_text_color_title">修改字体颜色</string>
+    <string name="system_ui_status_bar_text_color_disabled_by_red_one_summary">已开启小时红 1，颜色自定义暂不生效</string>
     <string name="system_ui_status_bar_text_bold_title">启用粗体显示</string>
     <string name="system_ui_common_save_success_title">成功</string>
     <string name="system_ui_status_bar_clock_format_saved_message">自定义时钟格式已保存</string>
@@ -700,32 +964,38 @@
     <string name="launcher_protected_apps_summary">已保护%d个应用后台</string>
     <string name="launcher_force_stop_success">已重启应用进程</string>
     <string name="launcher_force_stop_fail">重启失败</string>
-    <string name="launcher_select_all_app">全部app</string>
+    <string name="launcher_select_all_app">全部应用</string>
     <string name="launcher_misc_title">杂项</string>
     <string name="launcher_disable_force_stop_enable_title">原生后台管理</string>
     <string name="launcher_disable_force_stop_enable_summary">联想的后台策略比较激进，开启后使用原生后台策略，保证后台服务存活</string>
-    <string name="launcher_dock_title">Dock栏</string>
-    <string name="launcher_larger_dock_title">Dock栏扩容</string>
+    <string name="launcher_dock_title">Dock 栏</string>
+    <string name="launcher_larger_dock_title">Dock 栏扩容</string>
     <string name="launcher_layout_title">桌面布局</string>
     <string name="launcher_preview_title">桌面预览</string>
     <string name="launcher_custom_grid_title">自定义桌面网格行列数</string>
     <string name="launcher_custom_grid_summary">你看图标之间不是很宽敞吗（可能导致部分小组件显示异常）</string>
     <string name="launcher_big_folder_align_title">大文件夹对齐</string>
     <string name="launcher_big_folder_align_summary">让大文件夹样式更接近主流系统</string>
-    <string name="launcher_big_folder_tune_summary">手动微调，单位与日志中的 cellW / width 一致（px）；0 为解算默认值</string>
-    <string name="launcher_big_folder_tune_value">%1$d px</string>
-    <string name="launcher_big_folder_tune_gap_h_title">内部图标水平间距</string>
-    <string name="launcher_big_folder_tune_gap_v_title">内部图标垂直间距</string>
-    <string name="launcher_big_folder_tune_bg_x_title">背景水平尺寸</string>
-    <string name="launcher_big_folder_tune_bg_y_title">背景垂直尺寸</string>
-    <string name="launcher_big_folder_tune_shift_x_title">内部图标水平平移</string>
-    <string name="launcher_big_folder_tune_shift_y_title">内部图标垂直平移</string>
+    <string name="launcher_big_folder_square_style_title">优化正方形文件夹外观</string>
+    <string name="launcher_big_folder_square_style_summary">正方形大文件夹采用居中正方形模糊背景与 3×3 比例网格，10 个及以上应用时右下角堆叠</string>
+    <string name="launcher_big_folder_strip_style_title">优化 1x2 和 2x1 文件夹外观</string>
+    <string name="launcher_big_folder_strip_style_summary">长边与 2×2 正方形大文件夹对齐，内部采用 3×1 / 1×3 布局，4 个及以上应用时末端堆叠</string>
+    <string name="launcher_big_folder_wide_style_title">优化 2x3 文件夹外观</string>
+    <string name="launcher_big_folder_wide_style_summary">高度与 2×2 正方形大文件夹对齐，内部采用 3×4 比例网格，13 个及以上应用时右下角堆叠</string>
+    <string name="launcher_big_folder_external_title_title">更改大文件夹标题位置</string>
+    <string name="launcher_big_folder_external_title_summary">将收起状态的大文件夹标题移动到文件夹底部外侧</string>
     <string name="launcher_big_folder_blur_guard_title">大文件夹模糊崩溃保护</string>
     <string name="launcher_big_folder_blur_guard_summary">修复系统桌面的缺陷：开启动态模糊后长按大文件夹会闪退</string>
     <string name="launcher_app_icon_unmask_title">去除桌面图标蒙版</string>
     <string name="launcher_app_icon_unmask_summary">第三方图标包图标不再被系统形状二次裁切，显示为原始方形。图标未变化时可清除桌面数据重建缓存</string>
     <string name="launcher_app_icon_unmask_dynamic_title">包含动态图标</string>
     <string name="launcher_app_icon_unmask_dynamic_summary">时钟等动态图标也按原始样式显示。注意：重建为静态位图后时钟将定格，不再随时间走动</string>
+    <string name="launcher_icon_pack_title">第三方图标包</string>
+    <string name="launcher_icon_pack_summary">用 ADW / CandyBar 格式图标包替换桌面与应用抽屉图标，未命中的应用保持原图标</string>
+    <string name="launcher_icon_pack_package_title">图标包</string>
+    <string name="launcher_icon_pack_package_summary">从已安装的 ADW / CandyBar 图标包中选择</string>
+    <string name="launcher_icon_pack_default">默认（不使用图标包）</string>
+    <string name="launcher_icon_pack_none_installed">未找到已安装的图标包</string>
     <string name="launcher_wide_grid_title">扩展桌面网格宽度</string>
     <string name="launcher_wide_grid_summary">让图标网格向屏幕左右边缘扩展，充分利用桌面横向空间</string>
     <string name="launcher_wide_grid_square_title">正方形网格</string>
@@ -744,7 +1014,7 @@
     <string name="system_framework_ai_input_quick_help_title">唤起符帮助</string>
     <string name="system_framework_ai_input_quick_help_summary">自定义唤起符会替换官方默认的全角/半角“&amp;&amp;”。多个唤起符请用英文逗号分隔。</string>
     <string name="system_framework_ai_input_quick_help_scope">作用域</string>
-    <string name="system_framework_ai_input_quick_help_scope_desc">需要给使用全局输入的应用勾选 LSPosed 作用域</string>
+    <string name="system_framework_ai_input_quick_help_scope_desc">仅需在 LSPosed 中勾选“系统框架”作用域，支持任意应用与输入法</string>
     <string name="system_framework_ai_input_quick_help_separator">分隔符</string>
     <string name="system_framework_ai_input_quick_help_separator_desc">多个检测符使用英文逗号</string>
     <string name="system_framework_ai_input_quick_help_conflict">建议</string>
@@ -753,7 +1023,7 @@
     <string name="system_framework_ai_input_quick_help_example_custom_value">#ai,@ai,#问</string>
     <string name="system_framework_ai_input_quick_help_example_default">官方默认触发方式</string>
     <string name="system_framework_ai_input_quick_help_example_custom">多个自定义触发符</string>
-    <string name="system_framework_ai_input_quick_help_note">如果只配置模块本身、不勾选目标应用作用域，目标应用仍可能只能使用官方默认唤起符。</string>
+    <string name="system_framework_ai_input_quick_help_note">代理拦截在系统框架内跨输入法统一生效，无需为目标应用或输入法单独勾选作用域。</string>
     <string name="system_framework_custom_detector_err">格式错误：请使用英文逗号分隔多个检测符</string>
     <string name="system_framework_custom_detector_hint">请输入自定义的检测符，多个使用英文逗号分隔</string>
     <string name="system_framework_misc_title">杂项</string>
@@ -765,10 +1035,10 @@
     <string name="system_framework_fix_night_mode_summary">深色模式选了"日落到日出"却不自动切换时，点击清除残留的手动覆盖设置并立即生效，无需重启</string>
     <string name="system_framework_fix_night_mode_done">已清除残留覆盖并重新应用深色模式调度</string>
     <string name="system_framework_ai_input_expand_title">自定义唤起符</string>
-    <string name="system_framework_ai_input_expand_summary">尝试强制启用AI全局输入，自定义AI触发符号，官方默认为全/半角的“&amp;&amp;”</string>
+    <string name="system_framework_ai_input_expand_summary">在系统框架内启用 AI 全局输入并自定义触发符号，兼容各类输入法（官方默认为全/半角“&amp;&amp;”）</string>
     <string name="system_framework_half_width_punct_title">强制半角符号输出</string>
     <string name="sogou_ime_app_name">搜狗输入法（联想OEM）</string>
-    <string name="sogou_ime_app_description">输入法增强：强制半角符号输出、标点干预等</string>
+    <string name="sogou_ime_app_description">输入法增强：外接键盘回车键行为调整</string>
     <string name="sogou_ime_enter_key_section_title">回车键行为</string>
     <string name="sogou_ime_enter_key_title">调整 Enter 与组合键</string>
     <string name="sogou_ime_enter_key_summary">在输入法判定为发送场景的输入框中接管外接键盘的 Enter、Shift+Enter 与 Ctrl+Enter。开启后按下方模式执行发送或换行。</string>
@@ -781,7 +1051,7 @@
     <string name="device_service_app_description">遏制推送保活、静默安装与已装应用清单上报</string>
     <string name="device_service_setting_title">推送与隐私</string>
     <string name="device_service_disable_push_title">禁用推送保活</string>
-    <string name="device_service_disable_push_summary">拦截 PushReceiver 与 UpgradeReceiver，阻断每小时自唤醒闹钟和网络触发的推送注册，联想应用通知推送可能失效</string>
+    <string name="device_service_disable_push_summary">拦截 PushReceiver 与 UpgradeReceiver，阻断每小时自唤醒闹钟和网络触发的推送注册，并拦截 V6 起内置的个推 PushReceiver，阻止开机与卸载广播拉起 PushCoreService 常驻进程；联想应用通知推送可能失效</string>
     <string name="device_service_disable_auto_install_title">禁用静默安装</string>
     <string name="device_service_disable_auto_install_summary">拦截 PackageInstaller 静默提交，阻止服务端推送的自动下载安装（含系统预装应用更新），手动安装不受影响</string>
     <string name="device_service_disable_app_list_reporting_title">禁止上报已装应用清单</string>
@@ -794,6 +1064,7 @@
     <string name="freeform_sidebar_drawer_section_title">侧边栏抽屉</string>
     <string name="freeform_sidebar_drawer_enhance_title">增强侧边栏抽屉</string>
     <string name="freeform_sidebar_drawer_enhance_summary">解除系统固定的 5 个应用上限，抽屉可容纳更多应用，并允许调整应用顺序</string>
+    <string name="freeform_sidebar_drawer_enhance_native_summary">ZUXOS 2.5 侧边栏已原生扩容至 16 个应用并支持编辑排序，此项不再生效</string>
     <string name="freeform_sidebar_drawer_editable_title">允许在抽屉内调整顺序</string>
     <string name="freeform_sidebar_drawer_editable_summary">在抽屉底部显示「编辑」，进入后可拖动应用调整顺序，点图标右上角的 − 移出抽屉；在左侧全部应用面板点 + 加入应用</string>
     <string name="freeform_sidebar_drawer_slots_title">抽屉容量</string>
@@ -805,13 +1076,15 @@
     <string name="freeform_sidebar_allapps_sections_summary">全部应用面板按应用名的拼音首字母分组，每组另起一行并显示字母标题；数字与符号开头的应用归入 # 组</string>
     <string name="freeform_sidebar_allapps_search_title">全部应用面板支持搜索</string>
     <string name="freeform_sidebar_allapps_search_summary">在全部应用面板顶部显示搜索框，可按应用名、拼音全拼或拼音首字母筛选</string>
+    <string name="freeform_sidebar_disable_auto_hide_title">禁止侧边栏抽屉自动隐藏</string>
+    <string name="freeform_sidebar_disable_auto_hide_summary">展开侧边栏抽屉后不再因 3 秒无操作自动收起，仅在手动点击空白处、启动应用或滑回时关闭</string>
 
     <string name="freeform_hub_app_name">小窗</string>
     <string name="freeform_hub_app_description">统一管理一视界、小窗与分屏、系统界面小窗行为和桌面小窗入口</string>
     <string name="freeform_hub_system_ui_title">系统界面小窗</string>
     <string name="freeform_hub_launcher_title">桌面小窗</string>
     <string name="freeform_hub_relative_launch_title">关联启动</string>
-    <string name="freeform_hub_restart_button">重启系统</string>
+    <string name="freeform_hub_restart_button">重启作用域</string>
 
     <string name="ui_components_app_name">用户界面组件</string>
     <string name="ui_components_app_description">统一调整系统内 ZUI 前端组件的外观</string>
@@ -877,7 +1150,6 @@
     <string name="ui_components_reload_starting_message">开始热重载</string>
     <string name="ui_components_reload_result_message">热重载完成：成功 %1$d 个，失败 %2$d 个</string>
     <string name="ui_components_reload_unsupported_message">当前框架不支持热重载</string>
-    <string name="sogou_ime_punct_section_title">标点符号</string>
     <string name="system_framework_half_width_punct_summary">中文模式下，列表中的符号强制以半角上屏。默认 #*-+=，与 PC 输入法惯例一致；纯中文标点（。，《》等）不受影响。</string>
     <string name="system_framework_half_width_punct_hint">需要半角输出的符号列表</string>
     <string name="system_framework_half_width_punct_supporting">全角/半角等价，配对符号自动成对生效。例：#*-+=</string>
@@ -885,11 +1157,12 @@
     <string name="system_framework_keep_rotation_enable_title">保持屏幕方向为竖屏</string>
     <string name="system_framework_keep_rotation_enable_summary">将默认屏幕方向由横屏改为竖屏</string>
     <string name="system_framework_work_mode_portrait_title">工作模式支持竖屏</string>
-    <string name="system_framework_work_mode_portrait_summary">让工作（PC）桌面跟随设备方向旋转，并把桌面、全部应用和底栏按竖屏排版；声明了固定方向的应用保持原方向，重新进入工作模式后生效</string>
+    <string name="system_framework_work_mode_portrait_summary">若开机后首次进入电脑模式为横屏，请退出电脑模式后重新进入一次</string>
     <string name="system_framework_disable_zui_applist_title">安全相关</string>
     <string name="system_framework_disable_flag_secure_title">强制允许截屏</string>
     <string name="system_framework_disable_flag_secure_summary">移除安全窗口标志，解决安全窗口截屏为全黑问题</string>
     <string name="system_framework_disable_volume_warn_title">移除高音量警告</string>
+    <string name="system_framework_disable_alert_window_notification_title">关闭上层显示通知</string>
     <string name="system_framework_volume_key_nonlinear_title">非线性音量调节</string>
     <string name="system_framework_volume_key_nonlinear_summary">若使用系统默认音量阶数则效果不会很明显</string>
     <string name="system_framework_fine_volume_steps_title">精细音量调节</string>
@@ -952,6 +1225,7 @@
     <string name="nav_settings">设置</string>
     <!--应用名单选择界面弹窗-->
     <string name="common_search_hint">搜索…</string>
+    <string name="common_search_clear_button">清空搜索</string>
     <string name="page_settings_app_ui_theme_settings">应用主题模式</string>
     <string name="page_settings_theme_preview_title">外观预览</string>
     <string name="page_settings_theme_preview_home_label">主页</string>
@@ -1036,6 +1310,8 @@
     <string name="system_ui_control_center_panel_width_percent_title">控制中心宽度</string>
     <string name="system_ui_control_center_tile_columns_title">磁贴列数</string>
     <string name="system_ui_control_center_customize_slider_style_title">修改控制中心滑动条样式</string>
+    <string name="system_ui_control_center_swap_sliders_title">对调亮度与音量滑动条位置</string>
+    <string name="system_ui_control_center_swap_sliders_summary">将控制中心的亮度与音量滑动条互换位置（横向为上下对调，纵向为左右对调）</string>
     <string name="system_ui_control_center_slider_style_direction_title">滑动条方向</string>
     <string name="system_ui_control_center_slider_style_horizontal">水平</string>
     <string name="system_ui_control_center_slider_style_vertical">竖直</string>
@@ -1075,6 +1351,7 @@
     <string name="system_framework_allow_all_restricted_settings_title">允许全部受限设置</string>
     <string name="system_framework_allow_all_restricted_settings_summary">自动解除所有应用的使用情况访问、悬浮窗、通知使用权、无障碍等受限设置限制，无需再到应用详情页单独授权“允许受限设置”</string>
     <string name="page_settings_auto_check_update_title">自动检查更新</string>
+    <string name="page_settings_use_gh_proxy_update_title">使用 ghproxy 获取更新信息</string>
     <string name="common_splash_logo_description" translatable="false">ZTool Logo</string>
     <string name="common_splash_slogan" translatable="false">\"Make ZUXOS Great, Not \'Again\'.\"</string>
     <string name="page_firstrun_splash_welcome_text">欢迎使用 ZTool</string>
@@ -1092,13 +1369,13 @@
     <string name="page_home_tip_set_tag" translatable="false">setTag(10086);</string>
     <string name="page_home_tip_report_issue">如果你需要反馈问题，请使用关于页面的快捷打开 Issues 页面功能</string>
     <string name="page_home_tip_freeform_priority">桌面强制小窗功能优先级高于设置功能页中的小窗/分屏规则功能</string>
-    <string name="page_home_tip_nightly_build">可在我们 GitHub 仓库的 Actions 页面登录账号下载最新的每夜构建版</string>
+    <string name="page_home_tip_nightly_build">在设置 → 关于 ZTool 中开启「接收测试版更新」即可获取每夜构建版，也可前往 GitHub Releases 页面下载</string>
     <string name="page_home_tip_debug_leak_canary">Debug 版本捆绑了内存泄漏分析插件，桌面会多出一个名为 Leak 的图标，且 ZTool 将会请求通知权限以便通知你检测到内存泄漏</string>
     <string name="page_home_tip_release_performance">Compose 应用的 release 构建性能远优于 debug 构建</string>
-    <string name="page_home_tip_pull_request">欢迎 PR 或者围观我们的开发进度：https://github.com/qwqawa64/ZUX-ZTool</string>
+    <string name="page_home_tip_pull_request">欢迎 PR 或者围观我们的开发进度：https://github.com/ZTool-Project/ZUX-ZTool</string>
     <string name="page_home_tip_crash_log">无法在应用内导出崩溃日志？请使用 LogFox 记录问题日志并汇报。</string>
     <string name="page_home_tip_not_zuxceiler" translatable="false">Not ZUXCeiler or ZaUXiliary.</string>
-    <string name="page_home_tip_hot_reload_warning">不要相信热重载，我们仍在驯服它！要让新功能生效请手动重启作用域。</string>
+    <string name="page_home_tip_hot_reload_warning">若热重载后部分功能失效，建议重启对应作用域或重启系统</string>
     <!--首页卡片预览（仅开发构建可见的观感调试页）-->
     <string name="home_card_preview_title">首页卡片预览</string>
     <string name="home_card_preview_note">本页与首页共用同一份卡片代码与容器，可用模拟状态复现真机上无法随时出现的卡片，检查间距与几何观感。</string>
@@ -1148,6 +1425,11 @@
     <string name="page_features_scope_request_dialog_message">将向框架提交添加作用域的申请，点击确认后请在框架发送的通知中点击“允许”。</string>
     <string name="page_features_scope_request_fail_message">添加到作用域失败：%s</string>
     <string name="page_features_not_in_scope_tip">有组件不在作用域中，点击解决</string>
+    <plurals name="page_features_missing_scope_message">
+        <item quantity="other">有 %1$d 个应用不在 ZTool 的作用域中</item>
+    </plurals>
+    <string name="page_features_missing_scope_add_all_button">一键加入</string>
+    <string name="page_features_missing_scope_dialog_title">一键加入作用域</string>
 
     <!--高级选项页资源值-->
     <string name="page_settings_advanced_title">高级选项</string>
@@ -1156,7 +1438,7 @@
     <string name="page_settings_misc_summary">其余维护工具与设备信息</string>
     <string name="page_settings_advanced_reset_title">重置所有被修改的持久化值</string>
     <string name="preference_editor_title">偏好值编辑器</string>
-    <string name="preference_editor_summary">读写模块远程配置与主题本地配置的原始偏好值</string>
+    <string name="preference_editor_summary">读写模块配置（本地存储并同步至 LSPosed）与主题配置的原始偏好值</string>
     <string name="preference_editor_target_label">目标配置文件</string>
     <string name="preference_editor_key_label">偏好键 (Key)</string>
     <string name="preference_editor_value_label">偏好值 (Value)</string>
@@ -1165,8 +1447,8 @@
     <string name="preference_editor_list">列举</string>
     <string name="preference_editor_delete">删除</string>
     <string name="preference_editor_value_null">(null)</string>
-    <string name="preference_editor_via_remote">路径：远程偏好（LSPosed 服务）</string>
-    <string name="preference_editor_via_local_fallback">路径：本地回退文件</string>
+    <string name="preference_editor_via_remote">存储：本地主存（已同步至 LSPosed 远程偏好）</string>
+    <string name="preference_editor_via_local_fallback">存储：本地主存（待 LSPosed 服务连接后同步）</string>
     <string name="preference_editor_result_write_success">写入成功：%1$s（%2$s）</string>
     <string name="preference_editor_result_delete_success">删除成功：%1$s</string>
     <string name="preference_editor_result_list_header">共 %1$d 项偏好值：</string>
@@ -1253,9 +1535,21 @@
     <string name="launcher_disable_recent_app_display">在 Dock 栏隐藏最近使用的 APP</string>
     <string name="launcher_force_freeform_entry_title">所有应用显示小窗入口</string>
     <string name="launcher_force_freeform_entry_summary">跳过系统小窗白名单与客户端开关判断，在最近任务菜单中为所有应用显示小窗入口</string>
-    <string name="launcher_freeform_keep_alive_title">小窗应用后台保活</string>
-    <string name="launcher_freeform_keep_alive_summary">小窗最小化或进入最近任务后，名单内应用进程不再被降级清理或冻结，可保持持续运行；需重启系统和桌面后生效</string>
-    <string name="launcher_freeform_keep_alive_apps_summary">已保活%d个应用</string>
+    <string name="launcher_freeform_swipe_trigger_title">自定义上滑小窗触发区域</string>
+    <string name="launcher_freeform_swipe_trigger_summary">调整从底部上滑进入浮窗（“松手进入浮窗”）的顶部高度与左右边界，同时同步修改提示区域视图与触发判定</string>
+    <string name="launcher_freeform_swipe_top_percent_title">顶部区域高度</string>
+    <string name="launcher_freeform_swipe_top_percent_summary">从屏幕上沿向下计数的触发区域高度占比</string>
+    <string name="launcher_freeform_swipe_left_percent_title">左侧边距</string>
+    <string name="launcher_freeform_swipe_left_percent_summary">触发区域左边缘距屏幕左侧的占比，水平可用宽度至少保留 20%</string>
+    <string name="launcher_freeform_swipe_right_percent_title">右侧边距</string>
+    <string name="launcher_freeform_swipe_right_percent_summary">触发区域右边缘距屏幕右侧的占比，水平可用宽度至少保留 20%</string>
+    <string name="launcher_freeform_swipe_percent_label">%1$d%%</string>
+    <string name="launcher_freeform_swipe_preview_label">有效触发区：宽 %1$d%% × 高 %2$d%%</string>
+    <string name="launcher_freeform_swipe_rounded_title">圆角矩形提示区域</string>
+    <string name="launcher_freeform_swipe_rounded_summary">将顶部浮窗提示区域的四个角渲染为圆角</string>
+    <string name="launcher_freeform_swipe_corner_radius_title">圆角大小</string>
+    <string name="launcher_freeform_swipe_corner_radius_summary">调整提示区域四个角的圆角半径</string>
+    <string name="launcher_freeform_swipe_corner_radius_label">%1$d dp</string>
     <string name="system_ui_misc_freeform_fullscreen_threshold_title">自定义小窗全屏阈值</string>
     <string name="system_ui_misc_freeform_fullscreen_threshold_summary">小窗宽度或高度达到设定比例时自动全屏，先达到者生效；100% 表示该方向不触发，仅平板小窗生效，重启系统界面后生效</string>
     <string name="system_ui_misc_freeform_bottom_edge_resize_title">底边拖动等比缩放</string>
@@ -1264,6 +1558,21 @@
     <string name="system_ui_misc_corner_handle_auto_hide_summary">小窗创建或使用左下角、右下角把手缩放后显示 5 秒，随后自动隐藏；关闭后恢复常显</string>
     <string name="system_ui_misc_freeform_no_forehead_title">消除小窗额头</string>
     <string name="system_ui_misc_freeform_no_forehead_summary">小窗不再为顶部把手预留一条纯色区域：应用内容直接占满窗口顶部，三点把手浮在应用上方；PC 模式保留标题栏按钮，只取消其占位</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_title">小窗非线性动画</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_summary">为小窗打开、关闭、贴边收起与从边缘气泡恢复启用弹簧与非线性缩放过渡动效，拖拽未达贴边阈值时回弹至屏幕内</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_open_title">打开小窗动画</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_open_summary">为小窗打开过程启用弹簧缩放与平滑淡入动效</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_close_title">关闭与消失动画</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_close_summary">为小窗关闭及消失过渡启用非线性缩放与淡出动效</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_bounds_change_title">大小与位置变化动画</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_bounds_change_summary">为小窗尺寸或位置变化过渡启用非线性缓动曲线与时长</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_edge_snap_back_title">未达贴边阈值回弹动画</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_edge_snap_back_summary">配合小窗贴边气泡功能使用：拖拽小窗移出屏幕边缘但未达到贴边阈值时，松手后以弹簧动效回弹至屏幕内</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_edge_dock_title">贴边收起气泡动画</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_edge_dock_summary">配合小窗贴边气泡功能使用：拖拽小窗达到贴边阈值或快速甩向屏幕边缘时，以非线性缩放与形变过渡收起为边缘气泡</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_bubble_restore_title">从气泡恢复展开动画</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_bubble_restore_summary">配合小窗贴边气泡功能使用：点击边缘气泡恢复小窗时，以弹簧展开与图标形变过渡还原至小窗</string>
+    <string name="system_ui_misc_freeform_handle_menu_anim_title">小窗控制胶囊非线性动画</string>
     <string name="system_ui_misc_freeform_fullscreen_width_title">宽度阈值</string>
     <string name="system_ui_misc_freeform_fullscreen_width_summary">小窗宽度达到屏幕宽度的该比例时全屏；100% 表示宽度方向不触发</string>
     <string name="system_ui_misc_freeform_fullscreen_height_title">高度阈值</string>
@@ -1288,8 +1597,7 @@
     <string name="system_ui_animation_desktop_live_wallpaper_scale_mode_cover">铺满全屏（等比裁剪）</string>
     <string name="page_settings_credits_zuxos_plus" translatable="false">ZUXOS+</string>
     <string name="page_settings_credits_unfuck_zui" translatable="false">UnfuckZUI</string>
-    <string name="page_settings_credits_github_acceleration">GitHub 加速</string>
-    <string name="page_settings_credits_github_acceleration_site">https://gh.absinthe.life/ 用于本应用的更新检查服务和 release 下载加速</string>
+    <string name="page_settings_credits_zuomengshu" translatable="false">做梦书</string>
     <!-- 桌面多选批量卸载 -->
     <string name="launcher_launcher_batch_uninstall">桌面多选批量卸载</string>
     <string name="page_uninstall_title">批量卸载</string>
@@ -1309,11 +1617,14 @@
     <string name="tile_reduce_bright_colors_label">极暗模式</string>
     <string name="system_ui_media_output_dialog_center_title">媒体输出弹窗居中</string>
     <string name="system_ui_media_output_dialog_center_summary">修正从"媒体输出"磁贴拉起的输出切换弹窗贴屏幕左缘的问题</string>
+    <string name="system_ui_media_output_dialog_center_native_summary">ZUXOS 2.5 已由系统自动居中此弹窗，此项不再生效</string>
+    <string name="system_ui_media_output_dialog_color_title">媒体输出弹窗跟随封面取色</string>
+    <string name="system_ui_media_output_dialog_color_summary">让从"媒体输出"磁贴拉起的切换弹窗显示当前播放的媒体，并按专辑封面取色</string>
     <string name="ztool_batch_uninstall_no_apps" tools:ignore="UnusedResources">所选中内容没有可卸载的应用，也没有可移除的图标</string>
     <string name="system_ui_animation_wallpaper_title_suffix">\ - 动画与壁纸</string>
     <string name="system_ui_animation_wallpaper_setting_title">动画与壁纸</string>
     <string name="system_ui_animation_wallpaper_setting_summary">充电动画与桌面动态壁纸设置</string>
-    <string name="system_ui_misc_setting_summary">访客模式、生物识别震动等杂项设置</string>
+    <string name="system_ui_misc_setting_summary">访客模式、人脸识别超时等杂项设置</string>
     <string name="search_title">搜索</string>
     <string name="search_hint">搜索功能与设置</string>
     <string name="search_no_results">没有匹配的结果</string>
@@ -1324,9 +1635,12 @@
     <string name="search_condition_m3_expressive_only">仅 Material 3 Expressive 风格下可见</string>
     <string name="search_condition_miuix_only">仅 Miuix 风格下可见</string>
     <string name="search_condition_dev_build_only">仅开发构建可见</string>
-    <string name="about_dev_qimian233">Qimian233</string>
-    <string name="about_dev_wasd_destroy">WASDDestroy</string>
-    <string name="about_dev_uuuddddl">uuuddddl</string>
+    <string name="about_dev_wasd_destroy" translatable="false">WASDDestroy</string>
+    <string name="about_dev_uuuddddl" translatable="false">uuuddddl</string>
+    <string name="about_dev_qimian233" translatable="false">Qimian233</string>
+    <string name="about_dev_lingji2233" translatable="false">lingji2233</string>
+    <string name="page_settings_about_social_coolapk_label">酷安</string>
+    <string name="page_settings_about_social_github_label">GitHub</string>
     <!-- Hook 侧读取（SidebarDrawerHook）；经 getIdentifier 按名加载，勿改名勿删 -->
     <string name="ztool_sidebar_drawer_edit" tools:ignore="UnusedResources">编辑</string>
     <string name="ztool_sidebar_drawer_done" tools:ignore="UnusedResources">完成</string>
@@ -1360,4 +1674,254 @@
     <string name="system_framework_pen_wave_impact_text_focus_label">文本框聚焦</string>
     <string name="system_framework_pen_wave_impact_recognition_label">识别完成</string>
     <string name="system_framework_pen_wave_impact_press_label">按压</string>
+    <string name="page_settings_about_lingji2233_summary">ZUX 桌面自定义图标包 Hook</string>
+    <string name="system_framework_force_immersive_mode_title">强制全局沉浸模式</string>
+    <string name="system_framework_force_immersive_mode_summary">隐藏所有应用的状态栏和导航栏，边缘滑动可临时唤出</string>
+    <!-- Hook 侧读取（AppInfoHeaderDetailsHook）；经 getIdentifier 按名加载，勿改名勿删 -->
+    <string name="ztool_app_info_header_summary" tools:ignore="UnusedResources">包名: %1$s\nminSDK %2$d / target %3$d\n首次安装: %4$s\n最后更新: %5$s\n安装自: %6$s</string>
+    <string name="ztool_app_info_header_unknown_label" tools:ignore="UnusedResources">未知</string>
+    <string name="ztool_app_info_header_copied_message" tools:ignore="UnusedResources">已复制到剪贴板</string>
+    <string name="system_ui_animation_wallpaper_zoom_title">壁纸缩放</string>
+    <string name="system_ui_animation_shade_wallpaper_zoom_title">壁纸跟随下拉进度缩放</string>
+    <string name="system_ui_animation_shade_wallpaper_zoom_summary">自定义控制中心与通知中心下拉时的壁纸缩放行为。无极缩放模式需勾选系统框架作用域并重启设备生效。</string>
+    <string name="common_wallpaper_zoom_mode_title">缩放模式</string>
+    <string name="common_wallpaper_zoom_mode_continuous">无极缩放（无越界回弹）</string>
+    <string name="common_wallpaper_zoom_mode_continuous_bounce">带越界回弹的无极缩放</string>
+    <string name="common_wallpaper_zoom_mode_gesture_start">手势开始时即缩放</string>
+    <string name="common_wallpaper_zoom_mode_disable">不缩放</string>
+    <string name="launcher_quickstep_wallpaper_zoom_title">最近任务壁纸缩放</string>
+    <string name="launcher_quickstep_wallpaper_zoom_summary">自定义上滑进入最近任务（QuickStep）时的壁纸缩放行为。无极缩放模式需勾选系统框架作用域并重启设备生效。</string>
+    <!-- Hook 侧读取（CustomDateFormatter / CustomControlCenterDate）；经 getIdentifier 按名加载，勿改名勿删 -->
+    <string name="ztool_date_lunar_label" tools:ignore="UnusedResources">%1$s%2$s</string>
+    <string name="ztool_date_lunar_leap_label" tools:ignore="UnusedResources">闰%1$s%2$s</string>
+    <string name="ztool_control_center_default_date_example" tools:ignore="UnusedResources">yyyy年MM月dd日 EEEE</string>
+    <string-array name="ztool_date_chinese_hour_label" tools:ignore="UnusedResources">
+        <item>子时</item>
+        <item>丑时</item>
+        <item>寅时</item>
+        <item>卯时</item>
+        <item>辰时</item>
+        <item>巳时</item>
+        <item>午时</item>
+        <item>未时</item>
+        <item>申时</item>
+        <item>酉时</item>
+        <item>戌时</item>
+        <item>亥时</item>
+    </string-array>
+    <string-array name="ztool_date_constellation_name" tools:ignore="UnusedResources">
+        <item>水瓶座</item>
+        <item>双鱼座</item>
+        <item>白羊座</item>
+        <item>金牛座</item>
+        <item>双子座</item>
+        <item>巨蟹座</item>
+        <item>狮子座</item>
+        <item>处女座</item>
+        <item>天秤座</item>
+        <item>天蝎座</item>
+        <item>射手座</item>
+        <item>摩羯座</item>
+    </string-array>
+    <string-array name="ztool_date_weekday_label" tools:ignore="UnusedResources">
+        <item>周日</item>
+        <item>周一</item>
+        <item>周二</item>
+        <item>周三</item>
+        <item>周四</item>
+        <item>周五</item>
+        <item>周六</item>
+    </string-array>
+    <string-array name="ztool_date_time_period_label" tools:ignore="UnusedResources">
+        <item>凌晨</item>
+        <item>早上</item>
+        <item>上午</item>
+        <item>中午</item>
+        <item>下午</item>
+        <item>晚上</item>
+    </string-array>
+    <string-array name="ztool_date_zodiac_animal_name" tools:ignore="UnusedResources">
+        <item>鼠</item>
+        <item>牛</item>
+        <item>虎</item>
+        <item>兔</item>
+        <item>龙</item>
+        <item>蛇</item>
+        <item>马</item>
+        <item>羊</item>
+        <item>猴</item>
+        <item>鸡</item>
+        <item>狗</item>
+        <item>猪</item>
+    </string-array>
+    <string-array name="ztool_date_solar_term_name" tools:ignore="UnusedResources">
+        <item>立春</item>
+        <item>雨水</item>
+        <item>惊蛰</item>
+        <item>春分</item>
+        <item>清明</item>
+        <item>谷雨</item>
+        <item>立夏</item>
+        <item>小满</item>
+        <item>芒种</item>
+        <item>夏至</item>
+        <item>小暑</item>
+        <item>大暑</item>
+        <item>立秋</item>
+        <item>处暑</item>
+        <item>白露</item>
+        <item>秋分</item>
+        <item>寒露</item>
+        <item>霜降</item>
+        <item>立冬</item>
+        <item>小雪</item>
+        <item>大雪</item>
+        <item>冬至</item>
+        <item>小寒</item>
+        <item>大寒</item>
+    </string-array>
+    <string-array name="ztool_date_lunar_month_name" tools:ignore="UnusedResources">
+        <item>正月</item>
+        <item>二月</item>
+        <item>三月</item>
+        <item>四月</item>
+        <item>五月</item>
+        <item>六月</item>
+        <item>七月</item>
+        <item>八月</item>
+        <item>九月</item>
+        <item>十月</item>
+        <item>冬月</item>
+        <item>腊月</item>
+    </string-array>
+    <string-array name="ztool_date_lunar_day_name" tools:ignore="UnusedResources">
+        <item>初一</item>
+        <item>初二</item>
+        <item>初三</item>
+        <item>初四</item>
+        <item>初五</item>
+        <item>初六</item>
+        <item>初七</item>
+        <item>初八</item>
+        <item>初九</item>
+        <item>初十</item>
+        <item>十一</item>
+        <item>十二</item>
+        <item>十三</item>
+        <item>十四</item>
+        <item>十五</item>
+        <item>十六</item>
+        <item>十七</item>
+        <item>十八</item>
+        <item>十九</item>
+        <item>二十</item>
+        <item>廿一</item>
+        <item>廿二</item>
+        <item>廿三</item>
+        <item>廿四</item>
+        <item>廿五</item>
+        <item>廿六</item>
+        <item>廿七</item>
+        <item>廿八</item>
+        <item>廿九</item>
+        <item>三十</item>
+    </string-array>
+
+    <!-- ZuiIntentResolver / Share & Open-With Menu -->
+    <string name="resolver_app_name">分享与打开菜单</string>
+    <string name="resolver_app_description">自定义系统分享与打开方式菜单的屏蔽、有序置顶及直接分享选项</string>
+    <string name="resolver_general_section_title">基础设置</string>
+    <string name="resolver_menu_enhance_title">启用菜单自定义</string>
+    <string name="resolver_menu_enhance_summary">控制分享方式、打开方式及直接分享的过滤与有序置顶，并记录弹窗实际出现过的选项</string>
+    <string name="resolver_open_auto_launch_single_title">屏蔽后仅剩一项时直接打开</string>
+    <string name="resolver_open_auto_launch_single_summary">当打开方式过滤后仅剩唯一可用应用时跳过弹窗直接启动</string>
+    <string name="resolver_open_section_title">打开方式菜单</string>
+    <string name="resolver_open_pinned_title">置顶打开方式</string>
+    <string name="resolver_open_pinned_summary_empty">未置顶任何打开方式，点击按顺序添加</string>
+    <string name="resolver_open_pinned_summary_count">已按顺序置顶 %1$d 项</string>
+    <string name="resolver_open_blocked_title">屏蔽打开方式</string>
+    <string name="resolver_open_blocked_summary_empty">未屏蔽任何打开方式</string>
+    <string name="resolver_open_blocked_summary_count">已屏蔽 %1$d 项</string>
+    <string name="resolver_share_section_title">分享方式菜单</string>
+    <string name="resolver_share_pinned_title">置顶分享方式</string>
+    <string name="resolver_share_pinned_summary_empty">未置顶任何分享方式，点击按顺序添加</string>
+    <string name="resolver_share_pinned_summary_count">已按顺序置顶 %1$d 项</string>
+    <string name="resolver_share_blocked_title">屏蔽分享方式</string>
+    <string name="resolver_share_blocked_summary_empty">未屏蔽任何分享方式</string>
+    <string name="resolver_share_blocked_summary_count">已屏蔽 %1$d 项</string>
+    <string name="resolver_direct_share_section_title">直接分享（联系人快捷方式）</string>
+    <string name="resolver_direct_share_hide_all_title">隐藏全部直接分享</string>
+    <string name="resolver_direct_share_hide_all_summary">彻底隐藏分享面板顶部的联系人/聊天快捷行</string>
+    <string name="resolver_direct_share_pinned_title">置顶直接分享</string>
+    <string name="resolver_direct_share_pinned_summary_empty">未置顶任何直接分享选项，点击按顺序添加</string>
+    <string name="resolver_direct_share_pinned_summary_count">已按顺序置顶 %1$d 项</string>
+    <string name="resolver_direct_share_blocked_title">清理直接分享</string>
+    <string name="resolver_direct_share_blocked_summary_empty">未屏蔽任何直接分享选项</string>
+    <string name="resolver_direct_share_blocked_summary_count">已屏蔽 %1$d 项</string>
+    <string name="resolver_discovery_section_title">候选探测</string>
+    <string name="resolver_rescan_targets_title">重新扫描候选项（含 Root 兜底）</string>
+    <string name="resolver_rescan_targets_summary">当前已探测：打开 %1$d / 分享 %2$d / 直接分享 %3$d（已观测 %4$d / %5$d / %6$d）</string>
+    <string name="resolver_rescan_targets_scanning_summary">正在扫描系统候选与快捷方式…</string>
+    <string name="resolver_clear_observed_title">清空已观测历史记录</string>
+    <string name="resolver_clear_observed_summary">仅清空从弹窗回传的缓存，不影响已保存的置顶和屏蔽规则</string>
+    <string name="resolver_pinned_dialog_empty_hint">尚未添加置顶项。点击下方“添加”从探测列表中选择，添加后可调整顺序。</string>
+    <string name="resolver_pinned_add_button">添加</string>
+    <string name="resolver_picker_search_hint">搜索应用名称、入口或包名</string>
+    <string name="resolver_picker_empty_hint">暂未发现可选项。可先开启菜单自定义并触发一次系统分享/打开，或使用 Root 扫描兜底。</string>
+    <string name="resolver_picker_package_mode_label">整包匹配（忽略具体入口）</string>
+    <string name="resolver_picker_package_wildcard_label">整包：%1$s</string>
+    <string name="resolver_picker_recently_seen_label">近期弹窗出现</string>
+    <string name="resolver_picker_source_dumpsys_label">Root 探测</string>
+    <string name="resolver_rule_clear_button">清空</string>
+    <string name="resolver_rule_remove_label">移除</string>
+    <string name="resolver_rule_move_up_label">上移</string>
+    <string name="resolver_rule_move_down_label">下移</string>
+    <string name="resolver_observed_cleared_message">已清空历史观测记录</string>
+
+    <!-- OTA changelog line spacing & recovery -->
+    <string name="system_update_changelog_line_spacing_title">自定义更新日志行距</string>
+    <string name="system_update_changelog_line_spacing_summary">同时作用于系统更新的“发现新版本”与“更新日志”页面</string>
+    <string name="system_update_changelog_line_spacing_dp_title">更新日志行距增量</string>
+    <string name="system_update_changelog_line_spacing_dp_summary">按固定 dp 增减全局行间距（负值收紧，正值拉大）</string>
+    <string name="system_update_changelog_line_spacing_positive_label">+%1$d dp</string>
+    <string name="system_update_changelog_line_spacing_value_label">%1$d dp</string>
+
+    <string name="page_settings_misc_ota_changelog_recovery_title">恢复系统更新日志</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_title">从服务器查询更新日志</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_summary">输入升级前的旧版本完整标识，利用本机 GSN 与机型信息从联想服务器拉取更新日志</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_hint">旧版本完整标识</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_button">查询</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_loading_label">查询中…</string>
+    <string name="page_settings_misc_ota_changelog_device_info_label">当前版本：%1$s\n本机 GSN：%2$s</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_title">手动粘贴导入更新日志</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_summary">粘贴纯文本日志并写入系统更新记录（不保留旧版配图）</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_dialog_title">粘贴导入更新日志</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_version_hint">版本号（可选，留空自动使用当前系统版本）</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_content_hint">更新日志正文</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_button">导入</string>
+    <string name="page_settings_misc_ota_changelog_confirm_title">确认导入更新日志</string>
+    <string name="page_settings_misc_ota_changelog_confirm_button">确认导入</string>
+    <string name="page_settings_misc_ota_changelog_importing_label">导入中…</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_title">目标版本与本机不一致</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_warning_message">查询到的目标版本与本机当前系统版本不一致，可能是中间过渡版本。你可以复制目标版本号继续查询下一跳，或点击下方按钮在应用内自动链式查找当前版本。</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_force_import_button">仍要导入</string>
+    <string name="page_settings_misc_ota_changelog_copy_version_button">复制目标版本号</string>
+    <string name="page_settings_misc_ota_changelog_version_copied_message">已复制目标版本号</string>
+    <string name="page_settings_misc_ota_changelog_copy_changelog_button">复制文本更新日志</string>
+    <string name="page_settings_misc_ota_changelog_copied_message">已复制更新日志</string>
+    <string name="page_settings_misc_ota_changelog_chain_query_button">以此版本继续链式查询</string>
+    <string name="page_settings_misc_ota_changelog_chain_querying_label">链式查询中…</string>
+    <string name="page_settings_misc_ota_changelog_version_detail_label">来源版本：%1$s\n目标版本：%2$s\n本机当前：%3$s\n日志类型：%4$s</string>
+    <string name="page_settings_misc_ota_changelog_type_rich_label">图文日志（含配图包）</string>
+    <string name="page_settings_misc_ota_changelog_type_text_label">纯文本日志</string>
+    <string name="page_settings_misc_ota_changelog_preview_title">更新日志预览</string>
+    <string name="page_settings_misc_ota_changelog_empty_old_version_error">请输入升级前的旧版本完整标识</string>
+    <string name="page_settings_misc_ota_changelog_missing_gsn_error">未能读取本机 GSN，无法向联想服务器查询</string>
+    <string name="page_settings_misc_ota_changelog_no_update_message">服务器未返回该旧版本对应的可用更新日志</string>
+    <string name="page_settings_misc_ota_changelog_chain_not_found_message">链式查询未找到匹配本机当前版本的更新日志</string>
+    <string name="page_settings_misc_ota_changelog_chain_max_hops_message">已达到最大链式查询跳数上限，仍未匹配本机当前版本</string>
+    <string name="page_settings_misc_ota_changelog_import_success_message">更新日志已写入系统更新</string>
+    <string name="page_settings_misc_ota_changelog_import_failed_error">写入系统更新日志失败：%1$s</string>
+    <string name="page_settings_misc_ota_changelog_query_failed_error">查询更新日志失败：%1$s</string>
+    <string name="page_settings_misc_ota_changelog_picture_download_failed_error">下载图文资源失败：%1$s</string>
 </resources>

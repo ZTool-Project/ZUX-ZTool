@@ -3,10 +3,10 @@
 <div align="center">
   <img src="/new_launcher_icon.jpg" alt="ZTool Logo" height="256px" width="256px">
 
-  <a href="https://github.com/qwqawa64/ZUX-ZTool"><img alt="Static Badge" src="https://img.shields.io/badge/GitHub-ZUX--ZTool-%23ADD8E6?style=for-the-badge"></a>
+  <a href="https://github.com/ZTool-Project/ZUX-ZTool"><img alt="Static Badge" src="https://img.shields.io/badge/GitHub-ZUX--ZTool-%23ADD8E6?style=for-the-badge"></a>
   <a href="https://github.com/LSPosed/LSPosed"><img alt="Static Badge" src="https://img.shields.io/badge/Framework-LSPosed-%23F48FB1?style=for-the-badge&color=%23F48FB1">
   <a href="https://www.zuxos.com/"><img alt="Static Badge" src="https://img.shields.io/badge/Target-ZUXOS%2FZUI-%23E2231A?style=for-the-badge"></a>
-  <a href="https://github.com/qwqawa64/ZUX-ZTool/commits/master/"><img alt="GitHub commits since latest release" src="https://img.shields.io/github/commits-since/qwqawa64/ZUX-ZTool/latest?style=for-the-badge"></a>
+  <a href="https://github.com/ZTool-Project/ZUX-ZTool/commits/master/"><img alt="GitHub commits since latest release" src="https://img.shields.io/github/commits-since/ZTool-Project/ZUX-ZTool/latest?style=for-the-badge"></a>
   </a>
 </div>
 
@@ -49,7 +49,7 @@ ZTool 是一个针对 ZUXOS 的 LSPosed 功能增强模块。
 - 媒体输出弹窗居中: 修正从"媒体输出"磁贴拉起的弹窗贴屏幕左缘的问题
 - 回弹延迟修复: 用 AOSP 标准下拉动画替代 ZUI 自定义弹簧动画
 - AOSP 长截屏: 借用 AOSP 基础设施让长截屏功能始终可用
-- 生物识别: 跳过人脸识别超时限制，关闭生物识别失败震动
+- 生物识别: 跳过人脸识别超时限制
 - 字体自定义: 允许导入和使用自定义字体
 - 充电动画: 允许关闭充电动画、补全充电动画列表以解锁更多内置动画
 - 自定义充电动画（竖屏/横屏视频）与充电动画时长
@@ -101,7 +101,6 @@ ZTool 是一个针对 ZUXOS 的 LSPosed 功能增强模块。
 - 禁止桌面角标提示系统版本更新可用
 - 桌面和抽屉无字模式
 - 调整划卡杀后台行为，支持配置保护名单
-- 浮窗保活
 - 最近任务显示内存信息，可选择美化总内存信息与内存扩展显示
 - 净化全局搜索，可分别移除搜索推荐与热门搜索卡片
 - 允许自定义桌面网格大小
@@ -213,7 +212,7 @@ ZTool 是一个针对 ZUXOS 的 LSPosed 功能增强模块。
 
 ## 安装步骤
 
-1. 下载 [Releases](https://github.com/qwqawa64/ZUX-ZTool/releases) 中的最新APK文件
+1. 下载 [Releases](https://github.com/ZTool-Project/ZUX-ZTool/releases) 中的最新APK文件
 2. 安装并授予 Root 权限
 3. 在 LSPosed 管理器中启用并勾选作用域 APP
 4. 重启系统完成激活
@@ -221,9 +220,9 @@ ZTool 是一个针对 ZUXOS 的 LSPosed 功能增强模块。
 
 ## 获取测试版
 
-在项目的 [GitHub Actions](https://github.com/qwqawa64/ZUX-ZTool/actions) 页面可以获取尚未 Release 的测试版本。
+在应用内打开 设置 → 关于 ZTool，启用「接收测试版更新」即可接收 Beta 与 Canary 构建。每夜构建也会发布在 [Releases](https://github.com/ZTool-Project/ZUX-ZTool/releases) 页面。
 
-可以查看 [更新日志](/更新日志.txt) 了解最新功能变更。通过 [待办列表](/TODOS.md) 查看可能会被添加到新版本中的功能。
+各版本的更新日志按大版本存放于 [docs/changelog](/docs/changelog/README.md)，通过 [待办列表](/TODOS.md) 查看可能会被添加到新版本中的功能。
 
 ## 注意事项
 
@@ -256,8 +255,8 @@ ZTool 是一个针对 ZUXOS 的 LSPosed 功能增强模块。
   - 最近任务显示内存信息
   - 支持在应用信息字段显示更多内容
 
-[gh.absinthe.life](https://gh.absinthe.life/) 为本应用的更新检查服务与 Release 下载提供加速。
-
 锁屏随机签名功能使用 [xygeng.cn 一言 API](https://api.xygeng.cn/one) 作为默认内容源。
 
 核心破解功能的设计目标来自项目 [核心破解](https://github.com/LSPosed/CorePatch) 。
+
+一视界拓展模块的原始适配规则来自酷安用户 [做梦书](https://www.coolapk.com/u/2451811) 。

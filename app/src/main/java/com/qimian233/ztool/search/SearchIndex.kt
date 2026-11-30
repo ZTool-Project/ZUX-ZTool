@@ -9,19 +9,10 @@ import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.screens.ztoolsettings.about.SettingsAboutRouteName
 import com.qimian233.ztool.ui.components.SearchHighlightIndexBridge
 
-/**
- * How the [SearchEntry.parentTitleRes] gate is satisfied on the target screen.
- * Most conditional rows appear when the parent switch is ON; a few
- * (package-installer rows, launcher "larger dock") appear only when it is OFF.
- */
+/** The required state of a searchable row's parent switch. */
 enum class SearchParentMode { REQUIRE_ON, REQUIRE_OFF }
 
-/**
- * One searchable destination. The id is derived from the title resource name so it
- * stays stable across refactors; routes must be route names already registered in
- * com.qimian233.ztool.navigation.ZToolNavHost — phase 1 never creates new
- * destinations besides the search page itself.
- */
+/** A searchable destination with a stable id and an existing navigation route. */
 data class SearchEntry(
     val id: String,
     val route: String,
@@ -45,11 +36,8 @@ data class SearchEntry(
     @param:StringRes val groupSuffixRes: Int? = null
 )
 
-/**
- * Static search index of every non-Home destination. Maintenance rule: a new visible
- * setting row must register a matching [SearchEntry] here (see
- * docs/archive/hook_guide/add_frontend_item.md).
- */
+/** The searchable settings and feature destinations. */
+// See docs/hook/add_frontend_item.md for index and highlight contracts.
 object SearchIndex {
 
     private class Screen(
@@ -245,6 +233,16 @@ object SearchIndex {
             isFeatureCard = true,
             featureDestination = FeatureDestination.FreeformHub,
             groupTitleRes = R.string.search_group_feature_cards
+        ),
+        SearchEntry(
+            id = "feature_card_resolver_menu",
+            route = FeatureDestination.ResolverMenu.route,
+            titleRes = R.string.resolver_app_name,
+            summaryRes = R.string.resolver_app_description,
+            requiresPackage = ScopeKeys.ZUI_RESOLVER.packageName,
+            isFeatureCard = true,
+            featureDestination = FeatureDestination.ResolverMenu,
+            groupTitleRes = R.string.search_group_feature_cards
         )
     )
 
@@ -297,6 +295,13 @@ object SearchIndex {
     private val settingsDetail = Screen(
         route = FeatureDestination.SettingsDetail.route,
         groupTitleRes = R.string.settings_app_name,
+        requiresPackage = ScopeKeys.SETTINGS.packageName
+    )
+
+    private val settingsFontManager = Screen(
+        route = HiddenRoute.SETTINGS_DETAIL_FONT_MANAGER,
+        groupTitleRes = R.string.settings_app_name,
+        groupSuffixRes = R.string.settings_font_manager_title_suffix,
         requiresPackage = ScopeKeys.SETTINGS.packageName
     )
 
@@ -376,6 +381,12 @@ object SearchIndex {
         groupTitleRes = R.string.freeform_hub_app_name
     )
 
+    private val resolverMenu = Screen(
+        route = FeatureDestination.ResolverMenu.route,
+        groupTitleRes = R.string.resolver_app_name,
+        requiresPackage = ScopeKeys.ZUI_RESOLVER.packageName
+    )
+
     private val appSettings = Screen(
         route = MainRoute.Settings.name,
         groupTitleRes = R.string.page_settings_title
@@ -399,6 +410,11 @@ object SearchIndex {
     private val aboutScreen = Screen(
         route = SettingsAboutRouteName,
         groupTitleRes = R.string.page_settings_about_ztool_title
+    )
+
+    private val acknowledgementsScreen = Screen(
+        route = HiddenRoute.SETTINGS_ACKNOWLEDGEMENTS,
+        groupTitleRes = R.string.page_settings_about_acknowledgements_title
     )
 
     val all: List<SearchEntry> = featureCards + listOf(
@@ -431,6 +447,18 @@ object SearchIndex {
         systemUiStatusBar.item(
             id = "status_bar_display_seconds",
             titleRes = R.string.system_ui_status_bar_display_seconds_title,
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_display_seconds_long_press_toggle",
+            titleRes = R.string.system_ui_status_bar_display_seconds_long_press_title,
+            summaryRes = R.string.system_ui_status_bar_display_seconds_long_press_summary,
+            parentTitleRes = R.string.system_ui_status_bar_display_seconds_title,
+            parentKey = "status_bar_display_seconds"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_clock_red_one",
+            titleRes = R.string.system_ui_status_bar_clock_red_one_title,
+            summaryRes = R.string.system_ui_status_bar_clock_red_one_summary,
         ),
         systemUiStatusBar.item(
             id = "status_bar_custom_clock",
@@ -476,6 +504,92 @@ object SearchIndex {
             summaryRes = R.string.system_ui_status_bar_notification_icon_native_summary
         ),
         systemUiStatusBar.item(
+            id = "status_bar_chips_filter",
+            titleRes = R.string.system_ui_status_bar_chips_filter_title,
+            summaryRes = R.string.system_ui_status_bar_chips_filter_summary,
+            keywords = listOf("实况通知", "灵动岛", "胶囊", "活动胶囊", "悬浮卡片", "DynamicBar", "island", "chip", "L3")
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_chips_hide_notification",
+            titleRes = R.string.system_ui_status_bar_chips_hide_notification_title,
+            summaryRes = R.string.system_ui_status_bar_chips_hide_notification_summary,
+            parentTitleRes = R.string.system_ui_status_bar_chips_filter_title,
+            parentKey = "status_bar_chips_filter",
+            keywords = listOf("实况通知", "灵动岛", "胶囊", "DynamicBar", "L3")
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_chips_hide_media",
+            titleRes = R.string.system_ui_status_bar_chips_hide_media_title,
+            summaryRes = R.string.system_ui_status_bar_chips_hide_media_summary,
+            parentTitleRes = R.string.system_ui_status_bar_chips_filter_title,
+            parentKey = "status_bar_chips_filter",
+            keywords = listOf("媒体", "音乐", "实况通知", "灵动岛", "胶囊", "Media", "L3")
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_chips_hide_charging",
+            titleRes = R.string.system_ui_status_bar_chips_hide_charging_title,
+            summaryRes = R.string.system_ui_status_bar_chips_hide_charging_summary,
+            parentTitleRes = R.string.system_ui_status_bar_chips_filter_title,
+            parentKey = "status_bar_chips_filter",
+            keywords = listOf("充电", "快充", "实况通知", "胶囊", "Charging")
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_chips_hide_flashlight",
+            titleRes = R.string.system_ui_status_bar_chips_hide_flashlight_title,
+            summaryRes = R.string.system_ui_status_bar_chips_hide_flashlight_summary,
+            parentTitleRes = R.string.system_ui_status_bar_chips_filter_title,
+            parentKey = "status_bar_chips_filter",
+            keywords = listOf("手电筒", "闪光灯", "实况通知", "胶囊", "Flashlight", "L3")
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_chips_hide_bluetooth_headset",
+            titleRes = R.string.system_ui_status_bar_chips_hide_bluetooth_headset_title,
+            summaryRes = R.string.system_ui_status_bar_chips_hide_bluetooth_headset_summary,
+            parentTitleRes = R.string.system_ui_status_bar_chips_filter_title,
+            parentKey = "status_bar_chips_filter",
+            keywords = listOf("蓝牙", "耳机", "实况通知", "胶囊", "Bluetooth", "Headset")
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_chips_hide_welcome_back",
+            titleRes = R.string.system_ui_status_bar_chips_hide_welcome_back_title,
+            summaryRes = R.string.system_ui_status_bar_chips_hide_welcome_back_summary,
+            parentTitleRes = R.string.system_ui_status_bar_chips_filter_title,
+            parentKey = "status_bar_chips_filter",
+            keywords = listOf("欢迎回来", "实况通知", "胶囊", "Welcome")
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_chips_hide_call",
+            titleRes = R.string.system_ui_status_bar_chips_hide_call_title,
+            summaryRes = R.string.system_ui_status_bar_chips_hide_call_summary,
+            parentTitleRes = R.string.system_ui_status_bar_chips_filter_title,
+            parentKey = "status_bar_chips_filter",
+            keywords = listOf("通话", "电话", "实况通知", "胶囊", "Call", "L3")
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_chips_hide_screen_record",
+            titleRes = R.string.system_ui_status_bar_chips_hide_screen_record_title,
+            summaryRes = R.string.system_ui_status_bar_chips_hide_screen_record_summary,
+            parentTitleRes = R.string.system_ui_status_bar_chips_filter_title,
+            parentKey = "status_bar_chips_filter",
+            keywords = listOf("录屏", "屏幕录制", "实况通知", "胶囊", "ScreenRecord")
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_chips_hide_share_to_app",
+            titleRes = R.string.system_ui_status_bar_chips_hide_share_to_app_title,
+            summaryRes = R.string.system_ui_status_bar_chips_hide_share_to_app_summary,
+            parentTitleRes = R.string.system_ui_status_bar_chips_filter_title,
+            parentKey = "status_bar_chips_filter",
+            keywords = listOf("应用共享", "共享", "实况通知", "胶囊", "ShareToApp")
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_chips_hide_cast_to_other_device",
+            titleRes = R.string.system_ui_status_bar_chips_hide_cast_to_other_device_title,
+            summaryRes = R.string.system_ui_status_bar_chips_hide_cast_to_other_device_summary,
+            parentTitleRes = R.string.system_ui_status_bar_chips_filter_title,
+            parentKey = "status_bar_chips_filter",
+            keywords = listOf("投屏", "实况通知", "胶囊", "Cast")
+        ),
+        systemUiStatusBar.item(
             id = "status_bar_network_size",
             titleRes = R.string.system_ui_status_bar_network_size_title,
             summaryRes = R.string.system_ui_status_bar_network_size_summary
@@ -514,15 +628,72 @@ object SearchIndex {
             parentKey = "status_bar_network_hide_slow"
         ),
         systemUiStatusBar.item(
+            id = "status_bar_battery_indicator",
+            titleRes = R.string.system_ui_status_bar_battery_indicator_title,
+            summaryRes = R.string.system_ui_status_bar_battery_indicator_summary
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_style",
+            titleRes = R.string.system_ui_status_bar_battery_style_label,
+            summaryRes = R.string.system_ui_status_bar_battery_style_summary,
+            parentTitleRes = R.string.system_ui_status_bar_battery_indicator_title,
+            parentKey = "status_bar_battery_indicator",
+            keywords = listOf("立式电池", "圆环", "饼图", "经典分段", "分段", "Vertical", "Ring", "Pie", "Segmented")
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_segmented_classic_color",
+            titleRes = R.string.system_ui_status_bar_battery_segmented_classic_color_title,
+            summaryRes = R.string.system_ui_status_bar_battery_segmented_classic_color_summary,
+            parentTitleRes = R.string.system_ui_status_bar_battery_style_label,
+            parentKey = "status_bar_battery_style"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_segmented_charging_style",
+            titleRes = R.string.system_ui_status_bar_battery_segmented_charging_style_label,
+            summaryRes = R.string.system_ui_status_bar_battery_segmented_charging_style_summary,
+            parentTitleRes = R.string.system_ui_status_bar_battery_style_label,
+            parentKey = "status_bar_battery_style"
+        ),
+        systemUiStatusBar.item(
             id = "status_bar_battery_external",
             titleRes = R.string.system_ui_status_bar_syatus_battery_external_title,
-            summaryRes = R.string.system_ui_status_bar_syatus_battery_external_summary
+            summaryRes = R.string.system_ui_status_bar_syatus_battery_external_summary,
+            parentTitleRes = R.string.system_ui_status_bar_battery_indicator_title,
+            parentKey = "status_bar_battery_indicator"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_percent_bold",
+            titleRes = R.string.system_ui_status_bar_battery_percent_bold_title,
+            summaryRes = R.string.system_ui_status_bar_battery_percent_bold_summary,
+            parentTitleRes = R.string.system_ui_status_bar_battery_indicator_title,
+            parentKey = "status_bar_battery_indicator"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_charging_color",
+            titleRes = R.string.system_ui_status_bar_battery_charging_color_title,
+            summaryRes = R.string.system_ui_status_bar_battery_charging_color_summary,
+            parentTitleRes = R.string.system_ui_status_bar_battery_indicator_title,
+            parentKey = "status_bar_battery_indicator"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_performance_color",
+            titleRes = R.string.system_ui_status_bar_battery_performance_color_title,
+            summaryRes = R.string.system_ui_status_bar_battery_performance_color_summary,
+            parentTitleRes = R.string.system_ui_status_bar_battery_indicator_title,
+            parentKey = "status_bar_battery_indicator"
         ),
 
         systemUiLockScreen.item(
             id = "lock_screen_yi_yan",
             titleRes = R.string.system_ui_lock_screen_yi_yan_switch_title,
             summaryRes = R.string.system_ui_lock_screen_yi_yan_summary
+        ),
+        systemUiLockScreen.item(
+            id = "lock_screen_override_device_owner",
+            titleRes = R.string.system_ui_lock_screen_override_device_owner_title,
+            summaryRes = R.string.system_ui_lock_screen_override_device_owner_summary,
+            parentTitleRes = R.string.system_ui_lock_screen_yi_yan_switch_title,
+            parentKey = "lock_screen_yi_yan"
         ),
         systemUiLockScreen.item(
             id = "lock_screen_clock_color",
@@ -649,6 +820,11 @@ object SearchIndex {
             parentKey = "control_center_customize_slider_style"
         ),
         systemUiControlCenter.item(
+            id = "control_center_swap_sliders",
+            titleRes = R.string.system_ui_control_center_swap_sliders_title,
+            summaryRes = R.string.system_ui_control_center_swap_sliders_summary
+        ),
+        systemUiControlCenter.item(
             id = "control_center_custom_qs_color_general",
             titleRes = R.string.system_ui_control_center_custom_qs_color_general_switch
         ),
@@ -698,6 +874,11 @@ object SearchIndex {
             id = "control_center_media_output_dialog_center",
             titleRes = R.string.system_ui_media_output_dialog_center_title,
             summaryRes = R.string.system_ui_media_output_dialog_center_summary
+        ),
+        systemUiControlCenter.item(
+            id = "control_center_media_output_dialog_color",
+            titleRes = R.string.system_ui_media_output_dialog_color_title,
+            summaryRes = R.string.system_ui_media_output_dialog_color_summary
         ),
         systemUiControlCenter.item(
             id = "control_center_custom_date_setting",
@@ -799,15 +980,22 @@ object SearchIndex {
             parentTitleRes = R.string.system_ui_animation_desktop_live_wallpaper_title,
             parentKey = "animation_desktop_live_wallpaper"
         ),
+        systemUiAnimationWallpaper.item(
+            id = "animation_shade_wallpaper_zoom",
+            titleRes = R.string.system_ui_animation_shade_wallpaper_zoom_title,
+            summaryRes = R.string.system_ui_animation_shade_wallpaper_zoom_summary
+        ),
+        systemUiAnimationWallpaper.item(
+            id = "animation_shade_wallpaper_zoom_mode",
+            titleRes = R.string.common_wallpaper_zoom_mode_title,
+            parentTitleRes = R.string.system_ui_animation_shade_wallpaper_zoom_title,
+            parentKey = "animation_shade_wallpaper_zoom"
+        ),
 
         systemUiMisc.item(
             id = "system_ui_misc_disable_guest_user",
             titleRes = R.string.system_ui_misc_disable_guest_user_enable_title,
             summaryRes = R.string.system_ui_misc_disable_guest_user_enable_summary
-        ),
-        systemUiMisc.item(
-            id = "system_ui_misc_disable_biometric_error_vibration",
-            titleRes = R.string.system_ui_misc_disable_biometric_error_vibration_title
         ),
         systemUiMisc.item(
             id = "system_ui_misc_bypass_face_auth_timeout",
@@ -847,6 +1035,65 @@ object SearchIndex {
             summaryRes = R.string.system_ui_misc_freeform_no_forehead_summary
         ),
         freeformHub.item(
+            id = "system_ui_misc_freeform_nonlinear_anim",
+            titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_title,
+            summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_summary,
+            keywords = listOf("非线性动画", "物理动画", "弹簧", "贴边", "气泡", "nonlinear", "spring", "animation", "bubble")
+        ),
+        freeformHub.item(
+            id = "system_ui_misc_freeform_nonlinear_anim_open",
+            titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_open_title,
+            summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_open_summary,
+            parentTitleRes = R.string.system_ui_misc_freeform_nonlinear_anim_title,
+            parentKey = "system_ui_misc_freeform_nonlinear_anim",
+            keywords = listOf("打开", "开启", "小窗", "非线性动画", "弹簧", "open", "launch", "spring", "freeform", "animation")
+        ),
+        freeformHub.item(
+            id = "system_ui_misc_freeform_nonlinear_anim_close",
+            titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_close_title,
+            summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_close_summary,
+            parentTitleRes = R.string.system_ui_misc_freeform_nonlinear_anim_title,
+            parentKey = "system_ui_misc_freeform_nonlinear_anim",
+            keywords = listOf("关闭", "消失", "退出", "小窗", "非线性动画", "close", "vanish", "dismiss", "freeform", "animation")
+        ),
+        freeformHub.item(
+            id = "system_ui_misc_freeform_nonlinear_anim_bounds_change",
+            titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_bounds_change_title,
+            summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_bounds_change_summary,
+            parentTitleRes = R.string.system_ui_misc_freeform_nonlinear_anim_title,
+            parentKey = "system_ui_misc_freeform_nonlinear_anim",
+            keywords = listOf("大小", "尺寸", "位置", "缩放", "变化", "小窗", "bounds", "resize", "change", "scale", "animation")
+        ),
+        freeformHub.item(
+            id = "system_ui_misc_freeform_nonlinear_anim_edge_snap_back",
+            titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_edge_snap_back_title,
+            summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_edge_snap_back_summary,
+            parentTitleRes = R.string.system_ui_misc_freeform_nonlinear_anim_title,
+            parentKey = "system_ui_misc_freeform_nonlinear_anim",
+            keywords = listOf("回弹", "贴边", "边缘", "阈值", "气泡", "snap back", "bounce", "edge", "bubble", "freeform")
+        ),
+        freeformHub.item(
+            id = "system_ui_misc_freeform_nonlinear_anim_edge_dock",
+            titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_edge_dock_title,
+            summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_edge_dock_summary,
+            parentTitleRes = R.string.system_ui_misc_freeform_nonlinear_anim_title,
+            parentKey = "system_ui_misc_freeform_nonlinear_anim",
+            keywords = listOf("贴边", "收起", "停靠", "气泡", "形变", "edge dock", "dock", "minimize", "bubble", "morph")
+        ),
+        freeformHub.item(
+            id = "system_ui_misc_freeform_nonlinear_anim_bubble_restore",
+            titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_bubble_restore_title,
+            summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_bubble_restore_summary,
+            parentTitleRes = R.string.system_ui_misc_freeform_nonlinear_anim_title,
+            parentKey = "system_ui_misc_freeform_nonlinear_anim",
+            keywords = listOf("气泡", "恢复", "展开", "还原", "弹簧", "bubble restore", "expand", "bubble", "spring", "morph")
+        ),
+        freeformHub.item(
+            id = "system_ui_misc_freeform_handle_menu_anim",
+            titleRes = R.string.system_ui_misc_freeform_handle_menu_anim_title,
+            keywords = listOf("控制胶囊", "胶囊", "非线性动画", "控制器", "小窗菜单", "handle menu", "control pill", "nonlinear", "animation")
+        ),
+        freeformHub.item(
             id = "system_ui_misc_freeform_fullscreen_width",
             titleRes = R.string.system_ui_misc_freeform_fullscreen_width_title,
             summaryRes = R.string.system_ui_misc_freeform_fullscreen_width_summary,
@@ -861,6 +1108,11 @@ object SearchIndex {
             parentKey = "system_ui_misc_freeform_fullscreen_threshold"
         ),
 
+        framework.item(
+            id = "framework_force_immersive_mode",
+            titleRes = R.string.system_framework_force_immersive_mode_title,
+            summaryRes = R.string.system_framework_force_immersive_mode_summary
+        ),
         framework.item(
             id = "framework_keep_rotation",
             titleRes = R.string.system_framework_keep_rotation_enable_title,
@@ -907,6 +1159,10 @@ object SearchIndex {
         framework.item(
             id = "framework_disable_volume_warn",
             titleRes = R.string.system_framework_disable_volume_warn_title
+        ),
+        framework.item(
+            id = "framework_disable_alert_window_notification",
+            titleRes = R.string.system_framework_disable_alert_window_notification_title
         ),
         framework.item(
             id = "framework_volume_key_nonlinear",
@@ -987,6 +1243,11 @@ object SearchIndex {
             summaryRes = R.string.system_framework_disable_flag_secure_summary
         ),
         framework.item(
+            id = "framework_bypass_weak_biometric_timeout",
+            titleRes = R.string.system_framework_bypass_weak_biometric_timeout_title,
+            summaryRes = R.string.system_framework_bypass_weak_biometric_timeout_summary
+        ),
+        framework.item(
             id = "framework_clipboard_access_toast",
             titleRes = R.string.system_framework_clipboard_toast_suppress_title,
             summaryRes = R.string.system_framework_clipboard_toast_suppress_summary
@@ -1001,6 +1262,19 @@ object SearchIndex {
             id = "framework_ai_input_expand",
             titleRes = R.string.system_framework_ai_input_expand_title,
             summaryRes = R.string.system_framework_ai_input_expand_summary
+        ),
+        framework.item(
+            id = "framework_half_width_punct",
+            titleRes = R.string.system_framework_half_width_punct_title,
+            summaryRes = R.string.system_framework_half_width_punct_summary
+        ),
+        framework.item(
+            id = "framework_half_width_punct_signs",
+            titleRes = R.string.system_framework_half_width_punct_hint,
+            summaryRes = R.string.system_framework_half_width_punct_supporting,
+            parentTitleRes = R.string.system_framework_half_width_punct_title,
+            parentKey = "framework_half_width_punct",
+            parentMode = SearchParentMode.REQUIRE_ON
         ),
 
         freeformHub.item(
@@ -1054,6 +1328,11 @@ object SearchIndex {
             summaryRes = R.string.settings_zui_force_fixed_summary
         ),
         freeformHub.item(
+            id = "settings_detail_unlock_ov_common_app_list",
+            titleRes = R.string.settings_unlock_ov_common_app_list_title,
+            summaryRes = R.string.settings_unlock_ov_common_app_list_summary
+        ),
+        freeformHub.item(
             id = "settings_detail_float_app_mandatory",
             titleRes = R.string.settings_float_app_mandatory,
             summaryRes = R.string.settings_float_app_mandatory_summary
@@ -1064,9 +1343,22 @@ object SearchIndex {
             summaryRes = R.string.settings_split_screen_mandatory_summary
         ),
         settingsDetail.item(
-            id = "settings_detail_import_font",
+            id = "settings_detail_font_manager",
+            titleRes = R.string.settings_font_manager_title,
+            summaryRes = R.string.settings_font_manager_summary,
+            keywords = listOf("font", "ttf", "otf", "字体", "导入字体")
+        ),
+        settingsFontManager.item(
+            id = "settings_font_manager_import",
             titleRes = R.string.settings_import_font_title,
-            summaryRes = R.string.settings_import_font_summary
+            summaryRes = R.string.settings_import_font_summary,
+            keywords = listOf("font", "ttf", "otf", "导入")
+        ),
+        settingsFontManager.item(
+            id = "settings_font_manager_restore_default",
+            titleRes = R.string.settings_font_manager_restore_default_title,
+            summaryRes = R.string.settings_font_manager_restore_default_summary,
+            keywords = listOf("default", "restore", "font", "默认字体", "还原")
         ),
         settingsDetail.item(
             id = "settings_detail_about_device_info_master",
@@ -1152,14 +1444,41 @@ object SearchIndex {
             summaryRes = R.string.game_tool_device_model_disguise_summary
         ),
         gameTool.item(
+            id = "game_tool_device_model_disguise_model",
+            titleRes = R.string.game_tool_device_model_disguise_model_label,
+            summaryRes = R.string.game_tool_device_model_disguise_model_summary,
+            parentTitleRes = R.string.game_tool_device_model_disguise,
+            parentKey = "game_tool_device_model_disguise"
+        ),
+        gameTool.item(
             id = "game_tool_fix_cpu_frequency",
             titleRes = R.string.game_tool_f_ix_cpu_frequency,
             summaryRes = R.string.game_tool_f_ix_cpu_frequency_summary
         ),
         gameTool.item(
+            id = "game_tool_fix_cpu_frequency_core",
+            titleRes = R.string.game_tool_cpu_freq_core_title,
+            summaryRes = R.string.game_tool_cpu_freq_core_summary,
+            parentTitleRes = R.string.game_tool_f_ix_cpu_frequency,
+            parentKey = "game_tool_fix_cpu_frequency"
+        ),
+        gameTool.item(
+            id = "game_tool_fix_cpu_frequency_node",
+            titleRes = R.string.game_tool_cpu_freq_node_title,
+            summaryRes = R.string.game_tool_cpu_freq_node_summary,
+            parentTitleRes = R.string.game_tool_f_ix_cpu_frequency,
+            parentKey = "game_tool_fix_cpu_frequency"
+        ),
+        gameTool.item(
             id = "game_tool_fix_soc_temp",
             titleRes = R.string.game_tool_fix_soc_temp,
             summaryRes = R.string.game_tool_fix_soc_temp_summary
+        ),
+        gameTool.item(
+            id = "game_tool_fix_soc_temp_zone",
+            titleRes = R.string.game_tool_soc_temp_zone_title,
+            parentTitleRes = R.string.game_tool_fix_soc_temp,
+            parentKey = "game_tool_fix_soc_temp"
         ),
         gameTool.item(
             id = "game_tool_auto_open_prevent_touch",
@@ -1194,6 +1513,18 @@ object SearchIndex {
             id = "ota_disable_notification_and_red_dot",
             titleRes = R.string.system_update_disable_ota_notification_and_red_dot_title,
             summaryRes = R.string.system_update_disable_ota_notification_and_red_dot_summary
+        ),
+        ota.item(
+            id = "ota_changelog_line_spacing",
+            titleRes = R.string.system_update_changelog_line_spacing_title,
+            summaryRes = R.string.system_update_changelog_line_spacing_summary
+        ),
+        ota.item(
+            id = "ota_changelog_line_spacing_dp",
+            titleRes = R.string.system_update_changelog_line_spacing_dp_title,
+            summaryRes = R.string.system_update_changelog_line_spacing_dp_summary,
+            parentTitleRes = R.string.system_update_changelog_line_spacing_title,
+            parentKey = "ota_changelog_line_spacing"
         ),
         ota.item(
             id = "ota_info_fetch",
@@ -1384,6 +1715,14 @@ object SearchIndex {
             summaryRes = R.string.package_installer_enable_row_style_summary
         ),
         packageInstaller.item(
+            id = "package_installer_v2_dark_color_fix",
+            titleRes = R.string.package_installer_v2_dark_color_fix_title,
+            summaryRes = R.string.package_installer_v2_dark_color_fix_summary,
+            parentTitleRes = R.string.package_installer_enable_row_style_title,
+            parentKey = "package_installer_enable_row_style",
+            parentMode = SearchParentMode.REQUIRE_ON
+        ),
+        packageInstaller.item(
             id = "package_installer_disable_installer_ad",
             titleRes = R.string.package_installer_disable_installer_ad_title,
             summaryRes = R.string.package_installer_disable_installer_ad_summary,
@@ -1398,6 +1737,14 @@ object SearchIndex {
             parentTitleRes = R.string.package_installer_enable_row_style_title,
             parentKey = "package_installer_enable_row_style",
             parentMode = SearchParentMode.REQUIRE_OFF
+        ),
+        packageInstaller.item(
+            id = "package_installer_lock_delete_checkbox",
+            titleRes = R.string.package_installer_lock_delete_checkbox_title,
+            summaryRes = R.string.package_installer_lock_delete_checkbox_summary,
+            parentTitleRes = R.string.package_installer_disable_delete_package_title,
+            parentKey = "package_installer_disable_delete_package",
+            parentMode = SearchParentMode.REQUIRE_ON
         ),
         packageInstaller.item(
             id = "package_installer_disable_scan_apk",
@@ -1463,46 +1810,30 @@ object SearchIndex {
             summaryRes = R.string.launcher_big_folder_align_summary
         ),
         launcher.item(
-            id = "launcher_big_folder_tune_gap_h",
-            titleRes = R.string.launcher_big_folder_tune_gap_h_title,
-            summaryRes = R.string.launcher_big_folder_tune_summary,
+            id = "launcher_big_folder_square_style",
+            titleRes = R.string.launcher_big_folder_square_style_title,
+            summaryRes = R.string.launcher_big_folder_square_style_summary,
             parentTitleRes = R.string.launcher_big_folder_align_title,
             parentKey = "launcher_big_folder_align"
         ),
         launcher.item(
-            id = "launcher_big_folder_tune_gap_v",
-            titleRes = R.string.launcher_big_folder_tune_gap_v_title,
-            summaryRes = R.string.launcher_big_folder_tune_summary,
+            id = "launcher_big_folder_strip_style",
+            titleRes = R.string.launcher_big_folder_strip_style_title,
+            summaryRes = R.string.launcher_big_folder_strip_style_summary,
             parentTitleRes = R.string.launcher_big_folder_align_title,
             parentKey = "launcher_big_folder_align"
         ),
         launcher.item(
-            id = "launcher_big_folder_tune_bg_x",
-            titleRes = R.string.launcher_big_folder_tune_bg_x_title,
-            summaryRes = R.string.launcher_big_folder_tune_summary,
+            id = "launcher_big_folder_wide_style",
+            titleRes = R.string.launcher_big_folder_wide_style_title,
+            summaryRes = R.string.launcher_big_folder_wide_style_summary,
             parentTitleRes = R.string.launcher_big_folder_align_title,
             parentKey = "launcher_big_folder_align"
         ),
         launcher.item(
-            id = "launcher_big_folder_tune_bg_y",
-            titleRes = R.string.launcher_big_folder_tune_bg_y_title,
-            summaryRes = R.string.launcher_big_folder_tune_summary,
-            parentTitleRes = R.string.launcher_big_folder_align_title,
-            parentKey = "launcher_big_folder_align"
-        ),
-        launcher.item(
-            id = "launcher_big_folder_tune_shift_x",
-            titleRes = R.string.launcher_big_folder_tune_shift_x_title,
-            summaryRes = R.string.launcher_big_folder_tune_summary,
-            parentTitleRes = R.string.launcher_big_folder_align_title,
-            parentKey = "launcher_big_folder_align"
-        ),
-        launcher.item(
-            id = "launcher_big_folder_tune_shift_y",
-            titleRes = R.string.launcher_big_folder_tune_shift_y_title,
-            summaryRes = R.string.launcher_big_folder_tune_summary,
-            parentTitleRes = R.string.launcher_big_folder_align_title,
-            parentKey = "launcher_big_folder_align"
+            id = "launcher_big_folder_external_title",
+            titleRes = R.string.launcher_big_folder_external_title_title,
+            summaryRes = R.string.launcher_big_folder_external_title_summary
         ),
         launcher.item(
             id = "launcher_big_folder_blur_guard",
@@ -1520,6 +1851,19 @@ object SearchIndex {
             summaryRes = R.string.launcher_app_icon_unmask_dynamic_summary,
             parentTitleRes = R.string.launcher_app_icon_unmask_title,
             parentKey = "launcher_app_icon_unmask"
+        ),
+        launcher.item(
+            id = "launcher_icon_pack",
+            titleRes = R.string.launcher_icon_pack_title,
+            summaryRes = R.string.launcher_icon_pack_summary,
+            keywords = listOf("图标包", "icon pack", "ADW", "CandyBar")
+        ),
+        launcher.item(
+            id = "launcher_icon_pack_package",
+            titleRes = R.string.launcher_icon_pack_package_title,
+            summaryRes = R.string.launcher_icon_pack_package_summary,
+            parentTitleRes = R.string.launcher_icon_pack_title,
+            parentKey = "launcher_icon_pack"
         ),
         launcher.item(
             id = "launcher_wide_grid",
@@ -1567,16 +1911,47 @@ object SearchIndex {
             titleRes = R.string.launcher_force_freeform_entry_title
         ),
         freeformHub.item(
-            id = "freeform_keep_alive_enabled",
-            titleRes = R.string.launcher_freeform_keep_alive_title,
-            summaryRes = R.string.launcher_freeform_keep_alive_summary
+            id = "launcher_freeform_swipe_trigger",
+            titleRes = R.string.launcher_freeform_swipe_trigger_title,
+            summaryRes = R.string.launcher_freeform_swipe_trigger_summary,
+            keywords = listOf("浮窗", "小窗", "松手进入浮窗", "上滑小窗", "触发区域", "QuickStep", "freeform", "swipe", "trigger")
         ),
         freeformHub.item(
-            id = "freeform_keep_alive_packages",
-            titleRes = R.string.launcher_freeform_keep_alive_title,
-            summaryRes = R.string.launcher_freeform_keep_alive_apps_summary,
-            parentTitleRes = R.string.launcher_freeform_keep_alive_title,
-            parentKey = "freeform_keep_alive_enabled"
+            id = "launcher_freeform_swipe_top_percent",
+            titleRes = R.string.launcher_freeform_swipe_top_percent_title,
+            summaryRes = R.string.launcher_freeform_swipe_top_percent_summary,
+            parentTitleRes = R.string.launcher_freeform_swipe_trigger_title,
+            parentKey = "launcher_freeform_swipe_trigger"
+        ),
+        freeformHub.item(
+            id = "launcher_freeform_swipe_left_percent",
+            titleRes = R.string.launcher_freeform_swipe_left_percent_title,
+            summaryRes = R.string.launcher_freeform_swipe_left_percent_summary,
+            parentTitleRes = R.string.launcher_freeform_swipe_trigger_title,
+            parentKey = "launcher_freeform_swipe_trigger"
+        ),
+        freeformHub.item(
+            id = "launcher_freeform_swipe_right_percent",
+            titleRes = R.string.launcher_freeform_swipe_right_percent_title,
+            summaryRes = R.string.launcher_freeform_swipe_right_percent_summary,
+            parentTitleRes = R.string.launcher_freeform_swipe_trigger_title,
+            parentKey = "launcher_freeform_swipe_trigger"
+        ),
+        freeformHub.item(
+            id = "launcher_freeform_swipe_rounded",
+            titleRes = R.string.launcher_freeform_swipe_rounded_title,
+            summaryRes = R.string.launcher_freeform_swipe_rounded_summary,
+            parentTitleRes = R.string.launcher_freeform_swipe_trigger_title,
+            parentKey = "launcher_freeform_swipe_trigger",
+            keywords = listOf("圆角", "圆角矩形", "浮窗", "小窗", "rounded", "corner")
+        ),
+        freeformHub.item(
+            id = "launcher_freeform_swipe_corner_radius",
+            titleRes = R.string.launcher_freeform_swipe_corner_radius_title,
+            summaryRes = R.string.launcher_freeform_swipe_corner_radius_summary,
+            parentTitleRes = R.string.launcher_freeform_swipe_rounded_title,
+            parentKey = "launcher_freeform_swipe_rounded",
+            keywords = listOf("圆角", "半径", "radius", "corner")
         ),
         launcher.item(
             id = "launcher_larger_dock",
@@ -1642,6 +2017,17 @@ object SearchIndex {
             parentTitleRes = R.string.launcher_clean_search,
             parentKey = "launcher_clean_search"
         ),
+        launcher.item(
+            id = "launcher_quickstep_wallpaper_zoom",
+            titleRes = R.string.launcher_quickstep_wallpaper_zoom_title,
+            summaryRes = R.string.launcher_quickstep_wallpaper_zoom_summary
+        ),
+        launcher.item(
+            id = "launcher_quickstep_wallpaper_zoom_mode",
+            titleRes = R.string.common_wallpaper_zoom_mode_title,
+            parentTitleRes = R.string.launcher_quickstep_wallpaper_zoom_title,
+            parentKey = "launcher_quickstep_wallpaper_zoom"
+        ),
 
         mobileDesktop.item(
             id = "mobile_desktop_skip_nearby_exposure_warn",
@@ -1685,11 +2071,6 @@ object SearchIndex {
             summaryRes = R.string.zui_pp_block_game_policy_summary
         ),
 
-        sogouIme.item(
-            id = "sogou_ime_half_width_punct",
-            titleRes = R.string.system_framework_half_width_punct_title,
-            summaryRes = R.string.system_framework_half_width_punct_summary
-        ),
         sogouIme.item(
             id = "sogou_ime_enter_key",
             titleRes = R.string.sogou_ime_enter_key_title,
@@ -1747,6 +2128,11 @@ object SearchIndex {
             parentKey = "sidebar_drawer_enhance",
             parentMode = SearchParentMode.REQUIRE_ON
         ),
+        freeformBar.item(
+            id = "sidebar_disable_auto_hide",
+            titleRes = R.string.freeform_sidebar_disable_auto_hide_title,
+            summaryRes = R.string.freeform_sidebar_disable_auto_hide_summary
+        ),
 
         appSettings.item(
             id = "app_settings_backup_config",
@@ -1782,6 +2168,10 @@ object SearchIndex {
         appSettings.item(
             id = "app_settings_auto_check_update",
             titleRes = R.string.page_settings_auto_check_update_title
+        ),
+        appSettings.item(
+            id = "app_settings_use_gh_proxy_update",
+            titleRes = R.string.page_settings_use_gh_proxy_update_title
         ),
         appSettings.item(
             id = "app_settings_log_level",
@@ -1949,6 +2339,16 @@ object SearchIndex {
             titleRes = R.string.system_update_pc_flash_firmware_fetch_title,
             summaryRes = R.string.system_update_pc_flash_firmware_fetch_summary
         ),
+        miscSettings.item(
+            id = "misc_ota_changelog_online_fetch",
+            titleRes = R.string.page_settings_misc_ota_changelog_online_fetch_title,
+            summaryRes = R.string.page_settings_misc_ota_changelog_online_fetch_summary
+        ),
+        miscSettings.item(
+            id = "misc_ota_changelog_manual_import",
+            titleRes = R.string.page_settings_misc_ota_changelog_manual_import_title,
+            summaryRes = R.string.page_settings_misc_ota_changelog_manual_import_summary
+        ),
 
         aboutScreen.item(
             id = "about_dev_qimian233",
@@ -1961,24 +2361,19 @@ object SearchIndex {
             summaryRes = R.string.page_settings_about_wasd_destroy_summary
         ),
         aboutScreen.item(
+            id = "about_dev_lingji2233",
+            titleRes = R.string.about_dev_lingji2233,
+            summaryRes = R.string.page_settings_about_lingji2233_summary
+        ),
+        aboutScreen.item(
             id = "about_dev_uuuddddl",
             titleRes = R.string.about_dev_uuuddddl,
-            summaryRes = R.string.page_settings_about_uuuddddl
+            summaryRes = R.string.page_settings_about_uuuddddl_summary
         ),
         aboutScreen.item(
-            id = "about_credit_unfuck_zui",
-            titleRes = R.string.page_settings_credits_unfuck_zui,
-            summaryRes = R.string.page_settings_about_unfuckzui_summary
-        ),
-        aboutScreen.item(
-            id = "about_credit_zuxos_plus",
-            titleRes = R.string.page_settings_credits_zuxos_plus,
-            summaryRes = R.string.page_settings_about_zuxos_plus_summary
-        ),
-        aboutScreen.item(
-            id = "about_credit_github_acceleration",
-            titleRes = R.string.page_settings_credits_github_acceleration,
-            summaryRes = R.string.page_settings_credits_github_acceleration_site
+            id = "about_acknowledgements",
+            titleRes = R.string.page_settings_about_acknowledgements_title,
+            summaryRes = R.string.page_settings_about_acknowledgements_entry_summary
         ),
         aboutScreen.item(
             id = "about_view_source",
@@ -1995,14 +2390,110 @@ object SearchIndex {
             summaryRes = R.string.page_settings_about_user_agreement_summary
         ),
         aboutScreen.item(
-            id = "about_beta_build",
-            titleRes = R.string.page_settings_about_beta_build_title,
-            summaryRes = R.string.page_settings_about_beta_build_summary
+            id = "about_privacy_policy",
+            titleRes = R.string.page_settings_about_privacy_policy_title,
+            summaryRes = R.string.page_settings_about_privacy_policy_summary
+        ),
+        aboutScreen.item(
+            id = "about_prerelease_update",
+            titleRes = R.string.page_settings_about_prerelease_update_title,
+            summaryRes = R.string.page_settings_about_prerelease_update_summary
         ),
         aboutScreen.item(
             id = "about_check_update",
             titleRes = R.string.page_settings_about_app_update_title,
             summaryRes = R.string.page_settings_about_app_update_placeholder_summary
+        ),
+        aboutScreen.item(
+            id = "about_changelog",
+            titleRes = R.string.page_settings_about_changelog_title,
+            summaryRes = R.string.page_settings_about_changelog_summary
+        ),
+
+        acknowledgementsScreen.item(
+            id = "about_credit_unfuck_zui",
+            titleRes = R.string.page_settings_credits_unfuck_zui,
+            summaryRes = R.string.page_settings_about_unfuckzui_summary
+        ),
+        acknowledgementsScreen.item(
+            id = "about_credit_zuxos_plus",
+            titleRes = R.string.page_settings_credits_zuxos_plus,
+            summaryRes = R.string.page_settings_about_zuxos_plus_summary
+        ),
+        acknowledgementsScreen.item(
+            id = "about_credit_zuomengshu",
+            titleRes = R.string.page_settings_credits_zuomengshu,
+            summaryRes = R.string.page_settings_about_zuomengshu_summary
+        ),
+
+        resolverMenu.item(
+            id = "resolver_menu_enhance",
+            titleRes = R.string.resolver_menu_enhance_title,
+            summaryRes = R.string.resolver_menu_enhance_summary,
+            keywords = listOf("share", "open with", "resolver", "chooser", "分享", "打开方式")
+        ),
+        resolverMenu.item(
+            id = "resolver_open_auto_launch_single",
+            titleRes = R.string.resolver_open_auto_launch_single_title,
+            summaryRes = R.string.resolver_open_auto_launch_single_summary,
+            parentTitleRes = R.string.resolver_menu_enhance_title,
+            parentKey = "resolver_menu_enhance"
+        ),
+        resolverMenu.item(
+            id = "resolver_open_pinned",
+            titleRes = R.string.resolver_open_pinned_title,
+            parentTitleRes = R.string.resolver_menu_enhance_title,
+            parentKey = "resolver_menu_enhance"
+        ),
+        resolverMenu.item(
+            id = "resolver_open_blocked",
+            titleRes = R.string.resolver_open_blocked_title,
+            parentTitleRes = R.string.resolver_menu_enhance_title,
+            parentKey = "resolver_menu_enhance"
+        ),
+        resolverMenu.item(
+            id = "resolver_share_pinned",
+            titleRes = R.string.resolver_share_pinned_title,
+            parentTitleRes = R.string.resolver_menu_enhance_title,
+            parentKey = "resolver_menu_enhance"
+        ),
+        resolverMenu.item(
+            id = "resolver_share_blocked",
+            titleRes = R.string.resolver_share_blocked_title,
+            parentTitleRes = R.string.resolver_menu_enhance_title,
+            parentKey = "resolver_menu_enhance"
+        ),
+        resolverMenu.item(
+            id = "resolver_direct_share_hide_all",
+            titleRes = R.string.resolver_direct_share_hide_all_title,
+            summaryRes = R.string.resolver_direct_share_hide_all_summary,
+            parentTitleRes = R.string.resolver_menu_enhance_title,
+            parentKey = "resolver_menu_enhance"
+        ),
+        resolverMenu.item(
+            id = "resolver_direct_share_pinned",
+            titleRes = R.string.resolver_direct_share_pinned_title,
+            parentTitleRes = R.string.resolver_menu_enhance_title,
+            parentKey = "resolver_menu_enhance"
+        ),
+        resolverMenu.item(
+            id = "resolver_direct_share_blocked",
+            titleRes = R.string.resolver_direct_share_blocked_title,
+            parentTitleRes = R.string.resolver_menu_enhance_title,
+            parentKey = "resolver_menu_enhance"
+        ),
+        resolverMenu.item(
+            id = "resolver_rescan_targets",
+            titleRes = R.string.resolver_rescan_targets_title,
+            parentTitleRes = R.string.resolver_menu_enhance_title,
+            parentKey = "resolver_menu_enhance"
+        ),
+        resolverMenu.item(
+            id = "resolver_clear_observed",
+            titleRes = R.string.resolver_clear_observed_title,
+            summaryRes = R.string.resolver_clear_observed_summary,
+            parentTitleRes = R.string.resolver_menu_enhance_title,
+            parentKey = "resolver_menu_enhance"
         )
     )
 
@@ -2010,19 +2501,13 @@ object SearchIndex {
 
     fun byId(id: String): SearchEntry? = byIdMap[id]
 
-    /**
-     * Navigation route for a search result: the entry's destination with its id
-     * attached as the optional highlight target. Feature cards navigate bare (cards
-     * are not rows and never highlight).
-     */
+    /** Returns the destination route with a highlight target for setting rows. */
     fun targetRoute(entry: SearchEntry): String {
         if (entry.isFeatureCard) return entry.route
         return "${entry.route}?target=${java.net.URLEncoder.encode(entry.id, "UTF-8")}"
     }
 
     init {
-        // Let the highlight controller resolve parent fallbacks without a hard
-        // dependency from ui/components on the search package.
         SearchHighlightIndexBridge.parentKeyOf = { id -> byId(id)?.parentKey }
         SearchHighlightIndexBridge.routeOfId = { id -> byId(id)?.route }
     }

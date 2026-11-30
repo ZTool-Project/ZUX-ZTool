@@ -3,9 +3,11 @@ package com.qimian233.ztool.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.pen.PenHapticRedirectRule
 import com.qimian233.ztool.data.pen.PenHapticWaveformCatalog
 import com.qimian233.ztool.data.systemframework.FrameworkSettingsRepository
+import com.qimian233.ztool.hook.modules.systemframework.input.HalfWidthPunctRules
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +34,11 @@ class FrameworkSettingsViewModel(
         repository.saveKeepRotation(enabled)
     }
 
+    fun setForceImmersiveMode(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(forceImmersiveMode = enabled)
+        repository.saveForceImmersiveMode(enabled)
+    }
+
     fun setWorkModePortrait(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(workModePortrait = enabled)
         repository.saveWorkModePortrait(enabled)
@@ -45,6 +52,11 @@ class FrameworkSettingsViewModel(
     fun setDisableFlagSecure(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableFlagSecure = enabled)
         repository.saveDisableFlagSecure(enabled)
+    }
+
+    fun setBypassWeakBiometricTimeout(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(bypassWeakBiometricTimeout = enabled)
+        repository.saveBypassWeakBiometricTimeout(enabled)
     }
 
     fun setForceOnOffAnimation(enabled: Boolean) {
@@ -84,6 +96,17 @@ class FrameworkSettingsViewModel(
         }
     }
 
+    fun setHalfWidthPunct(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(halfWidthPunct = enabled)
+        repository.saveHalfWidthPunct(enabled)
+    }
+
+    fun setHalfWidthPunctSigns(value: String) {
+        val compact = HalfWidthPunctRules.filterSignInput(value)
+        _uiState.value = _uiState.value.copy(halfWidthPunctSigns = compact)
+        repository.saveHalfWidthPunctSigns(compact)
+    }
+
     fun setAllowUntrustedTouch(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(allowUntrustedTouch = enabled)
         repository.saveAllowUntrustedTouch(enabled)
@@ -112,6 +135,11 @@ class FrameworkSettingsViewModel(
     fun setDisableVolumeWarn(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableSafeVolumeWarn = enabled)
         repository.saveDisableVolumeWarn(enabled)
+    }
+
+    fun setDisableAlertWindowNotification(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(disableAlertWindowNotification = enabled)
+        repository.saveDisableAlertWindowNotification(enabled)
     }
 
     fun setClipboardAccessToastSuppress(enabled: Boolean) {
@@ -248,13 +276,17 @@ class FrameworkSettingsViewModel(
 }
 
 data class FrameworkSettingsUiState(
+    val forceImmersiveMode: Boolean = false,
     val keepRotation: Boolean = false,
     val workModePortrait: Boolean = false,
     val allowGetPackages: Boolean = false,
     val disableFlagSecure: Boolean = false,
+    val bypassWeakBiometricTimeout: Boolean = false,
     val aiInputExpand: Boolean = false,
     val aiInputSigns: String = "",
     val aiInputSignsError: String? = null,
+    val halfWidthPunct: Boolean = false,
+    val halfWidthPunctSigns: String = PreferenceKeys.HALF_WIDTH_PUNCT_SIGNS.default,
     val showAiInputInfoDialog: Boolean = false,
     val showRestartConfirmDialog: Boolean = false,
     val forceOnOffAnimation: Boolean = false,
@@ -265,6 +297,7 @@ data class FrameworkSettingsUiState(
     val forceRelativeAppFreeform: Boolean = false,
     val disableHbmThermalLimit: Boolean = false,
     val disableSafeVolumeWarn: Boolean = false,
+    val disableAlertWindowNotification: Boolean = false,
     val fineVolumeSteps: Boolean = false,
     val volumeKeyNonlinear: Boolean = false,
     val pkgMgrAllowDowngrade: Boolean = false,

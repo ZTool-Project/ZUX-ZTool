@@ -1,15 +1,6 @@
 package com.qimian233.ztool.data.keys
 
-/**
- * Single source of truth for all xposed_module_config preference keys.
- *
- * Keys are grouped by data type and also exposed as named constants, for use by
- * Repositories, hooks, and ModulePreferencesUtils backup/restore type inference.
- *
- * Usage examples:
- * - Kotlin:  PreferenceKeys.DISABLE_FORCE_STOP.name
- * - Java:    PreferenceKeys.DISABLE_FORCE_STOP.getName()
- */
+/** A boolean preference key and its default value. */
 data class BoolKey(val name: String, val default: Boolean)
 data class IntKey(val name: String, val default: Int)
 data class FloatKey(val name: String, val default: Float)
@@ -43,6 +34,7 @@ object PreferenceKeys {
         BoolKey("zui_loading_indicator_follow_system_colors", true)
 
     val DISABLE_FLAG_SECURE = BoolKey("disable_flag_secure", false)
+    val BYPASS_WEAK_BIOMETRIC_TIMEOUT = BoolKey("bypass_weak_biometric_timeout", false)
     val ALLOW_GET_PACKAGES = BoolKey("allow_get_packages", false)
     val ALLOW_UNTRUSTED_TOUCH = BoolKey("allow_untrusted_touch", false)
     val ALLOW_ALL_RESTRICTED_SETTINGS = BoolKey("allow_all_restricted_settings", false)
@@ -54,10 +46,12 @@ object PreferenceKeys {
     val ALLOW_RELATIVE_APP_LAUNCH = BoolKey("allow_relative_app_launch", false)
     val FORCE_RELATIVE_APP_FREEFORM = BoolKey("force_relative_app_freeform", false)
     val LAUNCHER_FORCE_FREEFORM_ENTRY = BoolKey("launcher_force_freeform_entry", false)
+    // Custom QuickStep swipe-up floating-window trigger zone (top height & left/right margins)
+    val LAUNCHER_FREEFORM_SWIPE_TRIGGER = BoolKey("launcher_freeform_swipe_trigger", false)
+    val LAUNCHER_FREEFORM_SWIPE_ROUNDED = BoolKey("launcher_freeform_swipe_rounded", false)
+    // Unlocks hidden and system apps in ZUI's native floating-window and split-screen lists
+    val UNLOCK_OV_COMMON_APP_LIST = BoolKey("unlock_ov_common_app_list", false)
     val FREEFORM_EDGE_BUBBLE = BoolKey("freeform_edge_bubble", false)
-    // Shared switch of the freeform keep-alive pair (system OomAdjuster pin + launcher
-    // recents-cleaner bypass); module name of both hook classes
-    val FREEFORM_KEEP_ALIVE_ENABLED = BoolKey("freeform_keep_alive_enabled", false)
     // Launcher-side fullscreen trigger for the freeform corner resize; replaces the
     // host's screen-area/width/height rules with the user's percentages
     val LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD =
@@ -72,6 +66,24 @@ object PreferenceKeys {
     // window top and only the 50 dp handle stays touchable
     val SYSTEM_UI_FREEFORM_NO_FOREHEAD =
         BoolKey("system_ui_freeform_no_forehead", false)
+    // Nonlinear spring/easing scale animations for freeform open, close, edge-dock and bubble-restore
+    val SYSTEM_UI_FREEFORM_NONLINEAR_ANIM =
+        BoolKey("system_ui_freeform_nonlinear_anim", false)
+    val SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_OPEN =
+        BoolKey("system_ui_freeform_nonlinear_anim_open", true)
+    val SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_CLOSE =
+        BoolKey("system_ui_freeform_nonlinear_anim_close", true)
+    val SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BOUNDS_CHANGE =
+        BoolKey("system_ui_freeform_nonlinear_anim_bounds_change", true)
+    val SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_SNAP_BACK =
+        BoolKey("system_ui_freeform_nonlinear_anim_edge_snap_back", true)
+    val SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_DOCK =
+        BoolKey("system_ui_freeform_nonlinear_anim_edge_dock", true)
+    val SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BUBBLE_RESTORE =
+        BoolKey("system_ui_freeform_nonlinear_anim_bubble_restore", true)
+    // Nonlinear expand/collapse transition for ZUX's freeform handle menu pill
+    val SYSTEM_UI_FREEFORM_HANDLE_MENU_ANIM =
+        BoolKey("system_ui_freeform_handle_menu_anim", false)
     // Sidebar (com.zui.freeform.sidebar) drawer: lifts the host's hard-coded 5-slot
     // limit and switches the drawer to a user-editable order. Module name of
     // SidebarDrawerHook.
@@ -80,6 +92,8 @@ object PreferenceKeys {
     // All-apps panel: group the grid by pinyin initial, and filter it from a search field
     val SIDEBAR_ALLAPPS_SECTIONS = BoolKey("sidebar_allapps_sections", true)
     val SIDEBAR_ALLAPPS_SEARCH = BoolKey("sidebar_allapps_search", true)
+    // Keeps the expanded sidebar drawer open instead of auto-collapsing after 3 s of inactivity
+    val SIDEBAR_DISABLE_AUTO_HIDE = BoolKey("sidebar_disable_auto_hide", false)
     val DISABLE_HBM_THERMAL_LIMIT = BoolKey("disable_hbm_thermal_limit", false)
     // Raise media stream volume steps to 150 (Xiaomi fine volume alignment)
     val FINE_VOLUME_STEPS = BoolKey("fine_volume_steps", false)
@@ -89,6 +103,8 @@ object PreferenceKeys {
     val PEN_HAPTIC_WAVEFORM_REDIRECT = BoolKey("pen_haptic_waveform_redirect", false)
     // Remove system server safe volume limitation
     val DISABLE_SAFE_VOLUME_WARNING = BoolKey("disable_safe_volume_warning", false)
+    // Suppress the system "displaying over other apps" notification
+    val DISABLE_ALERT_WINDOW_NOTIFICATION = BoolKey("disable_alert_window_notification", false)
     // Keep the control-center volume slider showing the real stream level when a
     // volume write is rejected (see VolumeSliderFidelityHook)
     val VOLUME_SLIDER_FIDELITY = BoolKey("volume_slider_fidelity", false)
@@ -113,15 +129,34 @@ object PreferenceKeys {
     val PKG_MGR_BYPASS_ARSC_RESTRICTION = BoolKey("pkg_mgr_bypass_arsc_restrictions", false)
 
     val STATUSBAR_DISPLAY_SECONDS = BoolKey("StatusBarDisplay_Seconds", false)
+    val STATUSBAR_DISPLAY_SECONDS_LONG_PRESS_TOGGLE =
+        BoolKey("statusbar_display_seconds_long_press_toggle", false)
     val CUSTOM_STATUSBAR_CLOCK = BoolKey("Custom_StatusBarClock", false)
+    val STATUSBAR_CLOCK_RED_ONE = BoolKey("statusbar_clock_red_one", false)
     val SYSTEMUI_CHARGE_WATTS = BoolKey("systemui_charge_watts", false)
     val SYSTEMUI_REAL_WATTS = BoolKey("systemUI_RealWatts", false)
     val NOTIFICATION_ICON_LIMIT = BoolKey("notification_icon_limit", false)
     // Hides the dot placeholder drawn when the status bar runs out of notification-icon slots
     val HIDE_NOTIFICATION_OVERFLOW_DOT = BoolKey("hide_notification_overflow_dot", false)
+    // Status bar ongoing activity chips (DynamicBar L2 & L3) fine-grained filter
+    val STATUSBAR_CHIPS_FILTER = BoolKey("statusbar_chips_filter", false)
+    val STATUSBAR_CHIPS_HIDE_NOTIFICATION = BoolKey("statusbar_chips_hide_notification", false)
+    val STATUSBAR_CHIPS_HIDE_MEDIA = BoolKey("statusbar_chips_hide_media", false)
+    val STATUSBAR_CHIPS_HIDE_CHARGING = BoolKey("statusbar_chips_hide_charging", false)
+    val STATUSBAR_CHIPS_HIDE_FLASHLIGHT = BoolKey("statusbar_chips_hide_flashlight", false)
+    val STATUSBAR_CHIPS_HIDE_BLUETOOTH_HEADSET =
+        BoolKey("statusbar_chips_hide_bluetooth_headset", false)
+    val STATUSBAR_CHIPS_HIDE_WELCOME_BACK = BoolKey("statusbar_chips_hide_welcome_back", false)
+    val STATUSBAR_CHIPS_HIDE_CALL = BoolKey("statusbar_chips_hide_call", false)
+    val STATUSBAR_CHIPS_HIDE_SCREEN_RECORD = BoolKey("statusbar_chips_hide_screen_record", false)
+    val STATUSBAR_CHIPS_HIDE_SHARE_TO_APP = BoolKey("statusbar_chips_hide_share_to_app", false)
+    val STATUSBAR_CHIPS_HIDE_CAST_TO_OTHER_DEVICE =
+        BoolKey("statusbar_chips_hide_cast_to_other_device", false)
     val CUSTOM_CONTROL_CENTER_DATE = BoolKey("Custom_ControlCenterDate", false)
     val CONTROL_CENTER_NO_TILE_LABELS = BoolKey("control_center_no_tile_labels", false)
     val MEDIA_OUTPUT_DIALOG_CENTER = BoolKey("media_output_dialog_center", false)
+    // Default on: without it the tile dialog shows no media metadata and ignores album-art colors
+    val MEDIA_OUTPUT_DIALOG_COLOR = BoolKey("media_output_dialog_color", true)
     val NO_CHARGE_ANIMATION = BoolKey("No_ChargeAnimation", false)
     val NATIVE_NOTIFICATION_ICON = BoolKey("NativeNotificationIcon", false)
     val SYSTEMUI_NETWORK_SPEED_SIZE = BoolKey("systemui_network_speed_size", false)
@@ -129,7 +164,13 @@ object PreferenceKeys {
     val CUSTOM_NETWORK_SPEED_REFRESH_INTERVAL = BoolKey("custom_network_speed_refresh_interval", false)
     val SYSTEMUI_NETWORK_SPEED_HIDE_SLOW = BoolKey("systemui_network_speed_hide_slow", false)
     val SYSTEMUI_NETWORK_SPEED_HIDE_BOTH = BoolKey("systemui_network_speed_hide_both", false)
+    val SYSTEMUI_BATTERY_INDICATOR = BoolKey("systemui_battery_indicator", false)
     val SYSTEMUI_BATTERY_PERCENTAGE = BoolKey("systemui_battery_percentage", false)
+    val SYSTEMUI_BATTERY_CHARGING_COLOR = BoolKey("systemui_battery_charging_color", false)
+    val SYSTEMUI_BATTERY_PERFORMANCE_COLOR = BoolKey("systemui_battery_performance_color", false)
+    val SYSTEMUI_BATTERY_PERCENT_BOLD = BoolKey("systemui_battery_percent_bold", false)
+    val SYSTEMUI_BATTERY_SEGMENTED_CLASSIC_COLOR =
+        BoolKey("systemui_battery_segmented_classic_color", true)
     val FORCE_IMMERSIVE_MODE = BoolKey("force_immersive_mode", false)
     val FORCE_LENOVO_AOD = BoolKey("ForceLenovoAOD", false)
     val QS_ROUND_CORNER = BoolKey("qs_round_corner", false)
@@ -143,14 +184,15 @@ object PreferenceKeys {
     val GUEST_MODE_CONTROLLER = BoolKey("guest_mode_controller", false)
     val EXPAND_QS_PANEL_PORTRAIT = BoolKey("expand_qs_panel_portrait", false)
     val CUSTOMIZE_SLIDER_STYLE = BoolKey("customize_slider_style", false)
+    val SWAP_SLIDERS_POSITION = BoolKey("swap_sliders_position", false)
     val CUSTOM_CHARGE_ANIMATION = BoolKey("custom_charge_animation", false)
     val CHARGE_ANIMATION_DURATION = BoolKey("charge_animation_duration", false)
     val FORCE_NATIVE_AOD = BoolKey("ForceNativeAOD", false)
     val LOCK_SCREEN_CLOCK_COLOR_CUSTOM = BoolKey("lock_screen_clock_color_custom", false)
     val FORCE_LONG_SCREENSHOT_AOSP = BoolKey("force_long_screenshot_aosp", false)
-    val DISABLE_BIOMETRIC_ERROR_VIBRATION = BoolKey("disable_biometric_error_vibration", false)
     val BYPASS_FACE_AUTH_TIMEOUT = BoolKey("bypass_face_auth_timeout", false)
     val SHADE_REBOUND_FIX = BoolKey("shade_rebound_fix", false)
+    val SHADE_WALLPAPER_ZOOM_FOLLOW = BoolKey("shade_wallpaper_zoom_follow", false)
 
     // SystemUI sub-feature switches
     val CUSTOM_STATUSBAR_CLOCK_TEXT_SIZE_ENABLED = BoolKey("Custom_StatusBarClockTextSizeEnabled", false)
@@ -182,6 +224,7 @@ object PreferenceKeys {
     val ALLOW_DISPLAY_DOLBY = BoolKey("allow_display_dolby", false)
     val PERMISSION_CONTROLLER_HOOK = BoolKey("PermissionControllerHook", false)
     val AUTO_OWNER_INFO = BoolKey("auto_owner_info", false)
+    val OWNER_INFO_OVERRIDE_DEVICE = BoolKey("owner_info_override_device", false)
     val SPLIT_SCREEN_MANDATORY = BoolKey("Split_Screen_mandatory", false)
     val APP_DETAILS = BoolKey("app_details", false)
     val SETTINGS_APP_ICON_UNMASK = BoolKey("settings_app_icon_unmask", false)
@@ -204,7 +247,9 @@ object PreferenceKeys {
     val SKIP_WARN_PAGE = BoolKey("Skip_WarnPage", false)
     val DISABLE_INSTALLER_AD = BoolKey("disable_installerAD", false)
     val PACKAGE_INSTALLER_STYLE_HOOK = BoolKey("packageInstallerStyle_hook", false)
+    val PACKAGE_INSTALLER_V2_DARK_COLOR_FIX = BoolKey("package_installer_v2_dark_color_fix", false)
     val PACKAGE_INSTALLER_DISABLE_DELETE = BoolKey("package_installer_disable_delete", false)
+    val PACKAGE_INSTALLER_LOCK_DELETE_CHECKBOX = BoolKey("package_installer_lock_delete_checkbox", false)
 
     val DISABLE_FORCE_STOP = BoolKey("disable_force_stop", false)
     val ZUI_LAUNCHER_HOTSEAT = BoolKey("zui_launcher_hotseat", false)
@@ -221,23 +266,23 @@ object PreferenceKeys {
     val DISMISS_CLOUD_FOLDER_CONFIRMATION = BoolKey("dismiss_cloud_folder_confirmation", false)
     val DISABLE_RECENT_APPS_DISPLAY = BoolKey("disable_recent_apps_display", false)
     val LAUNCHER_BATCH_UNINSTALL = BoolKey("launcher_batch_uninstall", false)
+    val LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM = BoolKey("launcher_quickstep_wallpaper_zoom", false)
     val LAUNCHER_BIG_FOLDER_ALIGN = BoolKey("big_folder_align", false)
+    val LAUNCHER_BIG_FOLDER_SQUARE_STYLE = BoolKey("launcher_big_folder_square_style", false)
+    val LAUNCHER_BIG_FOLDER_STRIP_STYLE = BoolKey("launcher_big_folder_strip_style", false)
+    val LAUNCHER_BIG_FOLDER_WIDE_STYLE = BoolKey("launcher_big_folder_wide_style", false)
+    val LAUNCHER_BIG_FOLDER_EXTERNAL_TITLE = BoolKey("launcher_big_folder_external_title", false)
     // Crash guard for the host's big-folder blur update; on by default because the host
     // dereferences a null drag object there (see docs/research/zui_vs_oplus_launcher_grid_and_big_folder.md).
     val LAUNCHER_BIG_FOLDER_BLUR_GUARD = BoolKey("launcher_big_folder_blur_guard", true)
-    // Big-folder geometry hand tuning, in launcher-local px; 0 = the solved geometry.
-    // See docs/research/big_folder_tuning.md for the quantity each key drives.
-    val LAUNCHER_BIG_FOLDER_TUNE_GAP_H = IntKey("launcher_big_folder_tune_gap_h", -36)
-    val LAUNCHER_BIG_FOLDER_TUNE_GAP_V = IntKey("launcher_big_folder_tune_gap_v", 4)
-    val LAUNCHER_BIG_FOLDER_TUNE_BG_X = IntKey("launcher_big_folder_tune_bg_x", 64)
-    val LAUNCHER_BIG_FOLDER_TUNE_BG_Y = IntKey("launcher_big_folder_tune_bg_y", -8)
-    val LAUNCHER_BIG_FOLDER_TUNE_SHIFT_X = IntKey("launcher_big_folder_tune_shift_x", 0)
-    val LAUNCHER_BIG_FOLDER_TUNE_SHIFT_Y = IntKey("launcher_big_folder_tune_shift_y", 16)
     val LAUNCHER_APP_ICON_UNMASK = BoolKey("launcher_app_icon_unmask", false)
     val LAUNCHER_APP_ICON_UNMASK_DYNAMIC = BoolKey("launcher_app_icon_unmask_dynamic", false)
     val LAUNCHER_WIDE_GRID = BoolKey("launcher_wide_grid", false)
     val LAUNCHER_WIDE_GRID_SQUARE = BoolKey("launcher_wide_grid_square", false)
     val LAUNCHER_ICON_SCALE_OVERRIDE = BoolKey("launcher_icon_scale_override", false)
+    // Third-party ADW / CandyBar icon pack; the package key is the selected pack, empty = none.
+    val LAUNCHER_ICON_PACK = BoolKey("launcher_icon_pack", false)
+    val LAUNCHER_ICON_PACK_PACKAGE = StringKey("launcher_icon_pack_package", "")
 
     // Launcher sub-feature switches + internal keys
     val REMOVE_HOT_WORD_VIEW = BoolKey("remove_hot_word_view", false)
@@ -250,6 +295,8 @@ object PreferenceKeys {
     val AUTO_MISTAKE_TOUCH = BoolKey("auto_mistake_touch", false)
     val DISABLE_GAME_AUDIO = BoolKey("disable_GameAudio", false)
     val DISABLE_GAME_AUDIO_APP = BoolKey("disable_GameAudio_app", false)
+    // Master switch of the game-tool model disguise; the target model lives in
+    // DeviceModelCatalog and is picked through DEVICE_DISGUISE_MODEL below.
     val DISGUISE_TB322FC = BoolKey("disguise_TB322FC", false)
     val FIX_CPU_CLOCK = BoolKey("Fix_CpuClock", false)
     val FIX_SOC_TEMP = BoolKey("Fix_SocTemp", false)
@@ -260,6 +307,7 @@ object PreferenceKeys {
     val NO_AUTO_OTA_INSTALL = BoolKey("no_auto_ota_install", false)
     val BLOCK_OTA_INSTALL_DIALOG = BoolKey("block_ota_install_dialog", false)
     val HIDE_OTA_NOTIFICATIONS = BoolKey("hide_ota_notifications", false)
+    val OTA_CHANGELOG_LINE_SPACING = BoolKey("ota_changelog_line_spacing", false)
 
     val DISABLE_TB_ENGINE_AUTO_DOWNLOAD = BoolKey("disable_tbengine_auto_download", false)
     val DISABLE_TB_ENGINE_AUTO_INSTALL = BoolKey("disable_tbengine_auto_install", false)
@@ -292,7 +340,12 @@ object PreferenceKeys {
 
     val HALF_WIDTH_PUNCT = BoolKey("half_width_punct", false)
     val SOGOU_ENTER_KEY = BoolKey("sogou_enter_key", false)
+    val RESOLVER_MENU_ENHANCE = BoolKey("resolver_menu_enhance", false)
+    val RESOLVER_OPEN_AUTO_LAUNCH_SINGLE = BoolKey("resolver_open_auto_launch_single", false)
+    val RESOLVER_DIRECT_SHARE_HIDE_ALL = BoolKey("resolver_direct_share_hide_all", false)
     val AUTO_CHECK_UPDATE = BoolKey("auto_check_update", true)
+    // App-local behavior: fetch the release feed through the ghproxy mirror first
+    val USE_GH_PROXY_FOR_UPDATE = BoolKey("use_gh_proxy_for_update", false)
     // App-local behavior: exclude ZTool's own tasks from the recents overview
     val HIDE_FROM_RECENTS = BoolKey("hide_from_recents", false)
     val YIYAN = BoolKey("YiYan", false)
@@ -347,10 +400,25 @@ object PreferenceKeys {
         IntKey("launcher_freeform_fullscreen_width_percent", 85)
     val LAUNCHER_FREEFORM_FULLSCREEN_HEIGHT_PERCENT =
         IntKey("launcher_freeform_fullscreen_height_percent", 85)
+    val LAUNCHER_FREEFORM_SWIPE_TOP_PERCENT =
+        IntKey("launcher_freeform_swipe_top_percent", 20)
+    val LAUNCHER_FREEFORM_SWIPE_LEFT_PERCENT =
+        IntKey("launcher_freeform_swipe_left_percent", 0)
+    val LAUNCHER_FREEFORM_SWIPE_RIGHT_PERCENT =
+        IntKey("launcher_freeform_swipe_right_percent", 0)
+    val LAUNCHER_FREEFORM_SWIPE_CORNER_RADIUS_DP =
+        IntKey("launcher_freeform_swipe_corner_radius_dp", 24)
     // Freeform edge bubble: percentage of the window width that must hang offscreen
     // before the window docks into a bubble; fully on-screen windows never dock
     val FREEFORM_EDGE_BUBBLE_TRIGGER_PERCENT =
         IntKey("freeform_edge_bubble_trigger_percent", 50)
+
+    // Selected CPU core index for CpuFrequencyFix (-1 = Auto / highest core)
+    val FIX_CPU_CLOCK_CORE = IntKey("fix_cpu_clock_core", -1)
+
+    // Cached thermal_zoneN index matching FIX_SOC_TEMP_ZONE_TYPE for O(1) lookup (-1 = unset)
+    val FIX_SOC_TEMP_ZONE_INDEX_HINT = IntKey("fix_soc_temp_zone_index_hint", -1)
+    val OTA_CHANGELOG_LINE_SPACING_DP = IntKey("ota_changelog_line_spacing_dp", 6)
 
     // ═══════════════════════════════════════════════════════════
     // Float keys
@@ -370,11 +438,12 @@ object PreferenceKeys {
     // String keys
     // ═══════════════════════════════════════════════════════════
 
+    // Target model code for the game-tool disguise; must be one of the codes the
+    // installed game service knows (DeviceModelCatalog), TB322FC is the shipped default.
+    val DEVICE_DISGUISE_MODEL = StringKey("device_disguise_model", "TB322FC")
+
     val MISTAKE_TOUCH_WHITE_LIST_GAME = StringKey("MistakeTouchWhiteListGame", "")
     val FORCE_STOP_WHITE_LIST = StringKey("ForceStopWhiteList", "")
-    // Package names of apps whose processes must never be cached/killed while
-    // (or after) running in a freeform window; comma-separated
-    val FREEFORM_KEEP_ALIVE_PACKAGES = StringKey("freeform_keep_alive_packages", "")
     // Reading apps exempted from the clipboard access toast; comma-separated
     val CLIPBOARD_ACCESS_TOAST_PACKAGES = StringKey("clipboard_access_toast_packages", "")
     val CUSTOM_OTA_TARGET_VERSION_NAME = StringKey("Custom_ota_target_versionName", "")
@@ -403,35 +472,69 @@ object PreferenceKeys {
     val CHARGE_WATTS_SELECTED_OPTION = StringKey("charge_watts_selected_option", "")
     val SYSTEMUI_REALWATTS_CUSTOM_FORMAT = StringKey("systemui_realwatts_custom_format", "")
     val DESKTOP_LIVE_WALLPAPER_SCALE_MODE = StringKey("desktop_live_wallpaper_scale_mode", "fit")
+    val SHADE_WALLPAPER_ZOOM_MODE =
+        StringKey("shade_wallpaper_zoom_mode", WallpaperZoomModes.CONTINUOUS)
+    val LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM_MODE =
+        StringKey("launcher_quickstep_wallpaper_zoom_mode", WallpaperZoomModes.CONTINUOUS)
     // Enum name from LoadingIndicatorStyle; an unknown value falls back to the default style.
     val ZUI_LOADING_INDICATOR_STYLE = StringKey("zui_loading_indicator_style", "cube_grid")
     // Enum names from SwitchStyle / SwitchMark; unknown values fall back to the defaults.
     val ZUI_SWITCH_STYLE_KIND = StringKey("zui_switch_style_kind", "indicator")
     val ZUI_SWITCH_MARK = StringKey("zui_switch_mark", "check")
+    // Enum prefValue from BatteryIndicatorStyle; unknown values fall back to default_framed.
+    val SYSTEMUI_BATTERY_INDICATOR_STYLE =
+        StringKey("systemui_battery_indicator_style", "default_framed")
+    // Enum prefValue from SegmentedChargingStyle; unknown values fall back to fill_from_empty.
+    val SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE =
+        StringKey("systemui_battery_segmented_charging_style", "fill_from_empty")
+
+    // Sysfs frequency filename read by CpuFrequencyFix
+    val FIX_CPU_CLOCK_NODE = StringKey("fix_cpu_clock_node", "scaling_cur_freq")
+
+    // Thermal zone type name selected for SocTemperatureFix (empty = Auto)
+    val FIX_SOC_TEMP_ZONE_TYPE = StringKey("fix_soc_temp_zone_type", "")
+
+    // ZuiIntentResolver customization rule lists (JSON arrays)
+    val RESOLVER_OPEN_BLOCKED = StringKey("resolver_open_blocked", "")
+    val RESOLVER_OPEN_PINNED = StringKey("resolver_open_pinned", "")
+    val RESOLVER_SHARE_BLOCKED = StringKey("resolver_share_blocked", "")
+    val RESOLVER_SHARE_PINNED = StringKey("resolver_share_pinned", "")
+    val RESOLVER_DIRECT_SHARE_BLOCKED = StringKey("resolver_direct_share_blocked", "")
+    val RESOLVER_DIRECT_SHARE_PINNED = StringKey("resolver_direct_share_pinned", "")
 
     // Lists grouped by type — used by ModulePreferencesUtils backup/restore
     // and by hook-side loop matching
 
     val booleanKeys: List<BoolKey> = listOf(
-        DISABLE_FLAG_SECURE, ALLOW_GET_PACKAGES,
+        DISABLE_FLAG_SECURE, BYPASS_WEAK_BIOMETRIC_TIMEOUT, ALLOW_GET_PACKAGES,
         ALLOW_UNTRUSTED_TOUCH, ALLOW_ALL_RESTRICTED_SETTINGS,
         FORCE_SCREEN_ON_OFF_ANIMATION, AI_INPUT_EXPAND,
         KEEP_ROTATION, WORK_MODE_PORTRAIT, ALLOW_RELATIVE_APP_LAUNCH, FORCE_RELATIVE_APP_FREEFORM,
-        LAUNCHER_FORCE_FREEFORM_ENTRY, FREEFORM_EDGE_BUBBLE,
-        FREEFORM_KEEP_ALIVE_ENABLED,
+        LAUNCHER_FORCE_FREEFORM_ENTRY, LAUNCHER_FREEFORM_SWIPE_TRIGGER,
+        LAUNCHER_FREEFORM_SWIPE_ROUNDED,
+        UNLOCK_OV_COMMON_APP_LIST, FREEFORM_EDGE_BUBBLE,
         LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD,
         SYSTEM_UI_FREEFORM_BOTTOM_EDGE_RESIZE,
         SYSTEM_UI_CORNER_HANDLE_AUTO_HIDE,
         SYSTEM_UI_FREEFORM_NO_FOREHEAD,
+        SYSTEM_UI_FREEFORM_NONLINEAR_ANIM,
+        SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_OPEN,
+        SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_CLOSE,
+        SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BOUNDS_CHANGE,
+        SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_SNAP_BACK,
+        SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_DOCK,
+        SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BUBBLE_RESTORE,
+        SYSTEM_UI_FREEFORM_HANDLE_MENU_ANIM,
         SIDEBAR_DRAWER_ENHANCE,
         SIDEBAR_DRAWER_EDITABLE,
         SIDEBAR_ALLAPPS_SECTIONS,
         SIDEBAR_ALLAPPS_SEARCH,
+        SIDEBAR_DISABLE_AUTO_HIDE,
         ZUI_DIALOG_SKIN, ZUI_DIALOG_HIDE_DIVIDER, ZUI_DIALOG_FOLLOW_SYSTEM_COLORS,
         ZUI_LOADING_INDICATOR, ZUI_LOADING_INDICATOR_FOLLOW_SYSTEM_COLORS,
         ZUI_SWITCH_STYLE, ZUI_SWITCH_FOLLOW_SYSTEM_COLORS,
         DISABLE_HBM_THERMAL_LIMIT, FINE_VOLUME_STEPS, FIX_NIGHT_MODE_OVERRIDE,
-        VOLUME_KEY_NONLINEAR, DISABLE_SAFE_VOLUME_WARNING, VOLUME_SLIDER_FIDELITY,
+        VOLUME_KEY_NONLINEAR, DISABLE_SAFE_VOLUME_WARNING, DISABLE_ALERT_WINDOW_NOTIFICATION, VOLUME_SLIDER_FIDELITY,
         PEN_HAPTIC_WAVEFORM_REDIRECT,
         PKG_MGR_ALLOW_DOWNGRADE, PKG_MGR_BYPASS_VERIFICATION,
         PKG_MGR_DISABLE_VERIFICATION_AGENT, PKG_MGR_BYPASS_DIGEST,
@@ -439,22 +542,32 @@ object PreferenceKeys {
         PKG_MGR_BYPASS_SHARED_USER, PKG_MGR_ALLOW_HIDDEN_APIS_SYSTEM_APPS,
         PKG_MGR_BYPASS_ARSC_RESTRICTION,
         CLIPBOARD_ACCESS_TOAST_SUPPRESS,
-        STATUSBAR_DISPLAY_SECONDS, CUSTOM_STATUSBAR_CLOCK, SYSTEMUI_CHARGE_WATTS,
+        STATUSBAR_DISPLAY_SECONDS, STATUSBAR_DISPLAY_SECONDS_LONG_PRESS_TOGGLE,
+        CUSTOM_STATUSBAR_CLOCK, STATUSBAR_CLOCK_RED_ONE,
+        SYSTEMUI_CHARGE_WATTS,
         SYSTEMUI_REAL_WATTS, NOTIFICATION_ICON_LIMIT, HIDE_NOTIFICATION_OVERFLOW_DOT,
+        STATUSBAR_CHIPS_FILTER, STATUSBAR_CHIPS_HIDE_NOTIFICATION, STATUSBAR_CHIPS_HIDE_MEDIA,
+        STATUSBAR_CHIPS_HIDE_CHARGING, STATUSBAR_CHIPS_HIDE_FLASHLIGHT,
+        STATUSBAR_CHIPS_HIDE_BLUETOOTH_HEADSET, STATUSBAR_CHIPS_HIDE_WELCOME_BACK,
+        STATUSBAR_CHIPS_HIDE_CALL, STATUSBAR_CHIPS_HIDE_SCREEN_RECORD,
+        STATUSBAR_CHIPS_HIDE_SHARE_TO_APP, STATUSBAR_CHIPS_HIDE_CAST_TO_OTHER_DEVICE,
         CUSTOM_CONTROL_CENTER_DATE,
         CONTROL_CENTER_NO_TILE_LABELS, NO_CHARGE_ANIMATION, NATIVE_NOTIFICATION_ICON,
         MEDIA_OUTPUT_DIALOG_CENTER,
+        MEDIA_OUTPUT_DIALOG_COLOR,
         SYSTEMUI_NETWORK_SPEED_SIZE, SYSTEMUI_NETWORK_SPEED_DOUBLELAYER,
         CUSTOM_NETWORK_SPEED_REFRESH_INTERVAL, SYSTEMUI_NETWORK_SPEED_HIDE_SLOW,
-        SYSTEMUI_NETWORK_SPEED_HIDE_BOTH, SYSTEMUI_BATTERY_PERCENTAGE,
+        SYSTEMUI_NETWORK_SPEED_HIDE_BOTH, SYSTEMUI_BATTERY_INDICATOR, SYSTEMUI_BATTERY_PERCENTAGE,
+        SYSTEMUI_BATTERY_CHARGING_COLOR, SYSTEMUI_BATTERY_PERFORMANCE_COLOR,
+        SYSTEMUI_BATTERY_PERCENT_BOLD, SYSTEMUI_BATTERY_SEGMENTED_CLASSIC_COLOR,
         FORCE_IMMERSIVE_MODE, FORCE_LENOVO_AOD, QS_ROUND_CORNER,
         BRIGHTNESS_SLIDER_PERCENTAGE, VOLUME_SLIDER_PERCENTAGE,
         CONTROL_CENTER_LONG_PRESS, VOLUME_DETAIL_PANEL, HIDE_DETAIL_INDICATOR, QS_COLOR,
         NOTIFICATION_CENTER_BLUR, GUEST_MODE_CONTROLLER, EXPAND_QS_PANEL_PORTRAIT,
-        CUSTOMIZE_SLIDER_STYLE, CUSTOM_CHARGE_ANIMATION, CHARGE_ANIMATION_DURATION,
+        CUSTOMIZE_SLIDER_STYLE, SWAP_SLIDERS_POSITION, CUSTOM_CHARGE_ANIMATION, CHARGE_ANIMATION_DURATION,
         FORCE_NATIVE_AOD, LOCK_SCREEN_CLOCK_COLOR_CUSTOM,
-        DISABLE_BIOMETRIC_ERROR_VIBRATION, BYPASS_FACE_AUTH_TIMEOUT,
-        FORCE_LONG_SCREENSHOT_AOSP, SHADE_REBOUND_FIX,
+        BYPASS_FACE_AUTH_TIMEOUT,
+        FORCE_LONG_SCREENSHOT_AOSP, SHADE_REBOUND_FIX, SHADE_WALLPAPER_ZOOM_FOLLOW,
         CUSTOM_STATUSBAR_CLOCK_TEXT_SIZE_ENABLED, CUSTOM_STATUSBAR_CLOCK_LETTER_SPACING_ENABLED,
         CUSTOM_STATUSBAR_CLOCK_TEXT_COLOR_ENABLED, CUSTOM_STATUSBAR_CLOCK_TEXT_BOLD,
         CUSTOM_CONTROL_CENTER_DATE_TEXT_SIZE_ENABLED, CUSTOM_CONTROL_CENTER_DATE_LETTER_SPACING_ENABLED,
@@ -463,20 +576,25 @@ object PreferenceKeys {
         CUSTOMIZE_SLIDER_STYLE_VALUE, CUSTOMIZE_SLIDER_STYLE_PREVIOUS,
         CUSTOMIZE_SLIDER_STYLE_PREVIOUS_VALUE,
         REMOVE_BLACKLIST, ALLOW_DISPLAY_DOLBY, PERMISSION_CONTROLLER_HOOK,
-        AUTO_OWNER_INFO, SPLIT_SCREEN_MANDATORY, APP_DETAILS,
+        AUTO_OWNER_INFO, OWNER_INFO_OVERRIDE_DEVICE, SPLIT_SCREEN_MANDATORY, APP_DETAILS,
         ABOUT_DEVICE_INFO, ZTOOL_SETTINGS_ENTRY, ZTOOL_SETTINGS_SHOW_ALL_APPS, HIDE_OTA_UPDATE_HINT, ALLOW_ADD_LANGUAGE,
         ABOUT_DEVICE_INFO_MODEL_ENABLED, ABOUT_DEVICE_INFO_CPU_ENABLED,
         ABOUT_DEVICE_INFO_RAM_ENABLED, ABOUT_DEVICE_INFO_ROM_ENABLED,
         ABOUT_DEVICE_INFO_SOFTWARE_ENABLED, ABOUT_DEVICE_INFO_HEADER_ENABLED,
         DISABLE_SCAN_APK, ALWAYS_ALLOW_PERMISSION, SKIP_WARN_PAGE,
         DISABLE_INSTALLER_AD, PACKAGE_INSTALLER_STYLE_HOOK,
-        PACKAGE_INSTALLER_DISABLE_DELETE,
+        PACKAGE_INSTALLER_V2_DARK_COLOR_FIX, PACKAGE_INSTALLER_DISABLE_DELETE,
+        PACKAGE_INSTALLER_LOCK_DELETE_CHECKBOX,
         DISABLE_FORCE_STOP, ZUI_LAUNCHER_HOTSEAT, CUSTOM_GRID_SIZE,
         CLEAN_GLOBAL_SEARCH, DISABLE_DOCK_BAR, DISABLE_DOCK_BACKGROUND,
         LAUNCHER_RECENT_TASK_MEMORY_VIEW, LAUNCHER_NO_LABEL_MODE,
         LAUNCHER_DRAWER_NO_LABEL_MODE, LAUNCHER_BIG_FOLDER_ALIGN,
+        LAUNCHER_BIG_FOLDER_SQUARE_STYLE, LAUNCHER_BIG_FOLDER_STRIP_STYLE,
+        LAUNCHER_BIG_FOLDER_WIDE_STYLE,
+        LAUNCHER_BIG_FOLDER_EXTERNAL_TITLE,
         LAUNCHER_HIDE_BLUE_POINT, DISMISS_CLOUD_FOLDER_CONFIRMATION,
         DISABLE_RECENT_APPS_DISPLAY, LAUNCHER_BATCH_UNINSTALL,
+        LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM,
         LAUNCHER_WIDE_GRID, LAUNCHER_WIDE_GRID_SQUARE, LAUNCHER_ICON_SCALE_OVERRIDE,
         LAUNCHER_BIG_FOLDER_BLUR_GUARD,
         REMOVE_HOT_WORD_VIEW, REMOVE_SEARCH_RECOMMEND, BEAUTIFY_RAM_INFO,
@@ -486,7 +604,7 @@ object PreferenceKeys {
         DISGUISE_TB322FC, FIX_CPU_CLOCK, FIX_SOC_TEMP,
         MISTAKE_TOUCH_WHITE_LIST,
         DISABLE_OTA_CHECK, CUSTOM_OTA_PARAMETERS, NO_AUTO_OTA_INSTALL,
-        BLOCK_OTA_INSTALL_DIALOG, HIDE_OTA_NOTIFICATIONS,
+        BLOCK_OTA_INSTALL_DIALOG, HIDE_OTA_NOTIFICATIONS, OTA_CHANGELOG_LINE_SPACING,
         DISABLE_TB_ENGINE_AUTO_DOWNLOAD, DISABLE_TB_ENGINE_AUTO_INSTALL,
         DISABLE_TB_ENGINE_APP_UPDATE, DISABLE_TB_ENGINE_PUSH,
         DISABLE_TB_ENGINE_REPORTING, SIGN_TB_ENGINE_LOCAL_OTA,
@@ -498,9 +616,10 @@ object PreferenceKeys {
         DISABLE_ALL_VIRUS_SCANS, DEFAULT_ENABLE_AUTORUN,
         AUTO_ACCEPT_FILE_TRANSFER, BYPASS_SHARE_WARNING,
         DISABLE_NEARBY_SHARE_COUNTDOWN,
-        AUTO_CHECK_UPDATE, HIDE_FROM_RECENTS,
+        AUTO_CHECK_UPDATE, USE_GH_PROXY_FOR_UPDATE, HIDE_FROM_RECENTS,
         YIYAN, IS_SYSTEMUI_PERMISSION_CONFIRMED, IS_CONFIG_UPGRADED,
         HALF_WIDTH_PUNCT, SOGOU_ENTER_KEY,
+        RESOLVER_MENU_ENHANCE, RESOLVER_OPEN_AUTO_LAUNCH_SINGLE, RESOLVER_DIRECT_SHARE_HIDE_ALL,
         SYSTEMUI_REALWATTS_SHOW_VOLTAGE, SYSTEMUI_REALWATTS_SHOW_CURRENT,
         SYSTEMUI_REALWATTS_SHOW_POWER, SYSTEMUI_REALWATTS_SHOW_TEMPERATURE,
         SYSTEMUI_REALWATTS_SHOW_INDICATOR, SYSTEMUI_REALWATTS_CUSTOM_FORMAT_ENABLED,
@@ -523,11 +642,13 @@ object PreferenceKeys {
         CHARGE_ANIMATION_DURATION_MS, LOCK_SCREEN_CLOCK_COLOR_VALUE,
         LAUNCHER_WIDE_GRID_SIDE_INSET,
         SIDEBAR_DRAWER_SLOTS, SIDEBAR_DRAWER_RECENT_SLOTS,
-        LAUNCHER_BIG_FOLDER_TUNE_GAP_H, LAUNCHER_BIG_FOLDER_TUNE_GAP_V,
-        LAUNCHER_BIG_FOLDER_TUNE_BG_X, LAUNCHER_BIG_FOLDER_TUNE_BG_Y,
-        LAUNCHER_BIG_FOLDER_TUNE_SHIFT_X, LAUNCHER_BIG_FOLDER_TUNE_SHIFT_Y,
         LAUNCHER_FREEFORM_FULLSCREEN_WIDTH_PERCENT, LAUNCHER_FREEFORM_FULLSCREEN_HEIGHT_PERCENT,
-        FREEFORM_EDGE_BUBBLE_TRIGGER_PERCENT
+        LAUNCHER_FREEFORM_SWIPE_TOP_PERCENT, LAUNCHER_FREEFORM_SWIPE_LEFT_PERCENT,
+        LAUNCHER_FREEFORM_SWIPE_RIGHT_PERCENT, LAUNCHER_FREEFORM_SWIPE_CORNER_RADIUS_DP,
+        FREEFORM_EDGE_BUBBLE_TRIGGER_PERCENT,
+        FIX_CPU_CLOCK_CORE,
+        FIX_SOC_TEMP_ZONE_INDEX_HINT,
+        OTA_CHANGELOG_LINE_SPACING_DP
     )
 
     val floatKeys: List<FloatKey> = listOf(
@@ -538,8 +659,8 @@ object PreferenceKeys {
     )
 
     val stringKeys: List<StringKey> = listOf(
+        DEVICE_DISGUISE_MODEL,
         MISTAKE_TOUCH_WHITE_LIST_GAME, FORCE_STOP_WHITE_LIST,
-        FREEFORM_KEEP_ALIVE_PACKAGES,
         CLIPBOARD_ACCESS_TOAST_PACKAGES,
         CUSTOM_OTA_TARGET_VERSION_NAME, CUSTOM_OTA_TARGET_DEVICE_ID,
         TB_ENGINE_OTA_PRIVATE_KEY, TB_ENGINE_OTA_PUBLIC_KEY, TB_ENGINE_OTA_CERT,
@@ -556,7 +677,19 @@ object PreferenceKeys {
         CUSTOM_STATUSBAR_CLOCK_FORMAT,
         CHARGE_WATTS_SELECTED_OPTION,
         SYSTEMUI_REALWATTS_CUSTOM_FORMAT,
-        DESKTOP_LIVE_WALLPAPER_SCALE_MODE
+        SYSTEMUI_BATTERY_INDICATOR_STYLE,
+        SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE,
+        DESKTOP_LIVE_WALLPAPER_SCALE_MODE,
+        SHADE_WALLPAPER_ZOOM_MODE,
+        LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM_MODE,
+        FIX_CPU_CLOCK_NODE,
+        FIX_SOC_TEMP_ZONE_TYPE,
+        RESOLVER_OPEN_BLOCKED,
+        RESOLVER_OPEN_PINNED,
+        RESOLVER_SHARE_BLOCKED,
+        RESOLVER_SHARE_PINNED,
+        RESOLVER_DIRECT_SHARE_BLOCKED,
+        RESOLVER_DIRECT_SHARE_PINNED
     )
 
     // Lookup helpers

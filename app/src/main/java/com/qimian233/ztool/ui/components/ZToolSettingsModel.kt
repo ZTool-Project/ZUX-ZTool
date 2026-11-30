@@ -1,5 +1,6 @@
 package com.qimian233.ztool.ui.components
 
+import android.os.Build
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -22,31 +23,36 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
+import com.qimian233.ztool.R
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 data class SettingSection(
     val title: String? = null,
@@ -57,6 +63,15 @@ sealed interface SettingItem {
     val key: String
     val enabled: Boolean
 
+    /** Minimum SDK API level, inclusive; null = unbounded. */
+    val minSdkVersion: Int? get() = null
+
+    /** Maximum SDK API level, inclusive; null = unbounded. */
+    val maxSdkVersion: Int? get() = null
+
+    /** Replaces `summary` when the current SDK level is outside the bounds. */
+    val unsupportedHint: String? get() = null
+
     data class Switch(
         val title: String,
         val checked: Boolean,
@@ -64,6 +79,9 @@ sealed interface SettingItem {
         val summary: String? = null,
         val icon: ImageVector? = null,
         override val enabled: Boolean = true,
+        override val minSdkVersion: Int? = null,
+        override val maxSdkVersion: Int? = null,
+        override val unsupportedHint: String? = null,
         override val key: String
     ) : SettingItem
 
@@ -74,6 +92,9 @@ sealed interface SettingItem {
         val summary: String? = null,
         val icon: ImageVector? = null,
         override val enabled: Boolean = true,
+        override val minSdkVersion: Int? = null,
+        override val maxSdkVersion: Int? = null,
+        override val unsupportedHint: String? = null,
         override val key: String
     ) : SettingItem
 
@@ -85,6 +106,9 @@ sealed interface SettingItem {
         val leadingContent: (@Composable RowScope.() -> Unit)? = null,
         val trailingContent: (@Composable RowScope.() -> Unit)? = null,
         override val enabled: Boolean = true,
+        override val minSdkVersion: Int? = null,
+        override val maxSdkVersion: Int? = null,
+        override val unsupportedHint: String? = null,
         override val key: String
     ) : SettingItem
 
@@ -97,7 +121,12 @@ sealed interface SettingItem {
         val summary: String? = null,
         val icon: ImageVector? = null,
         override val enabled: Boolean = true,
-        override val key: String
+        override val minSdkVersion: Int? = null,
+        override val maxSdkVersion: Int? = null,
+        override val unsupportedHint: String? = null,
+        override val key: String,
+        val optionSupportingText: ((T) -> String?)? = null,
+        val optionIcon: ((T) -> (@Composable () -> Unit)?)? = null
     ) : SettingItem
 
     data class Slider(
@@ -111,6 +140,9 @@ sealed interface SettingItem {
         val onValueChangeFinished: (() -> Unit)? = null,
         val icon: ImageVector? = null,
         override val enabled: Boolean = true,
+        override val minSdkVersion: Int? = null,
+        override val maxSdkVersion: Int? = null,
+        override val unsupportedHint: String? = null,
         override val key: String
     ) : SettingItem
 
@@ -124,6 +156,9 @@ sealed interface SettingItem {
         val singleLine: Boolean = true,
         val icon: ImageVector? = null,
         override val enabled: Boolean = true,
+        override val minSdkVersion: Int? = null,
+        override val maxSdkVersion: Int? = null,
+        override val unsupportedHint: String? = null,
         override val key: String
     ) : SettingItem
 
@@ -134,6 +169,9 @@ sealed interface SettingItem {
         val summary: String? = null,
         val icon: ImageVector? = null,
         override val enabled: Boolean = true,
+        override val minSdkVersion: Int? = null,
+        override val maxSdkVersion: Int? = null,
+        override val unsupportedHint: String? = null,
         override val key: String
     ) : SettingItem
 
@@ -145,6 +183,9 @@ sealed interface SettingItem {
         val leadingContent: (@Composable RowScope.() -> Unit)? = null,
         val trailingContent: (@Composable RowScope.() -> Unit)? = null,
         override val enabled: Boolean = true,
+        override val minSdkVersion: Int? = null,
+        override val maxSdkVersion: Int? = null,
+        override val unsupportedHint: String? = null,
         override val key: String
     ) : SettingItem
 
@@ -162,12 +203,7 @@ fun ZToolSettingsList(
     sectionSpacing: Dp = 16.dp,
     bottomPadding: Dp = 0.dp,
     highlightRegistry: HighlightAnchorRegistry? = null,
-    /**
-     * Horizontal gutter this list is meant to sit in inside its host, when the host
-     * aligns it with other surfaces (the home screen lines its cards up on an 8dp
-     * gutter, for example). Null keeps the list's own default insets, which is what
-     * every full-page settings screen wants.
-     */
+
     gutter: Dp? = null
 ) {
     androidx.compose.runtime.CompositionLocalProvider(
@@ -207,8 +243,30 @@ fun ZToolSettingsNavigationEventProvider(content: @Composable () -> Unit) {
     )
 }
 
-/** Content inset of a Material Expressive settings section, i.e. its row gutter. */
-private val ExpressiveSectionContentPadding = 12.dp
+internal fun resolveSettingsSectionHorizontalGutter(gutter: Dp?): Dp = gutter ?: 0.dp
+
+@Composable
+fun ZToolSettingsSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    titlePadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
+) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Material3Expressive) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = LocalZToolColorScheme.current.onSurface,
+            modifier = modifier.padding(titlePadding)
+        )
+    } else {
+        Text(
+            text = title,
+            style = MiuixTheme.textStyles.subtitle,
+            color = LocalZToolColorScheme.current.onSurfaceVariant,
+            modifier = modifier.padding(start = 24.dp, bottom = 8.dp)
+        )
+    }
+}
 
 @Composable
 fun ZToolSettingsSection(
@@ -217,33 +275,25 @@ fun ZToolSettingsSection(
     titlePadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
     gutter: Dp? = null
 ) {
+    val horizontalGutter = resolveSettingsSectionHorizontalGutter(gutter)
+    val sectionModifier = if (horizontalGutter > 0.dp) {
+        modifier.padding(horizontal = horizontalGutter)
+    } else {
+        modifier
+    }
+
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Material3Expressive) {
         MaterialExpressiveSettingsSection(
             section = section,
-            modifier = modifier,
-            titlePadding = titlePadding,
-            // The expressive section draws every row as its own surface, so the
-            // gutter has to become the section's content inset.
-            contentPadding = gutter ?: ExpressiveSectionContentPadding
+            modifier = sectionModifier,
+            titlePadding = titlePadding
         )
         return
     }
 
-    // Miuix draws one surface per section, so the gutter has to be applied around
-    // that surface instead of inside it.
-    val sectionModifier = if (gutter != null) {
-        modifier.padding(horizontal = gutter)
-    } else {
-        modifier
-    }
     Column(modifier = sectionModifier.fillMaxWidth()) {
         if (section.title != null) {
-            Text(
-                text = section.title,
-                fontSize = 14.sp,
-                color = LocalZToolColorScheme.current.onSurfaceVariant,
-                modifier = Modifier.padding(start = 24.dp, bottom = 8.dp)
-            )
+            ZToolSettingsSectionHeader(title = section.title)
         }
         ZToolCard(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -256,8 +306,14 @@ fun ZToolSettingsSection(
                     if (index > 0) {
                         ZToolSettingsDivider()
                     }
-                    HighlightableSettingRow(highlightKey = item.key) {
-                        ZToolSettingItem(item = item)
+                    HighlightableSettingRow(
+                        highlightKey = item.key,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        ZToolSettingItem(
+                            item = item,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
@@ -269,29 +325,21 @@ fun ZToolSettingsSection(
 private fun MaterialExpressiveSettingsSection(
     section: SettingSection,
     modifier: Modifier = Modifier,
-    titlePadding: PaddingValues,
-    contentPadding: Dp
+    titlePadding: PaddingValues
 ) {
-    ZToolCard(
-        modifier = modifier.fillMaxWidth()
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateContentSize()
-                .padding(contentPadding)
-        ) {
-            if (section.title != null) {
-                Text(
-                    text = section.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = LocalZToolColorScheme.current.onSurface,
-                    modifier = Modifier.padding(titlePadding)
-                )
-            }
-
-            ExpressiveSectionItems(items = section.items, itemSpacing = 4.dp)
+        if (section.title != null) {
+            ZToolSettingsSectionHeader(
+                title = section.title,
+                titlePadding = titlePadding
+            )
         }
+
+        ExpressiveSectionItems(items = section.items, itemSpacing = 4.dp)
     }
 }
 
@@ -301,9 +349,7 @@ fun ColumnScope.ExpressiveSectionItems(
     shapeForIndex: ((index: Int, count: Int) -> Shape)? = null,
     content: @Composable ColumnScope.((Int) -> Modifier) -> Unit
 ) {
-    // MIUI cards keep rows flush and transparent; the stepped chip look is M3-expressive only.
     val isMiuix = LocalZToolThemeSpec.current.style == FrontendStyle.Miuix
-    val itemColor = if (isMiuix) Color.Transparent else LocalZToolColorScheme.current.surfaceContainerHigh
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(if (isMiuix) 0.dp else 4.dp)
@@ -312,15 +358,9 @@ fun ColumnScope.ExpressiveSectionItems(
             if (isMiuix) {
                 Modifier.fillMaxWidth()
             } else {
-                val shape = shapeForIndex?.invoke(index, count)
-                    ?: expressiveSettingsItemShape(index = index, count = count)
-                Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(
-                        color = itemColor,
-                        shape = shape
-                    )
+                Modifier.fillMaxWidth().then(
+                    ExpressiveListPosition(index, count, shapeForIndex?.invoke(index, count))
+                )
             }
         }
     }
@@ -333,54 +373,27 @@ fun ExpressiveSectionItems(
     itemSpacing: Dp = 4.dp,
     shapeForIndex: ((index: Int, count: Int) -> Shape)? = null
 ) {
-    // MIUI cards keep rows flush and transparent; the stepped chip look is M3-expressive only.
     val isMiuix = LocalZToolThemeSpec.current.style == FrontendStyle.Miuix
-    val itemColor = if (isMiuix) Color.Transparent else LocalZToolColorScheme.current.surfaceContainerHigh
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(if (isMiuix) 0.dp else itemSpacing)
     ) {
         items.forEachIndexed { index, item ->
-            val shape = if (isMiuix) {
-                null
-            } else {
-                shapeForIndex?.invoke(index, items.size)
-                    ?: expressiveSettingsItemShape(index = index, count = items.size)
-            }
-            val rowModifier = if (isMiuix) {
-                Modifier.fillMaxWidth()
-            } else {
-                Modifier
-                    .fillMaxWidth()
-                    .clip(shape!!)
-                    .background(
-                        color = itemColor,
-                        shape = shape
-                    )
-            }
+            val shapes = if (isMiuix) null else ListItemDefaults.segmentedShapes(
+                index = index,
+                count = items.size,
+                defaultShapes = ListItemDefaults.shapes(shape = shapeForIndex?.invoke(index, items.size))
+            )
             HighlightableSettingRow(
                 highlightKey = item.key,
-                modifier = rowModifier,
-                shape = shape
+                shape = shapes?.shape,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                ZToolSettingItem(
-                    item = item,
-                    modifier = Modifier
-                )
+                CompositionLocalProvider(LocalExpressiveListShapes provides shapes) {
+                    ZToolSettingItem(item = item, modifier = Modifier.fillMaxWidth())
+                }
             }
         }
-    }
-}
-
-fun expressiveSettingsItemShape(index: Int, count: Int): Shape {
-    if (count <= 1) {
-        return RoundedCornerShape(16.dp)
-    }
-
-    return when (index) {
-        0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-        count - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
-        else -> RoundedCornerShape(4.dp)
     }
 }
 
@@ -389,26 +402,47 @@ fun ZToolSettingItem(
     item: SettingItem,
     modifier: Modifier = Modifier
 ) {
+    val supported = isAndroidVersionSupported(
+        sdkInt = Build.VERSION.SDK_INT,
+        minSdkVersion = item.minSdkVersion,
+        maxSdkVersion = item.maxSdkVersion
+    )
+    val effectiveEnabled = item.enabled && supported
+    val unsupportedSummary = if (supported) {
+        null
+    } else {
+        item.unsupportedHint?.takeIf { it.isNotBlank() }
+            ?: stringResource(R.string.common_android_version_unsupported_hint)
+    }
+
     when (item) {
         is SettingItem.Switch -> {
+            LaunchedEffect(item.key, supported, item.checked) {
+                if (!supported && item.checked) item.onCheckedChange(false)
+            }
             ZToolSwitchRow(
                 title = item.title,
-                summary = item.summary,
-                checked = item.checked,
-                onCheckedChange = item.onCheckedChange,
-                enabled = item.enabled,
+                summary = unsupportedSummary ?: item.summary,
+                checked = if (supported) item.checked else false,
+                onCheckedChange = if (supported) item.onCheckedChange else { _ -> },
+                enabled = effectiveEnabled,
+                rippleOnly = !supported,
                 icon = item.icon,
                 modifier = modifier
             )
         }
 
         is SettingItem.Checkbox -> {
+            LaunchedEffect(item.key, supported, item.checked) {
+                if (!supported && item.checked) item.onCheckedChange(false)
+            }
             ZToolCheckboxRow(
                 title = item.title,
-                summary = item.summary,
-                checked = item.checked,
-                onCheckedChange = item.onCheckedChange,
-                enabled = item.enabled,
+                summary = unsupportedSummary ?: item.summary,
+                checked = if (supported) item.checked else false,
+                onCheckedChange = if (supported) item.onCheckedChange else { _ -> },
+                enabled = effectiveEnabled,
+                rippleOnly = !supported,
                 icon = item.icon,
                 modifier = modifier
             )
@@ -417,32 +451,39 @@ fun ZToolSettingItem(
         is SettingItem.Entry -> {
             ZListItem(
                 title = item.title,
-                summary = item.summary,
-                enabled = item.enabled,
+                summary = unsupportedSummary ?: item.summary,
+                enabled = effectiveEnabled,
                 onClick = item.onClick,
                 leadingContent = item.leadingContent ?: item.icon?.let { icon ->
-                    { ZToolSettingLeadingIcon(icon = icon, enabled = item.enabled) }
+                    { ZToolSettingLeadingIcon(icon = icon, enabled = effectiveEnabled) }
                 },
                 trailingContent = item.trailingContent,
+                rippleOnly = !supported,
                 modifier = modifier
             )
         }
 
         is SettingItem.Dropdown<*> -> {
-            ZToolPopupMenuSettingItem(item = item, modifier = modifier)
+            ZToolPopupMenuSettingItem(
+                item = item,
+                modifier = modifier,
+                supported = supported,
+                enabled = effectiveEnabled,
+                summary = unsupportedSummary ?: item.summary
+            )
         }
 
         is SettingItem.Slider -> {
             ZToolSliderRow(
                 title = item.title,
-                summary = item.summary,
+                summary = unsupportedSummary ?: item.summary,
                 value = item.value,
                 valueText = item.valueText,
                 valueRange = item.valueRange,
                 steps = item.steps,
                 onValueChange = item.onValueChange,
                 onValueChangeFinished = item.onValueChangeFinished,
-                enabled = item.enabled,
+                enabled = effectiveEnabled,
                 icon = item.icon,
                 modifier = modifier
             )
@@ -454,10 +495,10 @@ fun ZToolSettingItem(
                 value = item.value,
                 onValueChange = item.onValueChange,
                 title = item.title,
-                summary = item.summary,
+                summary = unsupportedSummary ?: item.summary,
                 placeholder = item.placeholder,
                 singleLine = item.singleLine,
-                enabled = item.enabled,
+                enabled = effectiveEnabled,
                 icon = item.icon,
                 modifier = modifier
             )
@@ -466,11 +507,11 @@ fun ZToolSettingItem(
         is SettingItem.ColorPreview -> {
             ZListItem(
                 title = item.title,
-                summary = item.summary,
-                enabled = item.enabled,
+                summary = unsupportedSummary ?: item.summary,
+                enabled = effectiveEnabled,
                 onClick = item.onClick,
                 leadingContent = item.icon?.let { icon ->
-                    { ZToolSettingLeadingIcon(icon = icon, enabled = item.enabled) }
+                    { ZToolSettingLeadingIcon(icon = icon, enabled = effectiveEnabled) }
                 },
                 trailingContent = {
                     Box(
@@ -479,6 +520,7 @@ fun ZToolSettingItem(
                             .background(item.color, CircleShape)
                     )
                 },
+                rippleOnly = !supported,
                 modifier = modifier
             )
         }
@@ -486,19 +528,20 @@ fun ZToolSettingItem(
         is SettingItem.Action -> {
             ZListItem(
                 title = item.title,
-                summary = item.summary,
-                enabled = item.enabled,
+                summary = unsupportedSummary ?: item.summary,
+                enabled = effectiveEnabled,
                 onClick = item.onClick,
                 leadingContent = item.leadingContent ?: item.icon?.let { icon ->
-                    { ZToolSettingLeadingIcon(icon = icon, enabled = item.enabled) }
+                    { ZToolSettingLeadingIcon(icon = icon, enabled = effectiveEnabled) }
                 },
                 trailingContent = item.trailingContent,
+                rippleOnly = !supported,
                 modifier = modifier
             )
         }
 
         is SettingItem.Custom -> {
-            Column(modifier = modifier.fillMaxWidth()) {
+            ZToolSegmentedSettingContainer(modifier = modifier.fillMaxWidth()) {
                 item.content()
             }
         }
@@ -508,16 +551,22 @@ fun ZToolSettingItem(
 @Composable
 private fun <T> ZToolPopupMenuSettingItem(
     item: SettingItem.Dropdown<T>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    supported: Boolean = true,
+    enabled: Boolean = item.enabled,
+    summary: String? = item.summary
 ) {
     ZToolPopupMenuSettingRow(
         title = item.label,
         value = item.value,
         options = item.options,
         optionLabel = item.optionLabel,
+        optionSupportingText = item.optionSupportingText,
+        optionIcon = item.optionIcon,
         onOptionSelected = item.onOptionSelected,
-        summary = item.summary,
-        enabled = item.enabled,
+        summary = summary,
+        enabled = enabled,
+        rippleOnly = !supported,
         icon = item.icon,
         modifier = modifier
     )
@@ -539,53 +588,43 @@ fun ZToolSliderRow(
     horizontalPadding: Dp = 24.dp,
     verticalPadding: Dp = 16.dp
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = horizontalPadding, vertical = verticalPadding)
-    ) {
-        if (title != null) {
-            SettingsTitleBlock(
-                title = title,
-                summary = summary,
-                enabled = enabled,
-                icon = icon
-            )
-        }
-        Row (
-            modifier = Modifier.padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+    ZToolSegmentedSettingContainer(modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPadding, vertical = verticalPadding)
         ) {
-            if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
-                MiuixSlider(
-                    value = value,
-                    onValueChange = onValueChange,
+            if (title != null) {
+                SettingsTitleBlock(
+                    title = title,
+                    summary = summary,
                     enabled = enabled,
-                    valueRange = valueRange,
-                    steps = steps,
-                    onValueChangeFinished = onValueChangeFinished,
-                    modifier = Modifier.weight(1f)
-                )
-            } else {
-                Slider(
-                    value = value,
-                    onValueChange = onValueChange,
-                    enabled = enabled,
-                    valueRange = valueRange,
-                    steps = steps,
-                    onValueChangeFinished = onValueChangeFinished,
-                    modifier = Modifier.weight(1f)
+                    icon = icon
                 )
             }
-            if (valueText != null) {
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = valueText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalZToolColorScheme.current.onSurfaceVariant,
-                    maxLines = 1,
-                    modifier = Modifier.widthIn(min = 48.dp)
+            Row(
+                modifier = Modifier.padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ZToolSlider(
+                    value = value,
+                    onValueChange = onValueChange,
+                    enabled = enabled,
+                    valueRange = valueRange,
+                    steps = steps,
+                    onValueChangeFinished = onValueChangeFinished,
+                    modifier = Modifier.weight(1f)
                 )
+                if (valueText != null) {
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = valueText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LocalZToolColorScheme.current.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.widthIn(min = 48.dp)
+                    )
+                }
             }
         }
     }
@@ -612,13 +651,15 @@ fun ZToolSlider(
             onValueChangeFinished = onValueChangeFinished
         )
     } else {
+        val sliderState = remember(steps, valueRange) {
+            SliderState(value = value, steps = steps, trackRange = valueRange)
+        }
+        sliderState.value = value
         Slider(
-            value = value,
+            state = sliderState,
             onValueChange = onValueChange,
             modifier = modifier,
             enabled = enabled,
-            valueRange = valueRange,
-            steps = steps,
             onValueChangeFinished = onValueChangeFinished
         )
     }
@@ -685,37 +726,39 @@ fun ZToolTextInputRow(
     horizontalPadding: Dp = 24.dp,
     verticalPadding: Dp = 16.dp
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = horizontalPadding, vertical = verticalPadding)
-    ) {
-        if (title != null) {
-            SettingsTitleBlock(
-                title = title,
-                summary = summary,
-                enabled = enabled,
-                icon = icon
-            )
-        } else if (summary != null) {
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodyMedium,
-                color = LocalZToolColorScheme.current.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-        ZToolOutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = label,
-            placeholder = placeholder,
-            singleLine = singleLine,
-            enabled = enabled,
+    ZToolSegmentedSettingContainer(modifier) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = if (title != null || summary != null) 12.dp else 0.dp)
-        )
+                .padding(horizontal = horizontalPadding, vertical = verticalPadding)
+        ) {
+            if (title != null) {
+                SettingsTitleBlock(
+                    title = title,
+                    summary = summary,
+                    enabled = enabled,
+                    icon = icon
+                )
+            } else if (summary != null) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalZToolColorScheme.current.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+            ZToolOutlinedTextField(
+                value = value,
+                onValueChange = onValueChange,
+                label = label,
+                placeholder = placeholder,
+                singleLine = singleLine,
+                enabled = enabled,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = if (title != null || summary != null) 12.dp else 0.dp)
+            )
+        }
     }
 }
 
@@ -749,46 +792,48 @@ fun ZToolArgbColorTextFieldRow(
         onEditingFinished?.invoke()
     }
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (icon != null) {
-            ZToolSettingLeadingIcon(icon = icon, enabled = enabled)
-            Spacer(modifier = Modifier.width(16.dp))
-        }
-        Box(
+    ZToolSegmentedSettingContainer(modifier) {
+        Row(
             modifier = Modifier
-                .size(previewSize)
-                .background(previewColor, RoundedCornerShape(8.dp))
-                .border(BorderStroke(1.dp, LocalZToolColorScheme.current.onSurfaceVariant), shape = RoundedCornerShape(8.dp))
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        ZToolOutlinedTextField(
-            value = value,
-            onValueChange = { onValueChange(it.sanitizeArgbColorText()) },
-            modifier = Modifier
-                .weight(1f)
-                .onFocusChanged { focusState ->
-                    if (!focusState.isFocused) {
-                        finishEditing()
-                    }
-                },
-            label = label,
-            placeholder = defaultText?.sanitizeArgbColorText(),
-            isError = hasError,
-            supportingText = if (hasError) errorText else summary,
-            enabled = enabled,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    finishEditing()
-                    focusManager.clearFocus()
-                }
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                ZToolSettingLeadingIcon(icon = icon, enabled = enabled)
+                Spacer(modifier = Modifier.width(16.dp))
+            }
+            Box(
+                modifier = Modifier
+                    .size(previewSize)
+                    .background(previewColor, RoundedCornerShape(8.dp))
+                    .border(BorderStroke(1.dp, LocalZToolColorScheme.current.onSurfaceVariant), shape = RoundedCornerShape(8.dp))
             )
-        )
+            Spacer(modifier = Modifier.width(16.dp))
+            ZToolOutlinedTextField(
+                value = value,
+                onValueChange = { onValueChange(it.sanitizeArgbColorText()) },
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { focusState ->
+                        if (!focusState.isFocused) {
+                            finishEditing()
+                        }
+                    },
+                label = label,
+                placeholder = defaultText?.sanitizeArgbColorText(),
+                isError = hasError,
+                supportingText = if (hasError) errorText else summary,
+                enabled = enabled,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        finishEditing()
+                        focusManager.clearFocus()
+                    }
+                )
+            )
+        }
     }
 }
 

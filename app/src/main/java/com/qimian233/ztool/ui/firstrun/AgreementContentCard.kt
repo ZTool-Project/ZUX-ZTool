@@ -2,6 +2,7 @@ package com.qimian233.ztool.ui.firstrun
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.qimian233.ztool.ui.components.ZToolCard
 import com.qimian233.ztool.ui.components.ZToolMarkdownText
@@ -21,6 +23,9 @@ import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 /**
  * Scrollable card rendering the user agreement markdown. Shared by the
  * first-run agreement page and the About screen's user agreement entry.
+ *
+ * @param containerHeight Fixed height of the scrollable area, or [Dp.Unspecified] to fill the
+ * height provided by [modifier].
  */
 @Composable
 fun AgreementContentCard(
@@ -30,6 +35,11 @@ fun AgreementContentCard(
     containerHeight: Dp = 400.dp,
     containerColor: Color = LocalZToolColorScheme.current.surfaceContainerHigh
 ) {
+    val heightModifier = if (containerHeight.isSpecified) {
+        Modifier.height(containerHeight)
+    } else {
+        Modifier.fillMaxHeight()
+    }
     ZToolCard(
         modifier = modifier.fillMaxWidth(),
         containerColor = containerColor
@@ -37,7 +47,7 @@ fun AgreementContentCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(containerHeight)
+                .then(heightModifier)
                 .verticalScroll(scrollState)
                 .padding(16.dp)
         ) {

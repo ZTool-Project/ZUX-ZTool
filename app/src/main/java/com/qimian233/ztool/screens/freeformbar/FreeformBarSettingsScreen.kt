@@ -1,5 +1,6 @@
 package com.qimian233.ztool.screens.freeformbar
 
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
@@ -8,9 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Refresh
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +87,7 @@ fun FreeformBarSettingsRoute(
             onRecentSlotsChanged = viewModel::setRecentSlots,
             onAllAppsSectionsChanged = viewModel::setAllAppsSections,
             onAllAppsSearchChanged = viewModel::setAllAppsSearch,
+            onDisableAutoHideChanged = viewModel::setDisableAutoHide,
             onRestartScope = viewModel::showRestartDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -155,6 +155,7 @@ private fun FreeformBarSettingsScreen(
     onRecentSlotsChanged: (Int) -> Unit,
     onAllAppsSectionsChanged: (Boolean) -> Unit,
     onAllAppsSearchChanged: (Boolean) -> Unit,
+    onDisableAutoHideChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -165,7 +166,7 @@ private fun FreeformBarSettingsScreen(
                 title = title,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(ZToolIcons.ArrowBack, contentDescription = null)
                     }
                 }
             )
@@ -173,7 +174,7 @@ private fun FreeformBarSettingsScreen(
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
                 onClick = onRestartScope,
-                icon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
+                icon = { Icon(ZToolIcons.Refresh, contentDescription = null) },
                 text = { Text(stringResource(R.string.common_restart_yes)) }
             )
         }
@@ -199,7 +200,8 @@ private fun FreeformBarSettingsScreen(
                         onDrawerSlotsChanged = onDrawerSlotsChanged,
                         onRecentSlotsChanged = onRecentSlotsChanged,
                         onAllAppsSectionsChanged = onAllAppsSectionsChanged,
-                        onAllAppsSearchChanged = onAllAppsSearchChanged
+                        onAllAppsSearchChanged = onAllAppsSearchChanged,
+                        onDisableAutoHideChanged = onDisableAutoHideChanged
                     ),
                     bottomPadding = 88.dp,
                     highlightRegistry = highlightRegistry
@@ -217,7 +219,8 @@ private fun freeformBarSettingsSections(
     onDrawerSlotsChanged: (Int) -> Unit,
     onRecentSlotsChanged: (Int) -> Unit,
     onAllAppsSectionsChanged: (Boolean) -> Unit,
-    onAllAppsSearchChanged: (Boolean) -> Unit
+    onAllAppsSearchChanged: (Boolean) -> Unit,
+    onDisableAutoHideChanged: (Boolean) -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -229,10 +232,14 @@ private fun freeformBarSettingsSections(
                         summary = stringResource(R.string.freeform_sidebar_drawer_enhance_summary),
                         checked = state.enhanceEnabled,
                         onCheckedChange = onEnhanceChanged,
+                        maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
+                        unsupportedHint = stringResource(
+                            R.string.freeform_sidebar_drawer_enhance_native_summary
+                        ),
                         key = "sidebar_drawer_enhance"
                     )
                 )
-                if (state.enhanceEnabled) {
+                if (state.enhanceEnabled && Build.VERSION.SDK_INT <= Build.VERSION_CODES.BAKLAVA) {
                     add(
                         SettingItem.Switch(
                             title = stringResource(R.string.freeform_sidebar_allapps_sections_title),
@@ -289,10 +296,21 @@ private fun freeformBarSettingsSections(
                         )
                     )
                 }
+                if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.BAKLAVA) {
+                    add(
+                        SettingItem.Custom(
+                            key = "deco_freeform_sidebar_drawer_usage",
+                            content = { FreeformBarUsageNote() }
+                        )
+                    )
+                }
                 add(
-                    SettingItem.Custom(
-                        key = "deco_freeform_sidebar_drawer_usage",
-                        content = { FreeformBarUsageNote() }
+                    SettingItem.Switch(
+                        title = stringResource(R.string.freeform_sidebar_disable_auto_hide_title),
+                        summary = stringResource(R.string.freeform_sidebar_disable_auto_hide_summary),
+                        checked = state.disableAutoHide,
+                        onCheckedChange = onDisableAutoHideChanged,
+                        key = "sidebar_disable_auto_hide"
                     )
                 )
             }

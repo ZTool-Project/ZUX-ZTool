@@ -20,15 +20,20 @@
     <string name="page_home_framework">Framework info</string>
     <string name="settings_misc">Misc</string>
     <string name="common_app_icon">App Icon</string>
+    <string name="common_android_version_unsupported_hint">Not supported on the current system version</string>
     <string name="page_firstrun_agreement_title">Swipe to read the complete user agreement</string>
     <string name="page_firstrun_agreement_confirm">I agree</string>
     <string name="page_firstrun_agreement_dismiss">I disagree, exit</string>
     <string name="page_firstrun_agreement_screen_title">First-run notice</string>
     <string name="page_firstrun_agreement_screen_subtitle">First, please read this user agreement carefully</string>
+    <string name="page_firstrun_privacy_policy_title">Privacy Policy</string>
+    <string name="page_firstrun_privacy_policy_summary">Please read this privacy policy carefully to learn how this module handles network requests and logs</string>
+    <string name="page_firstrun_privacy_policy_read_title">Swipe to read the complete privacy policy</string>
     <string name="page_firstrun_permissions_title">Permission setup</string>
     <string name="page_firstrun_verify_title">Extra verification</string>
     <string name="page_firstrun_verify_subtitle">Enter the repository name or GitHub URL</string>
     <string name="page_firstrun_verify_body">We have recently noticed that some platforms distribute copies of this software without the original author\'s authorization. These copies may have been modified and may contain malicious code that can exploit Root privileges. We recommend downloading the software only from the following sources:</string>
+    <string name="page_firstrun_verify_migration_notice">The project\'s GitHub repository has moved to the ZTool-Project organization. The old repository address no longer passes verification; use the migrated address, or open the current repository with the button below.</string>
     <string name="page_firstrun_verify_channel_1">Our Xposed module repository</string>
     <string name="page_firstrun_verify_channel_2">Our GitHub repository release page</string>
     <string name="page_firstrun_verify_instruction">To verify the source, please enter any one of the following forms — all four pass verification. If you downloaded this module from an Xposed module repository, you can check the source code URL for the relevant information, or use the button below to open our GitHub repository:</string>
@@ -74,6 +79,13 @@
     <string name="page_firstrun_theme_summary">Pick a front end that suits you; you can change it any time</string>
     <string name="page_firstrun_theme_hint">Changes below apply immediately across the app. You can adjust them any time in Settings - App theme mode.</string>
     <string name="page_firstrun_theme_finish_button">Finish</string>
+    <string name="page_firstrun_update_title">Update checks</string>
+    <string name="page_firstrun_update_summary">Decide how ZTool checks for and receives updates</string>
+    <string name="page_firstrun_update_hint">With ghproxy on, update checks are relayed through a third-party mirror. Users in mainland China should turn it on, since GitHub may otherwise be unreachable; users elsewhere usually do not need it.</string>
+    <string name="page_firstrun_update_gh_proxy_title">Use ghproxy to fetch update information</string>
+    <string name="page_firstrun_update_auto_check_title">Check for updates automatically</string>
+    <string name="page_firstrun_update_prerelease_title">Receive beta updates</string>
+    <string name="page_firstrun_update_prerelease_summary">Beta builds may be unstable</string>
     <string name="page_firstrun_report_title">Reporting a problem</string>
     <string name="page_firstrun_report_subtitle">When something goes wrong, prepare the information below first</string>
     <string name="page_firstrun_report_hint">Reports without reproduction steps or logs are hard to diagnose. Work through these steps in order so we can locate and fix the problem faster:</string>
@@ -101,6 +113,7 @@
     <string name="page_home_update_button_update">Upgrade now</string>
     <string name="page_home_update_button_ignore">Skip this version</string>
     <string name="page_home_update_ignore_toast">Turn off update notice until next new version</string>
+    <string name="page_home_update_media_hint">Includes screenshots or video; open the release page for the full note</string>
     <string name="page_home_device_code_name">Project Code</string>
     <string name="page_home_android_version">Android</string>
     <string name="page_home_build_version">Build</string>
@@ -145,7 +158,7 @@
     <string name="safe_center_app_name">Safe Center</string>
     <string name="safe_center_app_description">Allow selection Internal Storage, disable safe scan and manage APP auto start.</string>
     <string name="tb_engine_app_name">UDS Realtime Connection Engine</string>
-    <string name="tb_engine_app_description">Auto download, auto install, pre-installed app updates and push settings</string>
+    <string name="tb_engine_app_description">Download and install policy, push and reporting switches, OTA request disguise and local package re-signing</string>
     <string name="zui_pp_app_name">ZUI Performance Service</string>
     <string name="zui_pp_app_description">Block cloud-synced power policies and game policy OTA delivery</string>
     <string name="zui_pp_setting_title">Cloud Policy Blocking</string>
@@ -155,19 +168,19 @@
     <string name="zui_pp_block_game_policy_summary">Prevent the performance service from receiving game/performance policy packages (gamepolicy.zip) pushed by the UDS engine; built-in policies are kept</string>
     <string name="tb_engine_setting_title">Update Engine Behavior</string>
     <string name="tb_engine_disable_auto_download_title">Disable automatic firmware download</string>
-    <string name="tb_engine_disable_auto_download_summary">Stop the engine from downloading firmware packages automatically; manual download is unaffected</string>
+    <string name="tb_engine_disable_auto_download_summary">Stop the engine from downloading firmware packages automatically after a new version is found; manual download is unaffected, and a download already in progress is not stopped</string>
     <string name="tb_engine_disable_auto_install_title">Disable automatic install</string>
-    <string name="tb_engine_disable_auto_install_summary">Block A/B seamless background install and reboot-to-recovery install (manually confirmed reboot installs are blocked too)</string>
-    <string name="tb_engine_disable_app_update_title">Disable pre-installed app updates</string>
-    <string name="tb_engine_disable_app_update_summary">Stop the engine from automatically downloading and installing pre-installed app and data package updates</string>
+    <string name="tb_engine_disable_auto_install_summary">Block background install: seamless on A/B devices, reboot-to-recovery on A-only devices. Manually confirmed installs (including local packages) are blocked too, and an install already in progress is not stopped</string>
+    <string name="tb_engine_disable_app_update_title">Disable pre-installed app and data package updates</string>
+    <string name="tb_engine_disable_app_update_summary">Stop the engine from downloading and installing pre-installed app and data package updates automatically; a manually confirmed update is blocked as well, and packages already downloaded are still installed</string>
     <string name="tb_engine_disable_push_title">Disable UPS push</string>
-    <string name="tb_engine_disable_push_summary">Stop the engine from registering with the Lenovo push service and receiving update pushes</string>
+    <string name="tb_engine_disable_push_summary">Stop the engine from registering this device with the Lenovo push service; a device that is already registered is not unregistered</string>
     <string name="tb_engine_disable_reporting_title">Disable data reporting</string>
     <string name="tb_engine_disable_reporting_summary">Stop the engine from reporting update analytics to the Lenovo UE platform, push message feedback, and device registration info</string>
     <string name="tb_engine_sign_local_ota_title">Re-sign local OTA package (experimental)</string>
-    <string name="tb_engine_sign_local_ota_summary">Allow installing OTA packages without Lenovo signing. Keep it in mind that a factory reset will be automatically triggered when SPL downgrade is detected.</string>
+    <string name="tb_engine_sign_local_ota_summary">Allow installing OTA packages without Lenovo signing: put the package at ota.zip in the internal storage root and install the certificate trust module first. Local install does not start while “Disable automatic install” is on; an SPL downgrade triggers a factory reset</string>
     <string name="tb_engine_cert_module_success">Certificate trust module installed; reboot to take effect</string>
-    <string name="tb_engine_cert_missing">Signing certificate not generated yet; toggle any setting first and retry</string>
+    <string name="tb_engine_cert_missing">Signing certificate not generated yet; reopen this page and retry</string>
     <string name="tb_engine_cert_module_build_failed">Failed to build certificate module: %1$s</string>
     <string name="tb_engine_cert_module_install_failed">Failed to install certificate module: %1$s</string>
     <string name="tb_engine_cert_module_required_title">Certificate trust module required</string>
@@ -181,6 +194,14 @@
     <string name="page_settings_export_logs_started">Starting log export</string>
     <string name="page_settings_export_logs_failed">Failed to export logs</string>
     <string name="page_settings_export_logs">Export Logs</string>
+    <string name="page_settings_export_logs_app_title">App Logs</string>
+    <string name="page_settings_export_logs_app_summary">Runtime logs from this app</string>
+    <string name="page_settings_export_logs_lsposed_title">LSPosed Logs</string>
+    <string name="page_settings_export_logs_lsposed_summary">Module injection logs, including runtime info from other modules</string>
+    <string name="page_settings_export_logs_system_brief_title">System Brief</string>
+    <string name="page_settings_export_logs_system_brief_summary">Records basic device info, libxposed service status, and scope status</string>
+    <string name="page_settings_export_logs_logcat_title">Logcat</string>
+    <string name="page_settings_export_logs_logcat_summary">Full system logs — check for personal information before sharing!</string>
     <string name="page_settings_delete_all_logs">Delete All Logs</string>
     <string name="page_settings_delete_all_logs_summary">Clear all collected app logs and LSPosed logs</string>
     <string name="page_settings_delete_logs_success">All logs deleted</string>
@@ -210,6 +231,32 @@
     <string name="page_settings_brief_scope_entry">%1$s: %2$s</string>
     <string name="page_settings_brief_scope_not_installed">not installed</string>
     <string name="page_settings_brief_scope_empty">(scope list unavailable)</string>
+    <string name="page_settings_brief_scope_check_title">[Scope check]</string>
+    <string name="page_settings_brief_scope_service_connected_message">Framework service: connected (%1$d apps currently selected)</string>
+    <string name="page_settings_brief_scope_service_disconnected_message">Framework service: disconnected (cannot read active scope)</string>
+    <string name="page_settings_brief_scope_check_unavailable_message">Feature scope check: unavailable (failed to query installed apps)</string>
+    <string name="page_settings_brief_scope_check_ok_message">Feature scope check: OK (no missing scopes)</string>
+    <string name="page_settings_brief_scope_check_missing_message">Feature scope check: %1$d missing</string>
+    <string name="page_settings_brief_scope_missing_list_label">Missing scopes:</string>
+    <string name="page_settings_brief_scope_affected_features_label">Affected features:</string>
+    <string name="page_settings_brief_scope_affected_feature_entry_label">- %1$s: %2$s</string>
+    <string name="page_settings_brief_scope_dismissed_message">Dismissed missing-scope prompt: %1$s</string>
+    <string name="page_settings_brief_scope_extra_list_label">Extra selected scopes (%1$d):</string>
+    <string name="page_settings_brief_scope_entry_status_label">%1$s: %2$s [%3$s]</string>
+    <string name="page_settings_brief_scope_selected_label">selected</string>
+    <string name="page_settings_brief_scope_unselected_label">not selected</string>
+    <string name="page_settings_brief_zui_scope_title">[ZUI component scope detection &amp; maintenance]</string>
+    <string name="page_settings_brief_zui_scan_running_message">Scan status: scanning (%1$d / %2$d)</string>
+    <string name="page_settings_brief_zui_scan_never_message">Scan status: never scanned</string>
+    <string name="page_settings_brief_zui_scan_done_message">Scan status: completed initial scan</string>
+    <string name="page_settings_brief_zui_scan_done_with_time_message">Scan status: completed initial scan (last checked: %1$s)</string>
+    <string name="page_settings_brief_zui_cache_summary">Cache maintenance: %1$d installed, %2$d fresh, %3$d unscanned, %4$d outdated, %5$d uninstalled stale</string>
+    <string name="page_settings_brief_zui_cache_unavailable_message">Cache maintenance: unavailable (failed to query installed apps; %1$d cached locally)</string>
+    <string name="page_settings_brief_zui_apps_summary">ZUI component apps: %1$d detected (%2$d selected, %3$d unselected)</string>
+    <string name="page_settings_brief_zui_apps_disconnected_summary">ZUI component apps: %1$d detected (framework disconnected, selection unknown)</string>
+    <string name="page_settings_brief_zui_pending_list_label">Unselected ZUI component apps (%1$d):</string>
+    <string name="page_settings_brief_zui_selected_list_label">Selected ZUI component apps (%1$d):</string>
+    <string name="page_settings_brief_zui_detected_list_label">Detected ZUI component apps (%1$d):</string>
     <string name="page_settings_title">Settings</string>
     <string name="page_settings_log_level">Log level</string>
     <string name="page_settings_log_level_summary">Set the log level to TRACE when reporting issues</string>
@@ -233,7 +280,7 @@
     <string name="page_settings_show_about_page">About ZTool</string>
     <string name="page_settings_config_backup_success">Configuration backed up</string>
     <string name="page_settings_about_ztool_title">About ZTool</string>
-    <string name="page_settings_about_zuxos_plus_summary">Feature inspirations</string>
+    <string name="page_settings_about_zuxos_plus_summary">Provided inspiration for some features and encouraged us to resume development of this project</string>
     <string name="page_settings_final_confirmation_title">Final Confirmation</string>
     <string name="page_settings_restore_default_confirmation">Are you sure you want to restore the default configuration? This will reset all settings to their initial state.</string>
     <string name="page_settings_default_config_restored">Default configuration restored</string>
@@ -246,6 +293,13 @@
     <string name="common_restart_no">Cancel</string>
     <string name="common_restart_success">Restarted</string>
     <string name="common_restart_fail">Restart failed: </string>
+    <string name="common_restart_scope_picker_title">Choose restart scope</string>
+    <string name="common_restart_scope_picker_message">Select scopes to restart. Scopes affected by your changes are pre-selected.</string>
+    <string name="common_restart_scope_picker_empty_message">Select the scopes to restart.</string>
+    <string name="common_restart_scope_modified_label">Modified</string>
+    <string name="common_restart_scope_reboot_summary">Full system reboot</string>
+    <string name="common_restart_scope_reboot_cover_hint">Includes System Framework; rebooting the system applies all changes.</string>
+    <string name="common_restart_scope_reboot_button">Reboot system</string>
     <string name="common_select_default">Disabled</string>
     <string name="game_tool_select_all_games">All games</string>
     <string name="common_select_white_list">Whitelist only</string>
@@ -260,11 +314,80 @@
     <string name="game_tool_game_audio_summary">Try enabling this if game audio volume fluctuates. Requires a system reboot. Use this hook with allow turn off dolby in settings feature page.</string>
     <string name="game_tool_game_audio_setting_title">Audio</string>
     <string name="game_tool_device_model_disguise">Device model disguise</string>
-    <string name="game_tool_device_model_disguise_summary">Disguise the device as Y700 4th Gen for Game Assistant features such as bypass charging.</string>
+    <string name="game_tool_device_model_disguise_summary">Makes Game Assistant treat this device as the selected model to unlock its features, such as bypass charging.</string>
+    <string name="game_tool_device_model_disguise_model_label">Disguised model</string>
+    <string name="game_tool_device_model_disguise_model_summary">Changes only Game Assistant\'s model check; region (ROW/PRC) and hardware still come from this device.</string>
+    <!--Selectable models, indexed by host constant name; unlisted constants show the model code-->
+    <string name="game_tool_device_model_disguise_apex_label">Zhaoyang K11</string>
+    <string name="game_tool_device_model_disguise_asphalt_prc_label">Legion Y700 (2nd Gen)</string>
+    <string name="game_tool_device_model_disguise_baldur_prc_label">Legion Y700 (5th Gen)</string>
+    <string name="game_tool_device_model_disguise_beryl_label">Legion Y900 11\" (2026)</string>
+    <string name="game_tool_device_model_disguise_cava_5g_comm_label">Zhaoyang K12C</string>
+    <string name="game_tool_device_model_disguise_cava_wifi_comm_label">Zhaoyang K12C (Wi-Fi)</string>
+    <string name="game_tool_device_model_disguise_cava_wifi_cons_label">Xiaoxin Pad 12.1</string>
+    <string name="game_tool_device_model_disguise_diablo_label">Legion Y90 Gaming Phone</string>
+    <string name="game_tool_device_model_disguise_doom_label">Legion Phone Duel 2</string>
+    <string name="game_tool_device_model_disguise_elden_prc_label">Legion Y700 (4th Gen)</string>
+    <string name="game_tool_device_model_disguise_halo_label">Legion Y70</string>
+    <string name="game_tool_device_model_disguise_inception_lte_prc_label">Legion Y900 (1st Gen, CN)</string>
+    <string name="game_tool_device_model_disguise_inception_lte_row_label">Legion Y900 (1st Gen)</string>
+    <string name="game_tool_device_model_disguise_inception_wifi_prc_label">Legion Y900 (1st Gen, CN, Wi-Fi)</string>
+    <string name="game_tool_device_model_disguise_inception_wifi_row_label">Legion Y900 (1st Gen, Wi-Fi)</string>
+    <string name="game_tool_device_model_disguise_kirby_prc_label">Legion Y700 2025 (3rd Gen)</string>
+    <string name="game_tool_device_model_disguise_lapis_prc_label">YOGA Pad Pro AI</string>
+    <string name="game_tool_device_model_disguise_malbec_label">Xiaoxin Pad Pro 13</string>
+    <string name="game_tool_device_model_disguise_malibu_label">Xiaoxin Pad 12.1 (2025)</string>
+    <string name="game_tool_device_model_disguise_malibu_lte_label">Xiaoxin Pad 12.1 (2025, LTE)</string>
+    <string name="game_tool_device_model_disguise_moba_label">Legion Phone Duel</string>
+    <string name="game_tool_device_model_disguise_mojito_label">Legion Y900 13\" (2026)</string>
+    <string name="game_tool_device_model_disguise_olivine_label">Xiaoxin Pad Pro 2022 (Snapdragon 870)</string>
+    <string name="game_tool_device_model_disguise_onyx_label">Xiaoxin Pad Pro 2022 (Kompanio 1300T)</string>
+    <string name="game_tool_device_model_disguise_p8_label">Legion Y700 (1st Gen, P8)</string>
+    <string name="game_tool_device_model_disguise_peridot_label">Xiaoxin Pad Pro 12.7</string>
+    <string name="game_tool_device_model_disguise_sycamore_label">Xiaoxin Pad 11</string>
+    <string name="game_tool_device_model_disguise_sycamore_5g_label">Xiaoxin Pad 11 (LTE)</string>
+    <string name="game_tool_device_model_disguise_tenet_label">YOGA Pad Pro 14.5</string>
+    <string name="game_tool_device_model_disguise_topaz_label">Xiaoxin Pad Pro GT</string>
+    <string name="game_tool_device_model_disguise_wuji_prc_label">Legion Y700 WuJi</string>
+    <string name="game_tool_device_model_disguise_zhiyu_label">Xiaoxin Pad Pro GT 13</string>
     <string name="game_tool_f_ix_cpu_frequency">Fix CPU frequency display</string>
-    <string name="game_tool_f_ix_cpu_frequency_summary">Tested only on TB710FU. Fixes frequency always showing 0 after using Y700 4th Gen Game Assistant.</string>
+    <string name="game_tool_f_ix_cpu_frequency_summary">Reads live CPU frequency from the selected core and sysfs node, fixing readouts stuck at 0.</string>
+    <string name="game_tool_cpu_freq_core_title">Target CPU core</string>
+    <string name="game_tool_cpu_freq_core_summary">Select which CPU core to read frequency from; only readable cores are listed</string>
+    <string name="game_tool_cpu_freq_core_auto_title">Auto (highest-numbered core)</string>
+    <string name="game_tool_cpu_freq_core_auto_desc">Default: usually maps to a performance or prime core</string>
+    <string name="game_tool_cpu_freq_core_item_title">Core %1$d</string>
+    <string name="game_tool_cpu_freq_core_cluster">Cluster %1$d</string>
+    <string name="game_tool_cpu_freq_node_title">Frequency sysfs node</string>
+    <string name="game_tool_cpu_freq_node_summary">Only cpufreq attributes readable on the selected core are listed</string>
+    <string name="game_tool_cpu_freq_node_scaling_cur_desc">Current governor target frequency (recommended, broadest compatibility)</string>
+    <string name="game_tool_cpu_freq_node_cpuinfo_cur_desc">Hardware instantaneous frequency (restricted on some devices)</string>
+    <string name="game_tool_cpu_freq_node_scaling_max_desc">Current policy max frequency cap (reflects thermal throttling)</string>
+    <string name="game_tool_cpu_freq_node_cpuinfo_max_desc">Hardware rated maximum frequency (static ceiling)</string>
     <string name="game_tool_fix_soc_temp">Fix SoC temperature display</string>
-    <string name="game_tool_fix_soc_temp_summary">Matches the sensor by thermal-zone name, fixing a temperature readout stuck at 0. Tested on TB710FU.</string>
+    <string name="game_tool_fix_soc_temp_summary">Reads temperature from the selected thermal zone sensor, fixing readouts stuck at 0.</string>
+    <string name="game_tool_soc_temp_zone_title">Target thermal sensor</string>
+    <string name="game_tool_soc_temp_zone_auto_title">Auto (recommended by zone priority)</string>
+    <string name="game_tool_soc_temp_zone_auto_summary">Auto: matches preferred thermal zones</string>
+    <string name="game_tool_soc_temp_zone_auto_desc">Tries common sensors such as soc_max, user_temp, and skin in priority order</string>
+    <string name="game_tool_soc_temp_zone_selected_live">%1$s (%2$s, now %3$s)</string>
+    <string name="game_tool_soc_temp_zone_selected_fallback">Selected zone: %1$s</string>
+    <string name="game_tool_soc_temp_zone_dialog_title">Select thermal sensor</string>
+    <string name="game_tool_soc_temp_zone_search_hint">Search sensor type or description</string>
+    <string name="game_tool_soc_temp_zone_empty_desc">No readable thermal sensors found</string>
+    <string name="game_tool_soc_temp_zone_row_meta">thermal_zone%1$d · %2$s</string>
+    <string name="game_tool_soc_temp_zone_desc_soc">SoC overall / die junction temperature (primary SoC sensor)</string>
+    <string name="game_tool_soc_temp_zone_desc_cpu">CPU core / cluster temperature</string>
+    <string name="game_tool_soc_temp_zone_desc_gpu">GPU graphics processor temperature</string>
+    <string name="game_tool_soc_temp_zone_desc_aoss">SoC subsystem (AOSS / NPU / DSP) on-die temperature</string>
+    <string name="game_tool_soc_temp_zone_desc_skin">Device shell / board thermistor (Android TYPE_SKIN, reflects surface heat)</string>
+    <string name="game_tool_soc_temp_zone_desc_battery">Battery cell / fuel-gauge temperature</string>
+    <string name="game_tool_soc_temp_zone_desc_memory">Memory (LPDDR) / storage (UFS) temperature</string>
+    <string name="game_tool_soc_temp_zone_desc_pmic">Power management IC (PMIC) temperature</string>
+    <string name="game_tool_soc_temp_zone_desc_charger">Charging IC / USB port temperature</string>
+    <string name="game_tool_soc_temp_zone_desc_display">Display panel / controller temperature</string>
+    <string name="game_tool_soc_temp_zone_desc_modem">Modem / RF PA / Wi-Fi module temperature</string>
+    <string name="game_tool_soc_temp_zone_desc_other">Other vendor hardware thermal sensor</string>
     <string name="system_update_firmware_download_link">Download link: </string>
     <string name="system_update_firmware_extract_password">Extract password: </string>
     <string name="system_update_firmware_platform_and_method">Platform/flashing method: </string>
@@ -299,7 +422,7 @@
     <string name="system_update_password_copied">Password copied to clipboard</string>
     <string name="system_update_pc_flash_firmware_fetch_failed_message">An error occurred while fetching the download link. Check your network and make sure the SN is correct, then try again.</string>
     <string name="system_update_custom_params_title">OTA request disguise</string>
-    <string name="system_update_custom_params_desc">Values set here force override OTA request parameters to fetch incremental or full packages for other versions. A beta SN may upgrade to beta developer builds. Leave blank to keep the system value unchanged.</string>
+    <string name="system_update_custom_params_desc">Override the system version and device SN in the version query request to fetch incremental or full packages for other versions. A beta SN may upgrade to beta developer builds. Leave blank to keep the system value.</string>
     <string name="system_update_current_version_fmt">Current system version: %1$s</string>
     <string name="system_update_current_sn_fmt">Current device SN: %1$s</string>
     <string name="system_update_loading_ellipsis">Loading…</string>
@@ -335,7 +458,7 @@
     <string name="settings_confirm_button">Confirm</string>
     <string name="settings_restoring_module">Restoring module…</string>
     <string name="settings_restore_success_message">Module restored. Reboot the system to take effect.</string>
-    <string name="settings_select_ttf_file">Select TTF font file</string>
+    <string name="settings_select_ttf_file">Select font file (TTF / OTF)</string>
     <string name="settings_no_file_manager_found">No file manager found</string>
     <string name="common_error_create_temp_dir">Error: Failed to create temp directory</string>
     <string name="common_error_copy_assets">Error: Failed to copy assets to temp directory</string>
@@ -346,7 +469,7 @@
     <string name="settings_default_font_description">Custom imported font %1$s</string>
     <string name="settings_importing_font">Importing font…</string>
     <string name="settings_import_success_title">Import Successful</string>
-    <string name="settings_import_success_message">Font imported to the system font library.\nGo to Settings - Personalization - Fonts - Local to view it.</string>
+    <string name="settings_import_success_message">Font imported to the local font library. You can now apply or manage it directly in ZTool.</string>
     <string name="settings_import_failed_title">Import Failed</string>
     <string name="common_font_language">Simplified Chinese</string>
     <string name="common_font_author">Import By ZTool</string>
@@ -369,6 +492,9 @@
     <string name="edge_bubble_notification_title">Floating window edge bubble active</string>
     <string name="edge_bubble_notification_text">Keep this service running to show edge bubbles</string>
     <string name="settings_zui_force_fixed_summary">Conflicts with freeform floating windows. Forces selected apps to use fixed-ratio floating windows.</string>
+    <string name="settings_zui_force_config_native_summary">ZUXOS 2.5 natively manages floating-window scaling and split-screen apps; enable the unlock switch below and configure apps in Settings -> One Vision</string>
+    <string name="settings_unlock_ov_common_app_list_title">Unlock native floating-window and split-screen app lists</string>
+    <string name="settings_unlock_ov_common_app_list_summary">Removes the package filter in Settings -> One Vision floating-window and split-screen app managers so system and preloaded apps can be configured</string>
     <string name="settings_saving_config">Saving system configuration…</string>
     <string name="settings_save_success_message">Saved</string>
     <string name="settings_module_config_tips">Tips: using module configuration file. Adapted app policy count: %d</string>
@@ -435,13 +561,47 @@
     <string name="settings_split_screen_mandatory_title">Force split screen</string>
     <string name="settings_split_screen_mandatory_summary">Force all apps to support split screen. Android 15 and below only.</string>
     <string name="settings_font_settings_title">Fonts</string>
+    <string name="settings_font_manager_title">Font management</string>
+    <string name="settings_font_manager_title_suffix">\ - Font management</string>
+    <string name="settings_font_manager_summary">Import, preview, apply, and delete local fonts imported by ZTool</string>
     <string name="settings_import_font_title">Import font</string>
-    <string name="settings_import_font_summary">Supports TTF format. Imports fonts into the system font manager.</string>
+    <string name="settings_import_font_summary">Supports TTF/OTF format. Import fonts and manage them directly in ZTool.</string>
+    <string name="settings_font_manager_restore_default_title">Switch back to system default font</string>
+    <string name="settings_font_manager_restore_default_summary">Restore the built-in system default font</string>
+    <string name="settings_font_manager_restore_default_current_summary">Restore system font to default (%1$s). Current: %2$s</string>
+    <string name="settings_font_manager_restore_default_already_summary">Already using system default font (%1$s)</string>
+    <string name="settings_font_manager_list_title">Fonts imported by ZTool</string>
+    <string name="settings_font_manager_empty_message">No fonts imported by ZTool were found. Tap &quot;Import font&quot; above to add a TTF/OTF font.</string>
+    <string name="settings_font_manager_root_required_message">Root access is required to scan, apply, or delete local fonts.</string>
+    <string name="settings_font_manager_preview_example">ZUX OS Font Preview AaBbCc 0123456789</string>
+    <string name="settings_font_manager_preview_unavailable_hint">Live preview unavailable</string>
+    <string name="settings_font_manager_in_use_label">In use</string>
+    <string name="settings_font_manager_apply_button">Apply</string>
+    <string name="settings_font_manager_applied_button">Applied</string>
+    <string name="settings_font_manager_delete_button">Delete</string>
+    <string name="settings_font_manager_applying_message">Applying font…</string>
+    <string name="settings_font_manager_restoring_message">Switching back to system default font…</string>
+    <string name="settings_font_manager_deleting_message">Deleting font…</string>
+    <string name="settings_font_manager_apply_success_message">Applied font &quot;%1$s&quot;</string>
+    <string name="settings_font_manager_restore_success_message">Switched back to system default font</string>
+    <string name="settings_font_manager_delete_success_message">Deleted font &quot;%1$s&quot;</string>
+    <string name="settings_font_manager_action_failed_title">Operation Failed</string>
+    <string name="settings_font_manager_delete_title">Delete font</string>
+    <string name="settings_font_manager_delete_message">Delete font &quot;%1$s&quot;? This will remove its local font files.</string>
+    <string name="settings_font_manager_delete_active_title">Delete active font</string>
+    <string name="settings_font_manager_delete_active_message">Font &quot;%1$s&quot; is currently in use. Deleting it will automatically switch back to the system default font (%2$s) first. Continue?</string>
+    <string name="settings_font_manager_delete_active_button">Switch &amp; Delete</string>
+    <string name="settings_font_manager_invalid_file_error">Invalid font file. Please select a valid TTF or OTF font.</string>
+    <string name="settings_font_manager_empty_name_error">Font name cannot be empty.</string>
+    <string name="settings_font_manager_invalid_name_error">Font name cannot contain slashes, line breaks, or &quot;..&quot;.</string>
+    <string name="settings_font_manager_reserved_name_error">This font name is reserved by the system. Please choose another.</string>
+    <string name="settings_font_manager_duplicate_name_error">A font with this name already exists. Please use another name.</string>
+    <string name="settings_font_manager_empty_description_error">Font description cannot be empty.</string>
     <string name="settings_allow_disable_dolby">Allow disabling Dolby</string>
-    <string name="settings_allow_disable_dolby_summary">Allow disabling Dolby Atmos. This may lower volume.</string>
+    <string name="settings_allow_disable_dolby_summary">Stopping Dolby DAX may affect audio quality. Recommended to reboot the device after toggling this switch.</string>
     <string name="settings_allow_adding_language">Allow adding language in PRC ROM</string>
     <string name="settings_native_permission_controller_enable_title">Native permission controller style</string>
-    <string name="settings_native_permission_controller_enable_summary">Enable native-style permission controller. Effective on Android 14 and below.</string>
+    <string name="settings_native_permission_controller_enable_summary">Enable native-style permission controller</string>
     <string name="package_installer_restart_fail_simple">Restart failed</string>
     <string name="common_sec_title_function">Security</string>
     <string name="package_installer_only_allow_title">Always grant app permissions</string>
@@ -453,8 +613,12 @@
     <string name="package_installer_disable_installer_ad_summary">Do not show ads on the installation completion screen.</string>
     <string name="package_installer_enable_row_style_title">Use native installer</string>
     <string name="package_installer_enable_row_style_summary">Enable the native installer style.</string>
+    <string name="package_installer_v2_dark_color_fix_title">Fix native installer dark mode colors</string>
+    <string name="package_installer_v2_dark_color_fix_summary">Fix light dialog container, text, and button colors in dark mode on the native installer</string>
     <string name="package_installer_disable_delete_package_title">Do not delete APK</string>
-    <string name="package_installer_disable_delete_package_summary">Block the installer from deleting the package after installation.</string>
+    <string name="package_installer_disable_delete_package_summary">Uncheck the delete-APK option by default after installation.</string>
+    <string name="package_installer_lock_delete_checkbox_title">Lock delete-APK checkbox</string>
+    <string name="package_installer_lock_delete_checkbox_summary">Keep the delete-APK checkbox unchecked and prevent manually checking it.</string>
     <string name="system_ui_status_bar_setting_title">Status bar settings</string>
     <string name="system_ui_status_bar_setting_summary">Customize status bar clock, notification icons, and more.</string>
     <string name="system_ui_lock_screen_setting_title">Lock screen settings</string>
@@ -477,9 +641,11 @@
     <string name="system_ui_common_misc">Misc</string>
     <string name="system_ui_misc_disable_guest_user_enable_title">Prevent automatic guest user creation</string>
     <string name="system_ui_misc_disable_guest_user_enable_summary">Only allow guest user creation when multi-user is enabled.</string>
-    <string name="system_ui_misc_disable_biometric_error_vibration_title">Disable haptics of biometric auth failure</string>
-    <string name="system_ui_misc_bypass_face_auth_timeout_title">Skip face unlock timeout restriction</string>
-    <string name="system_ui_misc_bypass_face_auth_timeout_summary">Remove 4-hour face unlock timeout gate that requires password/pattern re-verification</string>
+    <string name="system_ui_misc_bypass_face_auth_timeout_title">Skip weak biometric timeout</string>
+    <string name="system_ui_misc_bypass_face_auth_timeout_summary">Skip ZUI face unlock’s 4/12/24-hour authentication timeout restrictions on Android 16 and earlier</string>
+    <string name="system_ui_misc_bypass_face_auth_timeout_unsupported_hint">Use Skip weak biometric timeout on the System framework feature page</string>
+    <string name="system_framework_bypass_weak_biometric_timeout_title">Skip weak biometric timeout</string>
+    <string name="system_framework_bypass_weak_biometric_timeout_summary">Skip weak biometrics’ 4-hour idle and 24-hour authentication timeout restrictions on Android 17 and later</string>
     <string name="system_ui_misc_aosp_scroll_capture_title">AOSP long screenshot</string>
     <string name="system_ui_misc_aosp_scroll_capture_summary">Use AOSP screenshot infrastructure to keep long screenshot available. Does not guarantee good capture results.</string>
     <string name="system_ui_misc_shade_rebound_fix_title">Fix shade rebound delay</string>
@@ -487,6 +653,10 @@
     <string name="system_ui_misc_shade_rebound_fix_fixed_summary">ZUXOS 2.0 has fixed this issue; this switch is no longer needed.</string>
     <string name="system_ui_status_bar_clock_settings_title">Status bar clock</string>
     <string name="system_ui_status_bar_display_seconds_title">Show seconds</string>
+    <string name="system_ui_status_bar_display_seconds_long_press_title">Long press clock to toggle seconds</string>
+    <string name="system_ui_status_bar_display_seconds_long_press_summary">Long press the status bar or shade clock for 3 seconds to temporarily toggle seconds; disables the default tap action</string>
+    <string name="system_ui_status_bar_clock_red_one_title">Red 1 in hour</string>
+    <string name="system_ui_status_bar_clock_red_one_summary">Highlight the digit 1 in the status bar and shade clock hour with OnePlus red</string>
     <string name="system_ui_status_bar_custom_clock_title">Custom clock</string>
     <string name="system_ui_status_bar_clock_format_hint">Enter clock format</string>
     <string name="system_ui_status_bar_notification_settings_title">Status bar notification</string>
@@ -496,6 +666,29 @@
     <string name="system_ui_status_bar_notification_overflow_dot_summary">Hide the dot placeholder shown when notification icons do not fit.</string>
     <string name="system_ui_status_bar_notification_icon_native_title">Use native notification icons</string>
     <string name="system_ui_status_bar_notification_icon_native_summary">No effect for unsupported apps.</string>
+    <string name="system_ui_status_bar_chips_title">Live Activity Chips</string>
+    <string name="system_ui_status_bar_chips_filter_title">Filter status bar activity chips</string>
+    <string name="system_ui_status_bar_chips_filter_summary">Hide selected live activity chip categories in the status bar and disable their expanded floating cards</string>
+    <string name="system_ui_status_bar_chips_hide_notification_title">Hide notification chips</string>
+    <string name="system_ui_status_bar_chips_hide_notification_summary">Hide promoted notification chips and disable notification expanded cards</string>
+    <string name="system_ui_status_bar_chips_hide_media_title">Hide media chip</string>
+    <string name="system_ui_status_bar_chips_hide_media_summary">Hide the media playback chip and disable the media expanded card</string>
+    <string name="system_ui_status_bar_chips_hide_charging_title">Hide charging chip</string>
+    <string name="system_ui_status_bar_chips_hide_charging_summary">Hide the status bar charging state chip</string>
+    <string name="system_ui_status_bar_chips_hide_flashlight_title">Hide flashlight chip</string>
+    <string name="system_ui_status_bar_chips_hide_flashlight_summary">Hide the flashlight state chip and disable the flashlight expanded card</string>
+    <string name="system_ui_status_bar_chips_hide_bluetooth_headset_title">Hide Bluetooth headset chip</string>
+    <string name="system_ui_status_bar_chips_hide_bluetooth_headset_summary">Hide the Bluetooth headset state chip (reserved for system builds that enable it)</string>
+    <string name="system_ui_status_bar_chips_hide_welcome_back_title">Hide welcome back chip</string>
+    <string name="system_ui_status_bar_chips_hide_welcome_back_summary">Hide the Welcome Back prompt chip</string>
+    <string name="system_ui_status_bar_chips_hide_call_title">Hide call chip</string>
+    <string name="system_ui_status_bar_chips_hide_call_summary">Hide the ongoing call chip and disable call expanded cards</string>
+    <string name="system_ui_status_bar_chips_hide_screen_record_title">Hide screen recording chip</string>
+    <string name="system_ui_status_bar_chips_hide_screen_record_summary">Hide the native screen recording chip</string>
+    <string name="system_ui_status_bar_chips_hide_share_to_app_title">Hide app sharing chip</string>
+    <string name="system_ui_status_bar_chips_hide_share_to_app_summary">Hide the chip shown while sharing screen to an app</string>
+    <string name="system_ui_status_bar_chips_hide_cast_to_other_device_title">Hide screen cast chip</string>
+    <string name="system_ui_status_bar_chips_hide_cast_to_other_device_summary">Hide the chip shown while casting to another device</string>
     <string name="system_ui_status_bar_title_suffix">\ - Status Bar Settings</string>
     <string name="system_ui_status_bar_network_title">Network speed</string>
     <string name="system_ui_status_bar_network_size_title">Optimize network speed scale</string>
@@ -510,11 +703,37 @@
     <string name="system_ui_status_bar_network_hide_both_title">Hide only when both directions are slow</string>
     <string name="system_ui_status_bar_network_hide_both_summary">When off, hides if the download speed is below the threshold</string>
     <string name="system_ui_status_bar_battery_title">Battery</string>
+    <string name="system_ui_status_bar_battery_indicator_title">Custom battery indicator</string>
+    <string name="system_ui_status_bar_battery_indicator_summary">Enable to customize the battery style and render battery level with 1% precision</string>
+    <string name="system_ui_status_bar_battery_style_label">Battery icon style</string>
+    <string name="system_ui_status_bar_battery_style_summary">Choose the visual style of the status bar battery icon</string>
+    <string name="system_ui_status_bar_battery_style_default_framed_name">Default (framed)</string>
+    <string name="system_ui_status_bar_battery_style_frameless_name">Frameless capsule</string>
+    <string name="system_ui_status_bar_battery_style_ios_style_name">iOS style</string>
+    <string name="system_ui_status_bar_battery_style_vertical_name">Vertical battery</string>
+    <string name="system_ui_status_bar_battery_style_ring_name">Circular ring</string>
+    <string name="system_ui_status_bar_battery_style_pie_name">Pie chart</string>
+    <string name="system_ui_status_bar_battery_style_segmented_name">Classic segmented</string>
+    <string name="system_ui_status_bar_battery_segmented_classic_color_title">Classic bright green fill</string>
+    <string name="system_ui_status_bar_battery_segmented_classic_color_summary">Use classic bright green fill in normal state when enabled, or monochrome matching the frame when disabled (does not affect charging, low-battery, power-save, or performance colors)</string>
+    <string name="system_ui_status_bar_battery_segmented_charging_style_label">Segmented charging animation</string>
+    <string name="system_ui_status_bar_battery_segmented_charging_style_summary">Choose the charging animation behavior for the classic segmented battery</string>
+    <string name="system_ui_status_bar_battery_segmented_charging_fill_from_empty_name">Fill from empty to current segment</string>
+    <string name="system_ui_status_bar_battery_segmented_charging_blink_current_name">Blink current segment only</string>
     <string name="system_ui_status_bar_syatus_battery_external_title">Force battery percentage outside icon</string>
     <string name="system_ui_status_bar_syatus_battery_external_summary">Show remaining battery percentage to the right of the battery icon. Disable the system percentage display first.</string>
+    <string name="system_ui_status_bar_battery_external_segmented_summary">Classic segmented style does not support inside-icon percentage and only displays it outside; enable to force percentage on the right.</string>
+    <string name="system_ui_status_bar_battery_percent_bold_title">Bold battery percentage</string>
+    <string name="system_ui_status_bar_battery_percent_bold_summary">Toggle bold vs. regular weight for the status bar battery percentage in both inside-icon and outside-icon modes</string>
+    <string name="system_ui_status_bar_battery_charging_color_title">Color battery fill by charging speed</string>
+    <string name="system_ui_status_bar_battery_charging_color_summary">Color the battery level fill when charging: green for normal charging, bright purple for fast charging</string>
+    <string name="system_ui_status_bar_battery_performance_color_title">Color battery fill in performance mode</string>
+    <string name="system_ui_status_bar_battery_performance_color_summary">Color the battery level fill bright blue in Game Assistant Rampage, Performance, or Super God mode</string>
     <string name="system_ui_lock_screen_widgets_title">Lockscreen widgets</string>
     <string name="system_ui_lock_screen_yi_yan_switch_title">Random lock screen signature</string>
     <string name="system_ui_lock_screen_yi_yan_summary">Show random text fetched from the network on the lock screen.</string>
+    <string name="system_ui_lock_screen_override_device_owner_title">Override device-level lock screen signature configuration</string>
+    <string name="system_ui_lock_screen_override_device_owner_summary">Replace the displayed device-level signature with random text, including signatures configured by device management policies.</string>
     <string name="system_ui_animation_charge_anim_duration_title">Custom charging animation duration</string>
     <string name="system_ui_animation_charge_anim_duration_slider_title">Animation duration</string>
     <string name="system_ui_animation_charge_anim_duration_value">%.1f s</string>
@@ -574,6 +793,7 @@
     <string name="system_ui_status_bar_text_size_title">Modify text size</string>
     <string name="system_ui_status_bar_letter_spacing_title">Modify letter spacing</string>
     <string name="system_ui_status_bar_text_color_title">Modify text color</string>
+    <string name="system_ui_status_bar_text_color_disabled_by_red_one_summary">Disabled while Red 1 in hour is enabled</string>
     <string name="system_ui_status_bar_text_bold_title">Use bold fonts</string>
     <string name="system_ui_common_save_success_title">Success</string>
     <string name="system_ui_status_bar_clock_format_saved_message">Custom clock format saved</string>
@@ -618,7 +838,7 @@
     <string name="launcher_protected_apps_summary">%d background apps protected</string>
     <string name="launcher_force_stop_success">App process restarted</string>
     <string name="launcher_force_stop_fail">Restart failed</string>
-    <string name="launcher_select_all_app">All apps</string>
+    <string name="launcher_select_all_app">All APPs</string>
     <string name="launcher_misc_title">Misc</string>
     <string name="launcher_disable_force_stop_enable_title">Native background management</string>
     <string name="launcher_disable_force_stop_enable_summary">Lenovo\'s background policy is aggressive. Enable this to use the native background policy and keep background services alive.</string>
@@ -630,20 +850,26 @@
     <string name="launcher_custom_grid_summary">Adjust the spacious icon layout. May cause some widgets to display incorrectly.</string>
     <string name="launcher_big_folder_align_title">Big folder alignment</string>
     <string name="launcher_big_folder_align_summary">Make big folders look better.</string>
-    <string name="launcher_big_folder_tune_summary">Manual offset in launcher pixels, the unit the cellW / width log fields use; 0 is the solved value</string>
-    <string name="launcher_big_folder_tune_value">%1$d px</string>
-    <string name="launcher_big_folder_tune_gap_h_title">Child horizontal spacing</string>
-    <string name="launcher_big_folder_tune_gap_v_title">Child vertical spacing</string>
-    <string name="launcher_big_folder_tune_bg_x_title">Background width</string>
-    <string name="launcher_big_folder_tune_bg_y_title">Background height</string>
-    <string name="launcher_big_folder_tune_shift_x_title">Child horizontal shift</string>
-    <string name="launcher_big_folder_tune_shift_y_title">Child vertical shift</string>
+    <string name="launcher_big_folder_square_style_title">Optimize square folder appearance</string>
+    <string name="launcher_big_folder_square_style_summary">Use a centered square blur background and proportional 3×3 grid for square big folders, stacking the 9th slot at 10 or more apps</string>
+    <string name="launcher_big_folder_strip_style_title">Optimize 1x2 and 2x1 folder appearance</string>
+    <string name="launcher_big_folder_strip_style_summary">Align the long edge with 2×2 square big folders using a 3×1 / 1×3 grid, stacking the end slot at 4 or more apps</string>
+    <string name="launcher_big_folder_wide_style_title">Optimize 2x3 folder appearance</string>
+    <string name="launcher_big_folder_wide_style_summary">Align height with 2×2 square big folders using a 3×4 proportional grid, stacking the 12th slot at 13 or more apps</string>
+    <string name="launcher_big_folder_external_title_title">Change big folder title position</string>
+    <string name="launcher_big_folder_external_title_summary">Move collapsed big folder titles outside beneath the folder background</string>
     <string name="launcher_big_folder_blur_guard_title">Big folder blur crash guard</string>
     <string name="launcher_big_folder_blur_guard_summary">Works around a launcher defect: long-pressing a big folder crashes when dynamic blur is on</string>
     <string name="launcher_app_icon_unmask_title">Remove desktop icon mask</string>
     <string name="launcher_app_icon_unmask_summary">Third-party icon pack icons are no longer re-cropped by the system shape and render as original squares. Clear launcher data to rebuild cached icons if unchanged</string>
     <string name="launcher_app_icon_unmask_dynamic_title">Include dynamic icons</string>
     <string name="launcher_app_icon_unmask_dynamic_summary">Also render clock and other dynamic icons in original style. Note: rebuilding them as static bitmaps freezes the clock hands</string>
+    <string name="launcher_icon_pack_title">Third-party icon pack</string>
+    <string name="launcher_icon_pack_summary">Replace launcher and app drawer icons with an ADW / CandyBar icon pack; unmapped apps keep their own icons</string>
+    <string name="launcher_icon_pack_package_title">Icon pack</string>
+    <string name="launcher_icon_pack_package_summary">Pick an installed ADW / CandyBar icon pack</string>
+    <string name="launcher_icon_pack_default">Default (no icon pack)</string>
+    <string name="launcher_icon_pack_none_installed">No installed icon pack found</string>
     <string name="launcher_wide_grid_title">Widen desktop grid</string>
     <string name="launcher_wide_grid_summary">Extend the icon grid towards the left and right screen edges to use the full desktop width.</string>
     <string name="launcher_wide_grid_square_title">Square grid cells</string>
@@ -661,7 +887,7 @@
     <string name="system_framework_ai_input_quick_help_title">Trigger symbol help</string>
     <string name="system_framework_ai_input_quick_help_summary">Custom trigger symbols replace the official default full-width/half-width "&amp;&amp;". Separate multiple triggers with English commas.</string>
     <string name="system_framework_ai_input_quick_help_scope">Scope</string>
-    <string name="system_framework_ai_input_quick_help_scope_desc">Enable the LSPosed scope for apps that use global input.</string>
+    <string name="system_framework_ai_input_quick_help_scope_desc">Only the System Framework scope is needed in LSPosed; works across apps and IMEs.</string>
     <string name="system_framework_ai_input_quick_help_separator">Separator</string>
     <string name="system_framework_ai_input_quick_help_separator_desc">Use English commas between multiple detection symbols.</string>
     <string name="system_framework_ai_input_quick_help_conflict">Suggestion</string>
@@ -670,7 +896,7 @@
     <string name="system_framework_ai_input_quick_help_example_custom_value">#ai,@ai,#ask</string>
     <string name="system_framework_ai_input_quick_help_example_default">Official default trigger</string>
     <string name="system_framework_ai_input_quick_help_example_custom">Multiple custom triggers</string>
-    <string name="system_framework_ai_input_quick_help_note">If only this module is configured and the target app scope is not enabled, the target app may still only support the official default trigger.</string>
+    <string name="system_framework_ai_input_quick_help_note">Interception runs uniformly inside the System Framework across IMEs, so no target app or IME scopes need to be enabled.</string>
     <string name="system_framework_custom_detector_err">Format error: separate multiple detection symbols with English commas.</string>
     <string name="system_framework_custom_detector_hint">Enter custom detection symbols. Separate multiple entries with English commas.</string>
     <string name="system_framework_misc_title">Misc</string>
@@ -682,10 +908,10 @@
     <string name="system_framework_fix_night_mode_summary">If dark theme is set to "Sunset to sunrise" but never switches automatically, tap to clear the stale manual override and re-apply the schedule immediately. No reboot needed.</string>
     <string name="system_framework_fix_night_mode_done">Stale override cleared and dark theme schedule re-applied</string>
     <string name="system_framework_ai_input_expand_title">Custom trigger symbols</string>
-    <string name="system_framework_ai_input_expand_summary">Try to force-enable AI global input and customize AI trigger symbols. The official default is full-width/half-width "&amp;&amp;".</string>
+    <string name="system_framework_ai_input_expand_summary">Enable AI global input in the System Framework and customize trigger symbols across IMEs (official default: full/half-width "&amp;&amp;").</string>
     <string name="system_framework_half_width_punct_title">Force half-width symbol output</string>
     <string name="sogou_ime_app_name">Sogou IME (Lenovo OEM)</string>
-    <string name="sogou_ime_app_description">IME enhancements: forced half-width symbol output, punctuation intervention, etc.</string>
+    <string name="sogou_ime_app_description">IME enhancements: hardware Enter key remapping</string>
     <string name="sogou_ime_enter_key_section_title">Enter key behavior</string>
     <string name="sogou_ime_enter_key_title">Remap Enter and modifiers</string>
     <string name="sogou_ime_enter_key_summary">Takes over hardware Enter, Shift+Enter and Ctrl+Enter in fields the IME treats as send fields. The mode below decides whether each sends or inserts a newline.</string>
@@ -698,7 +924,7 @@
     <string name="device_service_app_description">Curb push keep-alive, silent installs and installed-app list reporting</string>
     <string name="device_service_setting_title">Push and Privacy</string>
     <string name="device_service_disable_push_title">Disable push keep-alive</string>
-    <string name="device_service_disable_push_summary">Intercepts PushReceiver and UpgradeReceiver, breaking the hourly self-waking alarm and network-triggered push registration. Lenovo app push notifications may stop working.</string>
+    <string name="device_service_disable_push_summary">Intercepts PushReceiver and UpgradeReceiver, breaking the hourly self-waking alarm and network-triggered push registration, and blocks the GeTui PushReceiver bundled from V6 so boot and package-removal broadcasts cannot start PushCoreService. Lenovo app push notifications may stop working.</string>
     <string name="device_service_disable_auto_install_title">Disable silent install</string>
     <string name="device_service_disable_auto_install_summary">Intercepts PackageInstaller commits, blocking server-pushed auto download/install (including preinstalled app updates). Manual installs are unaffected.</string>
     <string name="device_service_disable_app_list_reporting_title">Block installed-app list reporting</string>
@@ -711,6 +937,7 @@
     <string name="freeform_sidebar_drawer_section_title">Sidebar drawer</string>
     <string name="freeform_sidebar_drawer_enhance_title">Enhance sidebar drawer</string>
     <string name="freeform_sidebar_drawer_enhance_summary">Lifts the host\'s fixed 5-app cap so the drawer holds more apps, and makes the app order editable</string>
+    <string name="freeform_sidebar_drawer_enhance_native_summary">ZUXOS 2.5 natively expands the sidebar to 16 apps with reordering, so this switch no longer applies</string>
     <string name="freeform_sidebar_drawer_editable_title">Allow reordering inside the drawer</string>
     <string name="freeform_sidebar_drawer_editable_summary">Shows 编辑 at the bottom of the drawer to reorder apps by dragging and to drop an app with the − on its icon; apps are added with + in the panel on the left</string>
     <string name="freeform_sidebar_drawer_slots_title">Drawer capacity</string>
@@ -722,13 +949,15 @@
     <string name="freeform_sidebar_allapps_sections_summary">Groups the all-apps panel by the pinyin initial of each app name; every group starts on a new row behind a letter heading, and names starting with a digit or symbol go into the # group</string>
     <string name="freeform_sidebar_allapps_search_title">Search in the all-apps panel</string>
     <string name="freeform_sidebar_allapps_search_summary">Shows a search field at the top of the all-apps panel, filtering by app name, full pinyin or pinyin initials</string>
+    <string name="freeform_sidebar_disable_auto_hide_title">Disable sidebar auto-hide</string>
+    <string name="freeform_sidebar_disable_auto_hide_summary">Keeps the expanded sidebar drawer open instead of auto-collapsing after 3 seconds of inactivity; closes only when dismissed manually or after launching an app</string>
 
     <string name="freeform_hub_app_name">Freeform</string>
     <string name="freeform_hub_app_description">One place for One Vision, freeform and split screen, SystemUI freeform behavior and launcher freeform entries</string>
     <string name="freeform_hub_system_ui_title">SystemUI freeform</string>
     <string name="freeform_hub_launcher_title">Launcher freeform</string>
     <string name="freeform_hub_relative_launch_title">Relative launch</string>
-    <string name="freeform_hub_restart_button">Reboot system</string>
+    <string name="freeform_hub_restart_button">Restart scope</string>
 
     <string name="ui_components_app_name">UI components</string>
     <string name="ui_components_app_description">Restyle ZUI frontend components across system apps</string>
@@ -794,7 +1023,6 @@
     <string name="ui_components_reload_starting_message">Starting hot reload</string>
     <string name="ui_components_reload_result_message">Hot reload finished: %1$d succeeded, %2$d failed</string>
     <string name="ui_components_reload_unsupported_message">This framework does not support hot reload</string>
-    <string name="sogou_ime_punct_section_title">Punctuation</string>
     <string name="system_framework_half_width_punct_summary">In Chinese mode, symbols in the list are always committed half-width. Defaults to #*-+=, matching PC IME conventions; pure CJK punctuation (。，《》 etc.) is unaffected.</string>
     <string name="system_framework_half_width_punct_hint">Symbols to force half-width</string>
     <string name="system_framework_half_width_punct_supporting">Full/half-width are equivalent; bracket pairs apply as a pair. Example: #*-+=</string>
@@ -802,11 +1030,12 @@
     <string name="system_framework_keep_rotation_enable_title">Keep screen orientation portrait</string>
     <string name="system_framework_keep_rotation_enable_summary">Change the default screen orientation from landscape to portrait.</string>
     <string name="system_framework_work_mode_portrait_title">Portrait work mode</string>
-    <string name="system_framework_work_mode_portrait_summary">Let the work (PC) desktop follow the device orientation, and lay out the desktop, all-apps drawer and taskbar for portrait. Apps that declare a fixed orientation keep it; takes effect after re-entering work mode.</string>
+    <string name="system_framework_work_mode_portrait_summary">If entering PC mode for the first time after boot is in landscape, exit and re-enter PC mode once.</string>
     <string name="system_framework_disable_zui_applist_title">Security</string>
     <string name="system_framework_disable_flag_secure_title">Force allow screenshots</string>
     <string name="system_framework_disable_flag_secure_summary">Remove secure window flags to fix black screenshots in secure windows.</string>
     <string name="system_framework_disable_volume_warn_title">Remove high volume warning dialog</string>
+    <string name="system_framework_disable_alert_window_notification_title">Disable overlay notification</string>
     <string name="system_framework_volume_key_nonlinear_title">Non-linear volume ramp</string>
     <string name="system_framework_volume_key_nonlinear_summary">The effect is not very noticeable on the system default volume step count.</string>
     <string name="system_framework_fine_volume_steps_title">Fine volume adjustment</string>
@@ -861,6 +1090,7 @@
     <string name="nav_features">Features</string>
     <string name="nav_settings">Settings</string>
     <string name="common_search_hint">Search…</string>
+    <string name="common_search_clear_button">Clear search</string>
     <string name="page_settings_app_ui_theme_settings">App theme mode</string>
     <string name="page_settings_theme_preview_title">Appearance preview</string>
     <string name="page_settings_theme_preview_home_label">Home</string>
@@ -1012,12 +1242,12 @@
     <string name="page_home_tip_notification_permission">ZTool needs no notification permission. If you like a permanent notification... fine... nice...</string>
     <string name="page_home_tip_report_issue">To report a problem, use About → Open Issues</string>
     <string name="page_home_tip_freeform_priority">Launcher Force Freeform outranks the Freeform/Split rules on the settings page</string>
-    <string name="page_home_tip_nightly_build">Sign in on our GitHub Actions page for the latest nightly build</string>
+    <string name="page_home_tip_nightly_build">Enable beta updates in Settings → About ZTool to get nightly builds, or download them from GitHub Releases</string>
     <string name="page_home_tip_debug_leak_canary">Debug builds bundle a leak analyzer: a Leak icon appears, and ZTool asks for notification permission to report leaks</string>
     <string name="page_home_tip_release_performance">Release builds of Compose apps far outperform debug builds</string>
-    <string name="page_home_tip_pull_request">PRs welcome, or just watch our progress: https://github.com/qwqawa64/ZUX-ZTool</string>
+    <string name="page_home_tip_pull_request">PRs welcome, or just watch our progress: https://github.com/ZTool-Project/ZUX-ZTool</string>
     <string name="page_home_tip_crash_log">Can\'t export crash logs from the app? Capture them with LogFox and report.</string>
-    <string name="page_home_tip_hot_reload_warning">Don\'t trust hot reload, we\'re still taming it! Restart the scope manually to apply new features.</string>
+    <string name="page_home_tip_hot_reload_warning">If some features stop working after a hot reload, try restarting the corresponding scope or rebooting the system.</string>
     <!--Home card preview (dev-build-only visual debugging screen)-->
     <string name="home_card_preview_title">Home card preview</string>
     <string name="home_card_preview_note">This screen shares the home screen\'s card code and container. Mock the environment to reproduce cards that cannot be produced on demand and check spacing and geometry.</string>
@@ -1047,7 +1277,7 @@
     <string name="system_ui_volume_detail_panel_title">Volume detail panel</string>
     <string name="system_ui_control_center_hide_detail_indicator_title">Hide tile detail indicator buttons</string>
     <string name="page_settings_about_developers_title">Developers</string>
-    <string name="page_settings_about_acknowledgements_title">Credits</string>
+    <string name="page_settings_about_acknowledgements_title">Credits &amp; Open Source</string>
     <string name="page_settings_about_app_update_latest_summary">You are using the latest version</string>
     <string name="page_settings_about_app_update_failed_summary">Check failed: %1$s, tap to retry</string>
     <string name="page_settings_about_view_source_title">Review source code on our GitHub</string>
@@ -1057,11 +1287,49 @@
     <string name="page_settings_about_license_summary">This project is released under Apache License 2.0</string>
     <string name="page_settings_about_user_agreement_title">User Agreement</string>
     <string name="page_settings_about_user_agreement_summary">View the full ZTool user agreement</string>
+    <string name="page_settings_about_privacy_policy_title">Privacy Policy</string>
+    <string name="page_settings_about_privacy_policy_summary">View the full ZTool privacy policy</string>
     <string name="page_settings_about_project_info_title">Project Information</string>
     <string name="page_settings_about_qimian233_summary">Initiator, Hooks and User Interface</string>
     <string name="page_settings_about_wasd_destroy_summary">Hooks and User Interface</string>
-    <string name="page_settings_about_uuuddddl">Hooks</string>
-    <string name="page_settings_about_unfuckzui_summary">Fearure references and inspirations</string>
+    <string name="page_settings_about_uuuddddl_summary">Native notification icon hook for Android 16</string>
+    <string name="page_settings_about_unfuckzui_summary">Feature references and inspirations</string>
+    <string name="page_settings_about_zuomengshu_summary">Provided the original adaptation rules for the Parallel Window extension module</string>
+    <string name="page_settings_about_acknowledgements_entry_summary">View special thanks and the open-source software used by this project</string>
+    <string name="page_settings_about_acknowledgements_special_thanks_title">Special Thanks</string>
+    <string name="page_settings_about_acknowledgements_open_source_title">Open Source Software</string>
+
+
+
+    <string name="page_settings_about_acknowledgements_license_unstated_label">No license declared</string>
+
+    <string name="page_settings_about_acknowledgements_oss_androidx_summary">Official Android support libraries providing Compose UI, Navigation, Lifecycle, and more</string>
+
+    <string name="page_settings_about_acknowledgements_oss_kotlin_summary">The programming language and standard library used by this project</string>
+
+    <string name="page_settings_about_acknowledgements_oss_miuix_summary">A MIUI-style UI component library for Compose Multiplatform</string>
+
+    <string name="page_settings_about_acknowledgements_oss_material_color_summary">Material You dynamic color and color-scheme algorithms</string>
+
+    <string name="page_settings_about_acknowledgements_oss_libxposed_summary">Modern Xposed module API used to implement per-app hooks</string>
+
+    <string name="page_settings_about_acknowledgements_oss_dexkit_summary">High-performance Dex deobfuscation and class/method lookup library</string>
+
+    <string name="page_settings_about_acknowledgements_oss_gson_summary">Java serialization library for converting objects to and from JSON</string>
+
+    <string name="page_settings_about_acknowledgements_oss_commonmark_summary">Java library for parsing and rendering Markdown</string>
+
+    <string name="page_settings_about_acknowledgements_oss_lunar_summary">Library for lunar, solar-term, and traditional Chinese calendar calculations</string>
+
+    <string name="page_settings_about_acknowledgements_oss_tinypinyin_summary">Fast, low-memory Chinese character-to-Pinyin library</string>
+
+    <string name="page_settings_about_acknowledgements_oss_hidden_api_bypass_summary">Library that bypasses Android non-SDK interface restrictions</string>
+
+    <string name="page_settings_about_acknowledgements_oss_gh_proxy_summary">Acceleration service for GitHub releases, archives, and project files</string>
+
+    <string name="page_settings_about_acknowledgements_oss_koa_api_summary">Server implementation of the default lock-screen quote API (api.xygeng.cn/one)</string>
+
+    <string name="page_settings_about_acknowledgements_oss_leakcanary_summary">Android memory-leak detection tool used in debug builds</string>
     <string name="ztool_ram_formatter" tools:ignore="UnusedResources">%1$s Used | %2$s</string>
     <string name="ztool_media_output_label" tools:ignore="UnusedResources">Media output</string>
     <string name="launcher_beautify_ram_info">Beautify total RAM info</string>
@@ -1086,12 +1354,22 @@
     <string name="page_features_scope_request_dialog_message">The application will send a request to the framework. Please click \"allow\" in the notification sent from your framework.</string>
     <string name="page_features_scope_request_fail_message">Failed to add APP to scope: %s</string>
     <string name="page_features_not_in_scope_tip">Some component not in the scope. Click to fix.</string>
+    <plurals name="page_features_missing_scope_message">
+        <item quantity="one">%1$d app is not in ZTool\'s scope</item>
+        <item quantity="other">%1$d apps are not in ZTool\'s scope</item>
+    </plurals>
+    <string name="page_features_missing_scope_add_all_button">Add all</string>
+    <string name="page_features_missing_scope_dialog_title">Add missing scopes</string>
     <string name="page_settings_about_app_update_section_title">APP Update</string>
     <string name="page_settings_about_app_update_title">Check APP Update</string>
-    <string name="page_settings_about_beta_build_title">Get Beta Builds</string>
-    <string name="page_settings_about_beta_build_summary">Get nightly builds (may be unstable). Sign in to GitHub to download build artifacts</string>
+    <string name="page_settings_about_prerelease_update_title">Receive beta updates</string>
+    <string name="page_settings_about_prerelease_update_summary">Receive Beta and Canary builds through the in-app checker (may be unstable)</string>
     <string name="page_settings_about_app_update_placeholder_summary">Click to check ZTool\'s update</string>
+    <string name="page_settings_about_changelog_title">Changelog</string>
+    <string name="page_settings_about_changelog_summary">Review changes in previous versions</string>
+    <string name="page_settings_about_changelog_empty">No changelog entries to show</string>
     <string name="page_settings_auto_check_update_title">Check Updates Automatically</string>
+    <string name="page_settings_use_gh_proxy_update_title">Use ghproxy to fetch update information</string>
     <string name="page_settings_advanced_info_title">System Info</string>
     <string name="page_settings_advanced_api_version">libxposed API version</string>
     <string name="page_settings_advanced_open_firstrun_title">Open first-run wizard</string>
@@ -1150,7 +1428,7 @@
     <string name="page_settings_misc_summary">Other maintenance tools and device info</string>
     <string name="page_settings_advanced_reset_title">Reset all modified persistent values</string>
     <string name="preference_editor_title">SharedPreference Editor</string>
-    <string name="preference_editor_summary">Read and write raw preference values of the module remote config and the theme local config</string>
+    <string name="preference_editor_summary">Read and write raw preference values of the module config (local store synced to LSPosed) and the theme config</string>
     <string name="preference_editor_target_label">Target preference file</string>
     <string name="preference_editor_key_label">Preference key</string>
     <string name="preference_editor_value_label">Preference value</string>
@@ -1159,8 +1437,8 @@
     <string name="preference_editor_list">List</string>
     <string name="preference_editor_delete">Delete</string>
     <string name="preference_editor_value_null">(null)</string>
-    <string name="preference_editor_via_remote">Path: remote preferences (LSPosed service)</string>
-    <string name="preference_editor_via_local_fallback">Path: local fallback file</string>
+    <string name="preference_editor_via_remote">Storage: local primary (synced to LSPosed remote preferences)</string>
+    <string name="preference_editor_via_local_fallback">Storage: local primary (pending sync to LSPosed service)</string>
     <string name="preference_editor_result_write_success">Write succeeded: %1$s (%2$s)</string>
     <string name="preference_editor_result_delete_success">Delete succeeded: %1$s</string>
     <string name="preference_editor_result_list_header">%1$d preference entries:</string>
@@ -1194,6 +1472,8 @@
     <string name="system_ui_control_center_expand_qs_panel_portrait_title">Expand Portrait Control Center</string>
     <string name="system_ui_control_center_panel_width_percent_title">Control center width</string>
     <string name="system_ui_control_center_customize_slider_style_title">Customize Slider Style</string>
+    <string name="system_ui_control_center_swap_sliders_title">Swap brightness and volume sliders</string>
+    <string name="system_ui_control_center_swap_sliders_summary">Swap the positions of the brightness and volume sliders in Control Center (top/bottom in horizontal mode, left/right in vertical mode)</string>
     <string name="system_ui_control_center_slider_style_direction_title">Slider Orientation</string>
     <string name="system_ui_control_center_slider_style_horizontal">Horizontal</string>
     <string name="system_ui_control_center_slider_style_vertical">Vertical</string>
@@ -1202,9 +1482,21 @@
     <string name="launcher_disable_recent_app_display">Hide recent apps in dock bar</string>
     <string name="launcher_force_freeform_entry_title">Show small-window entry for all apps</string>
     <string name="launcher_force_freeform_entry_summary">Bypass the system freeform whitelist and client-side gates to show the small-window entry for every app in recents</string>
-    <string name="launcher_freeform_keep_alive_title">Keep freeform apps alive</string>
-    <string name="launcher_freeform_keep_alive_summary">After a small window is minimized or Recents is opened, whitelisted app processes are no longer demoted, cleaned up or frozen, and keep running; takes effect after restarting the system and launcher</string>
-    <string name="launcher_freeform_keep_alive_apps_summary">%d apps kept alive</string>
+    <string name="launcher_freeform_swipe_trigger_title">Custom swipe-up freeform trigger area</string>
+    <string name="launcher_freeform_swipe_trigger_summary">Customize the top height and left/right bounds for swiping up to enter a floating window, updating both the hint banner and trigger detection</string>
+    <string name="launcher_freeform_swipe_top_percent_title">Top area height</string>
+    <string name="launcher_freeform_swipe_top_percent_summary">Height of the trigger zone measured down from the top edge</string>
+    <string name="launcher_freeform_swipe_left_percent_title">Left margin</string>
+    <string name="launcher_freeform_swipe_left_percent_summary">Left inset from the screen edge; at least 20% horizontal width is preserved</string>
+    <string name="launcher_freeform_swipe_right_percent_title">Right margin</string>
+    <string name="launcher_freeform_swipe_right_percent_summary">Right inset from the screen edge; at least 20% horizontal width is preserved</string>
+    <string name="launcher_freeform_swipe_percent_label">%1$d%%</string>
+    <string name="launcher_freeform_swipe_preview_label">Active zone: %1$d%% wide × %2$d%% tall</string>
+    <string name="launcher_freeform_swipe_rounded_title">Rounded trigger hint area</string>
+    <string name="launcher_freeform_swipe_rounded_summary">Render all four corners of the top floating-window hint area as rounded</string>
+    <string name="launcher_freeform_swipe_corner_radius_title">Corner radius</string>
+    <string name="launcher_freeform_swipe_corner_radius_summary">Adjust the corner radius of all four corners of the hint area</string>
+    <string name="launcher_freeform_swipe_corner_radius_label">%1$d dp</string>
     <string name="system_ui_misc_freeform_fullscreen_threshold_title">Custom small-window fullscreen threshold</string>
     <string name="system_ui_misc_freeform_fullscreen_threshold_summary">Switch a small window to fullscreen when its width or height reaches the configured percentage, whichever comes first; 100% disables that direction; tablets only, applies after restarting SystemUI</string>
     <string name="system_ui_misc_freeform_bottom_edge_resize_title">Proportional bottom-edge resize</string>
@@ -1213,6 +1505,21 @@
     <string name="system_ui_misc_corner_handle_auto_hide_summary">Show the bottom-left and bottom-right handles for 5 seconds after creating a small window or resizing from a corner, then hide them; turn off to keep them always visible</string>
     <string name="system_ui_misc_freeform_no_forehead_title">Remove the small-window forehead</string>
     <string name="system_ui_misc_freeform_no_forehead_summary">Stop reserving a solid strip for the top handle: app content fills the window top and the three-dot handle floats above it; PC mode keeps its title-bar buttons and only drops the reserved space</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_title">Nonlinear small-window animations</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_summary">Enable spring and nonlinear scaling transitions for opening, closing, edge-docking, and restoring small windows from edge bubbles, with bounce-back when released below the dock threshold</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_open_title">Small-window open animation</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_open_summary">Enable spring scaling and smooth fade-in when opening a small window</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_close_title">Small-window close &amp; vanish animation</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_close_summary">Enable nonlinear scaling and fade-out transitions when closing or dismissing a small window</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_bounds_change_title">Size &amp; bounds change animation</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_bounds_change_summary">Enable nonlinear easing curves and durations for small-window size and bounds transitions</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_edge_snap_back_title">Edge release bounce-back animation</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_edge_snap_back_summary">Works with the freeform edge bubble feature: bounces the small window back onscreen with a spring animation when released past the screen edge below the dock threshold</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_edge_dock_title">Edge-dock to bubble animation</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_edge_dock_summary">Works with the freeform edge bubble feature: shrinks and morphs the small window into an edge bubble when dragged past the dock threshold or flung toward the screen edge</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_bubble_restore_title">Restore from bubble animation</string>
+    <string name="system_ui_misc_freeform_nonlinear_anim_bubble_restore_summary">Works with the freeform edge bubble feature: expands and morphs the edge bubble back into the small window with a spring animation when tapped</string>
+    <string name="system_ui_misc_freeform_handle_menu_anim_title">Nonlinear small-window control pill animation</string>
     <string name="system_ui_misc_freeform_fullscreen_width_title">Width threshold</string>
     <string name="system_ui_misc_freeform_fullscreen_width_summary">Fullscreen when the small window reaches this percentage of the screen width; 100% disables the width direction</string>
     <string name="system_ui_misc_freeform_fullscreen_height_title">Height threshold</string>
@@ -1235,8 +1542,6 @@
     <string name="system_ui_animation_desktop_live_wallpaper_scale_mode_title">Video Display Mode</string>
     <string name="system_ui_animation_desktop_live_wallpaper_scale_mode_fit">Keep Aspect Ratio (Fit)</string>
     <string name="system_ui_animation_desktop_live_wallpaper_scale_mode_cover">Fill Screen (Crop)</string>
-    <string name="page_settings_credits_github_acceleration">GitHub Mirror</string>
-    <string name="page_settings_credits_github_acceleration_site">https://gh.absinthe.life/ delivers fast download and update check service for PRC region</string>
     <!-- Desktop multi-select batch uninstall -->
     <string name="launcher_launcher_batch_uninstall">Batch uninstall from desktop multi-select</string>
     <string name="page_uninstall_title">Batch Uninstall</string>
@@ -1256,11 +1561,14 @@
     <string name="tile_reduce_bright_colors_label">Extra dim</string>
     <string name="system_ui_media_output_dialog_center_title">Center media output dialog</string>
     <string name="system_ui_media_output_dialog_center_summary">Fixes the output switcher dialog launched from the Media output tile sticking to the left edge of the screen.</string>
+    <string name="system_ui_media_output_dialog_center_native_summary">ZUXOS 2.5 centers this dialog itself, so this switch no longer applies.</string>
+    <string name="system_ui_media_output_dialog_color_title">Album-art colors for media output dialog</string>
+    <string name="system_ui_media_output_dialog_color_summary">Binds the output switcher launched from the Media output tile to the playing media and tints it with the album art.</string>
     <string name="ztool_batch_uninstall_no_apps" tools:ignore="UnusedResources">Nothing in the selection can be uninstalled or removed</string>
     <string name="system_ui_animation_wallpaper_title_suffix">\ - Animation &amp; wallpaper</string>
     <string name="system_ui_animation_wallpaper_setting_title">Animation &amp; wallpaper</string>
     <string name="system_ui_animation_wallpaper_setting_summary">Charging animation and desktop live wallpaper settings</string>
-    <string name="system_ui_misc_setting_summary">Guest mode, biometric error vibration and other misc settings</string>
+    <string name="system_ui_misc_setting_summary">Guest mode, face authentication timeout and other misc settings</string>
     <string name="search_title">Search</string>
     <string name="search_hint">Search features &amp; settings</string>
     <string name="search_no_results">No matching results</string>
@@ -1271,9 +1579,12 @@
     <string name="search_condition_m3_expressive_only">Only visible in Material 3 Expressive style</string>
     <string name="search_condition_miuix_only">Only visible in Miuix style</string>
     <string name="search_condition_dev_build_only">Only visible in development builds</string>
-    <string name="about_dev_qimian233">Qimian233</string>
-    <string name="about_dev_wasd_destroy">WASDDestroy</string>
-    <string name="about_dev_uuuddddl">uuuddddl</string>
+
+
+
+
+    <string name="page_settings_about_social_coolapk_label">Coolapk</string>
+    <string name="page_settings_about_social_github_label">GitHub</string>
     <!-- Read by the hook (SidebarDrawerHook) via getIdentifier; do not rename or remove -->
     <string name="ztool_sidebar_drawer_edit" tools:ignore="UnusedResources">Edit</string>
     <string name="ztool_sidebar_drawer_done" tools:ignore="UnusedResources">Done</string>
@@ -1307,4 +1618,254 @@
     <string name="system_framework_pen_wave_impact_text_focus_label">Text field focus</string>
     <string name="system_framework_pen_wave_impact_recognition_label">Recognition finished</string>
     <string name="system_framework_pen_wave_impact_press_label">Press</string>
+    <string name="page_settings_about_lingji2233_summary">ZUX Launcher customized icon pack hook</string>
+    <string name="system_framework_force_immersive_mode_title">Force global immersive mode</string>
+    <string name="system_framework_force_immersive_mode_summary">Hide status and navigation bars in all apps. Swipe from an edge to reveal them temporarily.</string>
+    <!-- Read by the hook (AppInfoHeaderDetailsHook) via getIdentifier; do not rename or remove -->
+    <string name="ztool_app_info_header_summary" tools:ignore="UnusedResources">Package Name: %1$s\nminSDK %2$d / target %3$d\nFirst Installed: %4$s\nLast Updated: %5$s\nSource: %6$s</string>
+    <string name="ztool_app_info_header_unknown_label" tools:ignore="UnusedResources">Unknown</string>
+    <string name="ztool_app_info_header_copied_message" tools:ignore="UnusedResources">Copied to clipboard</string>
+    <string name="system_ui_animation_wallpaper_zoom_title">Wallpaper Zoom</string>
+    <string name="system_ui_animation_shade_wallpaper_zoom_title">Wallpaper Zoom Follows Shade</string>
+    <string name="system_ui_animation_shade_wallpaper_zoom_summary">Customize wallpaper scaling when pulling down the control center and notification shade. Continuous zoom modes require enabling the System Framework scope and rebooting the device to take effect.</string>
+    <string name="common_wallpaper_zoom_mode_title">Zoom mode</string>
+    <string name="common_wallpaper_zoom_mode_continuous">Continuous zoom (no overshoot)</string>
+    <string name="common_wallpaper_zoom_mode_continuous_bounce">Continuous zoom with overshoot</string>
+    <string name="common_wallpaper_zoom_mode_gesture_start">Zoom on gesture start</string>
+    <string name="common_wallpaper_zoom_mode_disable">Disable zoom</string>
+    <string name="launcher_quickstep_wallpaper_zoom_title">Recents wallpaper zoom</string>
+    <string name="launcher_quickstep_wallpaper_zoom_summary">Customize wallpaper scaling when swiping up to Recents (QuickStep). Continuous zoom modes require enabling the System Framework scope and rebooting the device to take effect.</string>
+    <!-- Read by the hook (CustomDateFormatter / CustomControlCenterDate) via getIdentifier; do not rename or remove -->
+    <string name="ztool_date_lunar_label" tools:ignore="UnusedResources">Lunar %1$s/%2$s</string>
+    <string name="ztool_date_lunar_leap_label" tools:ignore="UnusedResources">Lunar Leap %1$s/%2$s</string>
+    <string name="ztool_control_center_default_date_example" tools:ignore="UnusedResources">yyyy-MM-dd EEEE</string>
+    <string-array name="ztool_date_chinese_hour_label" tools:ignore="UnusedResources">
+        <item>Zi</item>
+        <item>Chou</item>
+        <item>Yin</item>
+        <item>Mao</item>
+        <item>Chen</item>
+        <item>Si</item>
+        <item>Wu</item>
+        <item>Wei</item>
+        <item>Shen</item>
+        <item>You</item>
+        <item>Xu</item>
+        <item>Hai</item>
+    </string-array>
+    <string-array name="ztool_date_constellation_name" tools:ignore="UnusedResources">
+        <item>Aquarius</item>
+        <item>Pisces</item>
+        <item>Aries</item>
+        <item>Taurus</item>
+        <item>Gemini</item>
+        <item>Cancer</item>
+        <item>Leo</item>
+        <item>Virgo</item>
+        <item>Libra</item>
+        <item>Scorpio</item>
+        <item>Sagittarius</item>
+        <item>Capricorn</item>
+    </string-array>
+    <string-array name="ztool_date_weekday_label" tools:ignore="UnusedResources">
+        <item>Sun</item>
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+    </string-array>
+    <string-array name="ztool_date_time_period_label" tools:ignore="UnusedResources">
+        <item>Late Night</item>
+        <item>Early Morning</item>
+        <item>Morning</item>
+        <item>Noon</item>
+        <item>Afternoon</item>
+        <item>Evening</item>
+    </string-array>
+    <string-array name="ztool_date_zodiac_animal_name" tools:ignore="UnusedResources">
+        <item>Rat</item>
+        <item>Ox</item>
+        <item>Tiger</item>
+        <item>Rabbit</item>
+        <item>Dragon</item>
+        <item>Snake</item>
+        <item>Horse</item>
+        <item>Goat</item>
+        <item>Monkey</item>
+        <item>Rooster</item>
+        <item>Dog</item>
+        <item>Pig</item>
+    </string-array>
+    <string-array name="ztool_date_solar_term_name" tools:ignore="UnusedResources">
+        <item>Beginning of Spring</item>
+        <item>Rain Water</item>
+        <item>Awakening of Insects</item>
+        <item>Spring Equinox</item>
+        <item>Pure Brightness</item>
+        <item>Grain Rain</item>
+        <item>Beginning of Summer</item>
+        <item>Grain Buds</item>
+        <item>Grain in Ear</item>
+        <item>Summer Solstice</item>
+        <item>Minor Heat</item>
+        <item>Major Heat</item>
+        <item>Beginning of Autumn</item>
+        <item>End of Heat</item>
+        <item>White Dew</item>
+        <item>Autumn Equinox</item>
+        <item>Cold Dew</item>
+        <item>Frost\'s Descent</item>
+        <item>Beginning of Winter</item>
+        <item>Minor Snow</item>
+        <item>Major Snow</item>
+        <item>Winter Solstice</item>
+        <item>Minor Cold</item>
+        <item>Major Cold</item>
+    </string-array>
+    <string-array name="ztool_date_lunar_month_name" tools:ignore="UnusedResources">
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+    </string-array>
+    <string-array name="ztool_date_lunar_day_name" tools:ignore="UnusedResources">
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+        <item>13</item>
+        <item>14</item>
+        <item>15</item>
+        <item>16</item>
+        <item>17</item>
+        <item>18</item>
+        <item>19</item>
+        <item>20</item>
+        <item>21</item>
+        <item>22</item>
+        <item>23</item>
+        <item>24</item>
+        <item>25</item>
+        <item>26</item>
+        <item>27</item>
+        <item>28</item>
+        <item>29</item>
+        <item>30</item>
+    </string-array>
+
+    <!-- ZuiIntentResolver / Share & Open-With Menu -->
+    <string name="resolver_app_name">Share &amp; Open-With Menu</string>
+    <string name="resolver_app_description">Customize blocked entries, ordered pinned items, and direct share targets in system Share and Open-With sheets</string>
+    <string name="resolver_general_section_title">General</string>
+    <string name="resolver_menu_enhance_title">Enable Menu Customization</string>
+    <string name="resolver_menu_enhance_summary">Applies blocking and ordered pinning across Open-With, Share, and Direct Share while recording observed targets</string>
+    <string name="resolver_open_auto_launch_single_title">Auto-launch Single Remaining Open-With App</string>
+    <string name="resolver_open_auto_launch_single_summary">Skip the Open-With dialog when blocking leaves only one eligible handler</string>
+    <string name="resolver_open_section_title">Open-With Menu</string>
+    <string name="resolver_open_pinned_title">Pinned Open-With Apps</string>
+    <string name="resolver_open_pinned_summary_empty">No pinned Open-With targets; tap to add in order</string>
+    <string name="resolver_open_pinned_summary_count">%1$d pinned in order</string>
+    <string name="resolver_open_blocked_title">Blocked Open-With Apps</string>
+    <string name="resolver_open_blocked_summary_empty">No blocked Open-With targets</string>
+    <string name="resolver_open_blocked_summary_count">%1$d blocked</string>
+    <string name="resolver_share_section_title">Share Menu</string>
+    <string name="resolver_share_pinned_title">Pinned Share Apps</string>
+    <string name="resolver_share_pinned_summary_empty">No pinned Share targets; tap to add in order</string>
+    <string name="resolver_share_pinned_summary_count">%1$d pinned in order</string>
+    <string name="resolver_share_blocked_title">Blocked Share Apps</string>
+    <string name="resolver_share_blocked_summary_empty">No blocked Share targets</string>
+    <string name="resolver_share_blocked_summary_count">%1$d blocked</string>
+    <string name="resolver_direct_share_section_title">Direct Share (Contact Shortcuts)</string>
+    <string name="resolver_direct_share_hide_all_title">Hide All Direct Share Targets</string>
+    <string name="resolver_direct_share_hide_all_summary">Completely hide the Direct Share shortcut row at the top of the Share sheet</string>
+    <string name="resolver_direct_share_pinned_title">Pinned Direct Share Targets</string>
+    <string name="resolver_direct_share_pinned_summary_empty">No pinned Direct Share targets; tap to add in order</string>
+    <string name="resolver_direct_share_pinned_summary_count">%1$d pinned in order</string>
+    <string name="resolver_direct_share_blocked_title">Hide Direct Share Targets</string>
+    <string name="resolver_direct_share_blocked_summary_empty">No hidden Direct Share targets</string>
+    <string name="resolver_direct_share_blocked_summary_count">%1$d hidden</string>
+    <string name="resolver_discovery_section_title">Target Discovery</string>
+    <string name="resolver_rescan_targets_title">Rescan Candidates (with Root Fallback)</string>
+    <string name="resolver_rescan_targets_summary">Discovered: Open %1$d / Share %2$d / Direct %3$d (Observed %4$d / %5$d / %6$d)</string>
+    <string name="resolver_rescan_targets_scanning_summary">Scanning system targets and share shortcuts…</string>
+    <string name="resolver_clear_observed_title">Clear Observed History</string>
+    <string name="resolver_clear_observed_summary">Clears runtime observations reported by the hook without removing saved rules</string>
+    <string name="resolver_pinned_dialog_empty_hint">No pinned items yet. Tap Add below to pick from discovered targets, then adjust their order.</string>
+    <string name="resolver_pinned_add_button">Add</string>
+    <string name="resolver_picker_search_hint">Search app, entry label, or package</string>
+    <string name="resolver_picker_empty_hint">No candidates found yet. Trigger a Share/Open-With sheet with customization enabled, or run Root rescan.</string>
+    <string name="resolver_picker_package_mode_label">Match whole package (all entries)</string>
+    <string name="resolver_picker_package_wildcard_label">Package: %1$s</string>
+    <string name="resolver_picker_recently_seen_label">Recently seen</string>
+    <string name="resolver_picker_source_dumpsys_label">Root scan</string>
+    <string name="resolver_rule_clear_button">Clear</string>
+    <string name="resolver_rule_remove_label">Remove</string>
+    <string name="resolver_rule_move_up_label">Move up</string>
+    <string name="resolver_rule_move_down_label">Move down</string>
+    <string name="resolver_observed_cleared_message">Observed history cleared</string>
+
+    <!-- OTA changelog line spacing & recovery -->
+    <string name="system_update_changelog_line_spacing_title">Custom changelog line spacing</string>
+    <string name="system_update_changelog_line_spacing_summary">Applies to both New Version Found and Update Log screens in System Update</string>
+    <string name="system_update_changelog_line_spacing_dp_title">Changelog line spacing delta</string>
+    <string name="system_update_changelog_line_spacing_dp_summary">Adjusts global line spacing by a fixed dp offset (negative tightens, positive expands)</string>
+    <string name="system_update_changelog_line_spacing_positive_label">+%1$d dp</string>
+    <string name="system_update_changelog_line_spacing_value_label">%1$d dp</string>
+
+    <string name="page_settings_misc_ota_changelog_recovery_title">Recover System Update Changelog</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_title">Fetch changelog from server</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_summary">Enter the full pre-upgrade build identifier to query the official Lenovo OTA server using this device\'s GSN and model</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_hint">Previous build identifier</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_button">Query</string>
+    <string name="page_settings_misc_ota_changelog_online_fetch_loading_label">Querying…</string>
+    <string name="page_settings_misc_ota_changelog_device_info_label">Current build: %1$s\nDevice GSN: %2$s</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_title">Paste &amp; import changelog</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_summary">Paste plain-text changelog into System Update (clears old rich-text pictures)</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_dialog_title">Import Pasted Changelog</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_version_hint">Version label (optional; leave blank for current OS version)</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_content_hint">Changelog body</string>
+    <string name="page_settings_misc_ota_changelog_manual_import_button">Import</string>
+    <string name="page_settings_misc_ota_changelog_confirm_title">Confirm Changelog Import</string>
+    <string name="page_settings_misc_ota_changelog_confirm_button">Confirm Import</string>
+    <string name="page_settings_misc_ota_changelog_importing_label">Importing…</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_title">Target Version Mismatch</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_warning_message">The queried target build does not match your current system build and may be an intermediate step. You can copy the target identifier or run an automatic chained lookup toward your current build.</string>
+    <string name="page_settings_misc_ota_changelog_mismatch_force_import_button">Import Anyway</string>
+    <string name="page_settings_misc_ota_changelog_copy_version_button">Copy target build</string>
+    <string name="page_settings_misc_ota_changelog_version_copied_message">Target build copied</string>
+    <string name="page_settings_misc_ota_changelog_copy_changelog_button">Copy text changelog</string>
+    <string name="page_settings_misc_ota_changelog_copied_message">Changelog copied</string>
+    <string name="page_settings_misc_ota_changelog_chain_query_button">Chain query from this build</string>
+    <string name="page_settings_misc_ota_changelog_chain_querying_label">Chaining…</string>
+    <string name="page_settings_misc_ota_changelog_version_detail_label">From: %1$s\nTarget: %2$s\nCurrent: %3$s\nFormat: %4$s</string>
+    <string name="page_settings_misc_ota_changelog_type_rich_label">Rich text (with picture archive)</string>
+    <string name="page_settings_misc_ota_changelog_type_text_label">Plain text</string>
+    <string name="page_settings_misc_ota_changelog_preview_title">Changelog Preview</string>
+    <string name="page_settings_misc_ota_changelog_empty_old_version_error">Please enter the previous build identifier</string>
+    <string name="page_settings_misc_ota_changelog_missing_gsn_error">Unable to read device GSN for server query</string>
+    <string name="page_settings_misc_ota_changelog_no_update_message">No update changelog returned by server for that previous build</string>
+    <string name="page_settings_misc_ota_changelog_chain_not_found_message">Chained lookup did not find a changelog matching the current build</string>
+    <string name="page_settings_misc_ota_changelog_chain_max_hops_message">Reached maximum chained lookup hops without matching the current build</string>
+    <string name="page_settings_misc_ota_changelog_import_success_message">Changelog imported into System Update</string>
+    <string name="page_settings_misc_ota_changelog_import_failed_error">Failed to write System Update changelog: %1$s</string>
+    <string name="page_settings_misc_ota_changelog_query_failed_error">Failed to query changelog: %1$s</string>
+    <string name="page_settings_misc_ota_changelog_picture_download_failed_error">Failed to download picture archive: %1$s</string>
 </resources>

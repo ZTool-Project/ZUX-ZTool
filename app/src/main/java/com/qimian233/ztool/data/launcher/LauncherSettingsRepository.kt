@@ -1,14 +1,16 @@
 package com.qimian233.ztool.data.launcher
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.freeform.LauncherFreeformTriggerConfig
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.WallpaperZoomModes
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.ForceStopMode
 import com.qimian233.ztool.viewmodel.LauncherSettingsUiState
-import androidx.core.content.edit
 import kotlin.math.roundToInt
 
 class LauncherSettingsRepository(
@@ -25,14 +27,41 @@ class LauncherSettingsRepository(
             else -> ForceStopMode.Default
         }
 
+        val (swipeLeftPercent, swipeRightPercent) = LauncherFreeformTriggerConfig.normalizeMargins(
+            prefsUtils.loadIntegerSetting(
+                KEY_LAUNCHER_FREEFORM_SWIPE_LEFT_PERCENT,
+                LauncherFreeformTriggerConfig.LEFT_PERCENT_DEFAULT
+            ),
+            prefsUtils.loadIntegerSetting(
+                KEY_LAUNCHER_FREEFORM_SWIPE_RIGHT_PERCENT,
+                LauncherFreeformTriggerConfig.RIGHT_PERCENT_DEFAULT
+            )
+        )
+
         return LauncherSettingsUiState(
             forceStopMode = forceStopMode,
             forceStopWhitelist = loadForceStopWhitelist(),
             moreBigDock = prefsUtils.loadBooleanSetting(KEY_ZUI_LAUNCHER_HOTSEAT, false),
             forceFreeformEntry = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_FORCE_FREEFORM_ENTRY, false),
-            freeformKeepAliveEnabled =
-                prefsUtils.loadBooleanSetting(KEY_FREEFORM_KEEP_ALIVE_ENABLED, false),
-            freeformKeepAlivePackages = loadFreeformKeepAlivePackages(),
+            freeformSwipeTrigger = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_FREEFORM_SWIPE_TRIGGER, false),
+            freeformSwipeTopPercent = LauncherFreeformTriggerConfig.normalizeTopPercent(
+                prefsUtils.loadIntegerSetting(
+                    KEY_LAUNCHER_FREEFORM_SWIPE_TOP_PERCENT,
+                    LauncherFreeformTriggerConfig.TOP_PERCENT_DEFAULT
+                )
+            ),
+            freeformSwipeLeftPercent = swipeLeftPercent,
+            freeformSwipeRightPercent = swipeRightPercent,
+            freeformSwipeRounded = prefsUtils.loadBooleanSetting(
+                KEY_LAUNCHER_FREEFORM_SWIPE_ROUNDED,
+                false
+            ),
+            freeformSwipeCornerRadiusDp = LauncherFreeformTriggerConfig.normalizeCornerRadiusDp(
+                prefsUtils.loadIntegerSetting(
+                    KEY_LAUNCHER_FREEFORM_SWIPE_CORNER_RADIUS_DP,
+                    LauncherFreeformTriggerConfig.CORNER_RADIUS_DP_DEFAULT
+                )
+            ),
             customGridSize = prefsUtils.loadBooleanSetting(KEY_CUSTOM_GRID_SIZE, false),
             customGridRow = prefsUtils.loadIntegerSetting(KEY_CUSTOM_LAUNCHER_ROW, DEFAULT_ROW)
                 .coerceIn(GRID_MIN, GRID_MAX),
@@ -52,26 +81,24 @@ class LauncherSettingsRepository(
             disableRecentAppDisplay = prefsUtils.loadBooleanSetting(KEY_DISABLE_RECENT_APP_DISPLAY, false),
             launcherBatchUninstall = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_BATCH_UNINSTALL, false),
             bigFolderAlign = prefsUtils.loadBooleanSetting(KEY_BIG_FOLDER_ALIGN, false),
+            bigFolderSquareStyle = prefsUtils.loadBooleanSetting(
+                KEY_BIG_FOLDER_SQUARE_STYLE,
+                PreferenceKeys.LAUNCHER_BIG_FOLDER_SQUARE_STYLE.default
+            ),
+            bigFolderStripStyle = prefsUtils.loadBooleanSetting(
+                KEY_BIG_FOLDER_STRIP_STYLE,
+                PreferenceKeys.LAUNCHER_BIG_FOLDER_STRIP_STYLE.default
+            ),
+            bigFolderWideStyle = prefsUtils.loadBooleanSetting(
+                KEY_BIG_FOLDER_WIDE_STYLE,
+                PreferenceKeys.LAUNCHER_BIG_FOLDER_WIDE_STYLE.default
+            ),
+            bigFolderExternalTitle = prefsUtils.loadBooleanSetting(
+                KEY_BIG_FOLDER_EXTERNAL_TITLE,
+                PreferenceKeys.LAUNCHER_BIG_FOLDER_EXTERNAL_TITLE.default
+            ),
             bigFolderBlurGuard =
                 prefsUtils.loadBooleanSetting(KEY_LAUNCHER_BIG_FOLDER_BLUR_GUARD, true),
-            bigFolderTuneGapH = loadTune(
-                KEY_BIG_FOLDER_TUNE_GAP_H, PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_GAP_H.default
-            ),
-            bigFolderTuneGapV = loadTune(
-                KEY_BIG_FOLDER_TUNE_GAP_V, PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_GAP_V.default
-            ),
-            bigFolderTuneBgX = loadTune(
-                KEY_BIG_FOLDER_TUNE_BG_X, PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_BG_X.default
-            ),
-            bigFolderTuneBgY = loadTune(
-                KEY_BIG_FOLDER_TUNE_BG_Y, PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_BG_Y.default
-            ),
-            bigFolderTuneShiftX = loadTune(
-                KEY_BIG_FOLDER_TUNE_SHIFT_X, PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_SHIFT_X.default
-            ),
-            bigFolderTuneShiftY = loadTune(
-                KEY_BIG_FOLDER_TUNE_SHIFT_Y, PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_SHIFT_Y.default
-            ),
             appIconUnmask = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_APP_ICON_UNMASK, false),
             appIconUnmaskDynamic = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_APP_ICON_UNMASK_DYNAMIC, false),
             wideGrid = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_WIDE_GRID, false),
@@ -80,7 +107,19 @@ class LauncherSettingsRepository(
                 .coerceIn(WIDE_GRID_INSET_MIN, WIDE_GRID_INSET_MAX),
             iconScaleOverride = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_ICON_SCALE_OVERRIDE, false),
             iconScaleValue = prefsUtils.loadFloatSetting(KEY_LAUNCHER_ICON_SCALE_VALUE, ICON_SCALE_DEFAULT)
-                .coerceIn(ICON_SCALE_MIN, ICON_SCALE_MAX)
+                .coerceIn(ICON_SCALE_MIN, ICON_SCALE_MAX),
+            iconPackEnabled = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_ICON_PACK, false),
+            iconPackPackage = prefsUtils.loadStringSetting(KEY_LAUNCHER_ICON_PACK_PACKAGE, ""),
+            quickstepWallpaperZoom = prefsUtils.loadBooleanSetting(
+                KEY_LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM,
+                false
+            ),
+            quickstepWallpaperZoomMode = WallpaperZoomModes.normalizeQuickstep(
+                prefsUtils.loadStringSetting(
+                    KEY_LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM_MODE,
+                    PreferenceKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM_MODE.default
+                )
+            ),
         )
     }
 
@@ -116,14 +155,31 @@ class LauncherSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_FORCE_FREEFORM_ENTRY, enabled)
     }
 
-    fun saveFreeformKeepAliveEnabled(enabled: Boolean) {
-        prefsUtils.saveBooleanSetting(KEY_FREEFORM_KEEP_ALIVE_ENABLED, enabled)
+    fun saveFreeformSwipeTrigger(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_FREEFORM_SWIPE_TRIGGER, enabled)
     }
 
-    fun saveFreeformKeepAlivePackages(packageNames: List<String>) {
-        prefsUtils.saveStringSetting(
-            KEY_FREEFORM_KEEP_ALIVE_PACKAGES,
-            packageNames.joinToString(separator = ",", postfix = ",")
+    fun saveFreeformSwipeTopPercent(percent: Int) {
+        prefsUtils.saveIntegerSetting(
+            KEY_LAUNCHER_FREEFORM_SWIPE_TOP_PERCENT,
+            LauncherFreeformTriggerConfig.normalizeTopPercent(percent)
+        )
+    }
+
+    fun saveFreeformSwipeMargins(left: Int, right: Int) {
+        val (normLeft, normRight) = LauncherFreeformTriggerConfig.normalizeMargins(left, right)
+        prefsUtils.saveIntegerSetting(KEY_LAUNCHER_FREEFORM_SWIPE_LEFT_PERCENT, normLeft)
+        prefsUtils.saveIntegerSetting(KEY_LAUNCHER_FREEFORM_SWIPE_RIGHT_PERCENT, normRight)
+    }
+
+    fun saveFreeformSwipeRounded(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_FREEFORM_SWIPE_ROUNDED, enabled)
+    }
+
+    fun saveFreeformSwipeCornerRadiusDp(dp: Int) {
+        prefsUtils.saveIntegerSetting(
+            KEY_LAUNCHER_FREEFORM_SWIPE_CORNER_RADIUS_DP,
+            LauncherFreeformTriggerConfig.normalizeCornerRadiusDp(dp)
         )
     }
 
@@ -184,6 +240,22 @@ class LauncherSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_BIG_FOLDER_ALIGN, enabled)
     }
 
+    fun saveBigFolderSquareStyle(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BIG_FOLDER_SQUARE_STYLE, enabled)
+    }
+
+    fun saveBigFolderStripStyle(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BIG_FOLDER_STRIP_STYLE, enabled)
+    }
+
+    fun saveBigFolderWideStyle(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BIG_FOLDER_WIDE_STYLE, enabled)
+    }
+
+    fun saveBigFolderExternalTitle(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BIG_FOLDER_EXTERNAL_TITLE, enabled)
+    }
+
     fun saveAppIconUnmask(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_APP_ICON_UNMASK, enabled)
     }
@@ -222,22 +294,6 @@ class LauncherSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_BIG_FOLDER_BLUR_GUARD, enabled)
     }
 
-    /** Stores one big-folder hand tuning value, snapped to the slider step and clamped. */
-    fun saveBigFolderTune(key: String, value: Int): Int {
-        val snapped = snapTune(value)
-        prefsUtils.saveIntegerSetting(key, snapped)
-        return snapped
-    }
-
-    /** Reads a tuning value with the key's own default, so UI and hook agree. */
-    private fun loadTune(key: String, default: Int): Int =
-        snapTune(prefsUtils.loadIntegerSetting(key, default))
-
-    /** Rounds to the slider step so float slider deltas never land off-grid. */
-    private fun snapTune(value: Int): Int =
-        (Math.round(value / TUNE_STEP.toFloat()) * TUNE_STEP)
-            .coerceIn(BIG_FOLDER_TUNE_MIN, BIG_FOLDER_TUNE_MAX)
-
     fun saveIconScaleOverride(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_ICON_SCALE_OVERRIDE, enabled)
     }
@@ -247,6 +303,44 @@ class LauncherSettingsRepository(
             KEY_LAUNCHER_ICON_SCALE_VALUE,
             scale.coerceIn(ICON_SCALE_MIN, ICON_SCALE_MAX)
         )
+    }
+
+    fun saveIconPackEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_ICON_PACK, enabled)
+    }
+
+    fun saveIconPackPackage(packageName: String) {
+        prefsUtils.saveStringSetting(KEY_LAUNCHER_ICON_PACK_PACKAGE, packageName.trim())
+    }
+
+    fun saveQuickstepWallpaperZoom(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM, enabled)
+    }
+
+    fun saveQuickstepWallpaperZoomMode(mode: String) {
+        prefsUtils.saveStringSetting(
+            KEY_LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM_MODE,
+            WallpaperZoomModes.normalizeQuickstep(mode)
+        )
+    }
+
+    /** Installed ADW / CandyBar icon packs, one entry per package, sorted by label. */
+    fun loadInstalledIconPacks(): List<IconPackInfo> {
+        val packageManager = context.packageManager
+        val resolved = try {
+            packageManager.queryIntentActivities(Intent(ICON_PACK_ACTION), 0)
+        } catch (t: Throwable) {
+            return emptyList()
+        }
+        return resolved.mapNotNull { info ->
+            val packageName = info.activityInfo?.packageName ?: return@mapNotNull null
+            val label = info.loadLabel(packageManager).toString().trim()
+                .takeIf { it.isNotEmpty() }
+                ?: packageName
+            IconPackInfo(packageName, label)
+        }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
     }
 
     fun saveDisableDockBar(enabled: Boolean): Boolean {
@@ -259,9 +353,7 @@ class LauncherSettingsRepository(
                 KEY_ZUI_LAUNCHER_HOTSEAT,
                 prefsUtils.loadBooleanSetting(KEY_ZUI_LAUNCHER_HOTSEAT_BACKUP, false)
             )
-            prefsUtils.modulePreferences.edit(commit = true) {
-                remove(KEY_ZUI_LAUNCHER_HOTSEAT_BACKUP)
-            }
+            prefsUtils.removeSetting(KEY_ZUI_LAUNCHER_HOTSEAT_BACKUP)
         }
         prefsUtils.saveBooleanSetting(KEY_DISABLE_DOCK_BAR, enabled)
         return enabled && !prefsUtils.loadBooleanSetting(KEY_DISABLE_DOCK_WARNING_CONFIRMED, false)
@@ -306,13 +398,6 @@ class LauncherSettingsRepository(
             .filter { it.isNotEmpty() }
     }
 
-    private fun loadFreeformKeepAlivePackages(): List<String> {
-        return prefsUtils.loadStringSetting(KEY_FREEFORM_KEEP_ALIVE_PACKAGES, "")
-            .split(",")
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-    }
-
     companion object {
         const val GRID_MIN = 3
         const val GRID_MAX = 10
@@ -324,11 +409,6 @@ class LauncherSettingsRepository(
         const val WIDE_GRID_INSET_MAX = 160
         private const val WIDE_GRID_INSET_DEFAULT = 0
 
-        // Big-folder hand tuning sliders, in launcher-local px (see docs/research/big_folder_tuning.md).
-        const val BIG_FOLDER_TUNE_MIN = -200
-        const val BIG_FOLDER_TUNE_MAX = 200
-        const val TUNE_STEP = 4
-
         /** Free width per side that ColorOS leaves in the measured 10x6 tablet reference. */
         private const val PARITY_MARGIN_FRACTION = 0.09f
         private const val DEFAULT_ROW = 4
@@ -339,8 +419,18 @@ class LauncherSettingsRepository(
         private val KEY_FORCE_STOP_WHITE_LIST = PreferenceKeys.FORCE_STOP_WHITE_LIST.name
         private val KEY_ZUI_LAUNCHER_HOTSEAT = PreferenceKeys.ZUI_LAUNCHER_HOTSEAT.name
         private val KEY_LAUNCHER_FORCE_FREEFORM_ENTRY = PreferenceKeys.LAUNCHER_FORCE_FREEFORM_ENTRY.name
-        private val KEY_FREEFORM_KEEP_ALIVE_ENABLED = PreferenceKeys.FREEFORM_KEEP_ALIVE_ENABLED.name
-        private val KEY_FREEFORM_KEEP_ALIVE_PACKAGES = PreferenceKeys.FREEFORM_KEEP_ALIVE_PACKAGES.name
+        private val KEY_LAUNCHER_FREEFORM_SWIPE_TRIGGER =
+            PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_TRIGGER.name
+        private val KEY_LAUNCHER_FREEFORM_SWIPE_TOP_PERCENT =
+            PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_TOP_PERCENT.name
+        private val KEY_LAUNCHER_FREEFORM_SWIPE_LEFT_PERCENT =
+            PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_LEFT_PERCENT.name
+        private val KEY_LAUNCHER_FREEFORM_SWIPE_RIGHT_PERCENT =
+            PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_RIGHT_PERCENT.name
+        private val KEY_LAUNCHER_FREEFORM_SWIPE_ROUNDED =
+            PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_ROUNDED.name
+        private val KEY_LAUNCHER_FREEFORM_SWIPE_CORNER_RADIUS_DP =
+            PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_CORNER_RADIUS_DP.name
         private val KEY_ZUI_LAUNCHER_HOTSEAT_BACKUP = PreferenceKeys.ZUI_LAUNCHER_HOTSEAT_BACKUP.name
         private val KEY_CUSTOM_GRID_SIZE = PreferenceKeys.CUSTOM_GRID_SIZE.name
         private val KEY_CUSTOM_LAUNCHER_ROW = PreferenceKeys.CUSTOM_LAUNCHER_ROW.name
@@ -360,14 +450,16 @@ class LauncherSettingsRepository(
         private val KEY_DISABLE_RECENT_APP_DISPLAY = PreferenceKeys.DISABLE_RECENT_APPS_DISPLAY.name
         private val KEY_LAUNCHER_BATCH_UNINSTALL = PreferenceKeys.LAUNCHER_BATCH_UNINSTALL.name
         private val KEY_BIG_FOLDER_ALIGN = PreferenceKeys.LAUNCHER_BIG_FOLDER_ALIGN.name
+        private val KEY_BIG_FOLDER_SQUARE_STYLE =
+            PreferenceKeys.LAUNCHER_BIG_FOLDER_SQUARE_STYLE.name
+        private val KEY_BIG_FOLDER_STRIP_STYLE =
+            PreferenceKeys.LAUNCHER_BIG_FOLDER_STRIP_STYLE.name
+        private val KEY_BIG_FOLDER_WIDE_STYLE =
+            PreferenceKeys.LAUNCHER_BIG_FOLDER_WIDE_STYLE.name
+        private val KEY_BIG_FOLDER_EXTERNAL_TITLE =
+            PreferenceKeys.LAUNCHER_BIG_FOLDER_EXTERNAL_TITLE.name
         private val KEY_LAUNCHER_BIG_FOLDER_BLUR_GUARD =
             PreferenceKeys.LAUNCHER_BIG_FOLDER_BLUR_GUARD.name
-        private val KEY_BIG_FOLDER_TUNE_GAP_H = PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_GAP_H.name
-        private val KEY_BIG_FOLDER_TUNE_GAP_V = PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_GAP_V.name
-        private val KEY_BIG_FOLDER_TUNE_BG_X = PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_BG_X.name
-        private val KEY_BIG_FOLDER_TUNE_BG_Y = PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_BG_Y.name
-        private val KEY_BIG_FOLDER_TUNE_SHIFT_X = PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_SHIFT_X.name
-        private val KEY_BIG_FOLDER_TUNE_SHIFT_Y = PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_SHIFT_Y.name
         private val KEY_LAUNCHER_APP_ICON_UNMASK = PreferenceKeys.LAUNCHER_APP_ICON_UNMASK.name
         private val KEY_LAUNCHER_APP_ICON_UNMASK_DYNAMIC =
             PreferenceKeys.LAUNCHER_APP_ICON_UNMASK_DYNAMIC.name
@@ -376,6 +468,15 @@ class LauncherSettingsRepository(
         private val KEY_LAUNCHER_WIDE_GRID_SIDE_INSET = PreferenceKeys.LAUNCHER_WIDE_GRID_SIDE_INSET.name
         private val KEY_LAUNCHER_ICON_SCALE_OVERRIDE = PreferenceKeys.LAUNCHER_ICON_SCALE_OVERRIDE.name
         private val KEY_LAUNCHER_ICON_SCALE_VALUE = PreferenceKeys.LAUNCHER_ICON_SCALE_VALUE.name
+        private val KEY_LAUNCHER_ICON_PACK = PreferenceKeys.LAUNCHER_ICON_PACK.name
+        private val KEY_LAUNCHER_ICON_PACK_PACKAGE = PreferenceKeys.LAUNCHER_ICON_PACK_PACKAGE.name
+        private val KEY_LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM =
+            PreferenceKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM.name
+        private val KEY_LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM_MODE =
+            PreferenceKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM_MODE.name
+
+        /** Intent action declared by ADW / CandyBar icon packs. */
+        private const val ICON_PACK_ACTION = "org.adw.launcher.THEMES"
 
         // Icon scale slider bounds; the hook bypasses the launcher's 0.6~1.3 clamp,
         // so the UI range is the authoritative one.
@@ -389,3 +490,6 @@ sealed interface LauncherRestartResult {
     data object Success : LauncherRestartResult
     data class Failure(val error: String) : LauncherRestartResult
 }
+
+/** One installed third-party icon pack, as listed in the picker. */
+data class IconPackInfo(val packageName: String, val label: String)

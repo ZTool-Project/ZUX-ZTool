@@ -3,9 +3,11 @@ package com.qimian233.ztool.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.freeform.LauncherFreeformTriggerConfig
+import com.qimian233.ztool.data.keys.WallpaperZoomModes
 import com.qimian233.ztool.data.launcher.ExternalGridInputs
 import com.qimian233.ztool.data.launcher.GridCounts
+import com.qimian233.ztool.data.launcher.IconPackInfo
 import com.qimian233.ztool.data.launcher.LauncherGridResolver
 import com.qimian233.ztool.data.launcher.LauncherPreviewRepository
 import com.qimian233.ztool.data.launcher.LauncherRestartResult
@@ -35,7 +37,23 @@ class LauncherSettingsViewModel(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load launcher settings", e)
         }
+        loadInstalledIconPacks()
         refreshExternalGridInputs()
+    }
+
+    /** PackageManager queries are off-main; the picker simply appears when done. */
+    private fun loadInstalledIconPacks() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val packs = try {
+                repository.loadInstalledIconPacks()
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load icon packs", e)
+                emptyList()
+            }
+            withContext(Dispatchers.Main) {
+                _uiState.value = _uiState.value.copy(iconPacks = packs)
+            }
+        }
     }
 
     /** Reads the launcher-side layout facts, then re-resolves the preview grid. */
@@ -92,16 +110,6 @@ class LauncherSettingsViewModel(
     fun setForceFreeformEntry(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(forceFreeformEntry = enabled)
         repository.saveForceFreeformEntry(enabled)
-    }
-
-    fun setFreeformKeepAliveEnabled(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(freeformKeepAliveEnabled = enabled)
-        repository.saveFreeformKeepAliveEnabled(enabled)
-    }
-
-    fun setFreeformKeepAlivePackages(packageNames: List<String>) {
-        _uiState.value = _uiState.value.copy(freeformKeepAlivePackages = packageNames)
-        repository.saveFreeformKeepAlivePackages(packageNames)
     }
 
     fun setCustomGridSize(enabled: Boolean) {
@@ -186,6 +194,26 @@ class LauncherSettingsViewModel(
         repository.saveBigFolderAlign(enabled)
     }
 
+    fun setBigFolderSquareStyle(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(bigFolderSquareStyle = enabled)
+        repository.saveBigFolderSquareStyle(enabled)
+    }
+
+    fun setBigFolderStripStyle(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(bigFolderStripStyle = enabled)
+        repository.saveBigFolderStripStyle(enabled)
+    }
+
+    fun setBigFolderWideStyle(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(bigFolderWideStyle = enabled)
+        repository.saveBigFolderWideStyle(enabled)
+    }
+
+    fun setBigFolderExternalTitle(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(bigFolderExternalTitle = enabled)
+        repository.saveBigFolderExternalTitle(enabled)
+    }
+
     fun setAppIconUnmask(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(appIconUnmask = enabled)
         repository.saveAppIconUnmask(enabled)
@@ -221,19 +249,6 @@ class LauncherSettingsViewModel(
         repository.saveBigFolderBlurGuard(enabled)
     }
 
-    /** Stores one big-folder hand tuning value after the repository snapped it. */
-    fun setBigFolderTune(key: BigFolderTuneKey, value: Int) {
-        val snapped = repository.saveBigFolderTune(key.preferenceName, value)
-        _uiState.value = when (key) {
-            BigFolderTuneKey.GAP_H -> _uiState.value.copy(bigFolderTuneGapH = snapped)
-            BigFolderTuneKey.GAP_V -> _uiState.value.copy(bigFolderTuneGapV = snapped)
-            BigFolderTuneKey.BG_X -> _uiState.value.copy(bigFolderTuneBgX = snapped)
-            BigFolderTuneKey.BG_Y -> _uiState.value.copy(bigFolderTuneBgY = snapped)
-            BigFolderTuneKey.SHIFT_X -> _uiState.value.copy(bigFolderTuneShiftX = snapped)
-            BigFolderTuneKey.SHIFT_Y -> _uiState.value.copy(bigFolderTuneShiftY = snapped)
-        }
-    }
-
     fun setIconScaleOverride(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(iconScaleOverride = enabled)
         repository.saveIconScaleOverride(enabled)
@@ -242,6 +257,27 @@ class LauncherSettingsViewModel(
     fun setIconScaleValue(scale: Float) {
         _uiState.value = _uiState.value.copy(iconScaleValue = scale)
         repository.saveIconScaleValue(scale)
+    }
+
+    fun setIconPackEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(iconPackEnabled = enabled)
+        repository.saveIconPackEnabled(enabled)
+    }
+
+    fun setIconPackPackage(packageName: String) {
+        _uiState.value = _uiState.value.copy(iconPackPackage = packageName)
+        repository.saveIconPackPackage(packageName)
+    }
+
+    fun setQuickstepWallpaperZoom(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(quickstepWallpaperZoom = enabled)
+        repository.saveQuickstepWallpaperZoom(enabled)
+    }
+
+    fun setQuickstepWallpaperZoomMode(mode: String) {
+        val normalized = WallpaperZoomModes.normalizeQuickstep(mode)
+        _uiState.value = _uiState.value.copy(quickstepWallpaperZoomMode = normalized)
+        repository.saveQuickstepWallpaperZoomMode(normalized)
     }
 
     fun setDisableDockBar(enabled: Boolean) {
@@ -305,23 +341,17 @@ enum class ForceStopMode {
     Whitelist
 }
 
-/** Big-folder hand tuning sliders; each value maps to its own preference key. */
-enum class BigFolderTuneKey(val preferenceName: String) {
-    GAP_H(PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_GAP_H.name),
-    GAP_V(PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_GAP_V.name),
-    BG_X(PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_BG_X.name),
-    BG_Y(PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_BG_Y.name),
-    SHIFT_X(PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_SHIFT_X.name),
-    SHIFT_Y(PreferenceKeys.LAUNCHER_BIG_FOLDER_TUNE_SHIFT_Y.name)
-}
-
 data class LauncherSettingsUiState(
     val forceStopMode: ForceStopMode = ForceStopMode.Default,
     val forceStopWhitelist: List<String> = emptyList(),
     val moreBigDock: Boolean = false,
     val forceFreeformEntry: Boolean = false,
-    val freeformKeepAliveEnabled: Boolean = false,
-    val freeformKeepAlivePackages: List<String> = emptyList(),
+    val freeformSwipeTrigger: Boolean = false,
+    val freeformSwipeTopPercent: Int = LauncherFreeformTriggerConfig.TOP_PERCENT_DEFAULT,
+    val freeformSwipeLeftPercent: Int = LauncherFreeformTriggerConfig.LEFT_PERCENT_DEFAULT,
+    val freeformSwipeRightPercent: Int = LauncherFreeformTriggerConfig.RIGHT_PERCENT_DEFAULT,
+    val freeformSwipeRounded: Boolean = false,
+    val freeformSwipeCornerRadiusDp: Int = LauncherFreeformTriggerConfig.CORNER_RADIUS_DP_DEFAULT,
     val customGridSize: Boolean = false,
     val customGridRow: Int = 4,
     val customGridColumn: Int = 6,
@@ -341,15 +371,12 @@ data class LauncherSettingsUiState(
     val disableRecentAppDisplay: Boolean = false,
     val launcherBatchUninstall: Boolean = false,
     val bigFolderAlign: Boolean = false,
+    val bigFolderSquareStyle: Boolean = false,
+    val bigFolderStripStyle: Boolean = false,
+    val bigFolderWideStyle: Boolean = false,
+    val bigFolderExternalTitle: Boolean = false,
     /** Host big-folder blur crash guard; on by default (key launcher_big_folder_blur_guard). */
     val bigFolderBlurGuard: Boolean = true,
-    /** Big-folder geometry hand tuning in launcher-local px; see docs/research/big_folder_tuning.md. */
-    val bigFolderTuneGapH: Int = 0,
-    val bigFolderTuneGapV: Int = 0,
-    val bigFolderTuneBgX: Int = 0,
-    val bigFolderTuneBgY: Int = 0,
-    val bigFolderTuneShiftX: Int = 0,
-    val bigFolderTuneShiftY: Int = 0,
     val appIconUnmask: Boolean = false,
     val appIconUnmaskDynamic: Boolean = false,
     val wideGrid: Boolean = false,
@@ -357,14 +384,17 @@ data class LauncherSettingsUiState(
     val wideGridSideInset: Int = 0,
     val iconScaleOverride: Boolean = false,
     val iconScaleValue: Float = 1.0f,
+    val iconPackEnabled: Boolean = false,
+    /** Selected icon pack package name; empty means "no icon pack". */
+    val iconPackPackage: String = "",
+    val iconPacks: List<IconPackInfo> = emptyList(),
+    val quickstepWallpaperZoom: Boolean = false,
+    val quickstepWallpaperZoomMode: String = WallpaperZoomModes.CONTINUOUS,
     /** Fallback until the launcher-side layout facts are read; see [LauncherGridResolver]. */
     val previewGrid: GridCounts = LauncherGridResolver.FALLBACK,
 ) {
     val forceStopWhitelistCount: Int
         get() = forceStopWhitelist.size
-
-    val freeformKeepAlivePackagesCount: Int
-        get() = freeformKeepAlivePackages.size
 
     /** Rendering model of the desktop preview, derived from the fields above. */
     val previewConfig: LauncherPreviewConfig
@@ -383,20 +413,8 @@ data class LauncherSettingsUiState(
             dockBackgroundVisible = !disableDockBackground,
             // Dock expansion forces 20 hotseat columns; 8 slots is the on-device dock.
             dockIconCount = if (moreBigDock) 8 else 5,
-            bigFolderHooked = bigFolderAlign,
-            // The tuning only reaches the launcher while the alignment hook is on.
-            bigFolderTune = if (bigFolderAlign) {
-                BigFolderTune(
-                    gapH = bigFolderTuneGapH,
-                    gapV = bigFolderTuneGapV,
-                    bgX = bigFolderTuneBgX,
-                    bgY = bigFolderTuneBgY,
-                    shiftX = bigFolderTuneShiftX,
-                    shiftY = bigFolderTuneShiftY
-                )
-            } else {
-                BigFolderTune(0, 0, 0, 0, 0, 0)
-            }
+            bigFolderHooked = bigFolderAlign && bigFolderSquareStyle,
+            bigFolderExternalTitle = bigFolderExternalTitle
         )
 }
 
@@ -414,17 +432,8 @@ data class LauncherPreviewConfig(
     /** False while the dock-background hook is on: icons stay, plate and divider go. */
     val dockBackgroundVisible: Boolean,
     val dockIconCount: Int,
-    val bigFolderTune: BigFolderTune,
     /** True while the big-folder alignment hook is on, which rewrites the child grid. */
     val bigFolderHooked: Boolean,
-)
-
-/** The six big-folder hand tuning offsets, in launcher-local px. */
-data class BigFolderTune(
-    val gapH: Int,
-    val gapV: Int,
-    val bgX: Int,
-    val bgY: Int,
-    val shiftX: Int,
-    val shiftY: Int,
+    /** True when big folder titles are moved outside beneath the folder background. */
+    val bigFolderExternalTitle: Boolean = false,
 )

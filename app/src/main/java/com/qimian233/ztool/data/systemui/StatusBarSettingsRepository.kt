@@ -6,8 +6,12 @@ import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.R
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.utils.ScopeUtils
+import com.qimian233.ztool.data.keys.BoolKey
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.hook.modules.systemui.misc.CustomDateFormatter
+import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorPolicy
+import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorStyle
+import com.qimian233.ztool.hook.modules.systemui.statusbar.SegmentedChargingStyle
 import com.qimian233.ztool.viewmodel.StatusBarSettingsUiState
 import java.util.Date
 
@@ -18,18 +22,72 @@ class StatusBarSettingsRepository(
 
     fun loadState(): StatusBarSettingsUiState {
         val loadedClockFormat = prefsUtils.loadStringSetting(KEY_CUSTOM_CLOCK_FORMAT, "")
+        val batteryExternal = prefsUtils.loadBooleanSetting(
+            KEY_BATTERY_EXTERNAL,
+            PreferenceKeys.SYSTEMUI_BATTERY_PERCENTAGE.default
+        )
+        val batteryChargingColor = prefsUtils.loadBooleanSetting(
+            KEY_BATTERY_CHARGING_COLOR,
+            PreferenceKeys.SYSTEMUI_BATTERY_CHARGING_COLOR.default
+        )
+        val batteryPerformanceColor = prefsUtils.loadBooleanSetting(
+            KEY_BATTERY_PERFORMANCE_COLOR,
+            PreferenceKeys.SYSTEMUI_BATTERY_PERFORMANCE_COLOR.default
+        )
+        val batteryPercentBold = prefsUtils.loadBooleanSetting(
+            KEY_BATTERY_PERCENT_BOLD,
+            PreferenceKeys.SYSTEMUI_BATTERY_PERCENT_BOLD.default
+        )
+        val batteryStyle = BatteryIndicatorStyle.fromPref(
+            prefsUtils.loadStringSetting(
+                KEY_BATTERY_STYLE,
+                PreferenceKeys.SYSTEMUI_BATTERY_INDICATOR_STYLE.default
+            )
+        )
+        val batterySegmentedClassicColor = prefsUtils.loadBooleanSetting(
+            KEY_BATTERY_SEGMENTED_CLASSIC_COLOR,
+            PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CLASSIC_COLOR.default
+        )
+        val batterySegmentedChargingStyle = SegmentedChargingStyle.fromPref(
+            prefsUtils.loadStringSetting(
+                KEY_BATTERY_SEGMENTED_CHARGING_STYLE,
+                PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE.default
+            )
+        )
+        val batteryIndicatorEnabled = loadBatteryIndicatorEnabled(
+            batteryExternal = batteryExternal,
+            batteryChargingColor = batteryChargingColor,
+            batteryPercentBold = batteryPercentBold,
+            batteryStyle = batteryStyle
+        )
         return StatusBarSettingsUiState(
             displaySeconds = prefsUtils.loadBooleanSetting(KEY_DISPLAY_SECONDS, false),
+            displaySecondsLongPressToggle = prefsUtils.loadBooleanSetting(
+                KEY_DISPLAY_SECONDS_LONG_PRESS_TOGGLE,
+                PreferenceKeys.STATUSBAR_DISPLAY_SECONDS_LONG_PRESS_TOGGLE.default
+            ),
+            clockRedOneHour = prefsUtils.loadBooleanSetting(
+                KEY_CLOCK_RED_ONE,
+                PreferenceKeys.STATUSBAR_CLOCK_RED_ONE.default
+            ),
             customClock = prefsUtils.loadBooleanSetting(KEY_CUSTOM_CLOCK, false),
             nativeNotificationIcon = prefsUtils.loadBooleanSetting(KEY_NATIVE_NOTIFICATION_ICON, false),
             networkSpeedSize = prefsUtils.loadBooleanSetting(KEY_NETWORK_SPEED_SIZE, false),
             networkSpeedDoubleLayer = prefsUtils.loadBooleanSetting(KEY_NETWORK_SPEED_DOUBLE_LAYER, false),
             networkSpeedRefreshEnabled = prefsUtils.loadBooleanSetting(KEY_NETWORK_SPEED_REFRESH_ENABLED, false),
-            networkSpeedRefreshInterval = prefsUtils.loadFloatSetting(KEY_NETWORK_SPEED_REFRESH_INTERVAL, DEFAULT_REFRESH_INTERVAL),
+            networkSpeedRefreshInterval = prefsUtils.loadFloatSetting(KEY_NETWORK_SPEED_REFRESH_INTERVAL, DEFAULT_REFRESH_INTERVAL)
+                .coerceAtLeast(MIN_REFRESH_INTERVAL),
             networkSpeedHideSlow = prefsUtils.loadBooleanSetting(KEY_NETWORK_SPEED_HIDE_SLOW, false),
             networkSpeedHideThreshold = prefsUtils.loadFloatSetting(KEY_NETWORK_SPEED_HIDE_THRESHOLD, DEFAULT_HIDE_THRESHOLD),
             networkSpeedHideBoth = prefsUtils.loadBooleanSetting(KEY_NETWORK_SPEED_HIDE_BOTH, false),
-            batteryExternal = prefsUtils.loadBooleanSetting(KEY_BATTERY_EXTERNAL, false),
+            batteryIndicatorEnabled = batteryIndicatorEnabled,
+            batteryExternal = batteryExternal,
+            batteryChargingColor = batteryChargingColor,
+            batteryPerformanceColor = batteryPerformanceColor,
+            batteryPercentBold = batteryPercentBold,
+            batteryStyle = batteryStyle,
+            batterySegmentedClassicColor = batterySegmentedClassicColor,
+            batterySegmentedChargingStyle = batterySegmentedChargingStyle,
             clockFormat = loadedClockFormat,
             clockPreview = buildClockPreview(loadedClockFormat),
             textSize = prefsUtils.loadFloatSetting(KEY_CLOCK_TEXT_SIZE, 16.0f),
@@ -40,7 +98,18 @@ class StatusBarSettingsRepository(
             textColorEnabled = prefsUtils.loadBooleanSetting(KEY_CLOCK_TEXT_COLOR_ENABLED, false),
             textBold = prefsUtils.loadBooleanSetting(KEY_CLOCK_TEXT_BOLD, false),
             notificationIconLimitOption = notifyNumSizeToOption(prefsUtils.loadIntegerSetting(KEY_NOTIFY_NUM_SIZE, 4)),
-            hideNotificationOverflowDot = prefsUtils.loadBooleanSetting(KEY_HIDE_NOTIFICATION_OVERFLOW_DOT, false)
+            hideNotificationOverflowDot = prefsUtils.loadBooleanSetting(KEY_HIDE_NOTIFICATION_OVERFLOW_DOT, false),
+            chipsFilterEnabled = loadBool(PreferenceKeys.STATUSBAR_CHIPS_FILTER),
+            chipsHideNotification = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_NOTIFICATION),
+            chipsHideMedia = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_MEDIA),
+            chipsHideCharging = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_CHARGING),
+            chipsHideFlashlight = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_FLASHLIGHT),
+            chipsHideBluetoothHeadset = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_BLUETOOTH_HEADSET),
+            chipsHideWelcomeBack = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_WELCOME_BACK),
+            chipsHideCall = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_CALL),
+            chipsHideScreenRecord = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_SCREEN_RECORD),
+            chipsHideShareToApp = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_SHARE_TO_APP),
+            chipsHideCastToOtherDevice = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_CAST_TO_OTHER_DEVICE)
         )
     }
 
@@ -49,7 +118,10 @@ class StatusBarSettingsRepository(
             context.getString(R.string.system_ui_preview_default)
         } else {
             try {
-                context.getString(R.string.system_ui_preview_display, CustomDateFormatter.format(format, Date()))
+                context.getString(
+                    R.string.system_ui_preview_display,
+                    CustomDateFormatter.format(format, Date(), context.resources)
+                )
             } catch (e: Exception) {
                 Log.e(TAG, "Error formatting date: $format", e)
                 context.getString(R.string.system_ui_preview_invalid) +
@@ -62,6 +134,14 @@ class StatusBarSettingsRepository(
 
     fun saveDisplaySeconds(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_DISPLAY_SECONDS, enabled)
+    }
+
+    fun saveDisplaySecondsLongPressToggle(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_DISPLAY_SECONDS_LONG_PRESS_TOGGLE, enabled)
+    }
+
+    fun saveClockRedOneHour(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_CLOCK_RED_ONE, enabled)
     }
 
     fun saveCustomClock(enabled: Boolean) {
@@ -108,6 +188,46 @@ class StatusBarSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_HIDE_NOTIFICATION_OVERFLOW_DOT, enabled)
     }
 
+    fun saveChipsFilterEnabled(enabled: Boolean) =
+        saveBool(PreferenceKeys.STATUSBAR_CHIPS_FILTER, enabled)
+
+    fun saveChipsHideNotification(enabled: Boolean) =
+        saveBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_NOTIFICATION, enabled)
+
+    fun saveChipsHideMedia(enabled: Boolean) =
+        saveBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_MEDIA, enabled)
+
+    fun saveChipsHideCharging(enabled: Boolean) =
+        saveBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_CHARGING, enabled)
+
+    fun saveChipsHideFlashlight(enabled: Boolean) =
+        saveBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_FLASHLIGHT, enabled)
+
+    fun saveChipsHideBluetoothHeadset(enabled: Boolean) =
+        saveBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_BLUETOOTH_HEADSET, enabled)
+
+    fun saveChipsHideWelcomeBack(enabled: Boolean) =
+        saveBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_WELCOME_BACK, enabled)
+
+    fun saveChipsHideCall(enabled: Boolean) =
+        saveBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_CALL, enabled)
+
+    fun saveChipsHideScreenRecord(enabled: Boolean) =
+        saveBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_SCREEN_RECORD, enabled)
+
+    fun saveChipsHideShareToApp(enabled: Boolean) =
+        saveBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_SHARE_TO_APP, enabled)
+
+    fun saveChipsHideCastToOtherDevice(enabled: Boolean) =
+        saveBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_CAST_TO_OTHER_DEVICE, enabled)
+
+    private fun loadBool(key: BoolKey): Boolean =
+        prefsUtils.loadBooleanSetting(key.name, key.default)
+
+    private fun saveBool(key: BoolKey, enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(key.name, enabled)
+    }
+
     fun saveNetworkSpeedSize(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_NETWORK_SPEED_SIZE, enabled)
     }
@@ -136,8 +256,61 @@ class StatusBarSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_NETWORK_SPEED_HIDE_BOTH, enabled)
     }
 
+    private fun loadBatteryIndicatorEnabled(
+        batteryExternal: Boolean,
+        batteryChargingColor: Boolean,
+        batteryPercentBold: Boolean,
+        batteryStyle: BatteryIndicatorStyle
+    ): Boolean {
+        if (prefsUtils.containsSetting(KEY_BATTERY_INDICATOR)) {
+            return prefsUtils.loadBooleanSetting(
+                KEY_BATTERY_INDICATOR,
+                PreferenceKeys.SYSTEMUI_BATTERY_INDICATOR.default
+            )
+        }
+        val migrated = BatteryIndicatorPolicy.resolveMasterEnabled(
+            explicitEnabled = null,
+            externalPercent = batteryExternal,
+            chargingColor = batteryChargingColor,
+            percentBold = batteryPercentBold,
+            style = batteryStyle
+        )
+        if (migrated) {
+            saveBatteryIndicatorEnabled(true)
+        }
+        return migrated
+    }
+
+    fun saveBatteryIndicatorEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BATTERY_INDICATOR, enabled)
+    }
+
     fun saveBatteryExternal(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_BATTERY_EXTERNAL, enabled)
+    }
+
+    fun saveBatteryChargingColor(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BATTERY_CHARGING_COLOR, enabled)
+    }
+
+    fun saveBatteryPerformanceColor(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BATTERY_PERFORMANCE_COLOR, enabled)
+    }
+
+    fun saveBatteryPercentBold(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BATTERY_PERCENT_BOLD, enabled)
+    }
+
+    fun saveBatteryStyle(style: BatteryIndicatorStyle) {
+        prefsUtils.saveStringSetting(KEY_BATTERY_STYLE, style.prefValue)
+    }
+
+    fun saveBatterySegmentedClassicColor(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BATTERY_SEGMENTED_CLASSIC_COLOR, enabled)
+    }
+
+    fun saveBatterySegmentedChargingStyle(style: SegmentedChargingStyle) {
+        prefsUtils.saveStringSetting(KEY_BATTERY_SEGMENTED_CHARGING_STYLE, style.prefValue)
     }
 
     fun forceStopScope(): ShellActionResult {
@@ -190,6 +363,9 @@ class StatusBarSettingsRepository(
         private const val TAG = "StatusBarSettingsRepository"
         private val KEY_NOTIFY_NUM_SIZE = PreferenceKeys.NOTIFY_NUM_SIZE.name
         private val KEY_DISPLAY_SECONDS = PreferenceKeys.STATUSBAR_DISPLAY_SECONDS.name
+        private val KEY_DISPLAY_SECONDS_LONG_PRESS_TOGGLE =
+            PreferenceKeys.STATUSBAR_DISPLAY_SECONDS_LONG_PRESS_TOGGLE.name
+        private val KEY_CLOCK_RED_ONE = PreferenceKeys.STATUSBAR_CLOCK_RED_ONE.name
         private val KEY_CUSTOM_CLOCK = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK.name
         private val KEY_CUSTOM_CLOCK_FORMAT = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_FORMAT.name
         private val KEY_CLOCK_TEXT_SIZE = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_SIZE.name
@@ -209,8 +385,20 @@ class StatusBarSettingsRepository(
         private val KEY_NETWORK_SPEED_HIDE_SLOW = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_HIDE_SLOW.name
         private val KEY_NETWORK_SPEED_HIDE_THRESHOLD = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_HIDE_THRESHOLD.name
         private val KEY_NETWORK_SPEED_HIDE_BOTH = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_HIDE_BOTH.name
+        private val KEY_BATTERY_INDICATOR = PreferenceKeys.SYSTEMUI_BATTERY_INDICATOR.name
         private val KEY_BATTERY_EXTERNAL = PreferenceKeys.SYSTEMUI_BATTERY_PERCENTAGE.name
+        private val KEY_BATTERY_CHARGING_COLOR = PreferenceKeys.SYSTEMUI_BATTERY_CHARGING_COLOR.name
+        private val KEY_BATTERY_PERFORMANCE_COLOR = PreferenceKeys.SYSTEMUI_BATTERY_PERFORMANCE_COLOR.name
+        private val KEY_BATTERY_PERCENT_BOLD = PreferenceKeys.SYSTEMUI_BATTERY_PERCENT_BOLD.name
+        private val KEY_BATTERY_STYLE = PreferenceKeys.SYSTEMUI_BATTERY_INDICATOR_STYLE.name
+        private val KEY_BATTERY_SEGMENTED_CLASSIC_COLOR =
+            PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CLASSIC_COLOR.name
+        private val KEY_BATTERY_SEGMENTED_CHARGING_STYLE =
+            PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE.name
         private const val DEFAULT_REFRESH_INTERVAL = 3.0f
+
+        /** Matches NetworkSpeedRefresh's clamp: a sub-0.5 s refresh costs ~4 % SystemUI CPU per Hz. */
+        private const val MIN_REFRESH_INTERVAL = 0.5f
         private const val DEFAULT_HIDE_THRESHOLD = 10f
     }
 }

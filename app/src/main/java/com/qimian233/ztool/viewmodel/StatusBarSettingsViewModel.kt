@@ -4,6 +4,8 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.systemui.StatusBarSettingsRepository
+import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorStyle
+import com.qimian233.ztool.hook.modules.systemui.statusbar.SegmentedChargingStyle
 import com.qimian233.ztool.ui.components.normalizeArgbColorTextOrNull
 import com.qimian233.ztool.ui.components.sanitizeArgbColorText
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +37,16 @@ class StatusBarSettingsViewModel(
     fun setDisplaySeconds(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(displaySeconds = enabled)
         repository.saveDisplaySeconds(enabled)
+    }
+
+    fun setDisplaySecondsLongPressToggle(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(displaySecondsLongPressToggle = enabled)
+        repository.saveDisplaySecondsLongPressToggle(enabled)
+    }
+
+    fun setClockRedOneHour(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(clockRedOneHour = enabled)
+        repository.saveClockRedOneHour(enabled)
     }
 
     fun setCustomClock(enabled: Boolean) {
@@ -119,6 +131,61 @@ class StatusBarSettingsViewModel(
         repository.saveHideNotificationOverflowDot(enabled)
     }
 
+    fun setChipsFilterEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(chipsFilterEnabled = enabled)
+        repository.saveChipsFilterEnabled(enabled)
+    }
+
+    fun setChipsHideNotification(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(chipsHideNotification = enabled)
+        repository.saveChipsHideNotification(enabled)
+    }
+
+    fun setChipsHideMedia(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(chipsHideMedia = enabled)
+        repository.saveChipsHideMedia(enabled)
+    }
+
+    fun setChipsHideCharging(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(chipsHideCharging = enabled)
+        repository.saveChipsHideCharging(enabled)
+    }
+
+    fun setChipsHideFlashlight(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(chipsHideFlashlight = enabled)
+        repository.saveChipsHideFlashlight(enabled)
+    }
+
+    fun setChipsHideBluetoothHeadset(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(chipsHideBluetoothHeadset = enabled)
+        repository.saveChipsHideBluetoothHeadset(enabled)
+    }
+
+    fun setChipsHideWelcomeBack(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(chipsHideWelcomeBack = enabled)
+        repository.saveChipsHideWelcomeBack(enabled)
+    }
+
+    fun setChipsHideCall(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(chipsHideCall = enabled)
+        repository.saveChipsHideCall(enabled)
+    }
+
+    fun setChipsHideScreenRecord(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(chipsHideScreenRecord = enabled)
+        repository.saveChipsHideScreenRecord(enabled)
+    }
+
+    fun setChipsHideShareToApp(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(chipsHideShareToApp = enabled)
+        repository.saveChipsHideShareToApp(enabled)
+    }
+
+    fun setChipsHideCastToOtherDevice(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(chipsHideCastToOtherDevice = enabled)
+        repository.saveChipsHideCastToOtherDevice(enabled)
+    }
+
     fun setNetworkSpeedSize(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(networkSpeedSize = enabled)
         repository.saveNetworkSpeedSize(enabled)
@@ -154,9 +221,44 @@ class StatusBarSettingsViewModel(
         repository.saveNetworkSpeedHideBoth(enabled)
     }
 
+    fun setBatteryIndicatorEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(batteryIndicatorEnabled = enabled)
+        repository.saveBatteryIndicatorEnabled(enabled)
+    }
+
     fun setBatteryExternal(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(batteryExternal = enabled)
         repository.saveBatteryExternal(enabled)
+    }
+
+    fun setBatteryChargingColor(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(batteryChargingColor = enabled)
+        repository.saveBatteryChargingColor(enabled)
+    }
+
+    fun setBatteryPerformanceColor(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(batteryPerformanceColor = enabled)
+        repository.saveBatteryPerformanceColor(enabled)
+    }
+
+    fun setBatteryPercentBold(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(batteryPercentBold = enabled)
+        repository.saveBatteryPercentBold(enabled)
+    }
+
+    fun setBatteryStyle(style: BatteryIndicatorStyle) {
+        _uiState.value = _uiState.value.copy(batteryStyle = style)
+        repository.saveBatteryStyle(style)
+    }
+
+    fun setBatterySegmentedClassicColor(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(batterySegmentedClassicColor = enabled)
+        repository.saveBatterySegmentedClassicColor(enabled)
+    }
+
+    fun setBatterySegmentedChargingStyle(style: SegmentedChargingStyle) {
+        _uiState.value = _uiState.value.copy(batterySegmentedChargingStyle = style)
+        repository.saveBatterySegmentedChargingStyle(style)
     }
 
     fun showFormatHelpDialog() {
@@ -209,6 +311,8 @@ private fun Int.toArgbText(): String {
 
 data class StatusBarSettingsUiState(
     val displaySeconds: Boolean = false,
+    val displaySecondsLongPressToggle: Boolean = false,
+    val clockRedOneHour: Boolean = false,
     val customClock: Boolean = false,
     val clockFormat: String = "",
     val clockPreview: String = "",
@@ -222,6 +326,17 @@ data class StatusBarSettingsUiState(
     val textBold: Boolean = false,
     val notificationIconLimitOption: String = "",
     val hideNotificationOverflowDot: Boolean = false,
+    val chipsFilterEnabled: Boolean = false,
+    val chipsHideNotification: Boolean = false,
+    val chipsHideMedia: Boolean = false,
+    val chipsHideCharging: Boolean = false,
+    val chipsHideFlashlight: Boolean = false,
+    val chipsHideBluetoothHeadset: Boolean = false,
+    val chipsHideWelcomeBack: Boolean = false,
+    val chipsHideCall: Boolean = false,
+    val chipsHideScreenRecord: Boolean = false,
+    val chipsHideShareToApp: Boolean = false,
+    val chipsHideCastToOtherDevice: Boolean = false,
     val nativeNotificationIcon: Boolean = false,
     val networkSpeedSize: Boolean = false,
     val networkSpeedDoubleLayer: Boolean = false,
@@ -230,7 +345,14 @@ data class StatusBarSettingsUiState(
     val networkSpeedHideSlow: Boolean = false,
     val networkSpeedHideThreshold: Float = 10f,
     val networkSpeedHideBoth: Boolean = false,
+    val batteryIndicatorEnabled: Boolean = false,
     val batteryExternal: Boolean = false,
+    val batteryChargingColor: Boolean = false,
+    val batteryPerformanceColor: Boolean = false,
+    val batteryPercentBold: Boolean = false,
+    val batteryStyle: BatteryIndicatorStyle = BatteryIndicatorStyle.DEFAULT_FRAMED,
+    val batterySegmentedClassicColor: Boolean = true,
+    val batterySegmentedChargingStyle: SegmentedChargingStyle = SegmentedChargingStyle.FILL_FROM_EMPTY,
     val showFormatHelpDialog: Boolean = false,
     val showSaveSuccessDialog: Boolean = false,
     val isRestartProcessing: Boolean = false,

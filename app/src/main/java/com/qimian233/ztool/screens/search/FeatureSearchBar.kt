@@ -1,12 +1,21 @@
 package com.qimian233.ztool.screens.search
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,26 +26,40 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import com.qimian233.ztool.ui.icons.ZToolIcons
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -46,19 +69,13 @@ import com.qimian233.ztool.search.SearchParentMode
 import com.qimian233.ztool.search.SearchUiState
 import com.qimian233.ztool.search.SearchViewModel
 import com.qimian233.ztool.ui.components.LocalSearchOverlayState
+import com.qimian233.ztool.ui.components.searchOverlayCutout
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
+import com.qimian233.ztool.ui.theme.ZToolFontFamilyTextStyle
 
-/**
- * Docked, in-place feature search shared by the Features and Settings tabs. Both
- * frontend styles render their own search bar (material3 DockedSearchBar vs Miuix
- * SearchBar) above the same grouped result list, backed by one [SearchViewModel].
- *
- * The whole control is absent until [visible], then animates in; when collapsed it
- * animates out. It publishes its bounds to the shell's search overlay so the dim layer
- * can cut it out.
- */
+/** Docked feature search bar shared by the Features and Settings tabs. */
 @Composable
 fun FeatureSearchBar(
     visible: Boolean,
@@ -98,6 +115,15 @@ fun FeatureSearchBar(
                 .onGloballyPositioned { coordinates ->
                     overlayState.bounds = coordinates.boundsInRoot()
                 }
+                .let { base ->
+                    if (expanded) {
+                        base.pointerInput(onExpandedChange) {
+                            detectTapGestures { onExpandedChange(false) }
+                        }
+                    } else {
+                        base
+                    }
+                }
         ) {
             when (LocalZToolThemeSpec.current.style) {
                 FrontendStyle.Miuix -> MiuixFeatureSearchBar(
@@ -121,7 +147,6 @@ fun FeatureSearchBar(
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun Material3FeatureSearchBar(
     expanded: Boolean,
@@ -131,33 +156,105 @@ private fun Material3FeatureSearchBar(
     onOpenEntry: (SearchEntry) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    androidx.compose.material3.DockedSearchBar(
-        inputField = {
-            androidx.compose.material3.SearchBarDefaults.InputField(
-                // Required: the field's own sizeIn(minWidth = 360.dp) is the only width driver,
-                // while the bar around it is stretched by the caller's fillMaxWidth. Without this
-                // the tap/focus target stops at 360.dp even though the bar looks full width.
+    val searchBarState = rememberSearchBarState(
+        initialValue = if (expanded) SearchBarValue.Expanded else SearchBarValue.Collapsed
+    )
+    val textFieldState = rememberTextFieldState(initialText = uiState.query)
+
+    LaunchedEffect(uiState.query) {
+        if (textFieldState.text.toString() != uiState.query) {
+            textFieldState.setTextAndPlaceCursorAtEnd(uiState.query)
+        }
+    }
+
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.collect { query ->
+            onQueryChanged(query)
+        }
+    }
+
+    LaunchedEffect(searchBarState.targetValue) {
+        val targetExpanded = searchBarState.targetValue == SearchBarValue.Expanded
+        if (targetExpanded != expanded) {
+            onExpandedChange(targetExpanded)
+        }
+    }
+
+    LaunchedEffect(expanded) {
+        if (expanded && searchBarState.targetValue != SearchBarValue.Expanded) {
+            searchBarState.animateToExpanded()
+        } else if (!expanded && searchBarState.targetValue != SearchBarValue.Collapsed) {
+            searchBarState.animateToCollapsed()
+        }
+    }
+
+    val colors = SearchBarDefaults.colors()
+    Surface(
+        shape = SearchBarDefaults.dockedShape,
+        color = colors.containerColor,
+        contentColor = contentColorFor(colors.containerColor),
+        tonalElevation = SearchBarDefaults.TonalElevation,
+        shadowElevation = SearchBarDefaults.ShadowElevation,
+        modifier = modifier
+            .zIndex(1f)
+            .searchOverlayCutout(shape = SearchBarDefaults.dockedShape)
+            .pointerInput(Unit) { detectTapGestures {} }
+    ) {
+        Column {
+            SearchBarDefaults.InputField(
+                // Stretch the tap/focus target to match the full-width bar around it.
                 modifier = Modifier.fillMaxWidth(),
-                query = uiState.query,
-                onQueryChange = onQueryChanged,
+                textFieldState = textFieldState,
+                searchBarState = searchBarState,
                 onSearch = { onExpandedChange(false) },
-                expanded = expanded,
-                onExpandedChange = onExpandedChange,
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Rounded.Search,
+                        imageVector = ZToolIcons.Search,
                         contentDescription = null
                     )
-                }
+                },
+                colors = colors.inputFieldColors
             )
-        },
-        expanded = expanded,
-        onExpandedChange = onExpandedChange,
-        modifier = modifier,
-        content = { ResultsContent(uiState, onOpenEntry) }
-    )
+
+            AnimatedVisibility(
+                visible = expanded,
+                enter = DockedEnterTransition,
+                exit = DockedExitTransition
+            ) {
+                val windowContainerHeight = with(LocalDensity.current) {
+                    LocalWindowInfo.current.containerSize.height.toDp()
+                }
+                val maxHeight = windowContainerHeight * DockedExpandedTableMaxHeightScreenRatio
+                val minHeight = DockedExpandedTableMinHeight.coerceAtMost(maxHeight)
+
+                Column(Modifier.heightIn(min = minHeight, max = maxHeight)) {
+                    HorizontalDivider(color = colors.dividerColor)
+                    ResultsContent(uiState, onOpenEntry)
+                }
+            }
+        }
+    }
+
+    BackHandler(enabled = expanded) { onExpandedChange(false) }
 }
+
+private val DockedExpandedTableMinHeight = 240.dp
+private const val DockedExpandedTableMaxHeightScreenRatio = 2f / 3f
+private val DockedEnterEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
+private val DockedExitEasing = CubicBezierEasing(0.0f, 1.0f, 0.0f, 1.0f)
+private val DockedEnterFloatSpec: FiniteAnimationSpec<Float> =
+    tween(durationMillis = 600, delayMillis = 100, easing = DockedEnterEasing)
+private val DockedExitFloatSpec: FiniteAnimationSpec<Float> =
+    tween(durationMillis = 350, delayMillis = 100, easing = DockedExitEasing)
+private val DockedEnterSizeSpec: FiniteAnimationSpec<IntSize> =
+    tween(durationMillis = 600, delayMillis = 100, easing = DockedEnterEasing)
+private val DockedExitSizeSpec: FiniteAnimationSpec<IntSize> =
+    tween(durationMillis = 350, delayMillis = 100, easing = DockedExitEasing)
+private val DockedEnterTransition: EnterTransition =
+    fadeIn(DockedEnterFloatSpec) + expandVertically(DockedEnterSizeSpec)
+private val DockedExitTransition: ExitTransition =
+    fadeOut(DockedExitFloatSpec) + shrinkVertically(DockedExitSizeSpec)
 
 @Composable
 private fun MiuixFeatureSearchBar(
@@ -169,6 +266,7 @@ private fun MiuixFeatureSearchBar(
     modifier: Modifier = Modifier
 ) {
     val colorScheme = LocalZToolColorScheme.current
+    val resultCardShape = RoundedCornerShape(16.dp)
     top.yukonga.miuix.kmp.basic.SearchBar(
         inputField = {
             top.yukonga.miuix.kmp.basic.InputField(
@@ -177,7 +275,9 @@ private fun MiuixFeatureSearchBar(
                 onSearch = { onExpandedChange(false) },
                 expanded = expanded,
                 onExpandedChange = onExpandedChange,
-                label = stringResource(R.string.search_hint)
+                modifier = Modifier.searchOverlayCutout(shape = CircleShape),
+                label = stringResource(R.string.search_hint),
+                textStyle = ZToolFontFamilyTextStyle
             )
         },
         expanded = expanded,
@@ -191,7 +291,9 @@ private fun MiuixFeatureSearchBar(
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp)
                     .padding(top = 8.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .searchOverlayCutout(shape = resultCardShape)
+                    .clip(resultCardShape)
+                    .pointerInput(Unit) { detectTapGestures {} }
                     .background(colorScheme.surfaceContainer)
                     .padding(vertical = 4.dp)
             ) {
@@ -316,7 +418,7 @@ private fun SearchResultRow(
         }
         Spacer(modifier = Modifier.width(12.dp))
         Icon(
-            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+            imageVector = ZToolIcons.ArrowForward,
             contentDescription = null,
             tint = LocalZToolColorScheme.current.onSurfaceVariant
         )

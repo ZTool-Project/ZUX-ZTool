@@ -11,6 +11,7 @@ import com.qimian233.ztool.data.home.HomeRepository
 import com.qimian233.ztool.data.home.HomeTip
 import com.qimian233.ztool.data.home.HomeTipRepository
 import com.qimian233.ztool.data.home.UpdateCheckResult
+import com.qimian233.ztool.data.hotreload.HotReloadTrigger
 import com.qimian233.ztool.dexindex.base.DexIndexManager
 import com.qimian233.ztool.dexindex.base.DexIndexProgress
 import com.qimian233.ztool.dexindex.base.DexIndexRegistry
@@ -40,6 +41,10 @@ class HomeViewModel(
     val dexIndexState: StateFlow<DexIndexUiState> = _dexIndexState.asStateFlow()
 
     init {
+        _uiState.value = _uiState.value.copy(
+            isPrereleaseUpdateEnabled = repository.isPrereleaseChannelEnabled()
+        )
+
         // Hot update: observe module activation state changes and refresh the UI in real time
         viewModelScope.launch {
             ZToolApplication.isModuleActivatedFlow.collect { activated ->
@@ -58,12 +63,9 @@ class HomeViewModel(
             }
         }
 
-        // A hot reload triggered from the Advanced options screen has to reach this card at once.
-        // The launch decision in start() ran long before it, and this ViewModel outlives the home
-        // destination, so there is nothing left that would look again.
         viewModelScope.launch {
             tipRepository.pendingHotReload.collect { notice ->
-                if (notice != null) {
+                if (notice?.trigger == HotReloadTrigger.MANUAL) {
                     _uiState.value = _uiState.value.copy(tip = tipRepository.takeHotReloadTip())
                 }
             }
@@ -74,7 +76,8 @@ class HomeViewModel(
         if (started) return
         started = true
         _uiState.value = _uiState.value.copy(
-            isNonZuxOsWarningDismissed = repository.isNonZuxOsWarningDismissed()
+            isNonZuxOsWarningDismissed = repository.isNonZuxOsWarningDismissed(),
+            isPrereleaseUpdateEnabled = repository.isPrereleaseChannelEnabled()
         )
         checkEnvironment()
         resolveLaunchTip()
@@ -83,18 +86,10 @@ class HomeViewModel(
         }
     }
 
-    /**
-     * The one-shot tip decision for this app launch.
-     *
-     * Off the main thread: deciding it reads the package's install time from PackageManager and
-     * touches a marker file, and the card is worth nothing if waiting for it delays the first frame.
-     */
+    /** Resolves the one-shot tip for this app launch without overwriting an existing warning. */
     private fun resolveLaunchTip() {
         viewModelScope.launch(Dispatchers.IO) {
             val tip = tipRepository.resolveLaunchTip() ?: return@launch
-            // Not an unconditional overwrite: a manual reload landing in the same window already
-            // set the warning, and losing it to a dice roll is the one outcome this exists to
-            // prevent.
             _uiState.update { state -> if (state.tip == null) state.copy(tip = tip) else state }
         }
     }
@@ -213,6 +208,17 @@ class HomeViewModel(
     fun ignoreUpdate(versionCode: Int) {
         repository.ignoreUpdate(versionCode)
         _uiState.value = _uiState.value.copy(updateInfo = null)
+    }
+
+    fun setPrereleaseUpdateEnabled(enabled: Boolean) {
+        repository.setPrereleaseChannelEnabled(enabled)
+        _uiState.value = _uiState.value.copy(
+            isPrereleaseUpdateEnabled = enabled,
+            updateInfo = null,
+            updateCheckCompleted = false,
+            updateCheckError = null
+        )
+        checkAppUpdate(force = true)
     }
 
     fun dismissNonZuxOsWarning() {
@@ -368,6 +374,7 @@ data class HomeUiState(
     val updateCheckCompleted: Boolean = false,
     val updateCheckError: String? = null,
     val updateInfo: UpdateInfo? = null,
+    val isPrereleaseUpdateEnabled: Boolean = false,
     val configUpgradeDialogVisible: Boolean = false,
     val rebootConfirmation: RebootTarget? = null,
     /** The tip card to show, or null on the launches that show none. */
@@ -389,6 +396,7 @@ data class UpdateInfo(
     val versionCode: Int,
     val changelog: String,
     val downloadUrl: String,
+    val hasMedia: Boolean = false,
     val expanded: Boolean = false
 )
 

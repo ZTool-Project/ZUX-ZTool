@@ -1,5 +1,6 @@
 package com.qimian233.ztool.screens.systemframework
 
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
@@ -16,12 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Refresh
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,10 +27,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,6 +72,7 @@ fun FrameworkSettingsRoute(
     targetId: String? = null
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val owner = LocalViewModelStoreOwner.current
         ?: error("FrameworkSettingsRoute requires a ViewModelStoreOwner")
     val viewModel = remember(owner) {
@@ -108,26 +105,31 @@ fun FrameworkSettingsRoute(
             onBack = onBack,
             onRestart = viewModel::showRestartConfirmDialog,
             onKeepRotationChanged = viewModel::setKeepRotation,
+            onForceImmersiveModeChanged = viewModel::setForceImmersiveMode,
             onWorkModePortraitChanged = viewModel::setWorkModePortrait,
             onAllowGetPackagesChanged = viewModel::setAllowGetPackages,
             onDisableFlagSecureChanged = viewModel::setDisableFlagSecure,
+            onBypassWeakBiometricTimeoutChanged = viewModel::setBypassWeakBiometricTimeout,
             onForceOnOffAnimationChanged = viewModel::setForceOnOffAnimation,
             onForceOnOffAnimationDurationChanged = viewModel::setOnOffScreenAnimationDuration,
             onAiInputExpandChanged = viewModel::setAiInputExpand,
             onAiInputSignsChanged = viewModel::setAiInputSigns,
             onShowAiInputInfo = viewModel::showAiInputInfoDialog,
+            onHalfWidthPunctChanged = viewModel::setHalfWidthPunct,
+            onHalfWidthPunctSignsChanged = viewModel::setHalfWidthPunctSigns,
             onAllowUntrustedTouch = viewModel::setAllowUntrustedTouch,
             onAllowAllRestrictedSettingsChanged = viewModel::setAllowAllRestrictedSettings,
             onAllowRelativeAppLaunchChanged = viewModel::setAllowRelativeAppLaunch,
             onDisableHbmThermalLimitChanged = viewModel::setDisableHbmThermalLimit,
             onDisableVolumeWarnChanged = viewModel::setDisableVolumeWarn,
+            onDisableAlertWindowNotificationChanged = viewModel::setDisableAlertWindowNotification,
             onClipboardToastSuppressChanged = viewModel::setClipboardAccessToastSuppress,
             onSelectClipboardToastPackages = {
                 AppChooserDialog.show(
                     context,
                     viewModel.loadUserInstalledPackageNames(),
                     uiState.clipboardAccessToastPackages,
-                    context.getString(R.string.system_framework_clipboard_toast_apps_picker_title),
+                    resources.getString(R.string.system_framework_clipboard_toast_apps_picker_title),
                     object : AppChooserDialog.AppSelectionCallback {
                         override fun onSelected(selectedApps: List<AppChooserDialog.AppInfo>) {
                             viewModel.setClipboardAccessToastPackages(
@@ -202,9 +204,11 @@ private fun FrameworkSettingsScreen(
     onBack: () -> Unit,
     onRestart: () -> Unit,
     onKeepRotationChanged: (Boolean) -> Unit,
+    onForceImmersiveModeChanged: (Boolean) -> Unit,
     onWorkModePortraitChanged: (Boolean) -> Unit,
     onAllowGetPackagesChanged: (Boolean) -> Unit,
     onDisableFlagSecureChanged: (Boolean) -> Unit,
+    onBypassWeakBiometricTimeoutChanged: (Boolean) -> Unit,
     onForceOnOffAnimationChanged: (Boolean) -> Unit,
     onAllowUntrustedTouch: (Boolean) -> Unit,
     onAllowAllRestrictedSettingsChanged: (Boolean) -> Unit,
@@ -213,6 +217,7 @@ private fun FrameworkSettingsScreen(
     onAllowRelativeAppLaunchChanged: (Boolean) -> Unit,
     onDisableHbmThermalLimitChanged: (Boolean) -> Unit,
     onDisableVolumeWarnChanged: (Boolean) -> Unit,
+    onDisableAlertWindowNotificationChanged: (Boolean) -> Unit,
     onClipboardToastSuppressChanged: (Boolean) -> Unit,
     onSelectClipboardToastPackages: () -> Unit,
     onFineVolumeStepsChanged: (Boolean) -> Unit,
@@ -232,6 +237,8 @@ private fun FrameworkSettingsScreen(
     onPkgMgrBypassArscRestrictionChanged: (Boolean) -> Unit,
     onAiInputSignsChanged: (String) -> Unit,
     onShowAiInputInfo: () -> Unit,
+    onHalfWidthPunctChanged: (Boolean) -> Unit,
+    onHalfWidthPunctSignsChanged: (String) -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
 ) {
@@ -242,7 +249,7 @@ private fun FrameworkSettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = ZToolIcons.ArrowBack,
                             contentDescription = null
                         )
                     }
@@ -252,7 +259,7 @@ private fun FrameworkSettingsScreen(
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
                 onClick = onRestart,
-                icon = {Icon(imageVector = Icons.Rounded.Refresh, contentDescription = null)},
+                icon = {Icon(imageVector = ZToolIcons.Refresh, contentDescription = null)},
                 text = {Text(stringResource(R.string.common_restart_yes))})
         }
     ) { innerPadding ->
@@ -273,19 +280,24 @@ private fun FrameworkSettingsScreen(
                     sections = frameworkSettingsSections(
                         state = state,
                         onKeepRotationChanged = onKeepRotationChanged,
+                        onForceImmersiveModeChanged = onForceImmersiveModeChanged,
                         onWorkModePortraitChanged = onWorkModePortraitChanged,
                         onAllowGetPackagesChanged = onAllowGetPackagesChanged,
                         onDisableFlagSecureChanged = onDisableFlagSecureChanged,
+                        onBypassWeakBiometricTimeoutChanged = onBypassWeakBiometricTimeoutChanged,
                         onForceOnOffAnimationChanged = onForceOnOffAnimationChanged,
                         onForceOnOffAnimationDurationChanged = onForceOnOffAnimationDurationChanged,
                         onAiInputExpandChanged = onAiInputExpandChanged,
                         onAiInputSignsChanged = onAiInputSignsChanged,
                         onShowAiInputInfo = onShowAiInputInfo,
+                        onHalfWidthPunctChanged = onHalfWidthPunctChanged,
+                        onHalfWidthPunctSignsChanged = onHalfWidthPunctSignsChanged,
                         onAllowUntrustedTouch = onAllowUntrustedTouch,
                         onAllowAllRestrictedSettingsChanged = onAllowAllRestrictedSettingsChanged,
                         onAllowRelativeAppLaunchChanged = onAllowRelativeAppLaunchChanged,
                         onDisableHbmThermalLimitChanged = onDisableHbmThermalLimitChanged,
                         onDisableVolumeWarnChanged = onDisableVolumeWarnChanged,
+                        onDisableAlertWindowNotificationChanged = onDisableAlertWindowNotificationChanged,
                         onClipboardToastSuppressChanged = onClipboardToastSuppressChanged,
                         onSelectClipboardToastPackages = onSelectClipboardToastPackages,
                         onFineVolumeStepsChanged = onFineVolumeStepsChanged,
@@ -316,9 +328,11 @@ private fun FrameworkSettingsScreen(
 private fun frameworkSettingsSections(
     state: FrameworkSettingsUiState,
     onKeepRotationChanged: (Boolean) -> Unit,
+    onForceImmersiveModeChanged: (Boolean) -> Unit,
     onWorkModePortraitChanged: (Boolean) -> Unit,
     onAllowGetPackagesChanged: (Boolean) -> Unit,
     onDisableFlagSecureChanged: (Boolean) -> Unit,
+    onBypassWeakBiometricTimeoutChanged: (Boolean) -> Unit,
     onForceOnOffAnimationChanged: (Boolean) -> Unit,
     onAllowUntrustedTouch: (Boolean) -> Unit,
     onAllowAllRestrictedSettingsChanged: (Boolean) -> Unit,
@@ -327,6 +341,7 @@ private fun frameworkSettingsSections(
     onAllowRelativeAppLaunchChanged: (Boolean) -> Unit,
     onDisableHbmThermalLimitChanged: (Boolean) -> Unit,
     onDisableVolumeWarnChanged: (Boolean) -> Unit,
+    onDisableAlertWindowNotificationChanged: (Boolean) -> Unit,
     onClipboardToastSuppressChanged: (Boolean) -> Unit,
     onSelectClipboardToastPackages: () -> Unit,
     onFineVolumeStepsChanged: (Boolean) -> Unit,
@@ -345,12 +360,25 @@ private fun frameworkSettingsSections(
     onPkgMgrAllowHiddenApisSystemAppsChanged: (Boolean) -> Unit,
     onPkgMgrBypassArscRestrictionChanged: (Boolean) -> Unit,
     onAiInputSignsChanged: (String) -> Unit,
-    onShowAiInputInfo: () -> Unit
+    onShowAiInputInfo: () -> Unit,
+    onHalfWidthPunctChanged: (Boolean) -> Unit,
+    onHalfWidthPunctSignsChanged: (String) -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
             title = stringResource(R.string.system_framework_screen_and_display_title),
             items = buildList {
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_framework_force_immersive_mode_title),
+                        summary = stringResource(R.string.system_framework_force_immersive_mode_summary),
+                        checked = state.forceImmersiveMode,
+                        onCheckedChange = onForceImmersiveModeChanged,
+                        minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN,
+                        maxSdkVersion = Build.VERSION_CODES.CINNAMON_BUN,
+                        key = "framework_force_immersive_mode"
+                    )
+                )
                 add(
                     SettingItem.Switch(
                         title = stringResource(R.string.system_framework_keep_rotation_enable_title),
@@ -445,6 +473,16 @@ private fun frameworkSettingsSections(
                         checked = state.disableFlagSecure,
                         onCheckedChange = onDisableFlagSecureChanged,
                         key = "framework_disable_flag_secure"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_framework_bypass_weak_biometric_timeout_title),
+                        summary = stringResource(R.string.system_framework_bypass_weak_biometric_timeout_summary),
+                        checked = state.bypassWeakBiometricTimeout,
+                        onCheckedChange = onBypassWeakBiometricTimeoutChanged,
+                        minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN,
+                        key = "framework_bypass_weak_biometric_timeout"
                     )
                 )
                 add(
@@ -567,39 +605,77 @@ private fun frameworkSettingsSections(
         ),
         SettingSection(
             title = stringResource(R.string.system_framework_misc_title),
-            items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_framework_disable_volume_warn_title),
-                    checked = state.disableSafeVolumeWarn,
-                    onCheckedChange = onDisableVolumeWarnChanged,
-                    key = "framework_disable_volume_warn"
-                ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_framework_volume_key_nonlinear_title),
-                    summary = stringResource(R.string.system_framework_volume_key_nonlinear_summary),
-                    checked = state.volumeKeyNonlinear,
-                    onCheckedChange = onVolumeKeyNonlinearChanged,
-                    key = "framework_volume_key_nonlinear"
-                ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_framework_fine_volume_steps_title),
-                    summary = stringResource(R.string.system_framework_fine_volume_steps_summary),
-                    checked = state.fineVolumeSteps,
-                    onCheckedChange = onFineVolumeStepsChanged,
-                    key = "framework_fine_volume_steps"
-                ),
-                SettingItem.Custom(
-                    content = {
-                        AiInputSettingsContent(
-                            state = state,
-                            onAiInputExpandChanged = onAiInputExpandChanged,
-                            onAiInputSignsChanged = onAiInputSignsChanged,
-                            onShowAiInputInfo = onShowAiInputInfo
-                        )
-                    },
-                    key = "framework_ai_input_expand"
+            items = buildList {
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_framework_disable_volume_warn_title),
+                        checked = state.disableSafeVolumeWarn,
+                        onCheckedChange = onDisableVolumeWarnChanged,
+                        key = "framework_disable_volume_warn"
+                    )
                 )
-            )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_framework_disable_alert_window_notification_title),
+                        checked = state.disableAlertWindowNotification,
+                        onCheckedChange = onDisableAlertWindowNotificationChanged,
+                        key = "framework_disable_alert_window_notification"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_framework_volume_key_nonlinear_title),
+                        summary = stringResource(R.string.system_framework_volume_key_nonlinear_summary),
+                        checked = state.volumeKeyNonlinear,
+                        onCheckedChange = onVolumeKeyNonlinearChanged,
+                        key = "framework_volume_key_nonlinear"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_framework_fine_volume_steps_title),
+                        summary = stringResource(R.string.system_framework_fine_volume_steps_summary),
+                        checked = state.fineVolumeSteps,
+                        onCheckedChange = onFineVolumeStepsChanged,
+                        key = "framework_fine_volume_steps"
+                    )
+                )
+                add(
+                    SettingItem.Custom(
+                        content = {
+                            AiInputSettingsContent(
+                                state = state,
+                                onAiInputExpandChanged = onAiInputExpandChanged,
+                                onAiInputSignsChanged = onAiInputSignsChanged,
+                                onShowAiInputInfo = onShowAiInputInfo
+                            )
+                        },
+                        key = "framework_ai_input_expand"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_framework_half_width_punct_title),
+                        summary = stringResource(R.string.system_framework_half_width_punct_summary),
+                        checked = state.halfWidthPunct,
+                        onCheckedChange = onHalfWidthPunctChanged,
+                        minSdkVersion = Build.VERSION_CODES.TIRAMISU,
+                        key = "framework_half_width_punct"
+                    )
+                )
+                if (state.halfWidthPunct) {
+                    add(
+                        SettingItem.TextInput(
+                            label = stringResource(R.string.system_framework_half_width_punct_hint),
+                            summary = stringResource(R.string.system_framework_half_width_punct_supporting),
+                            value = state.halfWidthPunctSigns,
+                            onValueChange = onHalfWidthPunctSignsChanged,
+                            minSdkVersion = Build.VERSION_CODES.TIRAMISU,
+                            key = "framework_half_width_punct_signs"
+                        )
+                    )
+                }
+            }
         ),
         SettingSection(
             title = stringResource(R.string.system_framework_pen_haptic_title),
@@ -694,7 +770,7 @@ private fun AiInputSettingsContent(
             modifier = Modifier.padding(start = 12.dp)
         ) {
             Icon(
-                imageVector = Icons.Rounded.Info,
+                imageVector = ZToolIcons.Info,
                 contentDescription = null,
                 tint = LocalZToolColorScheme.current.onSurfaceVariant
             )
@@ -831,7 +907,7 @@ private fun PenHapticRedirectRuleRow(
             modifier = Modifier.weight(1f)
         )
         Icon(
-            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+            imageVector = ZToolIcons.ArrowForward,
             contentDescription = null,
             tint = LocalZToolColorScheme.current.onSurfaceVariant,
             modifier = Modifier.size(18.dp)
@@ -846,7 +922,7 @@ private fun PenHapticRedirectRuleRow(
         )
         IconButton(onClick = { onRemoveRule(rule.sourceId) }) {
             Icon(
-                imageVector = Icons.Rounded.Delete,
+                imageVector = ZToolIcons.Delete,
                 contentDescription = stringResource(R.string.system_framework_pen_haptic_remove_rule_button),
                 tint = LocalZToolColorScheme.current.onSurfaceVariant
             )
@@ -877,7 +953,7 @@ private fun ClipboardToastPackagesRow(
         )
         Spacer(modifier = Modifier.width(16.dp))
         Icon(
-            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+            imageVector = ZToolIcons.ArrowForward,
             contentDescription = null,
             tint = LocalZToolColorScheme.current.onSurfaceVariant
         )

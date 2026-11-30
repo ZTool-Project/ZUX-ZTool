@@ -73,7 +73,7 @@ object FileUtils {
     ): Boolean {
         if (sourceDir == null || !sourceDir.exists() || !sourceDir.isDirectory || outputZip == null) return false
 
-        try {
+        return try {
             FileOutputStream(outputZip).use { fos ->
                 ZipOutputStream(fos).use { zos ->
                     val buffer = ByteArray(1024)
@@ -88,24 +88,79 @@ object FileUtils {
                     }
                 }
             }
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Package selected [directories] (zip prefix -> directory) and root [extraEntries]
+     * into [outputZip]. Returns false and removes [outputZip] if zero entries are written.
+     */
+    fun createZipFromEntries(
+        directories: Map<String, File>,
+        outputZip: File?,
+        extraEntries: Map<String, ByteArray> = emptyMap()
+    ): Boolean {
+        if (outputZip == null) return false
+
+        var writtenEntries = 0
+        try {
+            FileOutputStream(outputZip).use { fos ->
+                ZipOutputStream(fos).use { zos ->
+                    val buffer = ByteArray(1024)
+
+                    for ((prefix, dir) in directories) {
+                        if (!dir.exists() || !dir.isDirectory) continue
+                        val cleanPrefix = prefix.trim('/')
+                        val basePath = dir.absolutePath
+                        writtenEntries += addFilesToZip(dir, basePath, cleanPrefix, zos, buffer)
+                    }
+
+                    for ((entryName, content) in extraEntries) {
+                        zos.putNextEntry(ZipEntry(entryName))
+                        zos.write(content)
+                        zos.closeEntry()
+                        writtenEntries++
+                    }
+                }
+            }
+            if (writtenEntries == 0) {
+                outputZip.delete()
+                return false
+            }
             return true
         } catch (e: Exception) {
+            outputZip.delete()
             return false
         }
     }
 
     private fun addFilesToZip(dir: File, basePath: String, zos: ZipOutputStream, buffer: ByteArray) {
-        val files = dir.listFiles() ?: return
+        addFilesToZip(dir, basePath, "", zos, buffer)
+    }
+
+    private fun addFilesToZip(
+        dir: File,
+        basePath: String,
+        prefix: String,
+        zos: ZipOutputStream,
+        buffer: ByteArray
+    ): Int {
+        val files = dir.listFiles() ?: return 0
+        var count = 0
 
         for (file in files) {
             if (file.isDirectory) {
-                addFilesToZip(file, basePath, zos, buffer)
+                count += addFilesToZip(file, basePath, prefix, zos, buffer)
             } else {
                 // Normalize path separators for zip entries
                 val relativePath = file.absolutePath.substring(basePath.length + 1).replace(File.separatorChar, '/')
+                val entryName = if (prefix.isEmpty()) relativePath else "$prefix/$relativePath"
 
                 FileInputStream(file).use { fis ->
-                    val zipEntry = ZipEntry(relativePath)
+                    val zipEntry = ZipEntry(entryName)
                     zos.putNextEntry(zipEntry)
 
                     var length: Int
@@ -113,9 +168,11 @@ object FileUtils {
                         zos.write(buffer, 0, length)
                     }
                     zos.closeEntry()
+                    count++
                 }
             }
         }
+        return count
     }
 
     // Recursively delete a directory

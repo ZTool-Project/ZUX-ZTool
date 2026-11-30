@@ -11,10 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Refresh
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -43,6 +40,7 @@ import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.components.wallpaperZoomModeDropdown
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.data.systemui.AnimationWallpaperSettingsUiState
 import com.qimian233.ztool.viewmodel.AnimationWallpaperSettingsViewModel
@@ -162,6 +160,8 @@ fun AnimationWallpaperSettingsRoute(
             onChargeAnimDurationMsChanged = viewModel::setChargeAnimDurationMs,
             onDesktopLiveWallpaperChanged = viewModel::setDesktopLiveWallpaper,
             onWallpaperScaleModeChanged = viewModel::setWallpaperScaleMode,
+            onShadeWallpaperZoomFollowChanged = viewModel::setShadeWallpaperZoomFollow,
+            onShadeWallpaperZoomModeChanged = viewModel::setShadeWallpaperZoomMode,
             onRestartScope = viewModel::showRestartDialog,
             onSelectPortraitVideo = { portraitVideoLauncher.launch(arrayOf("video/*")) },
             onSelectLandVideo = { landVideoLauncher.launch(arrayOf("video/*")) },
@@ -213,6 +213,8 @@ private fun AnimationWallpaperSettingsScreen(
     onChargeAnimDurationMsChanged: (Int) -> Unit,
     onDesktopLiveWallpaperChanged: (Boolean) -> Unit,
     onWallpaperScaleModeChanged: (String) -> Unit,
+    onShadeWallpaperZoomFollowChanged: (Boolean) -> Unit,
+    onShadeWallpaperZoomModeChanged: (String) -> Unit,
     onRestartScope: () -> Unit,
     onSelectPortraitVideo: () -> Unit,
     onSelectLandVideo: () -> Unit,
@@ -228,7 +230,7 @@ private fun AnimationWallpaperSettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = ZToolIcons.ArrowBack,
                             contentDescription = null
                         )
                     }
@@ -238,7 +240,7 @@ private fun AnimationWallpaperSettingsScreen(
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
                 onClick = onRestartScope,
-                icon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
+                icon = { Icon(ZToolIcons.Refresh, contentDescription = null) },
                 text = { Text(stringResource(R.string.common_restart_yes)) }
             )
         }
@@ -266,6 +268,8 @@ private fun AnimationWallpaperSettingsScreen(
                         onChargeAnimDurationMsChanged = onChargeAnimDurationMsChanged,
                         onDesktopLiveWallpaperChanged = onDesktopLiveWallpaperChanged,
                         onWallpaperScaleModeChanged = onWallpaperScaleModeChanged,
+                        onShadeWallpaperZoomFollowChanged = onShadeWallpaperZoomFollowChanged,
+                        onShadeWallpaperZoomModeChanged = onShadeWallpaperZoomModeChanged,
                         onSelectPortraitVideo = onSelectPortraitVideo,
                         onSelectLandVideo = onSelectLandVideo,
                         onSelectWpPortraitVideo = onSelectWpPortraitVideo,
@@ -289,6 +293,8 @@ private fun animationWallpaperSettingsSections(
     onChargeAnimDurationMsChanged: (Int) -> Unit,
     onDesktopLiveWallpaperChanged: (Boolean) -> Unit,
     onWallpaperScaleModeChanged: (String) -> Unit,
+    onShadeWallpaperZoomFollowChanged: (Boolean) -> Unit,
+    onShadeWallpaperZoomModeChanged: (String) -> Unit,
     onSelectPortraitVideo: () -> Unit,
     onSelectLandVideo: () -> Unit,
     onSelectWpPortraitVideo: () -> Unit,
@@ -326,7 +332,7 @@ private fun animationWallpaperSettingsSections(
                     onClick = onSelectPortraitVideo,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -340,7 +346,7 @@ private fun animationWallpaperSettingsSections(
                     onClick = onSelectLandVideo,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -412,7 +418,7 @@ private fun animationWallpaperSettingsSections(
                     onClick = onSelectWpPortraitVideo,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
@@ -426,12 +432,33 @@ private fun animationWallpaperSettingsSections(
                     onClick = onSelectWpLandVideo,
                     trailingContent = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            imageVector = ZToolIcons.ArrowForward,
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
                     },
                     key = "animation_desktop_live_wallpaper_land"
+                )
+            )
+        }
+    }
+
+    val wallpaperZoomItems = buildList {
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.system_ui_animation_shade_wallpaper_zoom_title),
+                summary = stringResource(R.string.system_ui_animation_shade_wallpaper_zoom_summary),
+                checked = state.shadeWallpaperZoomFollow,
+                onCheckedChange = onShadeWallpaperZoomFollowChanged,
+                key = "animation_shade_wallpaper_zoom"
+            )
+        )
+        if (state.shadeWallpaperZoomFollow) {
+            add(
+                wallpaperZoomModeDropdown(
+                    selectedMode = state.shadeWallpaperZoomMode,
+                    onModeSelected = onShadeWallpaperZoomModeChanged,
+                    key = "animation_shade_wallpaper_zoom_mode"
                 )
             )
         }
@@ -445,6 +472,10 @@ private fun animationWallpaperSettingsSections(
         SettingSection(
             title = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_title),
             items = desktopWallpaperItems
+        ),
+        SettingSection(
+            title = stringResource(R.string.system_ui_animation_wallpaper_zoom_title),
+            items = wallpaperZoomItems
         )
     )
 }

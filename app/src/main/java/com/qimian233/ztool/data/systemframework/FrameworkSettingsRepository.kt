@@ -20,11 +20,27 @@ class FrameworkSettingsRepository(
     fun loadState(): FrameworkSettingsUiState {
         val aiInputSigns = prefsUtils.loadStringSetting(KEY_AI_INPUT_EXPAND_SIGNS, "")
         return FrameworkSettingsUiState(
+            forceImmersiveMode = prefsUtils.loadBooleanSetting(
+                PreferenceKeys.FORCE_IMMERSIVE_MODE.name,
+                PreferenceKeys.FORCE_IMMERSIVE_MODE.default
+            ),
             allowGetPackages = prefsUtils.loadBooleanSetting(KEY_ALLOW_GET_PACKAGES, false),
             keepRotation = prefsUtils.loadBooleanSetting(KEY_KEEP_ROTATION, false),
             workModePortrait = prefsUtils.loadBooleanSetting(KEY_WORK_MODE_PORTRAIT, false),
             disableFlagSecure = prefsUtils.loadBooleanSetting(KEY_DISABLE_FLAG_SECURE, false),
+            bypassWeakBiometricTimeout = prefsUtils.loadBooleanSetting(
+                PreferenceKeys.BYPASS_WEAK_BIOMETRIC_TIMEOUT.name,
+                PreferenceKeys.BYPASS_WEAK_BIOMETRIC_TIMEOUT.default
+            ),
             aiInputExpand = prefsUtils.loadBooleanSetting(KEY_AI_INPUT_EXPAND, false),
+            halfWidthPunct = prefsUtils.loadBooleanSetting(
+                KEY_HALF_WIDTH_PUNCT,
+                PreferenceKeys.HALF_WIDTH_PUNCT.default
+            ),
+            halfWidthPunctSigns = prefsUtils.loadStringSetting(
+                KEY_HALF_WIDTH_PUNCT_SIGNS,
+                DEFAULT_HALF_WIDTH_PUNCT_SIGNS
+            ),
             forceOnOffAnimation = prefsUtils.loadBooleanSetting(KEY_FORCE_ON_OFF_ANIMATION, false),
             forceOnOffAnimationDuration = normalizeScreenOnOffAnimationDuration(
                 prefsUtils.loadIntegerSetting(KEY_SCREEN_ON_OFF_ANIMATION_DURATION, 400)
@@ -35,6 +51,10 @@ class FrameworkSettingsRepository(
             forceRelativeAppFreeform = prefsUtils.loadBooleanSetting(FORCE_RELATIVE_APP_FREEFORM, false),
             disableHbmThermalLimit = prefsUtils.loadBooleanSetting(KEY_DISABLE_HBM_THERMAL_LIMIT, false),
             disableSafeVolumeWarn = prefsUtils.loadBooleanSetting(KEY_DISABLE_SAFE_VOLUME_WARNING, false),
+            disableAlertWindowNotification = prefsUtils.loadBooleanSetting(
+                KEY_DISABLE_ALERT_WINDOW_NOTIFICATION,
+                PreferenceKeys.DISABLE_ALERT_WINDOW_NOTIFICATION.default
+            ),
             fineVolumeSteps = prefsUtils.loadBooleanSetting(KEY_FINE_VOLUME_STEPS, false),
             volumeKeyNonlinear = prefsUtils.loadBooleanSetting(KEY_VOLUME_KEY_NONLINEAR, false),
             pkgMgrAllowDowngrade = prefsUtils.loadBooleanSetting(KEY_PKG_MGR_ALLOW_DOWNGRADE, false),
@@ -60,6 +80,10 @@ class FrameworkSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_KEEP_ROTATION, enabled)
     }
 
+    fun saveForceImmersiveMode(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(PreferenceKeys.FORCE_IMMERSIVE_MODE.name, enabled)
+    }
+
     fun saveWorkModePortrait(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_WORK_MODE_PORTRAIT, enabled)
     }
@@ -72,12 +96,24 @@ class FrameworkSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_DISABLE_FLAG_SECURE, enabled)
     }
 
+    fun saveBypassWeakBiometricTimeout(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(PreferenceKeys.BYPASS_WEAK_BIOMETRIC_TIMEOUT.name, enabled)
+    }
+
     fun saveAiInputExpand(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_AI_INPUT_EXPAND, enabled)
     }
 
     fun saveAiInputSigns(value: String) {
         prefsUtils.saveStringSetting(KEY_AI_INPUT_EXPAND_SIGNS, value)
+    }
+
+    fun saveHalfWidthPunct(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_HALF_WIDTH_PUNCT, enabled)
+    }
+
+    fun saveHalfWidthPunctSigns(value: String) {
+        prefsUtils.saveStringSetting(KEY_HALF_WIDTH_PUNCT_SIGNS, value)
     }
 
     fun saveForceScreenOnOffAnimation (value: Boolean) {
@@ -142,6 +178,10 @@ class FrameworkSettingsRepository(
 
     fun saveDisableVolumeWarn(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_DISABLE_SAFE_VOLUME_WARNING, enabled)
+    }
+
+    fun saveDisableAlertWindowNotification(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_DISABLE_ALERT_WINDOW_NOTIFICATION, enabled)
     }
 
     fun saveClipboardAccessToastSuppress(enabled: Boolean) {
@@ -241,12 +281,8 @@ class FrameworkSettingsRepository(
         }
     }
 
-    /**
-     * Clears the ZUI-persisted night-mode override (ui_night_mode_override_on/off)
-     * and kicks UiModeManagerService to recompute, restoring "sunset to sunrise"
-     * auto switching when it is pinned to light mode by a stale override.
-     * See docs/archive/bug_report_zui_dark_mode_auto.md.
-     */
+    /** Clears the persisted ZUI night-mode override and restores automatic switching. */
+    // See docs/archive/bug_report_zui_dark_mode_auto.md.
     fun fixNightModeOverride(): ShellResult {
         val clearCmd =
             "settings put secure ui_night_mode_override_off 0 && " +
@@ -285,6 +321,9 @@ class FrameworkSettingsRepository(
         private val KEY_DISABLE_FLAG_SECURE = PreferenceKeys.DISABLE_FLAG_SECURE.name
         private val KEY_AI_INPUT_EXPAND = PreferenceKeys.AI_INPUT_EXPAND.name
         private val KEY_AI_INPUT_EXPAND_SIGNS = PreferenceKeys.AI_INPUT_EXPAND_SIGNS.name
+        private val KEY_HALF_WIDTH_PUNCT = PreferenceKeys.HALF_WIDTH_PUNCT.name
+        private val KEY_HALF_WIDTH_PUNCT_SIGNS = PreferenceKeys.HALF_WIDTH_PUNCT_SIGNS.name
+        private val DEFAULT_HALF_WIDTH_PUNCT_SIGNS = PreferenceKeys.HALF_WIDTH_PUNCT_SIGNS.default
         private val KEY_FORCE_ON_OFF_ANIMATION = PreferenceKeys.FORCE_SCREEN_ON_OFF_ANIMATION.name
         private val KEY_SCREEN_ON_OFF_ANIMATION_DURATION = PreferenceKeys.SCREEN_ON_OFF_ANIMATION_MS.name
         private const val SCREEN_ON_OFF_ANIMATION_MIN_MS = 0
@@ -301,6 +340,8 @@ class FrameworkSettingsRepository(
         private val KEY_PEN_HAPTIC_REDIRECT_RULES =
             PreferenceKeys.PEN_HAPTIC_WAVEFORM_REDIRECT_RULES.name
         private val KEY_DISABLE_SAFE_VOLUME_WARNING = PreferenceKeys.DISABLE_SAFE_VOLUME_WARNING.name
+        private val KEY_DISABLE_ALERT_WINDOW_NOTIFICATION =
+            PreferenceKeys.DISABLE_ALERT_WINDOW_NOTIFICATION.name
 
         private val KEY_CLIPBOARD_ACCESS_TOAST_SUPPRESS =
             PreferenceKeys.CLIPBOARD_ACCESS_TOAST_SUPPRESS.name

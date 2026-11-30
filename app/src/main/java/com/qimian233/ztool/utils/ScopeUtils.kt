@@ -43,6 +43,34 @@ object ScopeUtils {
         data class Failure(val message: String) : RestartResult
     }
 
+    /** Execution plan derived from a set of scopes to restart. */
+    sealed interface RestartPlan {
+        /** Full system reboot; subsumes any co-selected app scopes. */
+        data object RebootSystem : RestartPlan
+
+        /** Per-package restart ordered with [HowToRestart.AmStop] before [HowToRestart.KillAll]. */
+        data class RestartApps(val scopes: List<Scope>) : RestartPlan
+    }
+
+    /**
+     * Plans how to restart [scopes]: any [HowToRestart.Reboot] scope promotes the plan to
+     * [RestartPlan.RebootSystem]; otherwise deduplicates and orders `AmStop` before `KillAll`.
+     */
+    fun planRestart(scopes: Collection<Scope>): RestartPlan {
+        val unique = scopes.distinct()
+        if (unique.any { it.howToRestart == HowToRestart.Reboot }) {
+            return RestartPlan.RebootSystem
+        }
+        val ordered = unique.sortedBy { scope ->
+            when (scope.howToRestart) {
+                HowToRestart.AmStop -> 0
+                HowToRestart.KillAll -> 1
+                HowToRestart.Reboot -> 2
+            }
+        }
+        return RestartPlan.RestartApps(ordered)
+    }
+
     /**
      * Restarts a group of scope processes, dispatching by each Scope's registered
      * [HowToRestart] strategy:

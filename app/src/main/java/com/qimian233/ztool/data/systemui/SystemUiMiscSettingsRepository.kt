@@ -10,19 +10,11 @@ class SystemUiMiscSettingsRepository(context: Context) {
     private val prefsUtils = ModulePreferencesUtils(context)
 
     fun loadState(): SystemUiMiscSettingsUiState {
-        // ZUXOS 2.0 (Android 17) ships the native rebound fix; force the hook off there.
-        val shadeReboundFixed = android.os.Build.VERSION.SDK_INT >= SHADE_REBOUND_FIXED_SDK
-        if (shadeReboundFixed) {
-            saveShadeReboundFix(false)
-        }
         return SystemUiMiscSettingsUiState(
             guestModeController = prefsUtils.loadBooleanSetting(KEY_GUEST_MODE_CONTROLLER, false),
-            disableBiometricErrorVibration = prefsUtils.loadBooleanSetting(KEY_DISABLE_BIOMETRIC_ERROR_VIBRATION, false),
             bypassFaceAuthTimeout = prefsUtils.loadBooleanSetting(KEY_BYPASS_FACE_AUTH_TIMEOUT, false),
             aospScrollCapture = prefsUtils.loadBooleanSetting(KEY_FORCE_LONG_SCREENSHOT_AOSP, false),
-            shadeReboundFix = if (shadeReboundFixed) false
-            else prefsUtils.loadBooleanSetting(KEY_SHADE_REBOUND_FIX, false),
-            shadeReboundFixFixed = shadeReboundFixed,
+            shadeReboundFix = prefsUtils.loadBooleanSetting(KEY_SHADE_REBOUND_FIX, false),
             freeformFullscreenThreshold = prefsUtils.loadBooleanSetting(
                 KEY_LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD,
                 false
@@ -51,11 +43,42 @@ class SystemUiMiscSettingsRepository(context: Context) {
                 KEY_SYSTEM_UI_FREEFORM_NO_FOREHEAD,
                 false
             ),
+            freeformNonlinearAnim = prefsUtils.loadBooleanSetting(
+                KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM,
+                false
+            ),
+            freeformNonlinearAnimOpen = prefsUtils.loadBooleanSetting(
+                KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_OPEN,
+                PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_OPEN.default
+            ),
+            freeformNonlinearAnimClose = prefsUtils.loadBooleanSetting(
+                KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_CLOSE,
+                PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_CLOSE.default
+            ),
+            freeformNonlinearAnimBoundsChange = prefsUtils.loadBooleanSetting(
+                KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BOUNDS_CHANGE,
+                PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BOUNDS_CHANGE.default
+            ),
+            freeformNonlinearAnimEdgeSnapBack = prefsUtils.loadBooleanSetting(
+                KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_SNAP_BACK,
+                PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_SNAP_BACK.default
+            ),
+            freeformNonlinearAnimEdgeDock = prefsUtils.loadBooleanSetting(
+                KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_DOCK,
+                PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_DOCK.default
+            ),
+            freeformNonlinearAnimBubbleRestore = prefsUtils.loadBooleanSetting(
+                KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BUBBLE_RESTORE,
+                PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BUBBLE_RESTORE.default
+            ),
+            freeformHandleMenuAnim = prefsUtils.loadBooleanSetting(
+                KEY_SYSTEM_UI_FREEFORM_HANDLE_MENU_ANIM,
+                false
+            ),
         )
     }
 
     fun saveGuestModeController(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_GUEST_MODE_CONTROLLER, enabled)
-    fun saveDisableBiometricErrorVibration(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_DISABLE_BIOMETRIC_ERROR_VIBRATION, enabled)
     fun saveBypassFaceAuthTimeout(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_BYPASS_FACE_AUTH_TIMEOUT, enabled)
     fun saveAospScrollCapture(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_FORCE_LONG_SCREENSHOT_AOSP, enabled)
     fun saveShadeReboundFix(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_SHADE_REBOUND_FIX, enabled)
@@ -90,6 +113,38 @@ class SystemUiMiscSettingsRepository(context: Context) {
         prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_NO_FOREHEAD, enabled)
     }
 
+    fun saveFreeformNonlinearAnim(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM, enabled)
+    }
+
+    fun saveFreeformNonlinearAnimOpen(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_OPEN, enabled)
+    }
+
+    fun saveFreeformNonlinearAnimClose(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_CLOSE, enabled)
+    }
+
+    fun saveFreeformNonlinearAnimBoundsChange(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BOUNDS_CHANGE, enabled)
+    }
+
+    fun saveFreeformNonlinearAnimEdgeSnapBack(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_SNAP_BACK, enabled)
+    }
+
+    fun saveFreeformNonlinearAnimEdgeDock(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_DOCK, enabled)
+    }
+
+    fun saveFreeformNonlinearAnimBubbleRestore(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BUBBLE_RESTORE, enabled)
+    }
+
+    fun saveFreeformHandleMenuAnim(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_HANDLE_MENU_ANIM, enabled)
+    }
+
     fun forceStopScope(): ShellActionResult {
         val scopes = ScopeUtils.getScopes(FeatureDestination.SystemUi)
         return when (val result = ScopeUtils.restartScope(scopes)) {
@@ -101,11 +156,9 @@ class SystemUiMiscSettingsRepository(context: Context) {
 
     companion object {
         private val KEY_GUEST_MODE_CONTROLLER = PreferenceKeys.GUEST_MODE_CONTROLLER.name
-        private val KEY_DISABLE_BIOMETRIC_ERROR_VIBRATION = PreferenceKeys.DISABLE_BIOMETRIC_ERROR_VIBRATION.name
         private val KEY_BYPASS_FACE_AUTH_TIMEOUT = PreferenceKeys.BYPASS_FACE_AUTH_TIMEOUT.name
         private val KEY_FORCE_LONG_SCREENSHOT_AOSP = PreferenceKeys.FORCE_LONG_SCREENSHOT_AOSP.name
         private val KEY_SHADE_REBOUND_FIX = PreferenceKeys.SHADE_REBOUND_FIX.name
-        private const val SHADE_REBOUND_FIXED_SDK = 37
         private val KEY_LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD =
             PreferenceKeys.LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD.name
         private val KEY_LAUNCHER_FREEFORM_FULLSCREEN_WIDTH_PERCENT =
@@ -118,6 +171,22 @@ class SystemUiMiscSettingsRepository(context: Context) {
             PreferenceKeys.SYSTEM_UI_CORNER_HANDLE_AUTO_HIDE.name
         private val KEY_SYSTEM_UI_FREEFORM_NO_FOREHEAD =
             PreferenceKeys.SYSTEM_UI_FREEFORM_NO_FOREHEAD.name
+        private val KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM =
+            PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM.name
+        private val KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_OPEN =
+            PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_OPEN.name
+        private val KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_CLOSE =
+            PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_CLOSE.name
+        private val KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BOUNDS_CHANGE =
+            PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BOUNDS_CHANGE.name
+        private val KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_SNAP_BACK =
+            PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_SNAP_BACK.name
+        private val KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_DOCK =
+            PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_DOCK.name
+        private val KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BUBBLE_RESTORE =
+            PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BUBBLE_RESTORE.name
+        private val KEY_SYSTEM_UI_FREEFORM_HANDLE_MENU_ANIM =
+            PreferenceKeys.SYSTEM_UI_FREEFORM_HANDLE_MENU_ANIM.name
 
         // Fullscreen thresholds are percentages of the current display; 100 % disables
         // that direction and both at 100 % keeps the window out of fullscreen.
@@ -136,17 +205,23 @@ class SystemUiMiscSettingsRepository(context: Context) {
 
 data class SystemUiMiscSettingsUiState(
     val guestModeController: Boolean = false,
-    val disableBiometricErrorVibration: Boolean = false,
     val bypassFaceAuthTimeout: Boolean = false,
     val aospScrollCapture: Boolean = false,
     val shadeReboundFix: Boolean = false,
-    val shadeReboundFixFixed: Boolean = false,
     val freeformFullscreenThreshold: Boolean = false,
     val freeformFullscreenWidthPercent: Int = 85,
     val freeformFullscreenHeightPercent: Int = 85,
     val freeformBottomEdgeResize: Boolean = false,
     val cornerHandleAutoHide: Boolean = true,
     val freeformNoForehead: Boolean = false,
+    val freeformNonlinearAnim: Boolean = false,
+    val freeformNonlinearAnimOpen: Boolean = true,
+    val freeformNonlinearAnimClose: Boolean = true,
+    val freeformNonlinearAnimBoundsChange: Boolean = true,
+    val freeformNonlinearAnimEdgeSnapBack: Boolean = true,
+    val freeformNonlinearAnimEdgeDock: Boolean = true,
+    val freeformNonlinearAnimBubbleRestore: Boolean = true,
+    val freeformHandleMenuAnim: Boolean = false,
     val isRestartProcessing: Boolean = false,
     val showRestartDialog: Boolean = false
 )
