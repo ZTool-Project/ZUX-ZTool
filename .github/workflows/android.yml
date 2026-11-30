@@ -133,12 +133,13 @@ jobs:
           fi
 
       # ---- 只在需要构建时才 setup JDK 和准备 gradlew ----
-      - name: Set up JDK 17
+      - name: Set up JDK 25
         if: steps.check.outputs.should_build == 'true'
         uses: actions/setup-java@v6
         with:
-          java-version: '17'
+          java-version: '25'
           distribution: 'temurin'
+          check-latest: true
           cache: gradle
 
       - name: Grant execute permission for gradlew
