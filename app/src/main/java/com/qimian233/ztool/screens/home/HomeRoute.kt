@@ -4,30 +4,22 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.qimian233.ztool.ui.icons.ZToolIcons
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -41,7 +33,8 @@ import com.qimian233.ztool.data.home.HomeRepository
 import com.qimian233.ztool.data.home.HomeTipRepository
 import com.qimian233.ztool.ui.components.DexIndexProgressDialog
 import com.qimian233.ztool.ui.components.ZToolDialog
-import com.qimian233.ztool.ui.components.ZToolFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolFabPopupMenu
+import com.qimian233.ztool.ui.components.ZToolFabPopupMenuItem
 import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolTextButton
@@ -204,8 +197,6 @@ private fun HomeScreen(
     onOpenUpdate: (String) -> Unit,
     onRefreshEnvironment: () -> Unit
 ) {
-    var showRebootMenu by remember { mutableStateOf(false) }
-
     ZToolScaffold (
         topBar = {
             ZToolTopAppBar(
@@ -215,37 +206,22 @@ private fun HomeScreen(
         },
         floatingActionButton = {
             if (state.isRootAvailable) {
-                Box {
-                    ZToolFloatingActionButton(onClick = { showRebootMenu = true }) {
-                        Icon(
-                            imageVector = ZToolIcons.Refresh,
-                            contentDescription = null
+                val rebootItems = RebootTarget.entries
+                    .filter { target ->
+                        target != RebootTarget.Userspace ||
+                            Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                    }
+                    .map { target ->
+                        ZToolFabPopupMenuItem(
+                            label = stringResource(target.displayNameRes),
+                            icon = target.menuIcon(),
+                            onClick = { onRestartTargetSelected(target) },
                         )
                     }
-                    DropdownMenu(
-                        expanded = showRebootMenu,
-                        onDismissRequest = { showRebootMenu = false },
-                        modifier = Modifier
-                            .heightIn(max = 360.dp)
-                            .widthIn(max = 160.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        RebootTarget.entries
-                            .filter { target ->
-                                target != RebootTarget.Userspace ||
-                                    Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-                            }
-                            .forEach { target ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(target.displayNameRes)) },
-                                    onClick = {
-                                        showRebootMenu = false
-                                        onRestartTargetSelected(target)
-                                    }
-                                )
-                            }
-                    }
-                }
+                ZToolFabPopupMenu(
+                    icon = ZToolIcons.Refresh,
+                    items = rebootItems,
+                )
             }
         }
     ) { innerPadding ->
@@ -265,6 +241,16 @@ private fun HomeScreen(
             )
         }
     }
+}
+
+@Composable
+@ReadOnlyComposable
+private fun RebootTarget.menuIcon(): ImageVector = when (this) {
+    RebootTarget.Userspace -> ZToolIcons.RestartAlt
+    RebootTarget.System -> ZToolIcons.Refresh
+    RebootTarget.Bootloader -> ZToolIcons.DeveloperBoard
+    RebootTarget.Recovery -> ZToolIcons.SettingsBackupRestore
+    RebootTarget.Edl -> ZToolIcons.Memory
 }
 
 @Composable
