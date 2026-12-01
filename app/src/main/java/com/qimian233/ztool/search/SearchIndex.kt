@@ -1029,6 +1029,11 @@ object SearchIndex {
             titleRes = R.string.system_ui_misc_shade_rebound_fix_title,
             summaryRes = R.string.system_ui_misc_shade_rebound_fix_summary
         ),
+        systemUiMisc.item(
+            id = "system_ui_misc_screenshot_remove_min_crop_size",
+            titleRes = R.string.system_ui_misc_screenshot_remove_min_crop_size_title,
+            keywords = listOf("截图", "截屏", "裁切", "裁剪", "最小", "尺寸", "screenshot", "crop", "min", "size")
+        ),
         freeformHub.item(
             id = "system_ui_misc_freeform_fullscreen_threshold",
             titleRes = R.string.system_ui_misc_freeform_fullscreen_threshold_title,

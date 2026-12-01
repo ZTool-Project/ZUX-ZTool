@@ -747,6 +747,7 @@
     <string name="system_ui_misc_shade_rebound_fix_title">修复控制中心回弹延迟</string>
     <string name="system_ui_misc_shade_rebound_fix_summary">用 AOSP 标准下拉动画替代 ZUI 自定义弹簧动画，消除铺满后回弹延迟</string>
     <string name="system_ui_misc_shade_rebound_fix_fixed_summary">ZUXOS 2.0 已修复该问题，无需开启</string>
+    <string name="system_ui_misc_screenshot_remove_min_crop_size_title">移除截图最小裁切尺寸限制</string>
     <!--系统界面 状态栏时钟页资源值-->
     <string name="system_ui_status_bar_clock_settings_title">状态栏时钟</string>
     <string name="system_ui_status_bar_display_seconds_title">显示秒数</string>

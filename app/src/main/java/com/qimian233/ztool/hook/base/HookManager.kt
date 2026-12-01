@@ -131,6 +131,7 @@ import com.qimian233.ztool.hook.modules.systemframework.ForceImmersiveModeSystem
 import com.qimian233.ztool.hook.modules.systemui.misc.GuestModeController
 import com.qimian233.ztool.hook.modules.systemui.misc.NoChargeAnimation
 import com.qimian233.ztool.hook.modules.systemui.misc.NotificationCenterTransparency
+import com.qimian233.ztool.hook.modules.systemui.misc.ScreenshotCropMinSizeHook
 import com.qimian233.ztool.hook.modules.systemui.misc.ShadeReboundFix
 import com.qimian233.ztool.hook.modules.systemui.qs.BrightnessSliderPercentageHook
 import com.qimian233.ztool.hook.modules.systemui.qs.ControlCenterNoTileLabelsHook
@@ -271,6 +272,7 @@ object HookManager {
         registerHookModule(ForceImmersiveMode())
         registerHookModule(AospScrollCaptureHook())
         registerHookModule(ShadeReboundFix())
+        registerHookModule(ScreenshotCropMinSizeHook())
         registerHookModule(ChargeAnimationDurationHook())
         registerHookModule(ForceLenovoAOD())
         registerHookModule(ForceNativeAod())

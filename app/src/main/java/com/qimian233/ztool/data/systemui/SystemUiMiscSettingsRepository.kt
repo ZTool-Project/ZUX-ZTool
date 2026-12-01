@@ -19,6 +19,10 @@ class SystemUiMiscSettingsRepository(context: Context) {
             bypassFaceAuthTimeout = prefsUtils.loadBooleanSetting(KEY_BYPASS_FACE_AUTH_TIMEOUT, false),
             aospScrollCapture = prefsUtils.loadBooleanSetting(KEY_FORCE_LONG_SCREENSHOT_AOSP, false),
             shadeReboundFix = prefsUtils.loadBooleanSetting(KEY_SHADE_REBOUND_FIX, false),
+            screenshotRemoveMinCropSize = prefsUtils.loadBooleanSetting(
+                KEY_SCREENSHOT_REMOVE_MIN_CROP_SIZE,
+                PreferenceKeys.SCREENSHOT_REMOVE_MIN_CROP_SIZE.default
+            ),
             freeformFullscreenThreshold = prefsUtils.loadBooleanSetting(
                 KEY_LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD,
                 false
@@ -87,6 +91,8 @@ class SystemUiMiscSettingsRepository(context: Context) {
     fun saveBypassFaceAuthTimeout(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_BYPASS_FACE_AUTH_TIMEOUT, enabled)
     fun saveAospScrollCapture(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_FORCE_LONG_SCREENSHOT_AOSP, enabled)
     fun saveShadeReboundFix(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_SHADE_REBOUND_FIX, enabled)
+    fun saveScreenshotRemoveMinCropSize(enabled: Boolean) =
+        prefsUtils.saveBooleanSetting(KEY_SCREENSHOT_REMOVE_MIN_CROP_SIZE, enabled)
 
     fun saveFreeformFullscreenThreshold(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD, enabled)
@@ -168,6 +174,8 @@ class SystemUiMiscSettingsRepository(context: Context) {
         private val KEY_BYPASS_FACE_AUTH_TIMEOUT = PreferenceKeys.BYPASS_FACE_AUTH_TIMEOUT.name
         private val KEY_FORCE_LONG_SCREENSHOT_AOSP = PreferenceKeys.FORCE_LONG_SCREENSHOT_AOSP.name
         private val KEY_SHADE_REBOUND_FIX = PreferenceKeys.SHADE_REBOUND_FIX.name
+        private val KEY_SCREENSHOT_REMOVE_MIN_CROP_SIZE =
+            PreferenceKeys.SCREENSHOT_REMOVE_MIN_CROP_SIZE.name
         private val KEY_LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD =
             PreferenceKeys.LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD.name
         private val KEY_LAUNCHER_FREEFORM_FULLSCREEN_WIDTH_PERCENT =
@@ -219,6 +227,7 @@ data class SystemUiMiscSettingsUiState(
     val bypassFaceAuthTimeout: Boolean = false,
     val aospScrollCapture: Boolean = false,
     val shadeReboundFix: Boolean = false,
+    val screenshotRemoveMinCropSize: Boolean = false,
     val freeformFullscreenThreshold: Boolean = false,
     val freeformFullscreenWidthPercent: Int = 85,
     val freeformFullscreenHeightPercent: Int = 85,

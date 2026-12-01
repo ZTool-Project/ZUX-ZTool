@@ -51,6 +51,11 @@ class SystemUiMiscSettingsViewModel(
         repository.saveShadeReboundFix(enabled)
     }
 
+    fun setScreenshotRemoveMinCropSize(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(screenshotRemoveMinCropSize = enabled)
+        repository.saveScreenshotRemoveMinCropSize(enabled)
+    }
+
     fun setFreeformFullscreenThreshold(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(freeformFullscreenThreshold = enabled)
         repository.saveFreeformFullscreenThreshold(enabled)

@@ -83,6 +83,7 @@ fun SystemUiMiscSettingsRoute(
             onBypassFaceAuthTimeoutChanged = viewModel::setBypassFaceAuthTimeout,
             onAospScrollCaptureChanged = viewModel::setAospScrollCapture,
             onShadeReboundFixChanged = viewModel::setShadeReboundFix,
+            onScreenshotRemoveMinCropSizeChanged = viewModel::setScreenshotRemoveMinCropSize,
             onRestartScope = viewModel::showRestartDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -127,6 +128,7 @@ private fun SystemUiMiscSettingsScreen(
     onBypassFaceAuthTimeoutChanged: (Boolean) -> Unit,
     onAospScrollCaptureChanged: (Boolean) -> Unit,
     onShadeReboundFixChanged: (Boolean) -> Unit,
+    onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -173,6 +175,7 @@ private fun SystemUiMiscSettingsScreen(
                         onBypassFaceAuthTimeoutChanged = onBypassFaceAuthTimeoutChanged,
                         onAospScrollCaptureChanged = onAospScrollCaptureChanged,
                         onShadeReboundFixChanged = onShadeReboundFixChanged,
+                        onScreenshotRemoveMinCropSizeChanged = onScreenshotRemoveMinCropSizeChanged,
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -189,6 +192,7 @@ private fun systemUiMiscSettingsSections(
     onBypassFaceAuthTimeoutChanged: (Boolean) -> Unit,
     onAospScrollCaptureChanged: (Boolean) -> Unit,
     onShadeReboundFixChanged: (Boolean) -> Unit,
+    onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -238,6 +242,14 @@ private fun systemUiMiscSettingsSections(
                             null
                         },
                         key = "system_ui_misc_shade_rebound_fix"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_misc_screenshot_remove_min_crop_size_title),
+                        checked = state.screenshotRemoveMinCropSize,
+                        onCheckedChange = onScreenshotRemoveMinCropSizeChanged,
+                        key = "system_ui_misc_screenshot_remove_min_crop_size"
                     )
                 )
             }
