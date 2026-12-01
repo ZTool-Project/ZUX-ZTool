@@ -21,6 +21,10 @@
     <string name="settings_misc">Misc</string>
     <string name="common_app_icon">App Icon</string>
     <string name="common_android_version_unsupported_hint">Not supported on the current system version</string>
+    <string name="common_color_picker_title">Pick color</string>
+    <string name="common_color_picker_open_label">Open color picker</string>
+    <string name="common_color_picker_palette_label">Palette</string>
+    <string name="common_color_picker_slider_label">Sliders</string>
     <string name="page_firstrun_agreement_title">Swipe to read the complete user agreement</string>
     <string name="page_firstrun_agreement_confirm">I agree</string>
     <string name="page_firstrun_agreement_dismiss">I disagree, exit</string>

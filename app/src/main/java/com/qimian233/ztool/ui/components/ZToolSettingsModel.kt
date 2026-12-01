@@ -2,9 +2,7 @@ package com.qimian233.ztool.ui.components
 
 import android.os.Build
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
@@ -33,12 +32,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
@@ -777,6 +781,8 @@ fun ZToolArgbColorTextFieldRow(
     onEditingFinished: (() -> Unit)? = null
 ) {
     val focusManager = LocalFocusManager.current
+    val isMiuix = LocalZToolThemeSpec.current.style == FrontendStyle.Miuix
+    var showColorPickerDialog by remember { mutableStateOf(false) }
     val normalizedDefault = defaultText?.normalizeArgbColorTextOrNull()
     val previewColor = value.parseArgbColorOrNull()
         ?: normalizedDefault?.parseArgbColorOrNull()
@@ -803,11 +809,10 @@ fun ZToolArgbColorTextFieldRow(
                 ZToolSettingLeadingIcon(icon = icon, enabled = enabled)
                 Spacer(modifier = Modifier.width(16.dp))
             }
-            Box(
-                modifier = Modifier
-                    .size(previewSize)
-                    .background(previewColor, RoundedCornerShape(8.dp))
-                    .border(BorderStroke(1.dp, LocalZToolColorScheme.current.onSurfaceVariant), shape = RoundedCornerShape(8.dp))
+            ZToolColorPreviewSwatch(
+                color = previewColor,
+                cornerRadius = 8.dp,
+                modifier = Modifier.size(previewSize)
             )
             Spacer(modifier = Modifier.width(16.dp))
             ZToolOutlinedTextField(
@@ -833,7 +838,40 @@ fun ZToolArgbColorTextFieldRow(
                     }
                 )
             )
+            if (isMiuix) {
+                Spacer(modifier = Modifier.width(4.dp))
+                IconButton(
+                    onClick = {
+                        focusManager.clearFocus()
+                        showColorPickerDialog = true
+                    },
+                    enabled = enabled
+                ) {
+                    Icon(
+                        imageVector = ZToolIcons.ArrowForward,
+                        contentDescription = stringResource(R.string.common_color_picker_open_label),
+                        tint = if (enabled) {
+                            LocalZToolColorScheme.current.onSurfaceVariant
+                        } else {
+                            LocalZToolColorScheme.current.onSurfaceVariant.copy(alpha = 0.38f)
+                        }
+                    )
+                }
+            }
         }
+    }
+
+    if (isMiuix && showColorPickerDialog) {
+        ZToolMiuixColorPickerDialog(
+            title = label.ifBlank { stringResource(R.string.common_color_picker_title) },
+            initialColor = previewColor,
+            onConfirm = { pickedColor ->
+                showColorPickerDialog = false
+                onValueChange("%08X".format(pickedColor.toArgb()))
+                onEditingFinished?.invoke()
+            },
+            onDismiss = { showColorPickerDialog = false }
+        )
     }
 }
 
