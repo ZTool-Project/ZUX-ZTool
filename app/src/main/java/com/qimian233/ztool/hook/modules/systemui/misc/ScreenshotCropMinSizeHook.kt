@@ -41,12 +41,27 @@ class ScreenshotCropMinSizeHook : AppHookModule() {
                 Float::class.javaPrimitiveType
             )
             hookWithId(cohesionMethod, ID_EDIT_MIN_CROP_SIZE) { chain ->
-                val offset = chain.args.getOrNull(1) as? Float
-                if (offset != null && offset > MIN_CROP_SIZE_PX) {
-                    val args = chain.args.toMutableList()
-                    args[1] = MIN_CROP_SIZE_PX
-                    logger.trace("Clamped DrawClip\$Anchor.cohesion offset from $offset to $MIN_CROP_SIZE_PX")
-                    chain.proceed(args.toTypedArray())
+                val modifiedArgs = try {
+                    val offset = chain.args.getOrNull(1) as? Float
+                    if (offset != null && offset > MIN_CROP_SIZE_PX) {
+                        val args = chain.args.toMutableList()
+                        args[1] = MIN_CROP_SIZE_PX
+                        logger.debug("Clamped DrawClip\$Anchor.cohesion offset from $offset to $MIN_CROP_SIZE_PX")
+                        args.toTypedArray()
+                    } else {
+                        null
+                    }
+                } catch (t: Throwable) {
+                    logger.error("ScreenshotCropMinSizeHook: DrawClip\$Anchor.cohesion hook failed", t)
+                    null
+                }
+                if (modifiedArgs != null) {
+                    try {
+                        chain.proceed(modifiedArgs)
+                    } catch (t: Throwable) {
+                        logger.error("ScreenshotCropMinSizeHook: proceed with clamped args failed", t)
+                        chain.proceed()
+                    }
                 } else {
                     chain.proceed()
                 }
@@ -63,9 +78,17 @@ class ScreenshotCropMinSizeHook : AppHookModule() {
             val minSizeField = findField(ximgEditViewClass, "minSize")
             val reCalcMethod = findMethod(ximgEditViewClass, "reCalculationClipSize")
             hookWithId(reCalcMethod, ID_AREA_CLIP_MIN_CROP_SIZE) { chain ->
-                val self = chain.thisObject
-                if (self != null && minSizeField.getInt(self) > MIN_AREA_CLIP_SIZE_PX) {
-                    minSizeField.setInt(self, MIN_AREA_CLIP_SIZE_PX)
+                try {
+                    val self = chain.thisObject
+                    if (self != null) {
+                        val currentMinSize = minSizeField.getInt(self)
+                        if (currentMinSize > MIN_AREA_CLIP_SIZE_PX) {
+                            minSizeField.setInt(self, MIN_AREA_CLIP_SIZE_PX)
+                            logger.debug("Clamped XIMGEditView.minSize from $currentMinSize to $MIN_AREA_CLIP_SIZE_PX")
+                        }
+                    }
+                } catch (t: Throwable) {
+                    logger.error("ScreenshotCropMinSizeHook: XIMGEditView.reCalculationClipSize hook failed", t)
                 }
                 chain.proceed()
             }
