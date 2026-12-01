@@ -59,6 +59,7 @@ class FreeformHubRepository(
             freeformBottomEdgeResize = misc.freeformBottomEdgeResize,
             cornerHandleAutoHide = misc.cornerHandleAutoHide,
             freeformNoForehead = misc.freeformNoForehead,
+            freeformForeheadColorSample = misc.freeformForeheadColorSample,
             freeformNonlinearAnim = misc.freeformNonlinearAnim,
             freeformNonlinearAnimOpen = misc.freeformNonlinearAnimOpen,
             freeformNonlinearAnimClose = misc.freeformNonlinearAnimClose,
@@ -142,6 +143,9 @@ class FreeformHubRepository(
 
     fun saveFreeformNoForehead(enabled: Boolean) =
         systemUiMiscSettingsRepository.saveFreeformNoForehead(enabled)
+
+    fun saveFreeformForeheadColorSample(enabled: Boolean) =
+        systemUiMiscSettingsRepository.saveFreeformForeheadColorSample(enabled)
 
     fun saveFreeformNonlinearAnim(enabled: Boolean) =
         systemUiMiscSettingsRepository.saveFreeformNonlinearAnim(enabled)

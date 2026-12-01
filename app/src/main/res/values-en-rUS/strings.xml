@@ -1515,6 +1515,8 @@
     <string name="system_ui_misc_corner_handle_auto_hide_summary">Show the bottom-left and bottom-right handles for 5 seconds after creating a small window or resizing from a corner, then hide them; turn off to keep them always visible</string>
     <string name="system_ui_misc_freeform_no_forehead_title">Remove the small-window forehead</string>
     <string name="system_ui_misc_freeform_no_forehead_summary">Stop reserving a solid strip for the top handle: app content fills the window top and the three-dot handle floats above it; PC mode keeps its title-bar buttons and only drops the reserved space</string>
+    <string name="system_ui_misc_freeform_forehead_color_sample_title">Sample small-window forehead color</string>
+    <string name="system_ui_misc_freeform_forehead_color_sample_summary">Sample pixels from the top edge of the app in tablet freeform mode to tint the forehead background; mutually exclusive with removing the forehead</string>
     <string name="system_ui_misc_freeform_nonlinear_anim_title">Nonlinear small-window animations</string>
     <string name="system_ui_misc_freeform_nonlinear_anim_summary">Enable spring and nonlinear scaling transitions for opening, closing, edge-docking, and restoring small windows from edge bubbles, with bounce-back when released below the dock threshold</string>
     <string name="system_ui_misc_freeform_nonlinear_anim_open_title">Small-window open animation</string>

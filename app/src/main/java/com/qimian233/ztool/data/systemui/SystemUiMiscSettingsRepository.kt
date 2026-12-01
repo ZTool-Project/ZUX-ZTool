@@ -10,6 +10,10 @@ class SystemUiMiscSettingsRepository(context: Context) {
     private val prefsUtils = ModulePreferencesUtils(context)
 
     fun loadState(): SystemUiMiscSettingsUiState {
+        val freeformNoForehead = prefsUtils.loadBooleanSetting(
+            KEY_SYSTEM_UI_FREEFORM_NO_FOREHEAD,
+            false
+        )
         return SystemUiMiscSettingsUiState(
             guestModeController = prefsUtils.loadBooleanSetting(KEY_GUEST_MODE_CONTROLLER, false),
             bypassFaceAuthTimeout = prefsUtils.loadBooleanSetting(KEY_BYPASS_FACE_AUTH_TIMEOUT, false),
@@ -39,8 +43,9 @@ class SystemUiMiscSettingsRepository(context: Context) {
                 KEY_SYSTEM_UI_CORNER_HANDLE_AUTO_HIDE,
                 true
             ),
-            freeformNoForehead = prefsUtils.loadBooleanSetting(
-                KEY_SYSTEM_UI_FREEFORM_NO_FOREHEAD,
+            freeformNoForehead = freeformNoForehead,
+            freeformForeheadColorSample = !freeformNoForehead && prefsUtils.loadBooleanSetting(
+                KEY_SYSTEM_UI_FREEFORM_FOREHEAD_COLOR_SAMPLE,
                 false
             ),
             freeformNonlinearAnim = prefsUtils.loadBooleanSetting(
@@ -113,6 +118,10 @@ class SystemUiMiscSettingsRepository(context: Context) {
         prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_NO_FOREHEAD, enabled)
     }
 
+    fun saveFreeformForeheadColorSample(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_FOREHEAD_COLOR_SAMPLE, enabled)
+    }
+
     fun saveFreeformNonlinearAnim(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM, enabled)
     }
@@ -171,6 +180,8 @@ class SystemUiMiscSettingsRepository(context: Context) {
             PreferenceKeys.SYSTEM_UI_CORNER_HANDLE_AUTO_HIDE.name
         private val KEY_SYSTEM_UI_FREEFORM_NO_FOREHEAD =
             PreferenceKeys.SYSTEM_UI_FREEFORM_NO_FOREHEAD.name
+        private val KEY_SYSTEM_UI_FREEFORM_FOREHEAD_COLOR_SAMPLE =
+            PreferenceKeys.SYSTEM_UI_FREEFORM_FOREHEAD_COLOR_SAMPLE.name
         private val KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM =
             PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM.name
         private val KEY_SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_OPEN =
@@ -214,6 +225,7 @@ data class SystemUiMiscSettingsUiState(
     val freeformBottomEdgeResize: Boolean = false,
     val cornerHandleAutoHide: Boolean = true,
     val freeformNoForehead: Boolean = false,
+    val freeformForeheadColorSample: Boolean = false,
     val freeformNonlinearAnim: Boolean = false,
     val freeformNonlinearAnimOpen: Boolean = true,
     val freeformNonlinearAnimClose: Boolean = true,

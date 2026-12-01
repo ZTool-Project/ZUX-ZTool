@@ -16,6 +16,7 @@ import com.qimian233.ztool.hook.modules.systemui.PcTaskbarCompactControls
 import com.qimian233.ztool.hook.modules.systemui.FreeformBottomEdgeResizeHook
 import com.qimian233.ztool.hook.modules.systemui.FreeformCornerHandleIndicatorHook
 import com.qimian233.ztool.hook.modules.systemui.FreeformEdgeBubbleDragLimitHook
+import com.qimian233.ztool.hook.modules.systemui.FreeformForeheadColorSampleHook
 import com.qimian233.ztool.hook.modules.systemui.FreeformForeheadOverlayHook
 import com.qimian233.ztool.hook.modules.systemui.FreeformHandleMenuAnimHook
 import com.qimian233.ztool.hook.modules.systemui.FreeformNonlinearAnimationHook
@@ -301,6 +302,7 @@ object HookManager {
         registerHookModule(FreeformCornerHandleIndicatorHook())
         registerHookModule(FreeformEdgeBubbleDragLimitHook())
         registerHookModule(FreeformForeheadOverlayHook())
+        registerHookModule(FreeformForeheadColorSampleHook())
         registerHookModule(FreeformNonlinearAnimationHook())
         registerHookModule(FreeformHandleMenuAnimHook())
         registerHookModule(PcTaskbarCompactControls())

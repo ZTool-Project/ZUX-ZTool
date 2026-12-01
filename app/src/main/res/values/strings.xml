@@ -1568,6 +1568,8 @@
     <string name="system_ui_misc_corner_handle_auto_hide_summary">小窗创建或使用左下角、右下角把手缩放后显示 5 秒，随后自动隐藏；关闭后恢复常显</string>
     <string name="system_ui_misc_freeform_no_forehead_title">消除小窗额头</string>
     <string name="system_ui_misc_freeform_no_forehead_summary">小窗不再为顶部把手预留一条纯色区域：应用内容直接占满窗口顶部，三点把手浮在应用上方；PC 模式保留标题栏按钮，只取消其占位</string>
+    <string name="system_ui_misc_freeform_forehead_color_sample_title">小窗额头顶栏取色</string>
+    <string name="system_ui_misc_freeform_forehead_color_sample_summary">平板小窗模式下采样应用顶栏区域像素作为额头背景色，与“消除小窗额头”互斥</string>
     <string name="system_ui_misc_freeform_nonlinear_anim_title">小窗非线性动画</string>
     <string name="system_ui_misc_freeform_nonlinear_anim_summary">为小窗打开、关闭、贴边收起与从边缘气泡恢复启用弹簧与非线性缩放过渡动效，拖拽未达贴边阈值时回弹至屏幕内</string>
     <string name="system_ui_misc_freeform_nonlinear_anim_open_title">打开小窗动画</string>

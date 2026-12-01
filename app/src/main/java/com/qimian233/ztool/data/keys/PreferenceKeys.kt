@@ -66,6 +66,10 @@ object PreferenceKeys {
     // window top and only the 50 dp handle stays touchable
     val SYSTEM_UI_FREEFORM_NO_FOREHEAD =
         BoolKey("system_ui_freeform_no_forehead", false)
+    // Freeform forehead background: sample pixels from the app's top bar strip in tablet
+    // freeform mode; mutually exclusive with SYSTEM_UI_FREEFORM_NO_FOREHEAD
+    val SYSTEM_UI_FREEFORM_FOREHEAD_COLOR_SAMPLE =
+        BoolKey("system_ui_freeform_forehead_color_sample", false)
     // Nonlinear spring/easing scale animations for freeform open, close, edge-dock and bubble-restore
     val SYSTEM_UI_FREEFORM_NONLINEAR_ANIM =
         BoolKey("system_ui_freeform_nonlinear_anim", false)
@@ -518,6 +522,7 @@ object PreferenceKeys {
         SYSTEM_UI_FREEFORM_BOTTOM_EDGE_RESIZE,
         SYSTEM_UI_CORNER_HANDLE_AUTO_HIDE,
         SYSTEM_UI_FREEFORM_NO_FOREHEAD,
+        SYSTEM_UI_FREEFORM_FOREHEAD_COLOR_SAMPLE,
         SYSTEM_UI_FREEFORM_NONLINEAR_ANIM,
         SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_OPEN,
         SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_CLOSE,

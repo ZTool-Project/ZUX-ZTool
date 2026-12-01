@@ -147,9 +147,29 @@ class FreeformHubViewModel(
     }
 
     fun setFreeformNoForehead(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(freeformNoForehead = enabled)
+        val disablingSample = enabled && _uiState.value.freeformForeheadColorSample
+        _uiState.value = _uiState.value.copy(
+            freeformNoForehead = enabled,
+            freeformForeheadColorSample = if (enabled) false else _uiState.value.freeformForeheadColorSample
+        )
         markDirty(ScopeKeys.SYSTEM_UI)
         repository.saveFreeformNoForehead(enabled)
+        if (disablingSample) {
+            repository.saveFreeformForeheadColorSample(false)
+        }
+    }
+
+    fun setFreeformForeheadColorSample(enabled: Boolean) {
+        val disablingNoForehead = enabled && _uiState.value.freeformNoForehead
+        _uiState.value = _uiState.value.copy(
+            freeformForeheadColorSample = enabled,
+            freeformNoForehead = if (enabled) false else _uiState.value.freeformNoForehead
+        )
+        markDirty(ScopeKeys.SYSTEM_UI)
+        repository.saveFreeformForeheadColorSample(enabled)
+        if (disablingNoForehead) {
+            repository.saveFreeformNoForehead(false)
+        }
     }
 
     fun setFreeformNonlinearAnim(enabled: Boolean) {
@@ -438,6 +458,7 @@ data class FreeformHubUiState(
     val freeformBottomEdgeResize: Boolean = false,
     val cornerHandleAutoHide: Boolean = true,
     val freeformNoForehead: Boolean = false,
+    val freeformForeheadColorSample: Boolean = false,
     val freeformNonlinearAnim: Boolean = false,
     val freeformNonlinearAnimOpen: Boolean = true,
     val freeformNonlinearAnimClose: Boolean = true,

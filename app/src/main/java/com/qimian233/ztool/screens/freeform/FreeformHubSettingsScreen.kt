@@ -487,6 +487,7 @@ fun FreeformHubSettingsRoute(
             onFreeformBottomEdgeResizeChanged = viewModel::setFreeformBottomEdgeResize,
             onCornerHandleAutoHideChanged = viewModel::setCornerHandleAutoHide,
             onFreeformNoForeheadChanged = viewModel::setFreeformNoForehead,
+            onFreeformForeheadColorSampleChanged = viewModel::setFreeformForeheadColorSample,
             onFreeformNonlinearAnimChanged = viewModel::setFreeformNonlinearAnim,
             onFreeformNonlinearAnimOpenChanged = viewModel::setFreeformNonlinearAnimOpen,
             onFreeformNonlinearAnimCloseChanged = viewModel::setFreeformNonlinearAnimClose,
@@ -617,6 +618,7 @@ private fun FreeformHubSettingsScreen(
     onFreeformBottomEdgeResizeChanged: (Boolean) -> Unit,
     onCornerHandleAutoHideChanged: (Boolean) -> Unit,
     onFreeformNoForeheadChanged: (Boolean) -> Unit,
+    onFreeformForeheadColorSampleChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimOpenChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimCloseChanged: (Boolean) -> Unit,
@@ -694,6 +696,7 @@ private fun FreeformHubSettingsScreen(
                         onFreeformBottomEdgeResizeChanged = onFreeformBottomEdgeResizeChanged,
                         onCornerHandleAutoHideChanged = onCornerHandleAutoHideChanged,
                         onFreeformNoForeheadChanged = onFreeformNoForeheadChanged,
+                        onFreeformForeheadColorSampleChanged = onFreeformForeheadColorSampleChanged,
                         onFreeformNonlinearAnimChanged = onFreeformNonlinearAnimChanged,
                         onFreeformNonlinearAnimOpenChanged = onFreeformNonlinearAnimOpenChanged,
                         onFreeformNonlinearAnimCloseChanged = onFreeformNonlinearAnimCloseChanged,
@@ -741,6 +744,7 @@ private fun freeformHubSections(
     onFreeformBottomEdgeResizeChanged: (Boolean) -> Unit,
     onCornerHandleAutoHideChanged: (Boolean) -> Unit,
     onFreeformNoForeheadChanged: (Boolean) -> Unit,
+    onFreeformForeheadColorSampleChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimOpenChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimCloseChanged: (Boolean) -> Unit,
@@ -1049,6 +1053,15 @@ private fun freeformHubSections(
                             summary = stringResource(R.string.system_ui_misc_freeform_no_forehead_summary),
                             checked = state.freeformNoForehead,
                             onCheckedChange = onFreeformNoForeheadChanged
+                        )
+                    )
+                    add(
+                        SettingItem.Switch(
+                            key = "system_ui_misc_freeform_forehead_color_sample",
+                            title = stringResource(R.string.system_ui_misc_freeform_forehead_color_sample_title),
+                            summary = stringResource(R.string.system_ui_misc_freeform_forehead_color_sample_summary),
+                            checked = state.freeformForeheadColorSample,
+                            onCheckedChange = onFreeformForeheadColorSampleChanged
                         )
                     )
                     add(

@@ -1052,6 +1052,12 @@ object SearchIndex {
             summaryRes = R.string.system_ui_misc_freeform_no_forehead_summary
         ),
         freeformHub.item(
+            id = "system_ui_misc_freeform_forehead_color_sample",
+            titleRes = R.string.system_ui_misc_freeform_forehead_color_sample_title,
+            summaryRes = R.string.system_ui_misc_freeform_forehead_color_sample_summary,
+            keywords = listOf("小窗", "额头", "顶栏", "取色", "采样", "背景色", "freeform", "forehead", "color", "sample")
+        ),
+        freeformHub.item(
             id = "system_ui_misc_freeform_nonlinear_anim",
             titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_title,
             summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_summary,

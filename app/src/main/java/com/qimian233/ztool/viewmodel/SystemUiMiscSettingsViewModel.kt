@@ -79,8 +79,27 @@ class SystemUiMiscSettingsViewModel(
     }
 
     fun setFreeformNoForehead(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(freeformNoForehead = enabled)
+        val disablingSample = enabled && _uiState.value.freeformForeheadColorSample
+        _uiState.value = _uiState.value.copy(
+            freeformNoForehead = enabled,
+            freeformForeheadColorSample = if (enabled) false else _uiState.value.freeformForeheadColorSample
+        )
         repository.saveFreeformNoForehead(enabled)
+        if (disablingSample) {
+            repository.saveFreeformForeheadColorSample(false)
+        }
+    }
+
+    fun setFreeformForeheadColorSample(enabled: Boolean) {
+        val disablingNoForehead = enabled && _uiState.value.freeformNoForehead
+        _uiState.value = _uiState.value.copy(
+            freeformForeheadColorSample = enabled,
+            freeformNoForehead = if (enabled) false else _uiState.value.freeformNoForehead
+        )
+        repository.saveFreeformForeheadColorSample(enabled)
+        if (disablingNoForehead) {
+            repository.saveFreeformNoForehead(false)
+        }
     }
 
     fun setFreeformNonlinearAnim(enabled: Boolean) {
