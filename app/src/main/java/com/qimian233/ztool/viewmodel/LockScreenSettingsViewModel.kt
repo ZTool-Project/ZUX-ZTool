@@ -1,8 +1,10 @@
 package com.qimian233.ztool.viewmodel
 
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qimian233.ztool.data.keys.OwnerInfoQuoteSources
 import com.qimian233.ztool.data.systemui.LockScreenSettingsRepository
 import com.qimian233.ztool.ui.components.normalizeArgbColorTextOrNull
 import com.qimian233.ztool.ui.components.sanitizeArgbColorText
@@ -10,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -40,6 +43,43 @@ class LockScreenSettingsViewModel(
     fun setOverrideDeviceOwnerInfo(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(overrideDeviceOwnerInfo = enabled)
         repository.saveOverrideDeviceOwnerInfo(enabled)
+    }
+
+    fun setOwnerInfoSource(source: String) {
+        val normalized = OwnerInfoQuoteSources.normalize(source)
+        _uiState.update { it.copy(ownerInfoSource = normalized) }
+        repository.saveOwnerInfoSource(normalized)
+    }
+
+    fun onOwnerInfoFileSelected(uri: Uri, onResult: (Boolean) -> Unit) {
+        if (_uiState.value.isImportingOwnerInfo) return
+        _uiState.update { it.copy(isImportingOwnerInfo = true) }
+        viewModelScope.launch(Dispatchers.IO) {
+            if (repository.hasLocalOwnerInfoFile()) {
+                _uiState.update {
+                    it.copy(isImportingOwnerInfo = false, pendingOwnerInfoImportUri = uri)
+                }
+            } else {
+                val success = repository.importLocalOwnerInfoFile(uri)
+                _uiState.update { it.copy(isImportingOwnerInfo = false) }
+                withContext(Dispatchers.Main) { onResult(success) }
+            }
+        }
+    }
+
+    fun confirmOwnerInfoFileImport(onResult: (Boolean) -> Unit) {
+        val uri = _uiState.value.pendingOwnerInfoImportUri ?: return
+        if (_uiState.value.isImportingOwnerInfo) return
+        _uiState.update { it.copy(pendingOwnerInfoImportUri = null, isImportingOwnerInfo = true) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val success = repository.importLocalOwnerInfoFile(uri)
+            _uiState.update { it.copy(isImportingOwnerInfo = false) }
+            withContext(Dispatchers.Main) { onResult(success) }
+        }
+    }
+
+    fun dismissOwnerInfoOverwriteDialog() {
+        _uiState.update { it.copy(pendingOwnerInfoImportUri = null) }
     }
 
     fun setNativeAodEnabled(enabled: Boolean) {
@@ -229,6 +269,9 @@ data class LockScreenSettingsUiState(
     val lenovoAod: Boolean = false,
     val yiYanEnabled: Boolean = false,
     val overrideDeviceOwnerInfo: Boolean = false,
+    val ownerInfoSource: String = OwnerInfoQuoteSources.NETWORK_API,
+    val pendingOwnerInfoImportUri: Uri? = null,
+    val isImportingOwnerInfo: Boolean = false,
     val apiAddress: String = "",
     val regex: String = "",
     val chargeWattsOption: String = "",

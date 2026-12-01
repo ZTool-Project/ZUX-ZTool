@@ -10,6 +10,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.ViewGroup
+import com.qimian233.ztool.data.keys.OwnerInfoQuoteSources
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
@@ -19,7 +20,7 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Displays cached network quotes through the keyguard owner's native reader. */
+/** Displays cached network or local quotes through the keyguard owner's native reader. */
 class OwnerInfoSystemUiHook : AppHookModule() {
     private val cache = OwnerInfoQuoteCache()
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
@@ -144,6 +145,9 @@ class OwnerInfoSystemUiHook : AppHookModule() {
     private fun configuration(controller: Any): OwnerInfoQuoteConfig? {
         if (!isEnabled()) return null
         val prefs = remotePreferences
+        val source = OwnerInfoQuoteSources.normalize(
+            prefs.getString(PreferenceKeys.OWNER_INFO_SOURCE.name, PreferenceKeys.OWNER_INFO_SOURCE.default)
+        )
         return OwnerInfoQuoteConfig(
             userId = currentUser.invoke(controller) as Int,
             apiUrl = prefs.getString(PreferenceKeys.API_URL.name, PreferenceKeys.API_URL.default)
@@ -151,7 +155,8 @@ class OwnerInfoSystemUiHook : AppHookModule() {
             regex = prefs.getString(PreferenceKeys.REGULAR.name, PreferenceKeys.REGULAR.default)
                 .orEmpty().ifBlank { PreferenceKeys.REGULAR.default },
             deviceOwner = prefs.getBoolean(PreferenceKeys.OWNER_INFO_OVERRIDE_DEVICE.name,
-                PreferenceKeys.OWNER_INFO_OVERRIDE_DEVICE.default)
+                PreferenceKeys.OWNER_INFO_OVERRIDE_DEVICE.default),
+            source = source
         )
     }
 

@@ -1,15 +1,20 @@
 package com.qimian233.ztool.data.systemui
 
 import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.util.Log
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.OwnerInfoQuoteSources
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.ApiTestResult
 import com.qimian233.ztool.viewmodel.LockScreenSettingsUiState
 import java.io.BufferedReader
+import java.io.File
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
@@ -42,6 +47,9 @@ class LockScreenSettingsRepository(
                 PreferenceKeys.OWNER_INFO_OVERRIDE_DEVICE.name,
                 PreferenceKeys.OWNER_INFO_OVERRIDE_DEVICE.default
             ),
+            ownerInfoSource = OwnerInfoQuoteSources.normalize(
+                prefsUtils.loadStringSetting(KEY_OWNER_INFO_SOURCE, PreferenceKeys.OWNER_INFO_SOURCE.default)
+            ),
             apiAddress = yiYanPrefs.loadStringSetting(KEY_API_URL, PreferenceKeys.API_URL.default),
             regex = yiYanPrefs.loadStringSetting(KEY_REGULAR, PreferenceKeys.REGULAR.default),
             chargeWattsOption = chargeWattsOption,
@@ -64,6 +72,42 @@ class LockScreenSettingsRepository(
 
     fun saveOverrideDeviceOwnerInfo(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(PreferenceKeys.OWNER_INFO_OVERRIDE_DEVICE.name, enabled)
+    }
+
+    fun saveOwnerInfoSource(source: String) {
+        prefsUtils.saveStringSetting(KEY_OWNER_INFO_SOURCE, OwnerInfoQuoteSources.normalize(source))
+    }
+
+    fun hasLocalOwnerInfoFile(): Boolean {
+        return File(TARGET_OWNER_INFO_PATH).isFile ||
+            shellExecutor.executeRootCommand("test -f \"$TARGET_OWNER_INFO_PATH\"", 5).isSuccess
+    }
+
+    fun importLocalOwnerInfoFile(uri: Uri): Boolean {
+        val tempDir = File(context.cacheDir, "owner_info")
+        if (!tempDir.exists() && !tempDir.mkdirs()) {
+            return false
+        }
+        val tempFile = File(tempDir, "owner_info_tmp.txt")
+        return try {
+            val copied = context.contentResolver.openInputStream(uri)?.use { input ->
+                tempFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+                true
+            } ?: false
+            if (!copied) return false
+            val shellResult = shellExecutor.executeRootCommand(
+                "mkdir -p \"$TARGET_OWNER_INFO_DIR\" && cp -f \"${tempFile.absolutePath}\" \"$TARGET_OWNER_INFO_PATH\" && chmod 644 \"$TARGET_OWNER_INFO_PATH\"",
+                10
+            )
+            shellResult.isSuccess
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to import local owner-info file", e)
+            false
+        } finally {
+            tempFile.delete()
+        }
     }
 
     fun saveNativeAod(enabled: Boolean) {
@@ -245,8 +289,13 @@ class LockScreenSettingsRepository(
     }
 
     companion object {
+        private const val TAG = "LockScreenSettingsRepo"
         private val KEY_API_URL = PreferenceKeys.API_URL.name
         private val KEY_REGULAR = PreferenceKeys.REGULAR.name
+        private val KEY_OWNER_INFO_SOURCE = PreferenceKeys.OWNER_INFO_SOURCE.name
+        private val TARGET_OWNER_INFO_DIR = Environment.getExternalStorageDirectory().path + "/Download/ZTool"
+        private val TARGET_OWNER_INFO_PATH =
+            Environment.getExternalStorageDirectory().path + OwnerInfoQuoteSources.LOCAL_FILE_RELATIVE_PATH
         private val KEY_YIYAN = PreferenceKeys.YIYAN.name
         private val KEY_AUTO_OWNER_INFO = PreferenceKeys.AUTO_OWNER_INFO.name
         private val KEY_FORCE_NATIVE_AOD = PreferenceKeys.FORCE_NATIVE_AOD.name

@@ -1,13 +1,19 @@
 package com.qimian233.ztool
 
+import com.qimian233.ztool.data.keys.OwnerInfoQuoteSources
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.hook.modules.systemui.keyguard.OwnerInfoQuoteCache
 import com.qimian233.ztool.hook.modules.systemui.keyguard.OwnerInfoQuoteConfig
 import com.qimian233.ztool.hook.modules.systemui.keyguard.OwnerInfoQuoteRead
 import com.qimian233.ztool.hook.modules.systemui.keyguard.parseOwnerInfoQuote
+import com.qimian233.ztool.hook.modules.systemui.keyguard.pickRandomOwnerInfoLine
+import com.qimian233.ztool.hook.modules.systemui.keyguard.readOwnerInfoFromFile
+import java.io.File
+import java.io.StringReader
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -94,12 +100,26 @@ class OwnerInfoQuoteCacheTest {
     @Test
     fun configurationChangesAndDisablementDiscardPendingContent() {
         for (next in listOf(config.copy(apiUrl = "https://other.test"),
-            config.copy(regex = "(other)"), config.copy(deviceOwner = true), null)) {
+            config.copy(regex = "(other)"), config.copy(deviceOwner = true),
+            config.copy(source = OwnerInfoQuoteSources.LOCAL_FILE), null)) {
             val cache = OwnerInfoQuoteCache()
             val request = cache.read(config, 0).request!!
             assertFalse(cache.complete(request, "obsolete", 100, next))
             assertNull(cache.read(next ?: config, 101).content)
         }
+    }
+
+    @Test
+    fun switchingSourceClearsCachedQuoteAndTriggersFreshRead() {
+        val cache = OwnerInfoQuoteCache()
+        val apiRequest = cache.read(config, 0).request!!
+        assertTrue(cache.complete(apiRequest, "from api", 100, config))
+        val localConfig = config.copy(source = OwnerInfoQuoteSources.LOCAL_FILE)
+        val switched = cache.read(localConfig, 200)
+        assertNull(switched.content)
+        assertNotNull(switched.request)
+        assertTrue(cache.complete(switched.request!!, "from file", 300, localConfig))
+        assertEquals("from file", cache.read(localConfig, 301).content)
     }
 
     @Test
@@ -228,5 +248,43 @@ class OwnerInfoQuoteCacheTest {
     @Test
     fun customPatternStillSelectsTheFirstCaptureGroup() {
         assertEquals("custom", parseOwnerInfoQuote("value:custom", "value:(.*)"))
+    }
+
+    @Test
+    fun localReaderSkipsBlankAndSlashCommentLinesAndStripsBom() {
+        val text = "\uFEFF// header comment\n\n   \n  // indented comment\nfirst valid\nhttps://example.com\nnote // inline\n"
+        val expected = setOf("first valid", "https://example.com", "note // inline")
+        val seen = mutableSetOf<String>()
+        val random = Random(42)
+        repeat(60) {
+            val picked = pickRandomOwnerInfoLine(StringReader(text).buffered(), random)
+            assertNotNull(picked)
+            assertTrue("Unexpected line picked: $picked", picked in expected)
+            seen.add(picked!!)
+        }
+        assertEquals(expected, seen)
+    }
+
+    @Test
+    fun localReaderStripsBomFromFirstValidLine() {
+        val picked = pickRandomOwnerInfoLine(StringReader("\uFEFF第一行签名\n").buffered(), Random(0))
+        assertEquals("第一行签名", picked)
+    }
+
+    @Test
+    fun localFileReaderReturnsNullForMissingOrCommentOnlyFiles() {
+        val missing = File("non_existent_owner_info_${System.nanoTime()}.txt")
+        assertNull(readOwnerInfoFromFile(missing))
+
+        val temp = kotlin.io.path.createTempFile("owner_info_test", ".txt").toFile()
+        try {
+            temp.writeText("\n   \n// only comment\n  // indented\n", Charsets.UTF_8)
+            assertNull(readOwnerInfoFromFile(temp))
+
+            temp.writeText("// comment\n有效签名\n", Charsets.UTF_8)
+            assertEquals("有效签名", readOwnerInfoFromFile(temp, Random(1)))
+        } finally {
+            temp.delete()
+        }
     }
 }

@@ -731,7 +731,15 @@
     <string name="system_ui_status_bar_battery_performance_color_summary">Color the battery level fill bright blue in Game Assistant Rampage, Performance, or Super God mode</string>
     <string name="system_ui_lock_screen_widgets_title">Lockscreen widgets</string>
     <string name="system_ui_lock_screen_yi_yan_switch_title">Random lock screen signature</string>
-    <string name="system_ui_lock_screen_yi_yan_summary">Show random text fetched from the network on the lock screen.</string>
+    <string name="system_ui_lock_screen_owner_info_source_title">Data source</string>
+    <string name="system_ui_lock_screen_owner_info_source_api_label">Network API</string>
+    <string name="system_ui_lock_screen_owner_info_source_local_label">Local file</string>
+    <string name="system_ui_lock_screen_owner_info_import_title">Import file</string>
+    <string name="system_ui_lock_screen_owner_info_import_summary">Select a TXT text file; empty lines and lines starting with // will be ignored</string>
+    <string name="system_ui_lock_screen_owner_info_overwrite_title">Overwrite existing file?</string>
+    <string name="system_ui_lock_screen_owner_info_overwrite_message">The existing signature file will be overwritten.</string>
+    <string name="system_ui_lock_screen_owner_info_import_success_message">Signature file imported</string>
+    <string name="system_ui_lock_screen_owner_info_import_failed_error">Failed to import signature file</string>
     <string name="system_ui_lock_screen_override_device_owner_title">Override device-level lock screen signature configuration</string>
     <string name="system_ui_lock_screen_override_device_owner_summary">Replace the displayed device-level signature with random text, including signatures configured by device management policies.</string>
     <string name="system_ui_animation_charge_anim_duration_title">Custom charging animation duration</string>

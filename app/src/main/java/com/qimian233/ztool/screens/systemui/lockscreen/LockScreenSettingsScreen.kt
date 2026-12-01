@@ -2,6 +2,8 @@ package com.qimian233.ztool.screens.systemui.lockscreen
 
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.OwnerInfoQuoteSources
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemui.LockScreenSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
@@ -78,6 +81,21 @@ fun LockScreenSettingsRoute(
     }
 
     val uiState by viewModel.uiState.collectAsState()
+    val importSuccessText = stringResource(R.string.system_ui_lock_screen_owner_info_import_success_message)
+    val importFailedText = stringResource(R.string.system_ui_lock_screen_owner_info_import_failed_error)
+    val ownerInfoFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onOwnerInfoFileSelected(uri) { success ->
+                Toast.makeText(
+                    context,
+                    if (success) importSuccessText else importFailedText,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
 
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
@@ -93,6 +111,8 @@ fun LockScreenSettingsRoute(
             state = uiState,
             onBack = onBack,
             onYiYanChanged = viewModel::setYiYanEnabled,
+            onOwnerInfoSourceChanged = viewModel::setOwnerInfoSource,
+            onImportOwnerInfoFile = { ownerInfoFileLauncher.launch(arrayOf("text/plain")) },
             onOverrideDeviceOwnerInfoChanged = viewModel::setOverrideDeviceOwnerInfo,
             onNativeAodChanged = viewModel::setNativeAodEnabled,
             onLenovoAodChanged = viewModel::setLenovoAodEnabled,
@@ -158,6 +178,21 @@ fun LockScreenSettingsRoute(
             onDismiss = viewModel::dismissApiTestResult
         )
     }
+
+    if (uiState.pendingOwnerInfoImportUri != null) {
+        OwnerInfoOverwriteDialog(
+            onConfirm = {
+                viewModel.confirmOwnerInfoFileImport { success ->
+                    Toast.makeText(
+                        context,
+                        if (success) importSuccessText else importFailedText,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onDismiss = viewModel::dismissOwnerInfoOverwriteDialog
+        )
+    }
 }
 
 private class LockScreenSettingsViewModelFactory(
@@ -178,6 +213,8 @@ private fun LockScreenSettingsScreen(
     state: LockScreenSettingsUiState,
     onBack: () -> Unit,
     onYiYanChanged: (Boolean) -> Unit,
+    onOwnerInfoSourceChanged: (String) -> Unit,
+    onImportOwnerInfoFile: () -> Unit,
     onOverrideDeviceOwnerInfoChanged: (Boolean) -> Unit,
     onNativeAodChanged: (Boolean) -> Unit,
     onLenovoAodChanged: (Boolean) -> Unit,
@@ -239,6 +276,8 @@ private fun LockScreenSettingsScreen(
                     sections = lockScreenSettingsSections(
                         state = state,
                         onYiYanChanged = onYiYanChanged,
+                        onOwnerInfoSourceChanged = onOwnerInfoSourceChanged,
+                        onImportOwnerInfoFile = onImportOwnerInfoFile,
                         onOverrideDeviceOwnerInfoChanged = onOverrideDeviceOwnerInfoChanged,
                         onNativeAodChanged = onNativeAodChanged,
                         onLenovoAodChanged = onLenovoAodChanged,
@@ -270,6 +309,8 @@ private fun LockScreenSettingsScreen(
 private fun lockScreenSettingsSections(
     state: LockScreenSettingsUiState,
     onYiYanChanged: (Boolean) -> Unit,
+    onOwnerInfoSourceChanged: (String) -> Unit,
+    onImportOwnerInfoFile: () -> Unit,
     onOverrideDeviceOwnerInfoChanged: (Boolean) -> Unit,
     onNativeAodChanged: (Boolean) -> Unit,
     onLenovoAodChanged: (Boolean) -> Unit,
@@ -293,13 +334,61 @@ private fun lockScreenSettingsSections(
         add(
             SettingItem.Switch(
                 title = stringResource(R.string.system_ui_lock_screen_yi_yan_switch_title),
-                summary = stringResource(R.string.system_ui_lock_screen_yi_yan_summary),
                 checked = state.yiYanEnabled,
                 onCheckedChange = onYiYanChanged,
                 key = "lock_screen_yi_yan"
             )
         )
         if (state.yiYanEnabled) {
+            val apiSourceLabel = stringResource(R.string.system_ui_lock_screen_owner_info_source_api_label)
+            val localSourceLabel = stringResource(R.string.system_ui_lock_screen_owner_info_source_local_label)
+            val sourceLabel: (String) -> String = {
+                if (it == OwnerInfoQuoteSources.LOCAL_FILE) localSourceLabel else apiSourceLabel
+            }
+            add(
+                SettingItem.Dropdown(
+                    label = stringResource(R.string.system_ui_lock_screen_owner_info_source_title),
+                    value = sourceLabel(state.ownerInfoSource),
+                    options = OwnerInfoQuoteSources.entries,
+                    optionLabel = sourceLabel,
+                    onOptionSelected = onOwnerInfoSourceChanged,
+                    key = "lock_screen_owner_info_source"
+                )
+            )
+            if (state.ownerInfoSource == OwnerInfoQuoteSources.NETWORK_API) {
+                add(
+                    SettingItem.Custom(
+                        key = "lock_screen_yi_yan_config",
+                        content = {
+                            YiYanConfigFields(
+                                apiAddress = state.apiAddress,
+                                regex = state.regex,
+                                isTestingApi = state.isTestingApi,
+                                onApiAddressChanged = onApiAddressChanged,
+                                onRegexChanged = onRegexChanged,
+                                onTestApi = onTestApi
+                            )
+                        }
+                    )
+                )
+            } else {
+                add(
+                    SettingItem.Action(
+                        title = stringResource(R.string.system_ui_lock_screen_owner_info_import_title),
+                        summary = stringResource(R.string.system_ui_lock_screen_owner_info_import_summary),
+                        onClick = onImportOwnerInfoFile,
+                        enabled = !state.isImportingOwnerInfo,
+                        trailingContent = {
+                            Icon(
+                                imageVector = ZToolIcons.ArrowForward,
+                                contentDescription = null,
+                                tint = LocalZToolColorScheme.current.onSurfaceVariant
+                            )
+                        },
+                        key = "lock_screen_owner_info_import"
+                    )
+                )
+            }
             add(
                 SettingItem.Switch(
                     title = stringResource(R.string.system_ui_lock_screen_override_device_owner_title),
@@ -307,21 +396,6 @@ private fun lockScreenSettingsSections(
                     checked = state.overrideDeviceOwnerInfo,
                     onCheckedChange = onOverrideDeviceOwnerInfoChanged,
                     key = "lock_screen_override_device_owner"
-                )
-            )
-            add(
-                SettingItem.Custom(
-                    key = "lock_screen_yi_yan_config",
-                    content = {
-                        YiYanConfigFields(
-                            apiAddress = state.apiAddress,
-                            regex = state.regex,
-                            isTestingApi = state.isTestingApi,
-                            onApiAddressChanged = onApiAddressChanged,
-                            onRegexChanged = onRegexChanged,
-                            onTestApi = onTestApi
-                        )
-                    }
                 )
             )
         }
@@ -619,6 +693,24 @@ private fun ApiTestResultDialog(
         },
         dismissButton = {
             ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
+        }
+    )
+}
+
+@Composable
+private fun OwnerInfoOverwriteDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ZToolDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.system_ui_lock_screen_owner_info_overwrite_title)) },
+        text = { Text(stringResource(R.string.system_ui_lock_screen_owner_info_overwrite_message)) },
+        confirmButton = {
+            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_confirm))
+        },
+        dismissButton = {
+            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_cancel), isPrimary = false)
         }
     )
 }
