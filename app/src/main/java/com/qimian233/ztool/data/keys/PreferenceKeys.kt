@@ -468,6 +468,7 @@ object PreferenceKeys {
     // Default lock-screen quote fetches the xygeng quote API; regex extracts the "content" field from the response
     val API_URL = StringKey("API_URL", "https://api.xygeng.cn/one")
     val REGULAR = StringKey("Regular", "\"content\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"")
+    val OWNER_INFO_SOURCE = StringKey("owner_info_source", OwnerInfoQuoteSources.NETWORK_API)
     val CUSTOM_STATUSBAR_CLOCK_FORMAT = StringKey("Custom_StatusBarClockFormat", "")
     val CHARGE_WATTS_SELECTED_OPTION = StringKey("charge_watts_selected_option", "")
     val SYSTEMUI_REALWATTS_CUSTOM_FORMAT = StringKey("systemui_realwatts_custom_format", "")
@@ -673,7 +674,7 @@ object PreferenceKeys {
         ZUI_LOADING_INDICATOR_STYLE,
         ZUI_SWITCH_STYLE_KIND, ZUI_SWITCH_MARK,
         CUSTOM_CONTROL_CENTER_DATE_FORMAT,
-        API_URL, REGULAR,
+        API_URL, REGULAR, OWNER_INFO_SOURCE,
         CUSTOM_STATUSBAR_CLOCK_FORMAT,
         CHARGE_WATTS_SELECTED_OPTION,
         SYSTEMUI_REALWATTS_CUSTOM_FORMAT,

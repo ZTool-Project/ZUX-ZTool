@@ -685,8 +685,20 @@ object SearchIndex {
 
         systemUiLockScreen.item(
             id = "lock_screen_yi_yan",
-            titleRes = R.string.system_ui_lock_screen_yi_yan_switch_title,
-            summaryRes = R.string.system_ui_lock_screen_yi_yan_summary
+            titleRes = R.string.system_ui_lock_screen_yi_yan_switch_title
+        ),
+        systemUiLockScreen.item(
+            id = "lock_screen_owner_info_source",
+            titleRes = R.string.system_ui_lock_screen_owner_info_source_title,
+            parentTitleRes = R.string.system_ui_lock_screen_yi_yan_switch_title,
+            parentKey = "lock_screen_yi_yan"
+        ),
+        systemUiLockScreen.item(
+            id = "lock_screen_owner_info_import",
+            titleRes = R.string.system_ui_lock_screen_owner_info_import_title,
+            summaryRes = R.string.system_ui_lock_screen_owner_info_import_summary,
+            parentTitleRes = R.string.system_ui_lock_screen_yi_yan_switch_title,
+            parentKey = "lock_screen_yi_yan"
         ),
         systemUiLockScreen.item(
             id = "lock_screen_override_device_owner",

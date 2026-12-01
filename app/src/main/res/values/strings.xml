@@ -846,8 +846,16 @@
     <string name="system_ui_status_bar_battery_performance_color_summary">在游戏助手野兽模式、性能模式或超神模式下将电量填充着色为亮蓝色</string>
     <!--系统界面 锁屏页资源值-->
     <string name="system_ui_lock_screen_widgets_title">锁屏组件</string>
-    <string name="system_ui_lock_screen_yi_yan_switch_title">随机锁屏签名</string>
-    <string name="system_ui_lock_screen_yi_yan_summary">在锁屏页面显示从网络获取的随机文本</string>
+    <string name="system_ui_lock_screen_yi_yan_switch_title">锁屏随机签名</string>
+    <string name="system_ui_lock_screen_owner_info_source_title">数据源</string>
+    <string name="system_ui_lock_screen_owner_info_source_api_label">网络 API</string>
+    <string name="system_ui_lock_screen_owner_info_source_local_label">本地文件</string>
+    <string name="system_ui_lock_screen_owner_info_import_title">导入文件</string>
+    <string name="system_ui_lock_screen_owner_info_import_summary">选择 TXT 文本文件，空行和 // 开头的行将被忽略</string>
+    <string name="system_ui_lock_screen_owner_info_overwrite_title">覆盖已有文件？</string>
+    <string name="system_ui_lock_screen_owner_info_overwrite_message">已有的签名文件将被覆盖</string>
+    <string name="system_ui_lock_screen_owner_info_import_success_message">签名文件导入成功</string>
+    <string name="system_ui_lock_screen_owner_info_import_failed_error">签名文件导入失败</string>
     <string name="system_ui_lock_screen_override_device_owner_title">覆写设备级锁屏签名配置</string>
     <string name="system_ui_lock_screen_override_device_owner_summary">用随机文本替换设备级锁屏签名的显示，适用于配置了管理策略签名的设备</string>
     <string name="system_ui_animation_charge_anim_duration_title">自定义充电动画时长</string>

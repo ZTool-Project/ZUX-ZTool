@@ -1,10 +1,13 @@
 package com.qimian233.ztool.hook.modules.systemui.keyguard
 
+import com.qimian233.ztool.data.keys.OwnerInfoQuoteSources
+
 internal data class OwnerInfoQuoteConfig(
     val userId: Int,
     val apiUrl: String,
     val regex: String,
-    val deviceOwner: Boolean
+    val deviceOwner: Boolean,
+    val source: String = OwnerInfoQuoteSources.NETWORK_API
 )
 
 internal data class OwnerInfoQuoteRequest(val config: OwnerInfoQuoteConfig, val generation: Long)
