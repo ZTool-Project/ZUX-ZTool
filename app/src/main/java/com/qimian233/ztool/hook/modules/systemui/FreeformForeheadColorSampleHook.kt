@@ -1,7 +1,9 @@
 package com.qimian233.ztool.hook.modules.systemui
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.ActivityManager
+import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -19,15 +21,18 @@ import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.abs
 
 /**
  * Samples pixels from the app's top bar strip in tablet freeform mode and tints the
- * WindowDecoration2 task surface forehead background. Mutually exclusive with
+ * WindowDecoration2 task surface forehead background with dominant-color clustering,
+ * per-task debouncing, and TaskDescription fallback. Mutually exclusive with
  * FreeformForeheadOverlayHook.
  */
 @SuppressLint("PrivateApi", "NewApi")
 class FreeformForeheadColorSampleHook : AppHookModule() {
-    private val sampledColors = ConcurrentHashMap<Int, Int>()
+    private val taskStates = ConcurrentHashMap<Int, TaskState>()
     private val captureExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "ztool-forehead-sample").apply { isDaemon = true }
     }
@@ -69,6 +74,7 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
         val taskInfoField = findField(decorClass, "taskInfo")
         val captionControllerField = findField(decorClass, "captionController")
         val handlerField = findField(decorClass, "handler")
+        val contextField = findField(decorClass, "context")
 
         val runningTaskInfoField = findField(paramsClass, "runningTaskInfo")
         val shouldSetBackgroundField = findField(paramsClass, "shouldSetBackground")
@@ -78,6 +84,11 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
         val captionLayoutResultField = findField(captionControllerClass, "captionLayoutResult")
         val getCaptionHeightMethod = findMethod(captionControllerClass, "getCaptionHeight")
         val captionHeightField = findField(relayoutResultClass, "captionHeight")
+
+        val taskDescClass = ActivityManager.TaskDescription::class.java
+        val getStatusBarColorMethod = optionalMethodByWalk(taskDescClass, "getStatusBarColor")
+        val getPrimaryColorMethod = optionalMethodByWalk(taskDescClass, "getPrimaryColor")
+        val getBackgroundColorMethod = optionalMethodByWalk(taskDescClass, "getBackgroundColor")
 
         val isFreeformMethod = staticMethod(
             winDecorUtilsClass,
@@ -136,6 +147,7 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
             taskInfoField = taskInfoField,
             captionControllerField = captionControllerField,
             handlerField = handlerField,
+            contextField = contextField,
             runningTaskInfoField = runningTaskInfoField,
             shouldSetBackgroundField = shouldSetBackgroundField,
             taskConfigField = taskConfigField,
@@ -144,6 +156,9 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
             captionLayoutResultField = captionLayoutResultField,
             getCaptionHeightMethod = getCaptionHeightMethod,
             captionHeightField = captionHeightField,
+            getStatusBarColorMethod = getStatusBarColorMethod,
+            getPrimaryColorMethod = getPrimaryColorMethod,
+            getBackgroundColorMethod = getBackgroundColorMethod,
             isFreeformMethod = isFreeformMethod,
             isOnOvNormalModeMethod = isOnOvNormalModeMethod,
             getInverseScaleMethod = getInverseScaleMethod,
@@ -163,14 +178,18 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
                     ?: return@hookWithId result
                 if (!env.shouldSample(params, task)) return@hookWithId result
 
-                val cachedColor = sampledColors[task.taskId] ?: return@hookWithId result
+                val state = taskStates.computeIfAbsent(task.taskId) { TaskState() }
                 val taskSurface = env.taskSurfaceField.get(decor) as? SurfaceControl
                     ?: return@hookWithId result
-                if (taskSurface.isValid) {
-                    env.setColorMethod.invoke(tx, taskSurface, toRgbFloat(cachedColor))
+                val overrideColor = state.sampledColor ?: env.resolveFallbackColor(task)
+                if (overrideColor != null && taskSurface.isValid) {
+                    env.setColorMethod.invoke(tx, taskSurface, toRgbFloat(overrideColor))
+                    state.appliedColor = overrideColor
+                } else {
+                    state.appliedColor = env.resolveHostColor(decor, task)
                 }
             } catch (t: Throwable) {
-                logger.error("Freeform forehead cached color apply failed", t)
+                logger.error("Freeform forehead color apply failed", t)
             }
             result
         }
@@ -182,9 +201,12 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
                 val params = chain.args.getOrNull(0) ?: return@hookWithId result
                 val task = env.runningTaskInfoField.get(params) as? ActivityManager.RunningTaskInfo
                     ?: return@hookWithId result
-                if (!task.isVisible || !env.shouldSample(params, task)) {
+                if (!task.isVisible) {
+                    taskStates[task.taskId]?.let(::cancelPending)
                     return@hookWithId result
                 }
+                if (!env.shouldSample(params, task)) return@hookWithId result
+
                 val taskSurface = env.taskSurfaceField.get(decor) as? SurfaceControl
                     ?: return@hookWithId result
                 if (!taskSurface.isValid) return@hookWithId result
@@ -199,23 +221,53 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
                 val handler = env.handlerField.get(decor) as? Handler ?: return@hookWithId result
                 val taskId = task.taskId
                 val pkg = task.topActivity?.packageName ?: task.baseActivity?.packageName ?: "unknown"
+                val activityKey = task.topActivity?.flattenToShortString()
+                    ?: task.baseActivity?.flattenToShortString()
+                val uiNight = env.uiNightMode(task)
+                val fallbackColor = env.resolveFallbackColor(task) ?: env.resolveHostColor(decor, task)
                 val width = bounds.width()
                 val height = bounds.height()
 
-                handler.postDelayed({
-                    captureExecutor.execute {
-                        sampleAndApply(
-                            env = env,
-                            taskId = taskId,
-                            pkg = pkg,
-                            taskSurface = taskSurface,
-                            decorContainer = decorContainer,
-                            effectiveCaptionH = effectiveCaptionH,
-                            width = width,
-                            height = height
-                        )
+                val state = taskStates.computeIfAbsent(taskId) { TaskState() }
+                state.handler = handler
+                val needsConfirm = state.sampledColor == null ||
+                    state.lastActivity != activityKey ||
+                    state.lastUiNightMode != uiNight
+                state.lastActivity = activityKey
+                state.lastUiNightMode = uiNight
+
+                cancelPending(state)
+                val gen = state.generation.incrementAndGet()
+
+                val makeSampleRunnable = {
+                    Runnable {
+                        captureExecutor.execute {
+                            sampleAndApply(
+                                env = env,
+                                state = state,
+                                expectedGen = gen,
+                                taskId = taskId,
+                                pkg = pkg,
+                                taskSurface = taskSurface,
+                                decorContainer = decorContainer,
+                                handler = handler,
+                                effectiveCaptionH = effectiveCaptionH,
+                                width = width,
+                                height = height,
+                                fallbackColor = fallbackColor
+                            )
+                        }
                     }
-                }, SAMPLE_DELAY_MS)
+                }
+                val initialRunnable = makeSampleRunnable()
+                state.pendingRunnable = initialRunnable
+                handler.postDelayed(initialRunnable, DEBOUNCE_DELAY_MS)
+
+                if (needsConfirm) {
+                    val confirmRunnable = makeSampleRunnable()
+                    state.confirmRunnable = confirmRunnable
+                    handler.postDelayed(confirmRunnable, CONFIRM_DELAY_MS)
+                }
             } catch (t: Throwable) {
                 logger.error("Freeform forehead color sample schedule failed", t)
             }
@@ -227,7 +279,14 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
                 val decor = chain.thisObject
                 val task = decor?.let { env.taskInfoField.get(it) as? ActivityManager.RunningTaskInfo }
                 if (task != null) {
-                    sampledColors.remove(task.taskId)
+                    taskStates.remove(task.taskId)?.let { state ->
+                        state.closed = true
+                        cancelPending(state)
+                        state.handler?.post {
+                            state.animator?.cancel()
+                            state.animator = null
+                        }
+                    }
                 }
             } catch (t: Throwable) {
                 logger.warn("Freeform forehead color cache cleanup failed: ${t.message}")
@@ -238,18 +297,35 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
         logger.info("Freeform forehead color sample hook installed")
     }
 
+    private fun cancelPending(state: TaskState) {
+        state.generation.incrementAndGet()
+        val handler = state.handler
+        if (handler != null) {
+            state.pendingRunnable?.let(handler::removeCallbacks)
+            state.confirmRunnable?.let(handler::removeCallbacks)
+        }
+        state.pendingRunnable = null
+        state.confirmRunnable = null
+    }
+
     private fun sampleAndApply(
         env: DecorEnv,
+        state: TaskState,
+        expectedGen: Long,
         taskId: Int,
         pkg: String,
         taskSurface: SurfaceControl,
         decorContainer: SurfaceControl?,
+        handler: Handler,
         effectiveCaptionH: Int,
         width: Int,
-        height: Int
+        height: Int,
+        fallbackColor: Int?
     ) {
         try {
-            if (!taskSurface.isValid) return
+            if (state.closed || state.generation.get() != expectedGen || !taskSurface.isValid) {
+                return
+            }
             val marginX = (width * STRIP_SIDE_MARGIN_RATIO).toInt()
                 .coerceIn(STRIP_MARGIN_MIN_PX, STRIP_MARGIN_MAX_PX)
             val top = effectiveCaptionH + STRIP_TOP_OFFSET_PX
@@ -279,14 +355,14 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
             var sampledWidth = 0
             var sampledHeight = 0
             var swBitmap: Bitmap? = null
-            val color: Int? = try {
+            val outcome: SampleOutcome = try {
                 if (hwBitmap == null) {
-                    null
+                    SampleOutcome.Uncertain
                 } else {
                     sampledWidth = hwBitmap.width
                     sampledHeight = hwBitmap.height
                     swBitmap = hwBitmap.copy(Bitmap.Config.ARGB_8888, false)
-                    swBitmap?.let(::averageOpaqueColor)
+                    swBitmap?.let(::extractDominantColor) ?: SampleOutcome.Uncertain
                 }
             } finally {
                 runCatching { swBitmap?.recycle() }
@@ -294,46 +370,154 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
                 runCatching { hwBuffer?.close() }
             }
 
-            if (color == null || !taskSurface.isValid) return
-            sampledColors[taskId] = color
-            SurfaceControl.Transaction().use { tx ->
-                env.setColorMethod.invoke(tx, taskSurface, toRgbFloat(color))
-                tx.apply()
+            if (state.closed || state.generation.get() != expectedGen || !taskSurface.isValid) {
+                return
             }
-            logger.info(
-                "Forehead color sampled: task=$taskId pkg=$pkg crop=$crop " +
-                    "bmp=${sampledWidth}x$sampledHeight color=#${Integer.toHexString(color)}"
-            )
+
+            when (outcome) {
+                is SampleOutcome.Solid -> {
+                    state.sampledColor = outcome.color
+                    val prev = state.appliedColor
+                    if (prev != null && maxChannelDiff(prev, outcome.color) <= COLOR_DIFF_SKIP_THRESHOLD) {
+                        return
+                    }
+                    applyColorSmooth(env, state, handler, taskSurface, prev, outcome.color)
+                    val domPct = (outcome.dominance * 100f).toInt()
+                    logger.info(
+                        "Forehead color sampled: task=$taskId pkg=$pkg crop=$crop " +
+                            "bmp=${sampledWidth}x$sampledHeight dom=$domPct% " +
+                            "color=#${Integer.toHexString(outcome.color)}"
+                    )
+                }
+
+                SampleOutcome.Uncertain -> {
+                    if (state.sampledColor != null) {
+                        state.sampledColor = null
+                        val prev = state.appliedColor
+                        if (fallbackColor != null &&
+                            (prev == null || maxChannelDiff(prev, fallbackColor) > COLOR_DIFF_SKIP_THRESHOLD)
+                        ) {
+                            applyColorSmooth(env, state, handler, taskSurface, prev, fallbackColor)
+                        }
+                    }
+                }
+            }
         } catch (t: Throwable) {
             logger.warn("Forehead color sample failed for task=$taskId: ${t.message}")
         }
     }
 
-    private fun averageOpaqueColor(bitmap: Bitmap): Int? {
-        val w = bitmap.width
-        val h = bitmap.height
-        if (w <= 0 || h <= 0) return null
-        val pixels = IntArray(w * h)
-        bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
-        var rSum = 0L
-        var gSum = 0L
-        var bSum = 0L
-        var count = 0L
-        for (px in pixels) {
-            if (Color.alpha(px) >= OPAQUE_ALPHA_THRESHOLD) {
-                rSum += Color.red(px)
-                gSum += Color.green(px)
-                bSum += Color.blue(px)
-                count++
+    private fun applyColorSmooth(
+        env: DecorEnv,
+        state: TaskState,
+        handler: Handler,
+        taskSurface: SurfaceControl,
+        fromColor: Int?,
+        toColor: Int
+    ) {
+        handler.post {
+            if (state.closed || !taskSurface.isValid) return@post
+            state.animator?.cancel()
+            state.animator = null
+            if (fromColor == null || maxChannelDiff(fromColor, toColor) <= COLOR_DIFF_SKIP_THRESHOLD) {
+                applyImmediate(env, taskSurface, toColor)
+                state.appliedColor = toColor
+                return@post
+            }
+            val anim = ValueAnimator.ofArgb(fromColor, toColor).apply {
+                duration = COLOR_ANIM_DURATION_MS
+                addUpdateListener { va ->
+                    if (state.closed || !taskSurface.isValid) {
+                        va.cancel()
+                        return@addUpdateListener
+                    }
+                    val animated = va.animatedValue as Int
+                    state.appliedColor = animated
+                    applyImmediate(env, taskSurface, animated)
+                }
+            }
+            state.animator = anim
+            anim.start()
+        }
+    }
+
+    private fun applyImmediate(env: DecorEnv, taskSurface: SurfaceControl, color: Int) {
+        runCatching {
+            if (!taskSurface.isValid) return
+            SurfaceControl.Transaction().use { tx ->
+                env.setColorMethod.invoke(tx, taskSurface, toRgbFloat(color))
+                tx.apply()
             }
         }
-        if (count == 0L) return null
-        return Color.rgb(
-            (rSum / count).toInt(),
-            (gSum / count).toInt(),
-            (bSum / count).toInt()
+    }
+
+    private fun extractDominantColor(bitmap: Bitmap): SampleOutcome {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= 0 || h <= 0) return SampleOutcome.Uncertain
+        val pixels = IntArray(w * h)
+        bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+
+        val buckets = HashMap<Int, ColorBucket>()
+        var opaqueCount = 0
+        for (px in pixels) {
+            if (Color.alpha(px) < OPAQUE_ALPHA_THRESHOLD) continue
+            opaqueCount++
+            val r = Color.red(px)
+            val g = Color.green(px)
+            val b = Color.blue(px)
+            val key = ((r ushr 4) shl 8) or ((g ushr 4) shl 4) or (b ushr 4)
+            val bucket = buckets.getOrPut(key) { ColorBucket() }
+            bucket.count++
+            bucket.rSum += r
+            bucket.gSum += g
+            bucket.bSum += b
+        }
+
+        if (opaqueCount < MIN_OPAQUE_PIXELS || opaqueCount * 2 < pixels.size) {
+            return SampleOutcome.Uncertain
+        }
+        val best = buckets.values.maxByOrNull { it.count } ?: return SampleOutcome.Uncertain
+        val centerR = (best.rSum / best.count).toInt()
+        val centerG = (best.gSum / best.count).toInt()
+        val centerB = (best.bSum / best.count).toInt()
+
+        var clusterCount = 0
+        var clusterR = 0L
+        var clusterG = 0L
+        var clusterB = 0L
+        for (px in pixels) {
+            if (Color.alpha(px) < OPAQUE_ALPHA_THRESHOLD) continue
+            val r = Color.red(px)
+            val g = Color.green(px)
+            val b = Color.blue(px)
+            val dist = maxOf(abs(r - centerR), abs(g - centerG), abs(b - centerB))
+            if (dist <= COLOR_CLUSTER_TOLERANCE) {
+                clusterCount++
+                clusterR += r
+                clusterG += g
+                clusterB += b
+            }
+        }
+
+        if (clusterCount == 0) return SampleOutcome.Uncertain
+        val dominance = clusterCount.toFloat() / opaqueCount.toFloat()
+        if (dominance < MIN_DOMINANCE_RATIO) return SampleOutcome.Uncertain
+        return SampleOutcome.Solid(
+            color = Color.rgb(
+                (clusterR / clusterCount).toInt(),
+                (clusterG / clusterCount).toInt(),
+                (clusterB / clusterCount).toInt()
+            ),
+            dominance = dominance
         )
     }
+
+    private fun maxChannelDiff(a: Int, b: Int): Int = maxOf(
+        abs(Color.red(a) - Color.red(b)),
+        abs(Color.green(a) - Color.green(b)),
+        abs(Color.blue(a) - Color.blue(b))
+    )
 
     private fun resolveCaptureOps(loader: ClassLoader): CaptureOps? {
         val screenCaptureClass = loadClass(loader, SCREEN_CAPTURE_CLASS) ?: return null
@@ -456,12 +640,38 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
         return null
     }
 
+    private sealed interface SampleOutcome {
+        data class Solid(val color: Int, val dominance: Float) : SampleOutcome
+        data object Uncertain : SampleOutcome
+    }
+
+    private class ColorBucket {
+        var count = 0
+        var rSum = 0L
+        var gSum = 0L
+        var bSum = 0L
+    }
+
+    private class TaskState {
+        @Volatile var sampledColor: Int? = null
+        @Volatile var appliedColor: Int? = null
+        @Volatile var lastActivity: String? = null
+        @Volatile var lastUiNightMode: Int = -1
+        @Volatile var pendingRunnable: Runnable? = null
+        @Volatile var confirmRunnable: Runnable? = null
+        @Volatile var handler: Handler? = null
+        @Volatile var animator: ValueAnimator? = null
+        val generation = AtomicLong(0L)
+        @Volatile var closed = false
+    }
+
     private class DecorEnv(
         val taskSurfaceField: Field,
         val decorContainerField: Field,
         val taskInfoField: Field,
         val captionControllerField: Field,
         val handlerField: Field,
+        val contextField: Field,
         val runningTaskInfoField: Field,
         val shouldSetBackgroundField: Field,
         val taskConfigField: Field,
@@ -470,6 +680,9 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
         val captionLayoutResultField: Field,
         val getCaptionHeightMethod: Method,
         val captionHeightField: Field,
+        val getStatusBarColorMethod: Method?,
+        val getPrimaryColorMethod: Method?,
+        val getBackgroundColorMethod: Method?,
         val isFreeformMethod: Method,
         val isOnOvNormalModeMethod: Method,
         val getInverseScaleMethod: Method?,
@@ -495,6 +708,48 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
             val config = taskConfigField.get(task) ?: return null
             val windowConfig = windowConfigField.get(config) ?: return null
             return getBoundsMethod.invoke(windowConfig) as? Rect
+        }
+
+        fun uiNightMode(task: ActivityManager.RunningTaskInfo): Int {
+            val config = runCatching { taskConfigField.get(task) as? Configuration }.getOrNull()
+                ?: return -1
+            return config.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        }
+
+        fun resolveFallbackColor(task: ActivityManager.RunningTaskInfo): Int? {
+            val desc = task.taskDescription ?: return null
+            val statusColor = readDescColor(desc, getStatusBarColorMethod)
+            if (statusColor != 0 && Color.alpha(statusColor) >= FALLBACK_MIN_ALPHA) {
+                return statusColor or OPAQUE_ALPHA_MASK
+            }
+            val primaryColor = readDescColor(desc, getPrimaryColorMethod)
+            if (primaryColor != 0 && Color.alpha(primaryColor) >= FALLBACK_MIN_ALPHA) {
+                return primaryColor or OPAQUE_ALPHA_MASK
+            }
+            return null
+        }
+
+        fun resolveHostColor(decor: Any, task: ActivityManager.RunningTaskInfo): Int? {
+            val desc = task.taskDescription
+            if (desc != null) {
+                val bgColor = readDescColor(desc, getBackgroundColorMethod)
+                if (bgColor != 0) return bgColor or OPAQUE_ALPHA_MASK
+            }
+            val context = runCatching { contextField.get(decor) as? Context }.getOrNull()
+                ?: return null
+            return runCatching {
+                val id = context.resources.getIdentifier(
+                    HOST_BG_COLOR_RES,
+                    "color",
+                    SYSTEMUI_PACKAGE
+                )
+                if (id != 0) context.getColor(id) or OPAQUE_ALPHA_MASK else null
+            }.getOrNull()
+        }
+
+        private fun readDescColor(desc: ActivityManager.TaskDescription, method: Method?): Int {
+            val m = method ?: return 0
+            return runCatching { m.invoke(desc) as? Int }.getOrNull() ?: 0
         }
 
         fun resolveCaptionHeight(decor: Any): Int {
@@ -546,8 +801,12 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
             $$"android.window.ScreenCaptureInternal$LayerCaptureArgs$Builder"
         const val SCREENSHOT_BUFFER_CLASS =
             $$"android.window.ScreenCaptureInternal$ScreenshotHardwareBuffer"
+        const val HOST_BG_COLOR_RES = "ovc_wd_task_surface_background_color"
+        const val SYSTEMUI_PACKAGE = "com.android.systemui"
 
-        const val SAMPLE_DELAY_MS = 200L
+        const val DEBOUNCE_DELAY_MS = 180L
+        const val CONFIRM_DELAY_MS = 480L
+        const val COLOR_ANIM_DURATION_MS = 140L
         const val STRIP_SIDE_MARGIN_RATIO = 0.1f
         const val STRIP_MARGIN_MIN_PX = 16
         const val STRIP_MARGIN_MAX_PX = 120
@@ -556,5 +815,11 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
         const val CAPTURE_SCALE = 0.25f
         const val POLICY_ENABLE = 1
         const val OPAQUE_ALPHA_THRESHOLD = 200
+        const val FALLBACK_MIN_ALPHA = 230
+        const val OPAQUE_ALPHA_MASK = 0xFF000000.toInt()
+        const val MIN_OPAQUE_PIXELS = 16
+        const val COLOR_CLUSTER_TOLERANCE = 18
+        const val MIN_DOMINANCE_RATIO = 0.45f
+        const val COLOR_DIFF_SKIP_THRESHOLD = 2
     }
 }
