@@ -36,17 +36,32 @@ jobs:
 
     steps:
       # ---- 解析本次实际构建的目标 ----
-      # 定时构建与 Draft a Release 始终使用事件自带的 ref（默认分支或发布分支）；
+      # 定时构建（schedule）：优先读取仓库变量 vars.NIGHTLY_BRANCH；未配置时若存在
+      # dev 分支则构建 dev，否则回退到当前默认分支。
+      # Draft a Release（workflow_call）始终使用事件自带的 ref；
       # 手动触发可通过 inputs.ref 临时指定任意分支、标签或 SHA。
       - name: Resolve build target
         id: target
         env:
           REQUESTED_REF: ${{ inputs.ref }}
+          NIGHTLY_BRANCH: ${{ vars.NIGHTLY_BRANCH }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && -n "$REQUESTED_REF" ]]; then
             target="$REQUESTED_REF"
             ref="$REQUESTED_REF"
+          elif [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            if [[ -n "$NIGHTLY_BRANCH" ]]; then
+              target="$NIGHTLY_BRANCH"
+              ref="$NIGHTLY_BRANCH"
+            elif gh api "repos/${GITHUB_REPOSITORY}/branches/dev" >/dev/null 2>&1; then
+              target="dev"
+              ref="dev"
+            else
+              target="$GITHUB_REF_NAME"
+              ref=""
+            fi
           else
             target="$GITHUB_REF_NAME"
             ref=""
