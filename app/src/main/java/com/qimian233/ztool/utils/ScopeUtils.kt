@@ -17,6 +17,7 @@ import com.qimian233.ztool.data.keys.Scope
 object ScopeUtils {
 
     private const val TAG = "ScopeUtils"
+    private val ERE_META_CHARS = Regex("""[\\.\^$*+?()\[\]{}|]""")
 
     /**
      * Returns all scopes (package name + preferred restart method) involved in a
@@ -72,12 +73,8 @@ object ScopeUtils {
     }
 
     /**
-     * Restarts a group of scope processes, dispatching by each Scope's registered
-     * [HowToRestart] strategy:
-     * - [HowToRestart.AmStop]: try [am force-stop] first, fall back to killall on failure;
-     * - [HowToRestart.KillAll]: killall directly (e.g. SystemUI cannot be force-stopped);
-     * - [HowToRestart.Reboot]: system framework processes cannot be restarted per package;
-     *   skipped with a note that a system reboot is required.
+     * Restarts [scopes] using each entry's [HowToRestart] strategy (`am force-stop` with
+     * process-kill fallback for `AmStop`, main + `:subprocess` kill for `KillAll`, skip for `Reboot`).
      */
     fun restartScope(
         scopes: List<Scope>,
@@ -98,8 +95,7 @@ object ScopeUtils {
                         Log.d(TAG, "Force stop ${scope.packageName}: success")
                         continue
                     }
-                    // Fall back to killall
-                    Log.w(TAG, "am force-stop ${scope.packageName} failed, trying killall")
+                    Log.w(TAG, "am force-stop ${scope.packageName} failed, falling back to process kill")
                     if (!killPackage(scope.packageName, shellExecutor, timeoutSeconds)) {
                         failed.add(scope.packageName)
                     }
@@ -110,7 +106,6 @@ object ScopeUtils {
                     }
                 }
                 HowToRestart.Reboot -> {
-                    // System framework processes cannot be restarted via force-stop/killall; a system reboot is required
                     Log.i(TAG, "${scope.packageName} requires system reboot, skipped")
                 }
             }
@@ -123,17 +118,37 @@ object ScopeUtils {
         }
     }
 
+    internal fun buildKillProcessPattern(packageName: String): String {
+        val escaped = ERE_META_CHARS.replace(packageName) { "\\${it.value}" }
+        return "^$escaped(:|$)"
+    }
+
+    internal fun buildKillProcessCommand(packageName: String): String {
+        val pattern = buildKillProcessPattern(packageName)
+        val singleQuoted = pattern.replace("'", "'\"'\"'")
+        return "pkill -f '$singleQuoted'"
+    }
+
     private fun killPackage(
         pkg: String,
         shellExecutor: EnhancedShellExecutor,
         timeoutSeconds: Int
     ): Boolean {
-        val result = shellExecutor.executeRootCommand("killall $pkg", timeoutSeconds)
-        if (result.isSuccess) {
+        val pkillCommand = buildKillProcessCommand(pkg)
+        // executeRootCommand splits arguments on spaces, which breaks su -c regex quoting.
+        val pkillResult = shellExecutor.executeRootScript(pkillCommand, timeoutSeconds)
+        if (pkillResult.isSuccess) {
+            Log.d(TAG, "$pkillCommand: success")
+            return true
+        }
+        Log.w(TAG, "$pkillCommand: failed — ${pkillResult.error}, falling back to killall")
+
+        val fallbackResult = shellExecutor.executeRootCommand("killall $pkg", timeoutSeconds)
+        if (fallbackResult.isSuccess) {
             Log.d(TAG, "killall $pkg: success")
             return true
         }
-        Log.e(TAG, "killall $pkg: failed — ${result.error}")
+        Log.e(TAG, "killall $pkg: failed — ${fallbackResult.error}")
         return false
     }
 }
