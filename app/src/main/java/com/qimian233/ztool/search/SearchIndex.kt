@@ -490,8 +490,13 @@ object SearchIndex {
         ),
         systemUiStatusBar.item(
             id = "status_bar_notification_icon_limit",
-            titleRes = R.string.system_ui_status_bar_notification_icon_limit_title,
-            summaryRes = R.string.system_ui_status_bar_notification_icon_limit_summary
+            titleRes = R.string.system_ui_status_bar_notification_icon_limit_title
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_notification_icon_limit_count",
+            titleRes = R.string.system_ui_status_bar_notification_icon_limit_count_label,
+            parentTitleRes = R.string.system_ui_status_bar_notification_icon_limit_title,
+            parentKey = "status_bar_notification_icon_limit"
         ),
         systemUiStatusBar.item(
             id = "status_bar_notification_overflow_dot",

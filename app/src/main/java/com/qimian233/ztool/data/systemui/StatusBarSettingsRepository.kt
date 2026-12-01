@@ -97,7 +97,13 @@ class StatusBarSettingsRepository(
             textColor = prefsUtils.loadIntegerSetting(KEY_CLOCK_TEXT_COLOR, 0xFFFFFFFF.toInt()),
             textColorEnabled = prefsUtils.loadBooleanSetting(KEY_CLOCK_TEXT_COLOR_ENABLED, false),
             textBold = prefsUtils.loadBooleanSetting(KEY_CLOCK_TEXT_BOLD, false),
-            notificationIconLimitOption = notifyNumSizeToOption(prefsUtils.loadIntegerSetting(KEY_NOTIFY_NUM_SIZE, 4)),
+            notificationIconLimitEnabled = prefsUtils.loadBooleanSetting(
+                KEY_NOTIFICATION_ICON_LIMIT,
+                PreferenceKeys.NOTIFICATION_ICON_LIMIT.default
+            ),
+            notificationIconLimitOption = notifyNumSizeToOption(
+                prefsUtils.loadIntegerSetting(KEY_NOTIFY_NUM_SIZE, PreferenceKeys.NOTIFY_NUM_SIZE.default)
+            ),
             hideNotificationOverflowDot = prefsUtils.loadBooleanSetting(KEY_HIDE_NOTIFICATION_OVERFLOW_DOT, false),
             chipsFilterEnabled = loadBool(PreferenceKeys.STATUSBAR_CHIPS_FILTER),
             chipsHideNotification = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_NOTIFICATION),
@@ -330,13 +336,11 @@ class StatusBarSettingsRepository(
         }
     }
 
-    fun saveNotificationIconLimit(option: String): Boolean {
-        if (option == context.getString(R.string.system_ui_notify_num_default)) {
-            prefsUtils.saveBooleanSetting(KEY_NOTIFICATION_ICON_LIMIT, false)
-            return true
-        }
+    fun saveNotificationIconLimitEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_NOTIFICATION_ICON_LIMIT, enabled)
+    }
 
-        prefsUtils.saveBooleanSetting(KEY_NOTIFICATION_ICON_LIMIT, true)
+    fun saveNotificationIconLimit(option: String): Boolean {
         if (option == context.getString(R.string.system_ui_notify_num_unlimited)) {
             prefsUtils.saveIntegerSetting(KEY_NOTIFY_NUM_SIZE, 100)
             return true

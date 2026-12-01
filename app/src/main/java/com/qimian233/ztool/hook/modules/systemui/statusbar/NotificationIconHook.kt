@@ -28,7 +28,10 @@ class NotificationIconHook : AppHookModule() {
         val packageName = param.packageName
         if (ScopeKeys.SYSTEM_UI.packageName == packageName) {
             val prefs: SharedPreferences = xposed.getRemotePreferences(PREFS_NAME)
-            newMaxIcons = prefs.getInt("notify_num_size", 4)
+            newMaxIcons = prefs.getInt(
+                PreferenceKeys.NOTIFY_NUM_SIZE.name,
+                PreferenceKeys.NOTIFY_NUM_SIZE.default
+            )
             hookSystemUIIconLimit(classLoader)
         }
     }
@@ -37,13 +40,7 @@ class NotificationIconHook : AppHookModule() {
         logger.info("Hooking SystemUI notification icon limit, max icons: $newMaxIcons")
 
         try {
-            // Hook 1: modify the max icon count obtained from resources
-//            hookResourceInteger(classLoader);
-
-            // Hook 2: modify the maxIcons field of NotificationIconContainerStatusBarViewModel
             hookViewModelConstructor(classLoader)
-
-            // Hook 3: modify the NotificationIconsViewData constructor to apply the count limit
             hookViewDataConstructor(classLoader)
 
             logger.info("SystemUI notification icon limit hooks installed")
@@ -102,15 +99,12 @@ class NotificationIconHook : AppHookModule() {
 
             hookWithId(ctor, "ctor_2") { chain ->
                 try {
-                    // Get the icon list
                     val iconList = chain.args[0]
                     val listSize = getListSize(iconList)
 
-                    // Use NEW_MAX_ICONS as the limit, but not exceeding the actual icon count
                     val effectiveLimit = minOf(newMaxIcons, listSize)
                     val currentLimit = chain.args[1] as Int
 
-                    // Only modify when the current limit differs from our effective limit
                     if (currentLimit != effectiveLimit) {
                         logger.debug("Icon limit changed $currentLimit -> $effectiveLimit (total icons: $listSize)")
                         return@hookWithId chain.proceed(arrayOf(iconList, effectiveLimit, chain.args[2]))
@@ -127,7 +121,6 @@ class NotificationIconHook : AppHookModule() {
         }
     }
 
-    // Helper: get the list size
     private fun getListSize(list: Any?): Int {
         return try {
             list!!.javaClass.getDeclaredMethod("size").invoke(list) as Int

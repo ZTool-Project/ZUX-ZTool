@@ -759,7 +759,7 @@
     <!--系统界面 状态栏通知资源值-->
     <string name="system_ui_status_bar_notification_settings_title">状态栏通知</string>
     <string name="system_ui_status_bar_notification_icon_limit_title">通知图标数量限制</string>
-    <string name="system_ui_status_bar_notification_icon_limit_summary">系统默认为4</string>
+    <string name="system_ui_status_bar_notification_icon_limit_count_label">图标数量上限</string>
     <string name="system_ui_status_bar_notification_overflow_dot_title">隐藏通知溢出圆点</string>
     <string name="system_ui_status_bar_notification_overflow_dot_summary">通知图标放不下时不再显示圆点占位</string>
     <string name="system_ui_status_bar_notification_icon_native_title">使用原生通知图标</string>
@@ -969,7 +969,6 @@
     <string name="system_ui_common_sp_unit">%.1fsp</string>
     <string name="system_ui_status_bar_save_failed_message">保存失败，请查看Logcat</string>
     <string name="common_error_prefix">错误: </string>
-    <string name="system_ui_notify_num_default">4</string>
     <string name="system_ui_notify_num_unlimited">无限制</string>
     <!--启动器功能页的资源值-->
     <string name="launcher_force_stop_title">选择需要保护的APP</string>

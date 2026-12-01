@@ -665,7 +665,7 @@
     <string name="system_ui_status_bar_clock_format_hint">Enter clock format</string>
     <string name="system_ui_status_bar_notification_settings_title">Status bar notification</string>
     <string name="system_ui_status_bar_notification_icon_limit_title">Notification icon limit</string>
-    <string name="system_ui_status_bar_notification_icon_limit_summary">System default is 4.</string>
+    <string name="system_ui_status_bar_notification_icon_limit_count_label">Max icon count</string>
     <string name="system_ui_status_bar_notification_overflow_dot_title">Hide notification overflow dot</string>
     <string name="system_ui_status_bar_notification_overflow_dot_summary">Hide the dot placeholder shown when notification icons do not fit.</string>
     <string name="system_ui_status_bar_notification_icon_native_title">Use native notification icons</string>
@@ -844,7 +844,6 @@
     <string name="system_ui_common_sp_unit">%.1fsp</string>
     <string name="system_ui_status_bar_save_failed_message">Save failed. Check Logcat.</string>
     <string name="common_error_prefix">Error: </string>
-    <string name="system_ui_notify_num_default">4</string>
     <string name="system_ui_notify_num_unlimited">Unlimited</string>
     <string name="launcher_force_stop_title">Select apps to protect</string>
     <string name="launcher_protected_apps_summary">%d background apps protected</string>

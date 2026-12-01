@@ -65,7 +65,6 @@ import com.qimian233.ztool.ui.components.ZToolArgbColorTextFieldRow
 import com.qimian233.ztool.ui.components.ZToolButton
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
-import com.qimian233.ztool.ui.components.ZToolPopupMenuSettingRow
 import com.qimian233.ztool.ui.components.ZToolQuickHelpDialog
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
@@ -143,6 +142,7 @@ fun StatusBarSettingsRoute(
             onClockTextColorChanged = viewModel::setTextColorText,
             onClockTextColorEditingFinished = viewModel::finishTextColorEditing,
             onTextBoldChanged = viewModel::setTextBold,
+            onNotificationIconLimitEnabledChanged = viewModel::setNotificationIconLimitEnabled,
             onNotificationIconLimitChanged = { option ->
                 if (!viewModel.setNotificationIconLimit(option)) {
                     Toast.makeText(context, R.string.system_ui_status_bar_save_failed_message, Toast.LENGTH_SHORT).show()
@@ -253,6 +253,7 @@ private fun StatusBarSettingsScreen(
     onClockTextColorChanged: (String) -> Unit,
     onClockTextColorEditingFinished: () -> Unit,
     onTextBoldChanged: (Boolean) -> Unit,
+    onNotificationIconLimitEnabledChanged: (Boolean) -> Unit,
     onNotificationIconLimitChanged: (String) -> Unit,
     onNativeNotificationIconChanged: (Boolean) -> Unit,
     onNotificationOverflowDotChanged: (Boolean) -> Unit,
@@ -339,6 +340,7 @@ private fun StatusBarSettingsScreen(
                         onClockTextColorChanged = onClockTextColorChanged,
                         onClockTextColorEditingFinished = onClockTextColorEditingFinished,
                         onTextBoldChanged = onTextBoldChanged,
+                        onNotificationIconLimitEnabledChanged = onNotificationIconLimitEnabledChanged,
                         onNotificationIconLimitChanged = onNotificationIconLimitChanged,
                         onNativeNotificationIconChanged = onNativeNotificationIconChanged,
                         onNotificationOverflowDotChanged = onNotificationOverflowDotChanged,
@@ -395,6 +397,7 @@ private fun statusBarSettingsSections(
     onClockTextColorChanged: (String) -> Unit,
     onClockTextColorEditingFinished: () -> Unit,
     onTextBoldChanged: (Boolean) -> Unit,
+    onNotificationIconLimitEnabledChanged: (Boolean) -> Unit,
     onNotificationIconLimitChanged: (String) -> Unit,
     onNativeNotificationIconChanged: (Boolean) -> Unit,
     onNotificationOverflowDotChanged: (Boolean) -> Unit,
@@ -588,36 +591,50 @@ private fun statusBarSettingsSections(
         ),
         SettingSection(
             title = stringResource(R.string.system_ui_status_bar_notification_settings_title),
-            items = listOf(
-                SettingItem.Custom(
-                    content = {
-                        ZToolPopupMenuSettingRow(
-                            title = stringResource(R.string.system_ui_status_bar_notification_icon_limit_title),
-                            summary = stringResource(R.string.system_ui_status_bar_notification_icon_limit_summary),
-                            options = stringArrayResource(R.array.notify_num_size_options).toList(),
-                            value = stringResource(R.string.system_ui_status_bar_notification_icon_number_to_show, state.notificationIconLimitOption),
-                            optionLabel = { it },
-                            onOptionSelected = onNotificationIconLimitChanged
-                        )
-                    },
-                    key = "status_bar_notification_icon_limit"
-                ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_ui_status_bar_notification_overflow_dot_title),
-                    summary = stringResource(R.string.system_ui_status_bar_notification_overflow_dot_summary),
-                    checked = state.hideNotificationOverflowDot,
-                    onCheckedChange = onNotificationOverflowDotChanged,
-                    key = "status_bar_notification_overflow_dot"
-                ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_ui_status_bar_notification_icon_native_title),
-                    summary = stringResource(R.string.system_ui_status_bar_notification_icon_native_summary),
-                    checked = state.nativeNotificationIcon,
-                    onCheckedChange = onNativeNotificationIconChanged,
-                    maxSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM,
-                    key = "status_bar_notification_icon_native"
+            items = buildList {
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_status_bar_notification_icon_limit_title),
+                        checked = state.notificationIconLimitEnabled,
+                        onCheckedChange = onNotificationIconLimitEnabledChanged,
+                        key = "status_bar_notification_icon_limit"
+                    )
                 )
-            )
+                if (state.notificationIconLimitEnabled) {
+                    add(
+                        SettingItem.Dropdown(
+                            label = stringResource(R.string.system_ui_status_bar_notification_icon_limit_count_label),
+                            value = stringResource(
+                                R.string.system_ui_status_bar_notification_icon_number_to_show,
+                                state.notificationIconLimitOption
+                            ),
+                            options = stringArrayResource(R.array.notify_num_size_options).toList(),
+                            optionLabel = { it },
+                            onOptionSelected = onNotificationIconLimitChanged,
+                            key = "status_bar_notification_icon_limit_count"
+                        )
+                    )
+                }
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_status_bar_notification_overflow_dot_title),
+                        summary = stringResource(R.string.system_ui_status_bar_notification_overflow_dot_summary),
+                        checked = state.hideNotificationOverflowDot,
+                        onCheckedChange = onNotificationOverflowDotChanged,
+                        key = "status_bar_notification_overflow_dot"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_status_bar_notification_icon_native_title),
+                        summary = stringResource(R.string.system_ui_status_bar_notification_icon_native_summary),
+                        checked = state.nativeNotificationIcon,
+                        onCheckedChange = onNativeNotificationIconChanged,
+                        maxSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM,
+                        key = "status_bar_notification_icon_native"
+                    )
+                )
+            }
         ),
         chipsFilterSection(
             state = state,

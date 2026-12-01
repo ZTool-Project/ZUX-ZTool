@@ -116,6 +116,11 @@ class StatusBarSettingsViewModel(
         repository.saveTextBold(enabled)
     }
 
+    fun setNotificationIconLimitEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(notificationIconLimitEnabled = enabled)
+        repository.saveNotificationIconLimitEnabled(enabled)
+    }
+
     fun setNotificationIconLimit(option: String): Boolean {
         _uiState.value = _uiState.value.copy(notificationIconLimitOption = option)
         return repository.saveNotificationIconLimit(option)
@@ -324,6 +329,7 @@ data class StatusBarSettingsUiState(
     val textColor: Int = 0xFFFFFFFF.toInt(),
     val textColorText: String = "",
     val textBold: Boolean = false,
+    val notificationIconLimitEnabled: Boolean = false,
     val notificationIconLimitOption: String = "",
     val hideNotificationOverflowDot: Boolean = false,
     val chipsFilterEnabled: Boolean = false,
