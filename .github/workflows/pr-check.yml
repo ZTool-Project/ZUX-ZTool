@@ -19,11 +19,62 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          # Fetch both parents (target branch tip & PR head) of GitHub's synthetic merge commit.
+          fetch-depth: 2
+
+      - name: Detect build-relevant changes
+        id: filter
+        run: |
+          set -euo pipefail
+          if ! git rev-parse --verify HEAD^1 >/dev/null 2>&1 || ! git rev-parse --verify HEAD^2 >/dev/null 2>&1; then
+            echo "HEAD is not a PR merge commit; running full checks as fallback."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "matched_count=0" >> "$GITHUB_OUTPUT"
+            echo "reason=HEAD is not a PR merge commit; running full checks as fallback." >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          diff_tmp=$(mktemp)
+          trap 'rm -f "$diff_tmp"' EXIT
+          git -c core.quotepath=false diff -z --name-only --no-renames HEAD^1 HEAD > "$diff_tmp"
+
+          matched=()
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              app/*|\
+              gradle/*|\
+              buildSrc/*|\
+              build.gradle|build.gradle.kts|\
+              settings.gradle|settings.gradle.kts|\
+              gradle.properties|\
+              gradlew|gradlew.bat|\
+              tools/check_unused_strings.py|\
+              .github/workflows/pr-check.yml)
+                matched+=("$file")
+                ;;
+            esac
+          done < "$diff_tmp"
+
+          if (( ${#matched[@]} > 0 )); then
+            echo "Build-relevant changes detected (${#matched[@]}):"
+            printf '  - %s\n' "${matched[@]}"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "matched_count=${#matched[@]}" >> "$GITHUB_OUTPUT"
+            echo "reason=Matched ${#matched[@]} build-relevant file(s)." >> "$GITHUB_OUTPUT"
+          else
+            echo "No app/ module or build configuration changes detected; skipping build, lint, unit tests, and string check."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            echo "matched_count=0" >> "$GITHUB_OUTPUT"
+            echo "reason=No app/ module or build configuration changes detected." >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check unused strings and locale sync
+        if: steps.filter.outputs.should_build == 'true'
         run: python3 tools/check_unused_strings.py --strict --no-lint --print-all
 
       - name: Set up JDK 25
+        if: steps.filter.outputs.should_build == 'true'
         uses: actions/setup-java@v6
         with:
           java-version: '25'
@@ -32,9 +83,11 @@ jobs:
           cache: gradle
 
       - name: Grant execute permission for gradlew
+        if: steps.filter.outputs.should_build == 'true'
         run: chmod +x gradlew
 
       - name: Verify release compile, lint, and resources
+        if: steps.filter.outputs.should_build == 'true'
         run: |
           ./gradlew \
             compileReleaseKotlin \
@@ -44,10 +97,11 @@ jobs:
             checkReleaseDuplicateClasses
 
       - name: Run unit tests
+        if: steps.filter.outputs.should_build == 'true'
         run: ./gradlew testDebugUnitTest
 
       - name: Upload failure reports
-        if: failure()
+        if: failure() && steps.filter.outputs.should_build == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: pr-check-reports-${{ github.run_id }}
@@ -56,3 +110,28 @@ jobs:
             app/build/reports/lint-results-release*
             app/build/reports/tests/testDebugUnitTest/
             app/build/reports/unused_strings_report.md
+
+      - name: Generate job summary
+        if: always()
+        env:
+          SHOULD_BUILD: ${{ steps.filter.outputs.should_build }}
+          MATCHED_COUNT: ${{ steps.filter.outputs.matched_count }}
+          REASON: ${{ steps.filter.outputs.reason }}
+        run: |
+          {
+            echo "## PR Check Summary"
+            if [[ "$SHOULD_BUILD" == "true" ]]; then
+              echo "**Status:** ✅ Ran checks"
+              if [[ "${MATCHED_COUNT:-0}" -gt 0 ]]; then
+                echo "**Matched files:** $MATCHED_COUNT"
+              fi
+              if [[ -n "$REASON" ]]; then
+                echo "**Details:** $REASON"
+              fi
+            else
+              echo "**Status:** ⏭️ Skipped (no \`app/\` module or build configuration changes)"
+              if [[ -n "$REASON" ]]; then
+                echo "**Details:** $REASON"
+              fi
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
