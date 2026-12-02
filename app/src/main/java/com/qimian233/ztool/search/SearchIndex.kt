@@ -1044,6 +1044,12 @@ object SearchIndex {
             titleRes = R.string.system_ui_misc_zui_screen_record_live_chip_title,
             keywords = listOf("录屏", "屏幕录制", "实况", "实况通知", "胶囊", "ZUXOS", "ZUI", "screen", "record", "recording", "live", "chip")
         ),
+        systemUiMisc.item(
+            id = "system_ui_misc_zui_screen_record_enhance",
+            titleRes = R.string.system_ui_misc_zui_screen_record_enhance_title,
+            summaryRes = R.string.system_ui_misc_zui_screen_record_enhance_summary,
+            keywords = listOf("录屏", "屏幕录制", "分辨率", "屏幕分辨率", "原生", "帧率", "码率", "FPS", "Mbps", "ZUXOS", "screen", "record", "resolution", "fps", "bitrate")
+        ),
         freeformHub.item(
             id = "system_ui_misc_freeform_fullscreen_threshold",
             titleRes = R.string.system_ui_misc_freeform_fullscreen_threshold_title,

@@ -658,6 +658,8 @@
     <string name="system_ui_misc_screenshot_remove_min_crop_size_title">Remove screenshot minimum crop size limit</string>
     <string name="system_ui_misc_aosp_screen_record_title">AOSP screen recording</string>
     <string name="system_ui_misc_zui_screen_record_live_chip_title">ZUXOS screen recording live notification</string>
+    <string name="system_ui_misc_zui_screen_record_enhance_title">Enhance ZUXOS screen recording settings</string>
+    <string name="system_ui_misc_zui_screen_record_enhance_summary">Show actual pixel dimensions, add screen resolution tier, and allow custom frame rate and bitrate in screen recording settings and floating panel</string>
     <string name="system_ui_status_bar_clock_settings_title">Status bar clock</string>
     <string name="system_ui_status_bar_display_seconds_title">Show seconds</string>
     <string name="system_ui_status_bar_display_seconds_long_press_title">Long press clock to toggle seconds</string>
@@ -1882,4 +1884,11 @@
     <string name="page_settings_misc_ota_changelog_import_failed_error">Failed to write System Update changelog: %1$s</string>
     <string name="page_settings_misc_ota_changelog_query_failed_error">Failed to query changelog: %1$s</string>
     <string name="page_settings_misc_ota_changelog_picture_download_failed_error">Failed to download picture archive: %1$s</string>
+
+    <!-- ZUXOS screen recording enhancement cross-process strings -->
+    <string name="ztool_screen_record_ultra_label" tools:ignore="UnusedResources">Screen resolution</string>
+    <string name="ztool_screen_record_fps_title" tools:ignore="UnusedResources">Frame rate</string>
+    <string name="ztool_screen_record_bitrate_title" tools:ignore="UnusedResources">Bitrate</string>
+    <string name="ztool_screen_record_default_label" tools:ignore="UnusedResources">Default</string>
+    <string name="ztool_screen_record_recording_busy_message" tools:ignore="UnusedResources">Cannot change settings while recording</string>
 </resources>

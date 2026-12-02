@@ -750,6 +750,8 @@
     <string name="system_ui_misc_screenshot_remove_min_crop_size_title">移除截图最小裁切尺寸限制</string>
     <string name="system_ui_misc_aosp_screen_record_title">AOSP 录屏</string>
     <string name="system_ui_misc_zui_screen_record_live_chip_title">ZUXOS 录屏实况通知</string>
+    <string name="system_ui_misc_zui_screen_record_enhance_title">增强 ZUXOS 录屏设置</string>
+    <string name="system_ui_misc_zui_screen_record_enhance_summary">在录屏设置与悬浮窗中显示实际像素、新增屏幕分辨率档位，并支持自定义帧率与码率</string>
     <!--系统界面 状态栏时钟页资源值-->
     <string name="system_ui_status_bar_clock_settings_title">状态栏时钟</string>
     <string name="system_ui_status_bar_display_seconds_title">显示秒数</string>
@@ -1938,4 +1940,11 @@
     <string name="page_settings_misc_ota_changelog_import_failed_error">写入系统更新日志失败：%1$s</string>
     <string name="page_settings_misc_ota_changelog_query_failed_error">查询更新日志失败：%1$s</string>
     <string name="page_settings_misc_ota_changelog_picture_download_failed_error">下载图文资源失败：%1$s</string>
+
+    <!-- ZUXOS 录屏增强跨进程文本 -->
+    <string name="ztool_screen_record_ultra_label" tools:ignore="UnusedResources">屏幕分辨率</string>
+    <string name="ztool_screen_record_fps_title" tools:ignore="UnusedResources">帧率</string>
+    <string name="ztool_screen_record_bitrate_title" tools:ignore="UnusedResources">码率</string>
+    <string name="ztool_screen_record_default_label" tools:ignore="UnusedResources">默认</string>
+    <string name="ztool_screen_record_recording_busy_message" tools:ignore="UnusedResources">正在录屏，无法修改设置</string>
 </resources>
