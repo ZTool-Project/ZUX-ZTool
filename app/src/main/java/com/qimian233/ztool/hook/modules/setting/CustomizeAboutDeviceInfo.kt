@@ -111,19 +111,16 @@ class CustomizeAboutDeviceInfo : AppHookModule() {
                 if (!headerEnabled) {
                     return@hookWithId result
                 }
-                val bitmap = decodeHeaderBitmap()
-                if (bitmap == null) {
+                val bitmapResult = decodeHeaderBitmap()
+                if (bitmapResult == null) {
                     logger.warn(
                         "Header image file missing: " + Environment.getExternalStorageDirectory()
-                            .path + DEVICE_IMAGE_PATH
+                            .path + DEVICE_IMAGE_PNG_PATH + " or " + DEVICE_IMAGE_JPG_PATH
                     )
                     return@hookWithId result
                 }
-                (chain.args[0] as ImageView).setImageBitmap(bitmap)
-                logger.debug(
-                    "Header image loaded from " + Environment.getExternalStorageDirectory()
-                        .path + DEVICE_IMAGE_PATH
-                )
+                (chain.args[0] as ImageView).setImageBitmap(bitmapResult.first)
+                logger.debug("Header image loaded from ${bitmapResult.second}")
                 result
             }
         } catch (t: Throwable) {
@@ -167,26 +164,36 @@ class CustomizeAboutDeviceInfo : AppHookModule() {
         }
     }
 
-    private fun decodeHeaderBitmap(): Bitmap? {
-        val imageFile =
-            File(Environment.getExternalStorageDirectory().path + DEVICE_IMAGE_PATH)
-        if (!imageFile.exists() || !imageFile.isFile) {
-            return null
-        }
-        try {
-            FileInputStream(imageFile).use { inputStream ->
-                return BitmapFactory.decodeStream(inputStream)
+    private fun decodeHeaderBitmap(): Pair<Bitmap, String>? {
+        val baseDir = Environment.getExternalStorageDirectory().path
+        val candidates = arrayOf(
+            baseDir + DEVICE_IMAGE_PNG_PATH,
+            baseDir + DEVICE_IMAGE_JPG_PATH
+        )
+        for (path in candidates) {
+            val imageFile = File(path)
+            if (!imageFile.exists() || !imageFile.isFile) {
+                continue
             }
-        } catch (e: IOException) {
-            logger.error("Failed to decode header image", e)
-            return null
+            try {
+                val bitmap = FileInputStream(imageFile).use { inputStream ->
+                    BitmapFactory.decodeStream(inputStream)
+                }
+                if (bitmap != null) {
+                    return bitmap to path
+                }
+            } catch (e: IOException) {
+                logger.error("Failed to decode header image: $path", e)
+            }
         }
+        return null
     }
 
     companion object {
         private val TARGET_PACKAGE = ScopeKeys.SETTINGS.packageName
 
-        private const val DEVICE_IMAGE_PATH = "/Download/ZTool/device_info.jpg"
+        private const val DEVICE_IMAGE_PNG_PATH = "/Download/ZTool/device_info.png"
+        private const val DEVICE_IMAGE_JPG_PATH = "/Download/ZTool/device_info.jpg"
         private const val HEADER_VIEW_CLASS =
             "com.lenovo.settings.deviceinfo.aboutphone.PadTopImgPreference"
         private const val CPU_CLASS =

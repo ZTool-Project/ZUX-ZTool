@@ -1304,6 +1304,10 @@
     <string name="settings_about_device_info_software_label">软件版本</string>
     <string name="settings_about_device_info_header_action">选择图片</string>
     <string name="settings_about_device_info_header_action_summary">建议图片大小 500 × 300</string>
+    <string name="settings_about_device_info_header_auto_frame_title">尝试自动加框</string>
+    <string name="settings_about_device_info_header_frame_fit_mode_title">加框选项</string>
+    <string name="settings_about_device_info_header_frame_fit_stretch_label">拉伸</string>
+    <string name="settings_about_device_info_header_frame_fit_proportional_label">比例</string>
     <string name="settings_about_device_info_image_saved">设备头图已保存</string>
     <string name="settings_about_device_info_image_save_failed">设备头图保存失败</string>
     <string name="system_framework_force_on_off_animation">启用亮灭屏渐变动画</string>

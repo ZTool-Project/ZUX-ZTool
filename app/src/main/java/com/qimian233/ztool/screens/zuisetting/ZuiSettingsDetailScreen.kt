@@ -30,6 +30,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
+import com.qimian233.ztool.data.settings.HeaderFrameFitMode
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
 import com.qimian233.ztool.screens.safecenter.RestartConfirmDialog
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
@@ -71,12 +72,13 @@ fun SettingsDetailRoute(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            val saved = viewModel.saveAboutDeviceInfoHeaderImage(uri)
-            Toast.makeText(
-                context,
-                if (saved) aboutDeviceInfoImageSavedText else aboutDeviceInfoImageSaveFailedText,
-                Toast.LENGTH_SHORT
-            ).show()
+            viewModel.saveAboutDeviceInfoHeaderImage(uri) { saved ->
+                Toast.makeText(
+                    context,
+                    if (saved) aboutDeviceInfoImageSavedText else aboutDeviceInfoImageSaveFailedText,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
 
@@ -114,6 +116,8 @@ fun SettingsDetailRoute(
         onAboutDeviceInfoRomEnabledChanged = viewModel::setAboutDeviceInfoRomEnabled,
         onAboutDeviceInfoSoftwareEnabledChanged = viewModel::setAboutDeviceInfoSoftwareEnabled,
         onAboutDeviceInfoHeaderEnabledChanged = viewModel::setAboutDeviceInfoHeaderEnabled,
+        onAboutDeviceInfoHeaderAutoFrameEnabledChanged = viewModel::setAboutDeviceInfoHeaderAutoFrameEnabled,
+        onAboutDeviceInfoHeaderFrameFitModeChanged = viewModel::setAboutDeviceInfoHeaderFrameFitMode,
         onAboutDeviceInfoModelChanged = viewModel::setAboutDeviceInfoModel,
         onAboutDeviceInfoCpuChanged = viewModel::setAboutDeviceInfoCpu,
         onAboutDeviceInfoRamChanged = viewModel::setAboutDeviceInfoRam,
@@ -169,6 +173,8 @@ private fun SettingsDetailScreen(
     onAboutDeviceInfoRomEnabledChanged: (Boolean) -> Unit,
     onAboutDeviceInfoSoftwareEnabledChanged: (Boolean) -> Unit,
     onAboutDeviceInfoHeaderEnabledChanged: (Boolean) -> Unit,
+    onAboutDeviceInfoHeaderAutoFrameEnabledChanged: (Boolean) -> Unit,
+    onAboutDeviceInfoHeaderFrameFitModeChanged: (HeaderFrameFitMode) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
     onAboutDeviceInfoModelChanged: (String) -> Unit,
     onAboutDeviceInfoCpuChanged: (String) -> Unit,
@@ -236,6 +242,8 @@ private fun SettingsDetailScreen(
                         onAboutDeviceInfoRomEnabledChanged = onAboutDeviceInfoRomEnabledChanged,
                         onAboutDeviceInfoSoftwareEnabledChanged = onAboutDeviceInfoSoftwareEnabledChanged,
                         onAboutDeviceInfoHeaderEnabledChanged = onAboutDeviceInfoHeaderEnabledChanged,
+                        onAboutDeviceInfoHeaderAutoFrameEnabledChanged = onAboutDeviceInfoHeaderAutoFrameEnabledChanged,
+                        onAboutDeviceInfoHeaderFrameFitModeChanged = onAboutDeviceInfoHeaderFrameFitModeChanged,
                         onAboutDeviceInfoModelChanged = onAboutDeviceInfoModelChanged,
                         onAboutDeviceInfoCpuChanged = onAboutDeviceInfoCpuChanged,
                         onAboutDeviceInfoRamChanged = onAboutDeviceInfoRamChanged,
@@ -266,6 +274,8 @@ private fun settingsDetailSections(
     onAboutDeviceInfoRomEnabledChanged: (Boolean) -> Unit,
     onAboutDeviceInfoSoftwareEnabledChanged: (Boolean) -> Unit,
     onAboutDeviceInfoHeaderEnabledChanged: (Boolean) -> Unit,
+    onAboutDeviceInfoHeaderAutoFrameEnabledChanged: (Boolean) -> Unit,
+    onAboutDeviceInfoHeaderFrameFitModeChanged: (HeaderFrameFitMode) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
     onAboutDeviceInfoModelChanged: (String) -> Unit,
     onAboutDeviceInfoCpuChanged: (String) -> Unit,
@@ -400,6 +410,36 @@ private fun settingsDetailSections(
                                     onClick = { onAboutDeviceInfoHeaderSelected(Uri.EMPTY) }
                                 )
                             )
+                            add(
+                                SettingItem.Switch(
+                                    key = "settings_detail_about_device_info_header_auto_frame",
+                                    title = stringResource(R.string.settings_about_device_info_header_auto_frame_title),
+                                    checked = aboutDeviceInfoState.headerAutoFrameEnabled,
+                                    onCheckedChange = onAboutDeviceInfoHeaderAutoFrameEnabledChanged
+                                )
+                            )
+                            if (aboutDeviceInfoState.headerAutoFrameEnabled) {
+                                val fitModeLabels = mapOf(
+                                    HeaderFrameFitMode.STRETCH to stringResource(
+                                        R.string.settings_about_device_info_header_frame_fit_stretch_label
+                                    ),
+                                    HeaderFrameFitMode.PROPORTIONAL to stringResource(
+                                        R.string.settings_about_device_info_header_frame_fit_proportional_label
+                                    )
+                                )
+                                add(
+                                    SettingItem.Dropdown(
+                                        key = "settings_detail_about_device_info_header_frame_fit_mode",
+                                        label = stringResource(
+                                            R.string.settings_about_device_info_header_frame_fit_mode_title
+                                        ),
+                                        value = fitModeLabels.getValue(aboutDeviceInfoState.headerFrameFitMode),
+                                        options = HeaderFrameFitMode.entries,
+                                        optionLabel = { fitModeLabels.getValue(it) },
+                                        onOptionSelected = onAboutDeviceInfoHeaderFrameFitModeChanged
+                                    )
+                                )
+                            }
                         }
                     }
                 }

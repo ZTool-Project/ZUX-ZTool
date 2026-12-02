@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.freeform.FreeformEdgeBubbleConfig
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
+import com.qimian233.ztool.data.settings.HeaderFrameFitMode
 import com.qimian233.ztool.data.settings.OvConfigSelection
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
 import com.qimian233.ztool.utils.EmbeddingConfigManager
@@ -149,6 +150,20 @@ class SettingsDetailViewModel(
         )
     }
 
+    fun setAboutDeviceInfoHeaderAutoFrameEnabled(enabled: Boolean) {
+        aboutDeviceInfoRepository.setHeaderAutoFrameEnabled(enabled)
+        _uiState.value = _uiState.value.copy(
+            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(headerAutoFrameEnabled = enabled)
+        )
+    }
+
+    fun setAboutDeviceInfoHeaderFrameFitMode(mode: HeaderFrameFitMode) {
+        aboutDeviceInfoRepository.setHeaderFrameFitMode(mode)
+        _uiState.value = _uiState.value.copy(
+            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(headerFrameFitMode = mode)
+        )
+    }
+
     fun setAboutDeviceInfoModel(value: String) {
         aboutDeviceInfoRepository.setModel(value)
         _uiState.value = _uiState.value.copy(
@@ -189,8 +204,13 @@ class SettingsDetailViewModel(
         repository.saveAllowAddingLanguages(enabled)
     }
 
-    fun saveAboutDeviceInfoHeaderImage(uri: Uri): Boolean {
-        return aboutDeviceInfoRepository.saveDeviceHeaderImage(repository.context, uri)
+    fun saveAboutDeviceInfoHeaderImage(uri: Uri, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val saved = aboutDeviceInfoRepository.saveDeviceHeaderImage(repository.context, uri)
+            withContext(Dispatchers.Main) {
+                onResult(saved)
+            }
+        }
     }
 
     fun showRestartDialog() {
