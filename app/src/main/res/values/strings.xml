@@ -1305,6 +1305,7 @@
     <string name="settings_about_device_info_header_action">选择图片</string>
     <string name="settings_about_device_info_header_action_summary">建议图片大小 500 × 300</string>
     <string name="settings_about_device_info_header_auto_frame_title">尝试自动加框</string>
+    <string name="settings_about_device_info_header_auto_frame_summary">打开开关后请重新选择一次图片</string>
     <string name="settings_about_device_info_header_frame_fit_mode_title">加框选项</string>
     <string name="settings_about_device_info_header_frame_fit_stretch_label">拉伸</string>
     <string name="settings_about_device_info_header_frame_fit_proportional_label">比例</string>

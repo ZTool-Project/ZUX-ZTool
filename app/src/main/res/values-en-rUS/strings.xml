@@ -1232,6 +1232,7 @@
     <string name="settings_about_device_info_header_action">Select an image</string>
     <string name="settings_about_device_info_header_action_summary">Recommended image size is 500 × 300</string>
     <string name="settings_about_device_info_header_auto_frame_title">Auto-apply tablet frame</string>
+    <string name="settings_about_device_info_header_auto_frame_summary">Re-select an image after enabling this option</string>
     <string name="settings_about_device_info_header_frame_fit_mode_title">Frame fit mode</string>
     <string name="settings_about_device_info_header_frame_fit_stretch_label">Stretch</string>
     <string name="settings_about_device_info_header_frame_fit_proportional_label">Proportional</string>

@@ -1455,6 +1455,7 @@ object SearchIndex {
         settingsDetail.item(
             id = "settings_detail_about_device_info_header_auto_frame",
             titleRes = R.string.settings_about_device_info_header_auto_frame_title,
+            summaryRes = R.string.settings_about_device_info_header_auto_frame_summary,
             parentTitleRes = R.string.settings_about_device_info_header_title,
             parentKey = "settings_detail_about_device_info_header"
         ),

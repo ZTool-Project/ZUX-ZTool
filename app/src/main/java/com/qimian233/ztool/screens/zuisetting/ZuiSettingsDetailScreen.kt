@@ -418,6 +418,7 @@ private fun settingsDetailSections(
                                 SettingItem.Switch(
                                     key = "settings_detail_about_device_info_header_auto_frame",
                                     title = stringResource(R.string.settings_about_device_info_header_auto_frame_title),
+                                    summary = stringResource(R.string.settings_about_device_info_header_auto_frame_summary),
                                     checked = aboutDeviceInfoState.headerAutoFrameEnabled,
                                     onCheckedChange = onAboutDeviceInfoHeaderAutoFrameEnabledChanged
                                 )
