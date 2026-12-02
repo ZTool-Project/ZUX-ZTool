@@ -152,6 +152,7 @@ import com.qimian233.ztool.hook.modules.systemui.statusbar.NativeNotificationIco
 import com.qimian233.ztool.hook.modules.systemui.statusbar.NotificationIconHook
 import com.qimian233.ztool.hook.modules.systemui.statusbar.NotificationOverflowDotHook
 import com.qimian233.ztool.hook.modules.systemui.statusbar.StatusBarChipsFilterHook
+import com.qimian233.ztool.hook.modules.systemui.statusbar.ZuiScreenRecordLiveChipHook
 import com.qimian233.ztool.hook.modules.systemui.statusbar.SystemUIBatteryHook
 import com.qimian233.ztool.hook.modules.systemui.statusbar.SystemUIClockHook
 import com.qimian233.ztool.hook.modules.systemui.statusbar.SystemUINetworkSpeedHook
@@ -264,6 +265,7 @@ object HookManager {
         registerHookModule(NotificationIconHook())
         registerHookModule(NotificationOverflowDotHook())
         registerHookModule(StatusBarChipsFilterHook())
+        registerHookModule(ZuiScreenRecordLiveChipHook())
         registerHookModule(CustomControlCenterDate())
         registerHookModule(ControlCenterNoTileLabelsHook())
         registerHookModule(NoChargeAnimation())
