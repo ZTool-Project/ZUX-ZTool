@@ -1034,6 +1034,11 @@ object SearchIndex {
             titleRes = R.string.system_ui_misc_screenshot_remove_min_crop_size_title,
             keywords = listOf("截图", "截屏", "裁切", "裁剪", "最小", "尺寸", "screenshot", "crop", "min", "size")
         ),
+        systemUiMisc.item(
+            id = "system_ui_misc_aosp_screen_record",
+            titleRes = R.string.system_ui_misc_aosp_screen_record_title,
+            keywords = listOf("录屏", "屏幕录制", "AOSP", "screen", "record", "recording")
+        ),
         freeformHub.item(
             id = "system_ui_misc_freeform_fullscreen_threshold",
             titleRes = R.string.system_ui_misc_freeform_fullscreen_threshold_title,

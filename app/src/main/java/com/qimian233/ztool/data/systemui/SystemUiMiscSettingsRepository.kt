@@ -23,6 +23,10 @@ class SystemUiMiscSettingsRepository(context: Context) {
                 KEY_SCREENSHOT_REMOVE_MIN_CROP_SIZE,
                 PreferenceKeys.SCREENSHOT_REMOVE_MIN_CROP_SIZE.default
             ),
+            aospScreenRecord = prefsUtils.loadBooleanSetting(
+                KEY_AOSP_SCREEN_RECORD,
+                PreferenceKeys.AOSP_SCREEN_RECORD.default
+            ),
             freeformFullscreenThreshold = prefsUtils.loadBooleanSetting(
                 KEY_LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD,
                 false
@@ -93,6 +97,8 @@ class SystemUiMiscSettingsRepository(context: Context) {
     fun saveShadeReboundFix(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_SHADE_REBOUND_FIX, enabled)
     fun saveScreenshotRemoveMinCropSize(enabled: Boolean) =
         prefsUtils.saveBooleanSetting(KEY_SCREENSHOT_REMOVE_MIN_CROP_SIZE, enabled)
+    fun saveAospScreenRecord(enabled: Boolean) =
+        prefsUtils.saveBooleanSetting(KEY_AOSP_SCREEN_RECORD, enabled)
 
     fun saveFreeformFullscreenThreshold(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD, enabled)
@@ -176,6 +182,8 @@ class SystemUiMiscSettingsRepository(context: Context) {
         private val KEY_SHADE_REBOUND_FIX = PreferenceKeys.SHADE_REBOUND_FIX.name
         private val KEY_SCREENSHOT_REMOVE_MIN_CROP_SIZE =
             PreferenceKeys.SCREENSHOT_REMOVE_MIN_CROP_SIZE.name
+        private val KEY_AOSP_SCREEN_RECORD =
+            PreferenceKeys.AOSP_SCREEN_RECORD.name
         private val KEY_LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD =
             PreferenceKeys.LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD.name
         private val KEY_LAUNCHER_FREEFORM_FULLSCREEN_WIDTH_PERCENT =
@@ -228,6 +236,7 @@ data class SystemUiMiscSettingsUiState(
     val aospScrollCapture: Boolean = false,
     val shadeReboundFix: Boolean = false,
     val screenshotRemoveMinCropSize: Boolean = false,
+    val aospScreenRecord: Boolean = false,
     val freeformFullscreenThreshold: Boolean = false,
     val freeformFullscreenWidthPercent: Int = 85,
     val freeformFullscreenHeightPercent: Int = 85,

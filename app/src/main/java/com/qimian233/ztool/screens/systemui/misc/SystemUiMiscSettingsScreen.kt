@@ -84,6 +84,7 @@ fun SystemUiMiscSettingsRoute(
             onAospScrollCaptureChanged = viewModel::setAospScrollCapture,
             onShadeReboundFixChanged = viewModel::setShadeReboundFix,
             onScreenshotRemoveMinCropSizeChanged = viewModel::setScreenshotRemoveMinCropSize,
+            onAospScreenRecordChanged = viewModel::setAospScreenRecord,
             onRestartScope = viewModel::showRestartDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -129,6 +130,7 @@ private fun SystemUiMiscSettingsScreen(
     onAospScrollCaptureChanged: (Boolean) -> Unit,
     onShadeReboundFixChanged: (Boolean) -> Unit,
     onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
+    onAospScreenRecordChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -176,6 +178,7 @@ private fun SystemUiMiscSettingsScreen(
                         onAospScrollCaptureChanged = onAospScrollCaptureChanged,
                         onShadeReboundFixChanged = onShadeReboundFixChanged,
                         onScreenshotRemoveMinCropSizeChanged = onScreenshotRemoveMinCropSizeChanged,
+                        onAospScreenRecordChanged = onAospScreenRecordChanged,
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -193,6 +196,7 @@ private fun systemUiMiscSettingsSections(
     onAospScrollCaptureChanged: (Boolean) -> Unit,
     onShadeReboundFixChanged: (Boolean) -> Unit,
     onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
+    onAospScreenRecordChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -250,6 +254,14 @@ private fun systemUiMiscSettingsSections(
                         checked = state.screenshotRemoveMinCropSize,
                         onCheckedChange = onScreenshotRemoveMinCropSizeChanged,
                         key = "system_ui_misc_screenshot_remove_min_crop_size"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_misc_aosp_screen_record_title),
+                        checked = state.aospScreenRecord,
+                        onCheckedChange = onAospScreenRecordChanged,
+                        key = "system_ui_misc_aosp_screen_record"
                     )
                 )
             }

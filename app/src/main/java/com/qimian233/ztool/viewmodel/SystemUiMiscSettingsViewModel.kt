@@ -56,6 +56,11 @@ class SystemUiMiscSettingsViewModel(
         repository.saveScreenshotRemoveMinCropSize(enabled)
     }
 
+    fun setAospScreenRecord(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(aospScreenRecord = enabled)
+        repository.saveAospScreenRecord(enabled)
+    }
+
     fun setFreeformFullscreenThreshold(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(freeformFullscreenThreshold = enabled)
         repository.saveFreeformFullscreenThreshold(enabled)
