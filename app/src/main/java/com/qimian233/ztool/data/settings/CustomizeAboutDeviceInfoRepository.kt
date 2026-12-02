@@ -30,6 +30,8 @@ class CustomizeAboutDeviceInfoRepository(
             softwareEnabled = prefsUtils.loadBooleanSetting(KEY_SOFTWARE_ENABLED, false),
             headerEnabled = prefsUtils.loadBooleanSetting(KEY_HEADER_ENABLED, false),
             headerAutoFrameEnabled = prefsUtils.loadBooleanSetting(KEY_HEADER_AUTO_FRAME, false),
+            headerExtractDeviceFrameEnabled =
+                prefsUtils.loadBooleanSetting(KEY_HEADER_EXTRACT_DEVICE_FRAME, false),
             headerFrameFitMode = HeaderFrameFitMode.fromPrefValue(
                 prefsUtils.loadStringSetting(
                     KEY_HEADER_FRAME_FIT_MODE,
@@ -54,6 +56,9 @@ class CustomizeAboutDeviceInfoRepository(
     fun setHeaderAutoFrameEnabled(enabled: Boolean) =
         prefsUtils.saveBooleanSetting(KEY_HEADER_AUTO_FRAME, enabled)
 
+    fun setHeaderExtractDeviceFrameEnabled(enabled: Boolean) =
+        prefsUtils.saveBooleanSetting(KEY_HEADER_EXTRACT_DEVICE_FRAME, enabled)
+
     fun setHeaderFrameFitMode(mode: HeaderFrameFitMode) =
         prefsUtils.saveStringSetting(KEY_HEADER_FRAME_FIT_MODE, mode.prefValue)
 
@@ -77,7 +82,10 @@ class CustomizeAboutDeviceInfoRepository(
         var framedBitmap: Bitmap? = null
         try {
             if (state.headerAutoFrameEnabled) {
-                frameBitmap = AboutDeviceHeaderFrameProcessor.loadPrebuiltFrame(context)
+                frameBitmap = AboutDeviceHeaderFrameProcessor.resolveFrameBitmap(
+                    context = context,
+                    extractFromDevice = state.headerExtractDeviceFrameEnabled
+                )
                 if (frameBitmap != null) {
                     framedBitmap = AboutDeviceHeaderFrameProcessor.compositeWithFrame(
                         source = sourceBitmap,
@@ -172,6 +180,8 @@ class CustomizeAboutDeviceInfoRepository(
         private val KEY_SOFTWARE_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_SOFTWARE_ENABLED.name
         private val KEY_HEADER_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_ENABLED.name
         private val KEY_HEADER_AUTO_FRAME = PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_AUTO_FRAME.name
+        private val KEY_HEADER_EXTRACT_DEVICE_FRAME =
+            PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_EXTRACT_DEVICE_FRAME.name
         private val KEY_HEADER_FRAME_FIT_MODE =
             PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_FRAME_FIT_MODE.name
         private val KEY_MODEL = PreferenceKeys.ABOUT_DEVICE_INFO_MODEL.name
@@ -191,6 +201,7 @@ data class CustomizeAboutDeviceInfoState(
     val softwareEnabled: Boolean = false,
     val headerEnabled: Boolean = false,
     val headerAutoFrameEnabled: Boolean = false,
+    val headerExtractDeviceFrameEnabled: Boolean = false,
     val headerFrameFitMode: HeaderFrameFitMode = HeaderFrameFitMode.PROPORTIONAL,
     val model: String = "",
     val cpu: String = "",

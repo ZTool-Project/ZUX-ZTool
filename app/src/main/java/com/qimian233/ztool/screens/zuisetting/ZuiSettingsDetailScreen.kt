@@ -117,6 +117,7 @@ fun SettingsDetailRoute(
         onAboutDeviceInfoSoftwareEnabledChanged = viewModel::setAboutDeviceInfoSoftwareEnabled,
         onAboutDeviceInfoHeaderEnabledChanged = viewModel::setAboutDeviceInfoHeaderEnabled,
         onAboutDeviceInfoHeaderAutoFrameEnabledChanged = viewModel::setAboutDeviceInfoHeaderAutoFrameEnabled,
+        onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged = viewModel::setAboutDeviceInfoHeaderExtractDeviceFrameEnabled,
         onAboutDeviceInfoHeaderFrameFitModeChanged = viewModel::setAboutDeviceInfoHeaderFrameFitMode,
         onAboutDeviceInfoModelChanged = viewModel::setAboutDeviceInfoModel,
         onAboutDeviceInfoCpuChanged = viewModel::setAboutDeviceInfoCpu,
@@ -174,6 +175,7 @@ private fun SettingsDetailScreen(
     onAboutDeviceInfoSoftwareEnabledChanged: (Boolean) -> Unit,
     onAboutDeviceInfoHeaderEnabledChanged: (Boolean) -> Unit,
     onAboutDeviceInfoHeaderAutoFrameEnabledChanged: (Boolean) -> Unit,
+    onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged: (Boolean) -> Unit,
     onAboutDeviceInfoHeaderFrameFitModeChanged: (HeaderFrameFitMode) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
     onAboutDeviceInfoModelChanged: (String) -> Unit,
@@ -243,6 +245,7 @@ private fun SettingsDetailScreen(
                         onAboutDeviceInfoSoftwareEnabledChanged = onAboutDeviceInfoSoftwareEnabledChanged,
                         onAboutDeviceInfoHeaderEnabledChanged = onAboutDeviceInfoHeaderEnabledChanged,
                         onAboutDeviceInfoHeaderAutoFrameEnabledChanged = onAboutDeviceInfoHeaderAutoFrameEnabledChanged,
+                        onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged = onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged,
                         onAboutDeviceInfoHeaderFrameFitModeChanged = onAboutDeviceInfoHeaderFrameFitModeChanged,
                         onAboutDeviceInfoModelChanged = onAboutDeviceInfoModelChanged,
                         onAboutDeviceInfoCpuChanged = onAboutDeviceInfoCpuChanged,
@@ -275,6 +278,7 @@ private fun settingsDetailSections(
     onAboutDeviceInfoSoftwareEnabledChanged: (Boolean) -> Unit,
     onAboutDeviceInfoHeaderEnabledChanged: (Boolean) -> Unit,
     onAboutDeviceInfoHeaderAutoFrameEnabledChanged: (Boolean) -> Unit,
+    onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged: (Boolean) -> Unit,
     onAboutDeviceInfoHeaderFrameFitModeChanged: (HeaderFrameFitMode) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
     onAboutDeviceInfoModelChanged: (String) -> Unit,
@@ -437,6 +441,19 @@ private fun settingsDetailSections(
                                         options = HeaderFrameFitMode.entries,
                                         optionLabel = { fitModeLabels.getValue(it) },
                                         onOptionSelected = onAboutDeviceInfoHeaderFrameFitModeChanged
+                                    )
+                                )
+                                add(
+                                    SettingItem.Switch(
+                                        key = "settings_detail_about_device_info_header_extract_device_frame",
+                                        title = stringResource(
+                                            R.string.settings_about_device_info_header_extract_device_frame_title
+                                        ),
+                                        summary = stringResource(
+                                            R.string.settings_about_device_info_header_extract_device_frame_summary
+                                        ),
+                                        checked = aboutDeviceInfoState.headerExtractDeviceFrameEnabled,
+                                        onCheckedChange = onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged
                                     )
                                 )
                             }

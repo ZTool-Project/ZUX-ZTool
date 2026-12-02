@@ -157,6 +157,15 @@ class SettingsDetailViewModel(
         )
     }
 
+    fun setAboutDeviceInfoHeaderExtractDeviceFrameEnabled(enabled: Boolean) {
+        aboutDeviceInfoRepository.setHeaderExtractDeviceFrameEnabled(enabled)
+        _uiState.value = _uiState.value.copy(
+            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(
+                headerExtractDeviceFrameEnabled = enabled
+            )
+        )
+    }
+
     fun setAboutDeviceInfoHeaderFrameFitMode(mode: HeaderFrameFitMode) {
         aboutDeviceInfoRepository.setHeaderFrameFitMode(mode)
         _uiState.value = _uiState.value.copy(

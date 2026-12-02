@@ -1308,6 +1308,8 @@
     <string name="settings_about_device_info_header_frame_fit_mode_title">加框选项</string>
     <string name="settings_about_device_info_header_frame_fit_stretch_label">拉伸</string>
     <string name="settings_about_device_info_header_frame_fit_proportional_label">比例</string>
+    <string name="settings_about_device_info_header_extract_device_frame_title">提取设备头图边框</string>
+    <string name="settings_about_device_info_header_extract_device_frame_summary">从 /etc/deviceinfo 查找并提取设备边框图像</string>
     <string name="settings_about_device_info_image_saved">设备头图已保存</string>
     <string name="settings_about_device_info_image_save_failed">设备头图保存失败</string>
     <string name="system_framework_force_on_off_animation">启用亮灭屏渐变动画</string>

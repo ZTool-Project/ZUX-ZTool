@@ -1465,6 +1465,13 @@ object SearchIndex {
             parentKey = "settings_detail_about_device_info_header_auto_frame"
         ),
         settingsDetail.item(
+            id = "settings_detail_about_device_info_header_extract_device_frame",
+            titleRes = R.string.settings_about_device_info_header_extract_device_frame_title,
+            summaryRes = R.string.settings_about_device_info_header_extract_device_frame_summary,
+            parentTitleRes = R.string.settings_about_device_info_header_auto_frame_title,
+            parentKey = "settings_detail_about_device_info_header_auto_frame"
+        ),
+        settingsDetail.item(
             id = "settings_detail_native_permission_controller",
             titleRes = R.string.settings_native_permission_controller_enable_title,
             summaryRes = R.string.settings_native_permission_controller_enable_summary

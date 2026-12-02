@@ -250,6 +250,8 @@ object PreferenceKeys {
     val ABOUT_DEVICE_INFO_SOFTWARE_ENABLED = BoolKey("about_device_info_software_enabled", false)
     val ABOUT_DEVICE_INFO_HEADER_ENABLED = BoolKey("about_device_info_header_enabled", false)
     val ABOUT_DEVICE_INFO_HEADER_AUTO_FRAME = BoolKey("about_device_info_header_auto_frame", false)
+    val ABOUT_DEVICE_INFO_HEADER_EXTRACT_DEVICE_FRAME =
+        BoolKey("about_device_info_header_extract_device_frame", false)
 
     val DISABLE_SCAN_APK = BoolKey("disable_scanAPK", false)
     val ALWAYS_ALLOW_PERMISSION = BoolKey("Always_AllowPermission", false)
@@ -594,7 +596,7 @@ object PreferenceKeys {
         ABOUT_DEVICE_INFO_MODEL_ENABLED, ABOUT_DEVICE_INFO_CPU_ENABLED,
         ABOUT_DEVICE_INFO_RAM_ENABLED, ABOUT_DEVICE_INFO_ROM_ENABLED,
         ABOUT_DEVICE_INFO_SOFTWARE_ENABLED, ABOUT_DEVICE_INFO_HEADER_ENABLED,
-        ABOUT_DEVICE_INFO_HEADER_AUTO_FRAME,
+        ABOUT_DEVICE_INFO_HEADER_AUTO_FRAME, ABOUT_DEVICE_INFO_HEADER_EXTRACT_DEVICE_FRAME,
         DISABLE_SCAN_APK, ALWAYS_ALLOW_PERMISSION, SKIP_WARN_PAGE,
         DISABLE_INSTALLER_AD, PACKAGE_INSTALLER_STYLE_HOOK,
         PACKAGE_INSTALLER_V2_DARK_COLOR_FIX, PACKAGE_INSTALLER_DISABLE_DELETE,

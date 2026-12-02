@@ -1235,6 +1235,8 @@
     <string name="settings_about_device_info_header_frame_fit_mode_title">Frame fit mode</string>
     <string name="settings_about_device_info_header_frame_fit_stretch_label">Stretch</string>
     <string name="settings_about_device_info_header_frame_fit_proportional_label">Proportional</string>
+    <string name="settings_about_device_info_header_extract_device_frame_title">Extract device header frame</string>
+    <string name="settings_about_device_info_header_extract_device_frame_summary">Find and extract the device bezel image from /etc/deviceinfo</string>
     <string name="settings_about_device_info_software_title">Modify software version</string>
     <string name="settings_about_device_info_header_title">Modify device illustration</string>
     <string name="settings_about_device_info_title">About device info</string>
