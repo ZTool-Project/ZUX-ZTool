@@ -1039,6 +1039,11 @@ object SearchIndex {
             titleRes = R.string.system_ui_misc_aosp_screen_record_title,
             keywords = listOf("录屏", "屏幕录制", "AOSP", "screen", "record", "recording")
         ),
+        systemUiMisc.item(
+            id = "system_ui_misc_zui_screen_record_live_chip",
+            titleRes = R.string.system_ui_misc_zui_screen_record_live_chip_title,
+            keywords = listOf("录屏", "屏幕录制", "实况", "实况通知", "胶囊", "ZUXOS", "ZUI", "screen", "record", "recording", "live", "chip")
+        ),
         freeformHub.item(
             id = "system_ui_misc_freeform_fullscreen_threshold",
             titleRes = R.string.system_ui_misc_freeform_fullscreen_threshold_title,

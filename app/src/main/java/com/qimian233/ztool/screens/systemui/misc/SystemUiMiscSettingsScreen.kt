@@ -85,6 +85,7 @@ fun SystemUiMiscSettingsRoute(
             onShadeReboundFixChanged = viewModel::setShadeReboundFix,
             onScreenshotRemoveMinCropSizeChanged = viewModel::setScreenshotRemoveMinCropSize,
             onAospScreenRecordChanged = viewModel::setAospScreenRecord,
+            onZuiScreenRecordLiveChipChanged = viewModel::setZuiScreenRecordLiveChip,
             onRestartScope = viewModel::showRestartDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -131,6 +132,7 @@ private fun SystemUiMiscSettingsScreen(
     onShadeReboundFixChanged: (Boolean) -> Unit,
     onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
     onAospScreenRecordChanged: (Boolean) -> Unit,
+    onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -179,6 +181,7 @@ private fun SystemUiMiscSettingsScreen(
                         onShadeReboundFixChanged = onShadeReboundFixChanged,
                         onScreenshotRemoveMinCropSizeChanged = onScreenshotRemoveMinCropSizeChanged,
                         onAospScreenRecordChanged = onAospScreenRecordChanged,
+                        onZuiScreenRecordLiveChipChanged = onZuiScreenRecordLiveChipChanged,
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -197,6 +200,7 @@ private fun systemUiMiscSettingsSections(
     onShadeReboundFixChanged: (Boolean) -> Unit,
     onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
     onAospScreenRecordChanged: (Boolean) -> Unit,
+    onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -262,6 +266,14 @@ private fun systemUiMiscSettingsSections(
                         checked = state.aospScreenRecord,
                         onCheckedChange = onAospScreenRecordChanged,
                         key = "system_ui_misc_aosp_screen_record"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_misc_zui_screen_record_live_chip_title),
+                        checked = state.zuiScreenRecordLiveChip,
+                        onCheckedChange = onZuiScreenRecordLiveChipChanged,
+                        key = "system_ui_misc_zui_screen_record_live_chip"
                     )
                 )
             }

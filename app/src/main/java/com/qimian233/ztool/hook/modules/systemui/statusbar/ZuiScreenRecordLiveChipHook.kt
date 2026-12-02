@@ -46,7 +46,7 @@ class ZuiScreenRecordLiveChipHook : AppHookModule() {
     @Volatile
     private var recordingModel: Any? = null
 
-    override fun getModuleName(): String = PreferenceKeys.TEST_HOOK.name
+    override fun getModuleName(): String = PreferenceKeys.ZUI_SCREEN_RECORD_LIVE_CHIP.name
 
     override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
 

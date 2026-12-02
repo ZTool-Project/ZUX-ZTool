@@ -61,6 +61,11 @@ class SystemUiMiscSettingsViewModel(
         repository.saveAospScreenRecord(enabled)
     }
 
+    fun setZuiScreenRecordLiveChip(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(zuiScreenRecordLiveChip = enabled)
+        repository.saveZuiScreenRecordLiveChip(enabled)
+    }
+
     fun setFreeformFullscreenThreshold(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(freeformFullscreenThreshold = enabled)
         repository.saveFreeformFullscreenThreshold(enabled)
