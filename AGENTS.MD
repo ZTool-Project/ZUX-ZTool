@@ -42,6 +42,7 @@ Do not rely on a memorized file tree; explore the repository directly when neede
 - Single sources of truth in code:
   - `app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt` — every key in `xposed_module_config`.
   - `app/src/main/java/com/qimian233/ztool/data/keys/ScopeKeys.kt` — every scope package name and its preferred restart method.
+  - `app/src/main/java/com/qimian233/ztool/data/keys/PreferenceScopeRegistry.kt` — pure-Kotlin, zero-I/O mapping from every `PreferenceKeys` entry to its restart `ScopeRule`, driving `DirtyScopeStore`.
   - `app/src/main/java/com/qimian233/ztool/data/features/FeatureCatalog.kt` — every Features-grid card's icon source, scope source, and availability.
 - Layering: screens (`screens/**`) and shared UI (`ui/**`) must not do preference I/O, shell/root operations, or raw threads directly; persistence lives in `data/**/*Repository.kt`, values flow through `viewmodel/**` UiStates.
 - Hook entry point and infrastructure live in `hook/` (entry: `hook/HookInit.kt`, registered in `app/src/main/resources/META-INF/xposed/java_init.list`); per-app Hook modules live in `hook/modules/<package>/`.
@@ -97,8 +98,11 @@ DexKit lookups must NOT run inside `handleLoadPackage` (they break LSPosed hot r
 When adding a Hook that targets a package:
 
 1. Register the package in `ScopeKeys.kt` (with its preferred `HowToRestart`) before using it anywhere.
-2. Reference `ScopeKeys.CONSTANT.packageName` in the Hook's `getTargetPackages()`, and add it to the relevant `FeatureCatalog` card's `FeatureScopeSource.Fixed` scopes if the package belongs to a frontend feature entry. `ScopeUtils` delegates to the catalog — do not edit it.
-3. Add the package to the build-time `scope.list` resource.
+2. Add its localized display label in `ui/components/RestartScopeDialog.kt` (`scopeRestartLabelRes`).
+3. Reference `ScopeKeys.CONSTANT.packageName` in the Hook's `getTargetPackages()`, register its preference keys in `PreferenceScopeRegistry.kt` (`Fixed` / `BySdk` / `Conditional` / `UserManaged` / `None`), and add it to the relevant `FeatureCatalog` card's `FeatureScopeSource.Fixed` scopes if the package belongs to a frontend feature's required in-scope gate. `ScopeUtils` delegates to the catalog — do not edit it.
+4. Add the package to the build-time `scope.list` resource.
+
+Dirty-scope tracking is centralized and automatic: `ModulePreferencesSyncEngine` resolves `PreferenceScopeRegistry` on committed effective preference changes and updates the process-wide `DirtyScopeStore`, while `ScopeUtils.restartScope()` clears succeeded non-`Reboot` scopes. ViewModels must NOT manually call `markDirty`; only non-SharedPreferences side-effect writes (files, Magisk modules, system XML) call `DirtyScopeStore.markDirty(...)` in their Repository after a confirmed write.
 
 Other scope rules:
 
@@ -127,7 +131,7 @@ The durable rules are:
 - Put persistence in the appropriate `data/**/**Repository.kt`.
 - Expose values through `UiState` and mutate them through the matching `ViewModel`.
 - Hook-related settings must use `ModulePreferencesUtils` and the shared `xposed_module_config` preference file.
-- **Preference keys must be registered in `PreferenceKeys.kt`** before use in Repository or Hook code. Reference them as `PreferenceKeys.CONSTANT_NAME.name` — never write key strings by hand.
+- **Preference keys must be registered in `PreferenceKeys.kt` and `PreferenceScopeRegistry.kt`** before use in Repository or Hook code. Reference them as `PreferenceKeys.CONSTANT_NAME.name` — never write key strings by hand. `PreferenceScopeRegistryTest` enforces 100% key coverage, Hook target consistency, and restart-dialog label coverage.
 - Preference keys and default values must match the Hook-side reads exactly.
 - Use existing shared setting components such as `SettingItem.Switch`, dropdowns, sliders, and text inputs where applicable.
 
@@ -287,7 +291,9 @@ Follow the steps below:
    `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.SearchIndexConsistencyTest"`.
 4. If UI icons were added or screen icon imports changed, run
    `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.ui.icons.ZToolIconsContractTest"`.
-5. Commit your changes.
+5. If a preference key, Hook target package, or `ScopeKeys` entry was added or changed, run
+   `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.keys.PreferenceScopeRegistryTest"`.
+6. Commit your changes.
 
 Not automated yet (no CI gate — decided later): the KDoc line cap, the `Text("...")`
 hardcoded-literal check, and the hook-fallback sync check are currently review-time

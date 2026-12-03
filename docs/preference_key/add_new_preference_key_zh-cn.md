@@ -6,9 +6,11 @@
 
 所有 Hook 和应用设置共用同一个 SharedPreferences 文件 `xposed_module_config`。偏好键的**名称**、**数据类型**、**默认值**现在统一在单一可信源中定义：
 
-```
-app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt    ← 所有键的权威定义
-app/src/main/java/com/qimian233/ztool/utils/ModulePreferencesUtils.kt  ← 应用侧读写工具
+```text
+app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt           ← 所有键的权威定义
+app/src/main/java/com/qimian233/ztool/data/keys/PreferenceScopeRegistry.kt  ← 键到重启作用域的纯函数规则映射
+app/src/main/java/com/qimian233/ztool/utils/ModulePreferencesUtils.kt       ← 应用侧读写工具
+app/src/main/java/com/qimian233/ztool/utils/DirtyScopeStore.kt              ← 全局脏作用域状态存储
 ```
 
 ### 数据类
@@ -77,7 +79,27 @@ val NEW_FEATURE_PATTERN = StringKey("new_feature_pattern", "")
 
 ---
 
-### 步骤 2：在 Repository 中使用
+### 步骤 2：在 `PreferenceScopeRegistry.kt` 中登记作用域规则
+
+打开 `app/src/main/java/com/qimian233/ztool/data/keys/PreferenceScopeRegistry.kt`，在 `rules` 中为新键注册 `ScopeRule`。`ModulePreferencesSyncEngine` 在本地 `commit()` 且有效值发生变化时会自动计算受影响的作用域并写入全局 `DirtyScopeStore`，ViewModel 无需再手动调用 `markDirty`：
+
+| 规则类型 | 适用场景 | 示例 |
+|---|---|---|
+| `ScopeRule.Fixed(...)` | 固定影响一个或多个作用域（最常见） | `ScopeRule.Fixed(ScopeKeys.SYSTEM_UI)` |
+| `ScopeRule.BySdk(...)` | 仅随 Android SDK 版本变化 | `WORK_MODE_PORTRAIT`（Android 17 以下包含桌面） |
+| `ScopeRule.Conditional(...)` | 随偏好状态动态变化；仅基于内存前后快照 `PreferenceChange` 计算，严禁做任何 I/O | 壁纸缩放仅在涉及 `continuous` 模式时包含 `SYSTEM_SERVER` |
+| `ScopeRule.UserManaged` | 用户在 LSPosed 中自选作用域的跨应用 Hook | `ZUI_DIALOG_*` 等通用 UI 组件键 |
+| `ScopeRule.None` | 应用自身设置或内部状态标记，无需重启任何作用域 | `AUTO_CHECK_UPDATE`、`LOG_LEVEL` 等 |
+
+修改后请运行契约单测确认 100% 覆盖、Hook 双向一致及重启弹窗标签完整：
+
+```powershell
+.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.keys.PreferenceScopeRegistryTest"
+```
+
+---
+
+### 步骤 3：在 Repository 中使用
 
 Repository 的 `companion object` 中不再直接写字符串字面量，而是引用 `PreferenceKeys` 常量：
 
@@ -120,19 +142,20 @@ class ExampleSettingsRepository(
 
 ---
 
-### 步骤 3：在 Kotlin Hook 中使用
+### 步骤 4：在 Kotlin Hook 中使用
 
 Kotlin Hook 中通过 `PreferenceKeys` 常量读取偏好键：
 
 ```kotlin
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 class NewFeatureHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.NEW_FEATURE_ENABLED.name
-    override fun getTargetPackages(): Array<String> = arrayOf("com.android.systemui")
+    override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
 
     override fun handleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
         // 读取主开关（实际上 isEnabled() 已经检查了 getModuleName()，
@@ -177,7 +200,7 @@ class NewFeatureHook : AppHookModule() {
 
 ## 关键规则
 
-1. **所有 `xposed_module_config` 中的键必须先在 `PreferenceKeys.kt` 注册**，再在 Repository 和 Hook 中使用。
+1. **所有 `xposed_module_config` 中的键必须先在 `PreferenceKeys.kt` 和 `PreferenceScopeRegistry.kt` 注册**，再在 Repository 和 Hook 中使用；`PreferenceScopeRegistryTest` 会在单元测试阶段拦截漏注或与 Hook 声明不一致的键。
 2. **键名不得重命名**。已存在的键名必须保持不变，以免破坏用户配置。
 3. **默认值必须一致**：`PreferenceKeys` 中定义的默认值应与 Repository 和 Hook 中使用的默认值完全一致。
 4. **类型必须匹配**：Boolean 键加入 `booleanKeys` 列表，Int 键加入 `intKeys` 列表，以此类推。类型不匹配会导致备份/恢复时数据损坏。
@@ -190,7 +213,10 @@ class NewFeatureHook : AppHookModule() {
 
 | 文件                                | 作用                                                     |
 |-----------------------------------|--------------------------------------------------------|
-| `data/keys/PreferenceKeys.kt`    | 所有键的单一可信源，按类型分列表                                       |
-| `utils/ModulePreferencesUtils.kt` | 应用侧 SharedPreferences 读写工具                             |
-| `data/**/*Repository.kt`          | 各功能模块的 Repository，通过 `PreferenceKeys.CONST.name` 引用键   |
-| `hook/modules/**/`                | Hook 实现，Kotlin Hook 通过 `PreferenceKeys.CONST.name` 读取键 |
+| `data/keys/PreferenceKeys.kt`           | 所有键的单一可信源，按类型分列表                                         |
+| `data/keys/PreferenceScopeRegistry.kt`  | 所有键到重启 `ScopeRule` 的集中映射（零 I/O）                          |
+| `utils/ModulePreferencesUtils.kt`       | 应用侧 SharedPreferences 读写工具                               |
+| `utils/DirtyScopeStore.kt`              | 进程级全局脏作用域状态存储，由写入引擎自动标脏并由 `ScopeUtils` 清脏         |
+| `data/**/*Repository.kt`                | 各功能模块的 Repository，通过 `PreferenceKeys.CONST.name` 引用键   |
+| `hook/modules/**/`                      | Hook 实现，Kotlin Hook 通过 `PreferenceKeys.CONST.name` 读取键 |
+| `test/.../PreferenceScopeRegistryTest.kt` | 校验键覆盖率、Hook 双向作用域一致性和弹窗标签完整性                       |

@@ -340,15 +340,16 @@ SettingItem.Switch(
 
 ## 重启和生效提示
 
-大多数 Hook 配置不会立即影响已加载的目标进程。已有页面通常提供右下角刷新按钮，并通过 Repository 执行 `am force-stop` 或其它重启命令。
+大多数 Hook 配置不会立即影响已加载的目标进程。已有页面通常提供右下角刷新按钮，并通过 Repository 执行 `am force-stop`、`pkill` 或系统重启。
 
-如果新 Hook 属于已有作用域页面，优先复用该页面已有的重启按钮和确认弹窗。不要为每个开关都弹 Toast 或立即重启目标应用。
+如果新 Hook 属于已有作用域页面，优先复用该页面已有的重启按钮和确认弹窗。不要为每个开关都弹 Toast 或立即重启目标应用，也**不要在 ViewModel 的 setter 中手动调用 `markDirty(...)`**——`ModulePreferencesSyncEngine` 在本地偏好提交生效后会自动根据 `PreferenceScopeRegistry` 更新全局 `DirtyScopeStore`，`ScopeUtils.restartScope()` 重启成功后会自动清除对应非 `Reboot` 作用域的脏标记。
 
-如果新 Hook 需要特殊重启目标：
+若页面需要接入多作用域（或可能触发整机重启的 `SYSTEM_SERVER`）重启选择弹窗，按统一模式接入：
 
-1. 在 Repository 中封装 shell 或 root 操作。
-2. ViewModel 暴露 `showRestartConfirmDialog`、`dismissRestartConfirmDialog` 和执行方法。
-3. Composable 只负责显示确认弹窗和 Toast 结果。
+1. **Repository**：提供 `restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult = ScopeUtils.restartSelectedScopes(scopes, shellExecutor)`（若包含 `SYSTEM_SERVER`，补充 `restartSystem() = ScopeUtils.rebootSystem(shellExecutor)`）。
+2. **UiState & ViewModel**：在 UiState 中持有 `val restartState: ScopeRestartUiState = ScopeRestartUiState()`；ViewModel 委托给 `ScopeRestartUiState` 的 `openScopeDialog(availableScopes)`、`dismissScopeDialog()`、`toggleScope(scope)`、`beginAppRestart()` / `finishAppRestart()`、`openSystemDialog()` / `dismissSystemDialog()`。
+3. **Route / Screen**：在 Route 中定义一份 `val restartScopes = remember { listOf(...) }`，同时传给 `onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) }` 和 `ZToolRestartScopeDialogs(scopes = restartScopes, state = uiState.restartState, ...)`。`ZToolRestartScopeDialogs` 会自动订阅 `DirtyScopeStore.dirtyScopes` 并高亮「已修改」作用域。
+4. **非 SharedPreferences 副作用写盘**：若功能通过写文件（如视频/头图）、刷入 Magisk 模块或写系统 XML 生效而不经过 `ModulePreferencesUtils`，请在对应的 Repository **确认写盘成功后**调用 `DirtyScopeStore.markDirty(...)`。
 
 ## 新页面还是加入已有页面
 
@@ -444,34 +445,38 @@ SearchEntry(
 
 ### 6. 作用域注册
 
-卡片的 `Fixed` 作用域若引入新的目标包，先按 [作用域管理](#作用域管理) 注册：在 `ScopeKeys.kt` 中登记（含 `HowToRestart`）、在 Hook 的 `getTargetPackages()` 中引用，并加入构建期 `scope.list`。
+卡片的 `Fixed` 作用域若引入新的目标包，先按 [作用域管理](#作用域管理) 注册：在 `ScopeKeys.kt` 中登记（含 `HowToRestart`）、在 `ui/components/RestartScopeDialog.kt` 的 `scopeRestartLabelRes` 中补充显示名、在 `PreferenceScopeRegistry.kt` 中登记相关偏好键的 `ScopeRule`、在 Hook 的 `getTargetPackages()` 中引用 `ScopeKeys`，并加入构建期 `scope.list`。
 
 ### 7. 重启不属于卡片模型
 
-重启方式仍然来自各 `Scope` 注册的 `Scope.howToRestart`，以及页面/Repository 现有的重启流程。`FeatureCatalog` 不声明重启方式，不要给 `FeatureCard` 增加重启字段。
+重启方式仍然来自各 `Scope` 注册的 `Scope.howToRestart`，各偏好键修改后的脏作用域标记来自 `PreferenceScopeRegistry` 与 `DirtyScopeStore`。`FeatureCatalog` 只负责「进入卡片所需的必选 LSPosed 作用域门禁」，不要给 `FeatureCard` 增加重启字段，也不要为了个别子功能把非核心必选作用域强行塞进 `FeatureCatalog`。
 
 ### 8. 验证
 
 ```powershell
 .\gradlew.bat assembleDebug
-.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.FeatureCatalogTest" --tests "com.qimian233.ztool.SearchIndexConsistencyTest"
+.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.FeatureCatalogTest" --tests "com.qimian233.ztool.SearchIndexConsistencyTest" --tests "com.qimian233.ztool.data.keys.PreferenceScopeRegistryTest"
 ```
 
-`FeatureCatalogTest` 校验每个 `FeatureDestination` 恰好对应一张卡片、所有 `Package` 图标的包名非空、`RequiresInstalled` 卡片的图标包与可用性包一致，以及 `UserManaged` 卡片不暴露作用域。`SearchIndexConsistencyTest` 只校验页面 key 与索引的一致性；`feature_card_*` 条目不会被自动生成或自动补全，必须按第 4 步手工添加。
+`FeatureCatalogTest` 校验每个 `FeatureDestination` 恰好对应一张卡片、所有 `Package` 图标的包名非空、`RequiresInstalled` 卡片的图标包与可用性包一致，以及 `UserManaged` 卡片不暴露作用域；`PreferenceScopeRegistryTest` 校验 `PreferenceKeys` 100% 覆盖、Hook 双向作用域一致以及弹窗标签完整。`SearchIndexConsistencyTest` 只校验页面 key 与索引的一致性；`feature_card_*` 条目不会被自动生成或自动补全，必须按第 4 步手工添加。
 
 ## 作用域管理
 
 Hook 的作用域包名**统一由 `ScopeKeys` 管理**（`app/src/main/java/com/qimian233/ztool/data/keys/ScopeKeys.kt`），不要在代码中手写包名字符串。
 
-- `FeatureCatalog`（`data/features/FeatureCatalog.kt`）声明每个功能卡片的元数据（名称、描述、图标、作用域来源、可用性），作用域包名与推荐重启方式引用 `ScopeKeys`；`ScopeUtils.getScopes()` 直接委托给它。`FeaturesRoute` 从 `FeatureCatalog` 读取卡片作用域；各 Repository 的"重启作用域"逻辑仍走 `ScopeUtils` / `ScopeKeys`。
-- 每个 `Scope` 同时注册了 `HowToRestart`（`AmStop` / `KillAll` / `Reboot`），`ScopeUtils.restartScope()` 据此选择重启命令。
+- `PreferenceScopeRegistry`（`data/keys/PreferenceScopeRegistry.kt`）负责「每个偏好键变更后应标脏并提示重启哪些作用域」（纯函数、零 I/O），驱动全局 `DirtyScopeStore`。
+- `FeatureCatalog`（`data/features/FeatureCatalog.kt`）声明每个功能卡片的元数据（名称、描述、图标、作用域来源、可用性），其 `scopes()` 仅决定「进入卡片前要求用户在 LSPosed 勾选的核心必选作用域」；`ScopeUtils.getScopes()` 直接委托给它。
+- 每个 `Scope` 同时注册了 `HowToRestart`（`AmStop` / `KillAll` / `Reboot`），`ScopeUtils.restartScope()` 据此选择重启命令并在重启成功后自动清除 `DirtyScopeStore` 中的非 `Reboot` 脏标记。
 - 后端 Hook 的 `getTargetPackages()` 必须返回 `ScopeKeys.CONSTANT.packageName` 引用（详见 `add_new_hook_module.md`）。
 
 新增 Hook 目标包时按以下顺序处理：
 
-1. 在 `ScopeKeys.kt` 中注册新包名（含推荐重启方式）。
-2. 后端 Hook 的 `getTargetPackages()` 中引用 `ScopeKeys.CONSTANT.packageName`。
-3. 在构建期资源 `scope.list` 中添加该包名（LSPosed 注入声明）。
+1. 在 `ScopeKeys.kt` 中注册新包名（含推荐重启方式 `HowToRestart`）。
+2. 在 `ui/components/RestartScopeDialog.kt` 的 `scopeRestartLabelRes` 中补充该 `Scope` 的中英文名称资源映射。
+3. 后端 Hook 的 `getTargetPackages()` 中引用 `ScopeKeys.CONSTANT.packageName`，并在 `PreferenceScopeRegistry.kt` 中为相关偏好键登记 `ScopeRule`（若该包属于页面核心必选作用域，同步加入 `FeatureCatalog.kt`）。
+4. 在构建期资源 `scope.list` 中添加该包名（LSPosed 注入声明）。
+
+> 迁移既有 Hook 的作用域时（例如将某 Hook 从输入法迁移至 `SYSTEM_SERVER`），只需更新 Hook 类的 `getTargetPackages()` / `HookManager.kt` 注册位置、`PreferenceScopeRegistry.kt` 中对应键的 `ScopeRule`，以及相关页面 `Route` 的 `restartScopes` / `FeatureCatalog.kt`，无需翻找 ViewModel 中的各处 setter。
 
 > `module.prop` 等构建期资源文件必须保持硬编码，不引用 `ScopeKeys`。`scope.list` 是构建期声明，与 `ScopeKeys` 相互独立，两个都要维护；用户还需在 LSPosed Manager 中勾选作用域。
 
@@ -492,12 +497,12 @@ Hook 的作用域包名**统一由 `ScopeKeys` 管理**（`app/src/main/java/com
 新增一个 Hook 前端配置时，按以下顺序处理：
 
 1. 确定配置键、类型、默认值，并和 Hook 侧保持一致。
-2. 在对应 Repository 中加入 `loadState()` 字段读取和保存方法。
-3. 在对应 `UiState` 增加字段。
-4. 在 ViewModel 中增加 `setXxx(...)` 方法。
-5. 在设置页的 `SettingSection` 中加入 `SettingItem.Switch`、`Dropdown`、`Slider`、`TextInput` 或 `Custom`。
-6. 在 `PreferenceKeys.kt` 中注册新的偏好键，并在 Repository 和 Hook 中通过 `PreferenceKeys.CONSTANT_NAME.name` 引用。
-7. 如果新 Hook 的目标包尚未注册：在 `ScopeKeys.kt` 中注册该包，在 `getTargetPackages()` 中引用 `ScopeKeys`，并加入构建期 `scope.list`。
+2. 在 `PreferenceKeys.kt` 中注册新的偏好键（并加入对应类型列表），在 `PreferenceScopeRegistry.kt` 中登记其 `ScopeRule`，并在 Repository 和 Hook 中通过 `PreferenceKeys.CONSTANT_NAME.name` 引用。
+3. 在对应 Repository 中加入 `loadState()` 字段读取和保存方法（ViewModel 中不要手写 `markDirty`，仅非 SharedPreferences 写盘操作在 Repository 写盘成功后调用 `DirtyScopeStore.markDirty(...)`）。
+4. 在对应 `UiState` 增加字段。
+5. 在 ViewModel 中增加 `setXxx(...)` 方法。
+6. 在设置页的 `SettingSection` 中加入 `SettingItem.Switch`、`Dropdown`、`Slider`、`TextInput` 或 `Custom`，并同步维护 `SearchIndex.kt`。
+7. 如果新 Hook 的目标包尚未注册：在 `ScopeKeys.kt` 中注册该包，在 `RestartScopeDialog.kt`（`scopeRestartLabelRes`）中补充标签，在 `getTargetPackages()` 中引用 `ScopeKeys`，并加入构建期 `scope.list`。
 8. 在 `strings.xml` 增加标题和说明。
-9. 如需重启，复用或补充该页面的重启确认流程。
-10. 运行 `.\gradlew.bat assembleDebug` 验证。
+9. 若页面未接入多作用域重启弹窗或新增了受影响作用域，按「重启和生效提示」同步维护 Route 中的 `restartScopes` 与 `ZToolRestartScopeDialogs`。
+10. 运行 `.\gradlew.bat assembleDebug` 与 `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.keys.PreferenceScopeRegistryTest"` 验证。
