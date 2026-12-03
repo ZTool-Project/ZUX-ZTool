@@ -25,6 +25,7 @@
     <string name="common_color_picker_open_label">Open color picker</string>
     <string name="common_color_picker_palette_label">Palette</string>
     <string name="common_color_picker_slider_label">Sliders</string>
+    <string name="common_color_picker_reset_label">Reset to default color</string>
     <string name="page_firstrun_agreement_title">Swipe to read the complete user agreement</string>
     <string name="page_firstrun_agreement_confirm">I agree</string>
     <string name="page_firstrun_agreement_dismiss">I disagree, exit</string>

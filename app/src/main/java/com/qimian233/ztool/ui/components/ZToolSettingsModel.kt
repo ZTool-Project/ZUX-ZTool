@@ -57,6 +57,9 @@ import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import java.util.Locale
+
+private const val DEFAULT_ARGB_COLOR_TEXT = "00000000"
 
 data class SettingSection(
     val title: String? = null,
@@ -766,6 +769,18 @@ fun ZToolTextInputRow(
     }
 }
 
+internal fun resolveArgbColorFallbackText(
+    defaultColor: Color?,
+    defaultText: String?
+): String? = defaultColor?.let { String.format(Locale.US, "%08X", it.toArgb()) }
+    ?: defaultText?.normalizeArgbColorTextOrNull()
+
+internal fun resolveArgbColorResetText(
+    defaultColor: Color?,
+    defaultText: String?
+): String = resolveArgbColorFallbackText(defaultColor, defaultText)
+    ?: DEFAULT_ARGB_COLOR_TEXT
+
 @Composable
 fun ZToolArgbColorTextFieldRow(
     label: String,
@@ -774,6 +789,7 @@ fun ZToolArgbColorTextFieldRow(
     modifier: Modifier = Modifier,
     summary: String? = null,
     defaultText: String? = null,
+    defaultColor: Color? = null,
     errorText: String? = null,
     enabled: Boolean = true,
     icon: ImageVector? = null,
@@ -783,15 +799,19 @@ fun ZToolArgbColorTextFieldRow(
     val focusManager = LocalFocusManager.current
     val isMiuix = LocalZToolThemeSpec.current.style == FrontendStyle.Miuix
     var showColorPickerDialog by remember { mutableStateOf(false) }
-    val normalizedDefault = defaultText?.normalizeArgbColorTextOrNull()
+    var isTextFieldFocused by remember { mutableStateOf(false) }
+    var suppressBlurFinish by remember { mutableStateOf(false) }
+    val fallbackDefaultText = resolveArgbColorFallbackText(defaultColor, defaultText)
+    val resetDefaultText = resolveArgbColorResetText(defaultColor, defaultText)
     val previewColor = value.parseArgbColorOrNull()
-        ?: normalizedDefault?.parseArgbColorOrNull()
+        ?: fallbackDefaultText?.parseArgbColorOrNull()
         ?: Color.Transparent
     val hasError = value.isNotEmpty() && value.parseArgbColorOrNull() == null
+    val resetEnabled = enabled && value != resetDefaultText
 
     fun finishEditing() {
         val fixedValue = value.normalizeArgbColorTextOrNull()
-            ?: normalizedDefault
+            ?: fallbackDefaultText
         if (fixedValue != null && fixedValue != value) {
             onValueChange(fixedValue)
         }
@@ -821,12 +841,18 @@ fun ZToolArgbColorTextFieldRow(
                 modifier = Modifier
                     .weight(1f)
                     .onFocusChanged { focusState ->
-                        if (!focusState.isFocused) {
-                            finishEditing()
+                        val wasFocused = isTextFieldFocused
+                        isTextFieldFocused = focusState.isFocused
+                        if (wasFocused && !focusState.isFocused) {
+                            if (suppressBlurFinish) {
+                                suppressBlurFinish = false
+                            } else {
+                                finishEditing()
+                            }
                         }
                     },
                 label = label,
-                placeholder = defaultText?.sanitizeArgbColorText(),
+                placeholder = defaultText?.sanitizeArgbColorText() ?: fallbackDefaultText,
                 isError = hasError,
                 supportingText = if (hasError) errorText else summary,
                 enabled = enabled,
@@ -838,14 +864,40 @@ fun ZToolArgbColorTextFieldRow(
                     }
                 )
             )
+            Spacer(modifier = Modifier.width(4.dp))
+            IconButton(
+                onClick = {
+                    if (isTextFieldFocused) {
+                        suppressBlurFinish = true
+                        focusManager.clearFocus()
+                        suppressBlurFinish = false
+                    }
+                    if (value != resetDefaultText) {
+                        onValueChange(resetDefaultText)
+                    }
+                    onEditingFinished?.invoke()
+                },
+                enabled = resetEnabled,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    imageVector = ZToolIcons.Restore,
+                    contentDescription = stringResource(R.string.common_color_picker_reset_label),
+                    tint = if (resetEnabled) {
+                        LocalZToolColorScheme.current.onSurfaceVariant
+                    } else {
+                        LocalZToolColorScheme.current.onSurfaceVariant.copy(alpha = 0.38f)
+                    }
+                )
+            }
             if (isMiuix) {
-                Spacer(modifier = Modifier.width(4.dp))
                 IconButton(
                     onClick = {
                         focusManager.clearFocus()
                         showColorPickerDialog = true
                     },
-                    enabled = enabled
+                    enabled = enabled,
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
                         imageVector = ZToolIcons.ArrowForward,
@@ -867,7 +919,7 @@ fun ZToolArgbColorTextFieldRow(
             initialColor = previewColor,
             onConfirm = { pickedColor ->
                 showColorPickerDialog = false
-                onValueChange("%08X".format(pickedColor.toArgb()))
+                onValueChange(String.format(Locale.US, "%08X", pickedColor.toArgb()))
                 onEditingFinished?.invoke()
             },
             onDismiss = { showColorPickerDialog = false }
