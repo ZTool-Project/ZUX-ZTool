@@ -47,7 +47,16 @@ data class BatteryIndicatorOptions(
     val percentBold: Boolean = false,
     val style: BatteryIndicatorStyle = BatteryIndicatorStyle.DEFAULT_FRAMED,
     val segmentedClassicColor: Boolean = true,
-    val segmentedChargingStyle: SegmentedChargingStyle = SegmentedChargingStyle.FILL_FROM_EMPTY
+    val segmentedChargingStyle: SegmentedChargingStyle = SegmentedChargingStyle.FILL_FROM_EMPTY,
+    val normalChargingColorValue: Int = BatteryIndicatorPolicy.COLOR_NORMAL_CHARGING_FILL,
+    val fastChargingColorValue: Int = BatteryIndicatorPolicy.COLOR_FAST_CHARGING_FILL,
+    val performanceModeColorValue: Int = BatteryIndicatorPolicy.COLOR_HIGH_PERFORMANCE_FILL,
+    val customLowBatteryColor: Boolean = false,
+    val lowBatteryColorValue: Int = BatteryIndicatorPolicy.COLOR_LOW_BATTERY_FILL,
+    val customPowerSaveColor: Boolean = false,
+    val powerSaveColorValue: Int = BatteryIndicatorPolicy.COLOR_POWER_SAVE_FILL,
+    val customHealthFrameColor: Boolean = false,
+    val healthFrameColorValue: Int = BatteryIndicatorPolicy.COLOR_HEALTH_FRAME
 )
 
 /** Snapshot of host battery state used to render the battery indicator. */
@@ -124,6 +133,8 @@ object BatteryIndicatorPolicy {
     const val ALPHA_FILL_PURE_LIGHT_BAR = 204 // 0.8f pure fill on light status bar
     const val ALPHA_FILL_PURE_DARK_BAR = 230 // 0.9f pure fill on dark status bar
     const val ALPHA_FILL_CHARGING_INNER_PERCENT = 166 // 0.65f charging fill behind inner text
+    private const val RGB_MASK = 0x00FFFFFF
+    private const val OPAQUE_ALPHA_MASK = 0xFF000000.toInt()
 
     val STOCK_INNER_PERCENT_LAYOUT = InnerPercentLayoutSpec(
         symmetricPadding = false,
@@ -188,8 +199,13 @@ object BatteryIndicatorPolicy {
                 ALPHA_FRAMELESS_CONTAINER_DARK_BAR
             }
         } else if (state.isHealthFrameActive) {
-            frameColor = COLOR_HEALTH_FRAME
-            frameAlpha = ALPHA_OPAQUE
+            val healthArgb = if (options.customHealthFrameColor) {
+                options.healthFrameColorValue
+            } else {
+                COLOR_HEALTH_FRAME
+            }
+            frameColor = opaqueColor(healthArgb)
+            frameAlpha = scaleAlpha(ALPHA_OPAQUE, healthArgb)
         } else {
             frameColor = baseMonochrome
             frameAlpha = if (state.isBlackTheme) ALPHA_FRAME_LIGHT_BAR else ALPHA_FRAME_DARK_BAR
@@ -199,34 +215,47 @@ object BatteryIndicatorPolicy {
         val fillAlpha: Int
         when {
             options.performanceModeColor && state.isHighPerformance -> {
-                fillColor = COLOR_HIGH_PERFORMANCE_FILL
-                fillAlpha = resolveAccentFillAlpha(
+                val baseAlpha = resolveAccentFillAlpha(
                     hasInnerPercent = hasInnerPercent,
                     isHollowRing = isHollowRing,
                     isFilledContainer = isFilledContainer,
                     isBlackTheme = state.isBlackTheme
                 )
+                fillColor = opaqueColor(options.performanceModeColorValue)
+                fillAlpha = scaleAlpha(baseAlpha, options.performanceModeColorValue)
             }
             options.chargingColor && state.isCharging -> {
-                fillColor = if (state.isFastCharging) {
-                    COLOR_FAST_CHARGING_FILL
+                val chargingArgb = if (state.isFastCharging) {
+                    options.fastChargingColorValue
                 } else {
-                    COLOR_NORMAL_CHARGING_FILL
+                    options.normalChargingColorValue
                 }
-                fillAlpha = resolveAccentFillAlpha(
+                val baseAlpha = resolveAccentFillAlpha(
                     hasInnerPercent = hasInnerPercent,
                     isHollowRing = isHollowRing,
                     isFilledContainer = isFilledContainer,
                     isBlackTheme = state.isBlackTheme
                 )
+                fillColor = opaqueColor(chargingArgb)
+                fillAlpha = scaleAlpha(baseAlpha, chargingArgb)
             }
             state.isPowerSave -> {
-                fillColor = COLOR_POWER_SAVE_FILL
-                fillAlpha = ALPHA_OPAQUE
+                val powerSaveArgb = if (options.customPowerSaveColor) {
+                    options.powerSaveColorValue
+                } else {
+                    COLOR_POWER_SAVE_FILL
+                }
+                fillColor = opaqueColor(powerSaveArgb)
+                fillAlpha = scaleAlpha(ALPHA_OPAQUE, powerSaveArgb)
             }
             !state.isCharging && state.clampedLevel in 1..LOW_BATTERY_MAX_LEVEL -> {
-                fillColor = COLOR_LOW_BATTERY_FILL
-                fillAlpha = ALPHA_OPAQUE
+                val lowBatteryArgb = if (options.customLowBatteryColor) {
+                    options.lowBatteryColorValue
+                } else {
+                    COLOR_LOW_BATTERY_FILL
+                }
+                fillColor = opaqueColor(lowBatteryArgb)
+                fillAlpha = scaleAlpha(ALPHA_OPAQUE, lowBatteryArgb)
             }
             else -> if (options.style == BatteryIndicatorStyle.SEGMENTED && options.segmentedClassicColor) {
                 fillColor = COLOR_SEGMENTED_CLASSIC_FILL
@@ -263,6 +292,13 @@ object BatteryIndicatorPolicy {
         ALPHA_FILL_CHARGING_INNER_PERCENT
     } else {
         ALPHA_OPAQUE
+    }
+
+    private fun opaqueColor(argb: Int): Int = (argb and RGB_MASK) or OPAQUE_ALPHA_MASK
+
+    private fun scaleAlpha(baseAlpha: Int, argb: Int): Int {
+        val colorAlpha = (argb ushr 24) and 0xFF
+        return if (colorAlpha == ALPHA_OPAQUE) baseAlpha else (baseAlpha * colorAlpha) / ALPHA_OPAQUE
     }
 
     /** Returns true when Game Assistant's [gameMode] represents a high-performance state. */

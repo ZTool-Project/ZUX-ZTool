@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
@@ -49,6 +50,7 @@ import com.qimian233.ztool.R
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemui.StatusBarSettingsRepository
 import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorOptions
+import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorPolicy
 import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorState
 import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorStyle
 import com.qimian233.ztool.hook.modules.systemui.statusbar.SegmentedChargingStyle
@@ -73,6 +75,7 @@ import com.qimian233.ztool.ui.components.ZToolSwitchRow
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTextInputRow
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.viewmodel.BatteryColorSlot
 import com.qimian233.ztool.viewmodel.StatusBarSettingsUiState
 import com.qimian233.ztool.viewmodel.StatusBarSettingsViewModel
 import java.util.Locale
@@ -176,6 +179,11 @@ fun StatusBarSettingsRoute(
             onBatteryStyleChanged = viewModel::setBatteryStyle,
             onBatterySegmentedClassicColorChanged = viewModel::setBatterySegmentedClassicColor,
             onBatterySegmentedChargingStyleChanged = viewModel::setBatterySegmentedChargingStyle,
+            onBatteryLowColorEnabledChanged = viewModel::setBatteryLowColorEnabled,
+            onBatteryPowerSaveColorEnabledChanged = viewModel::setBatteryPowerSaveColorEnabled,
+            onBatteryHealthFrameColorEnabledChanged = viewModel::setBatteryHealthFrameColorEnabled,
+            onBatteryColorTextChanged = viewModel::setBatteryColorText,
+            onBatteryColorEditingFinished = viewModel::finishBatteryColorEditing,
             onRestartScope = viewModel::showRestartDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -283,6 +291,11 @@ private fun StatusBarSettingsScreen(
     onBatteryStyleChanged: (BatteryIndicatorStyle) -> Unit,
     onBatterySegmentedClassicColorChanged: (Boolean) -> Unit,
     onBatterySegmentedChargingStyleChanged: (SegmentedChargingStyle) -> Unit,
+    onBatteryLowColorEnabledChanged: (Boolean) -> Unit,
+    onBatteryPowerSaveColorEnabledChanged: (Boolean) -> Unit,
+    onBatteryHealthFrameColorEnabledChanged: (Boolean) -> Unit,
+    onBatteryColorTextChanged: (BatteryColorSlot, String) -> Unit,
+    onBatteryColorEditingFinished: (BatteryColorSlot) -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -369,7 +382,12 @@ private fun StatusBarSettingsScreen(
                         onBatteryPercentBoldChanged = onBatteryPercentBoldChanged,
                         onBatteryStyleChanged = onBatteryStyleChanged,
                         onBatterySegmentedClassicColorChanged = onBatterySegmentedClassicColorChanged,
-                        onBatterySegmentedChargingStyleChanged = onBatterySegmentedChargingStyleChanged
+                        onBatterySegmentedChargingStyleChanged = onBatterySegmentedChargingStyleChanged,
+                        onBatteryLowColorEnabledChanged = onBatteryLowColorEnabledChanged,
+                        onBatteryPowerSaveColorEnabledChanged = onBatteryPowerSaveColorEnabledChanged,
+                        onBatteryHealthFrameColorEnabledChanged = onBatteryHealthFrameColorEnabledChanged,
+                        onBatteryColorTextChanged = onBatteryColorTextChanged,
+                        onBatteryColorEditingFinished = onBatteryColorEditingFinished
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -426,7 +444,12 @@ private fun statusBarSettingsSections(
     onBatteryPercentBoldChanged: (Boolean) -> Unit,
     onBatteryStyleChanged: (BatteryIndicatorStyle) -> Unit,
     onBatterySegmentedClassicColorChanged: (Boolean) -> Unit,
-    onBatterySegmentedChargingStyleChanged: (SegmentedChargingStyle) -> Unit
+    onBatterySegmentedChargingStyleChanged: (SegmentedChargingStyle) -> Unit,
+    onBatteryLowColorEnabledChanged: (Boolean) -> Unit,
+    onBatteryPowerSaveColorEnabledChanged: (Boolean) -> Unit,
+    onBatteryHealthFrameColorEnabledChanged: (Boolean) -> Unit,
+    onBatteryColorTextChanged: (BatteryColorSlot, String) -> Unit,
+    onBatteryColorEditingFinished: (BatteryColorSlot) -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -830,6 +853,40 @@ private fun statusBarSettingsSections(
                             key = "status_bar_battery_charging_color"
                         )
                     )
+                    if (state.batteryChargingColor) {
+                        add(
+                            SettingItem.Custom(
+                                key = "status_bar_battery_normal_charging_color_value",
+                                content = {
+                                    ZToolArgbColorTextFieldRow(
+                                        label = stringResource(R.string.system_ui_status_bar_battery_normal_charging_color_label),
+                                        value = state.batteryNormalChargingColorText,
+                                        onValueChange = { onBatteryColorTextChanged(BatteryColorSlot.NORMAL_CHARGING, it) },
+                                        defaultColor = Color(BatteryIndicatorPolicy.COLOR_NORMAL_CHARGING_FILL),
+                                        summary = stringResource(R.string.system_ui_common_custom_qs_active_color_summary),
+                                        errorText = stringResource(R.string.system_ui_common_argb_color_input_error),
+                                        onEditingFinished = { onBatteryColorEditingFinished(BatteryColorSlot.NORMAL_CHARGING) }
+                                    )
+                                }
+                            )
+                        )
+                        add(
+                            SettingItem.Custom(
+                                key = "status_bar_battery_fast_charging_color_value",
+                                content = {
+                                    ZToolArgbColorTextFieldRow(
+                                        label = stringResource(R.string.system_ui_status_bar_battery_fast_charging_color_label),
+                                        value = state.batteryFastChargingColorText,
+                                        onValueChange = { onBatteryColorTextChanged(BatteryColorSlot.FAST_CHARGING, it) },
+                                        defaultColor = Color(BatteryIndicatorPolicy.COLOR_FAST_CHARGING_FILL),
+                                        summary = stringResource(R.string.system_ui_common_custom_qs_active_color_summary),
+                                        errorText = stringResource(R.string.system_ui_common_argb_color_input_error),
+                                        onEditingFinished = { onBatteryColorEditingFinished(BatteryColorSlot.FAST_CHARGING) }
+                                    )
+                                }
+                            )
+                        )
+                    }
                     add(
                         SettingItem.Switch(
                             title = stringResource(R.string.system_ui_status_bar_battery_performance_color_title),
@@ -839,6 +896,105 @@ private fun statusBarSettingsSections(
                             key = "status_bar_battery_performance_color"
                         )
                     )
+                    if (state.batteryPerformanceColor) {
+                        add(
+                            SettingItem.Custom(
+                                key = "status_bar_battery_performance_color_value",
+                                content = {
+                                    ZToolArgbColorTextFieldRow(
+                                        label = stringResource(R.string.system_ui_status_bar_battery_performance_color_label),
+                                        value = state.batteryPerformanceColorText,
+                                        onValueChange = { onBatteryColorTextChanged(BatteryColorSlot.PERFORMANCE, it) },
+                                        defaultColor = Color(BatteryIndicatorPolicy.COLOR_HIGH_PERFORMANCE_FILL),
+                                        summary = stringResource(R.string.system_ui_common_custom_qs_active_color_summary),
+                                        errorText = stringResource(R.string.system_ui_common_argb_color_input_error),
+                                        onEditingFinished = { onBatteryColorEditingFinished(BatteryColorSlot.PERFORMANCE) }
+                                    )
+                                }
+                            )
+                        )
+                    }
+                    add(
+                        SettingItem.Switch(
+                            title = stringResource(R.string.system_ui_status_bar_battery_low_color_title),
+                            summary = stringResource(R.string.system_ui_status_bar_battery_low_color_summary),
+                            checked = state.batteryLowColorEnabled,
+                            onCheckedChange = onBatteryLowColorEnabledChanged,
+                            key = "status_bar_battery_low_color"
+                        )
+                    )
+                    if (state.batteryLowColorEnabled) {
+                        add(
+                            SettingItem.Custom(
+                                key = "status_bar_battery_low_color_value",
+                                content = {
+                                    ZToolArgbColorTextFieldRow(
+                                        label = stringResource(R.string.system_ui_status_bar_battery_low_color_label),
+                                        value = state.batteryLowColorText,
+                                        onValueChange = { onBatteryColorTextChanged(BatteryColorSlot.LOW_BATTERY, it) },
+                                        defaultColor = Color(BatteryIndicatorPolicy.COLOR_LOW_BATTERY_FILL),
+                                        summary = stringResource(R.string.system_ui_common_custom_qs_active_color_summary),
+                                        errorText = stringResource(R.string.system_ui_common_argb_color_input_error),
+                                        onEditingFinished = { onBatteryColorEditingFinished(BatteryColorSlot.LOW_BATTERY) }
+                                    )
+                                }
+                            )
+                        )
+                    }
+                    add(
+                        SettingItem.Switch(
+                            title = stringResource(R.string.system_ui_status_bar_battery_power_save_color_title),
+                            summary = stringResource(R.string.system_ui_status_bar_battery_power_save_color_summary),
+                            checked = state.batteryPowerSaveColorEnabled,
+                            onCheckedChange = onBatteryPowerSaveColorEnabledChanged,
+                            key = "status_bar_battery_power_save_color"
+                        )
+                    )
+                    if (state.batteryPowerSaveColorEnabled) {
+                        add(
+                            SettingItem.Custom(
+                                key = "status_bar_battery_power_save_color_value",
+                                content = {
+                                    ZToolArgbColorTextFieldRow(
+                                        label = stringResource(R.string.system_ui_status_bar_battery_power_save_color_label),
+                                        value = state.batteryPowerSaveColorText,
+                                        onValueChange = { onBatteryColorTextChanged(BatteryColorSlot.POWER_SAVE, it) },
+                                        defaultColor = Color(BatteryIndicatorPolicy.COLOR_POWER_SAVE_FILL),
+                                        summary = stringResource(R.string.system_ui_common_custom_qs_active_color_summary),
+                                        errorText = stringResource(R.string.system_ui_common_argb_color_input_error),
+                                        onEditingFinished = { onBatteryColorEditingFinished(BatteryColorSlot.POWER_SAVE) }
+                                    )
+                                }
+                            )
+                        )
+                    }
+                    add(
+                        SettingItem.Switch(
+                            title = stringResource(R.string.system_ui_status_bar_battery_health_frame_color_title),
+                            summary = stringResource(R.string.system_ui_status_bar_battery_health_frame_color_summary),
+                            checked = state.batteryHealthFrameColorEnabled,
+                            onCheckedChange = onBatteryHealthFrameColorEnabledChanged,
+                            key = "status_bar_battery_health_frame_color"
+                        )
+                    )
+                    if (state.batteryHealthFrameColorEnabled) {
+                        add(
+                            SettingItem.Custom(
+                                key = "status_bar_battery_health_frame_color_value",
+                                content = {
+                                    ZToolArgbColorTextFieldRow(
+                                        label = stringResource(R.string.system_ui_status_bar_battery_health_frame_color_label),
+                                        value = state.batteryHealthFrameColorText,
+                                        onValueChange = { onBatteryColorTextChanged(BatteryColorSlot.HEALTH_FRAME, it) },
+                                        defaultColor = Color(BatteryIndicatorPolicy.COLOR_HEALTH_FRAME),
+                                        summary = stringResource(R.string.system_ui_common_custom_qs_active_color_summary),
+                                        errorText = stringResource(R.string.system_ui_common_argb_color_input_error),
+                                        onEditingFinished = { onBatteryColorEditingFinished(BatteryColorSlot.HEALTH_FRAME) }
+                                    )
+                                }
+                            )
+                        )
+                    }
                 }
             }
         )

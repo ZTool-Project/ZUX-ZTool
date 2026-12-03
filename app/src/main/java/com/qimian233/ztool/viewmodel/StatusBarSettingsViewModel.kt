@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.systemui.StatusBarSettingsRepository
+import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorPolicy
 import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorStyle
 import com.qimian233.ztool.hook.modules.systemui.statusbar.SegmentedChargingStyle
 import com.qimian233.ztool.ui.components.normalizeArgbColorTextOrNull
@@ -14,6 +15,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+enum class BatteryColorSlot {
+    NORMAL_CHARGING,
+    FAST_CHARGING,
+    PERFORMANCE,
+    LOW_BATTERY,
+    POWER_SAVE,
+    HEALTH_FRAME
+}
 
 class StatusBarSettingsViewModel(
     private val repository: StatusBarSettingsRepository
@@ -27,7 +37,7 @@ class StatusBarSettingsViewModel(
 
     private fun loadInitialState(): StatusBarSettingsUiState {
         try {
-            return repository.loadState().withTextColorText()
+            return repository.loadState().withColorTexts()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load status bar settings", e)
         }
@@ -266,6 +276,112 @@ class StatusBarSettingsViewModel(
         repository.saveBatterySegmentedChargingStyle(style)
     }
 
+    fun setBatteryLowColorEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(batteryLowColorEnabled = enabled)
+        repository.saveBatteryLowColorEnabled(enabled)
+    }
+
+    fun setBatteryPowerSaveColorEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(batteryPowerSaveColorEnabled = enabled)
+        repository.saveBatteryPowerSaveColorEnabled(enabled)
+    }
+
+    fun setBatteryHealthFrameColorEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(batteryHealthFrameColorEnabled = enabled)
+        repository.saveBatteryHealthFrameColorEnabled(enabled)
+    }
+
+    fun setBatteryColorText(slot: BatteryColorSlot, value: String) {
+        val sanitized = value.sanitizeArgbColorText()
+        val current = _uiState.value
+        _uiState.value = when (slot) {
+            BatteryColorSlot.NORMAL_CHARGING -> current.copy(batteryNormalChargingColorText = sanitized)
+            BatteryColorSlot.FAST_CHARGING -> current.copy(batteryFastChargingColorText = sanitized)
+            BatteryColorSlot.PERFORMANCE -> current.copy(batteryPerformanceColorText = sanitized)
+            BatteryColorSlot.LOW_BATTERY -> current.copy(batteryLowColorText = sanitized)
+            BatteryColorSlot.POWER_SAVE -> current.copy(batteryPowerSaveColorText = sanitized)
+            BatteryColorSlot.HEALTH_FRAME -> current.copy(batteryHealthFrameColorText = sanitized)
+        }
+    }
+
+    fun finishBatteryColorEditing(slot: BatteryColorSlot) {
+        val current = _uiState.value
+        val rawText: String
+        val fallbackColor: Int
+        when (slot) {
+            BatteryColorSlot.NORMAL_CHARGING -> {
+                rawText = current.batteryNormalChargingColorText
+                fallbackColor = current.batteryNormalChargingColor
+            }
+            BatteryColorSlot.FAST_CHARGING -> {
+                rawText = current.batteryFastChargingColorText
+                fallbackColor = current.batteryFastChargingColor
+            }
+            BatteryColorSlot.PERFORMANCE -> {
+                rawText = current.batteryPerformanceColorText
+                fallbackColor = current.batteryPerformanceColorValue
+            }
+            BatteryColorSlot.LOW_BATTERY -> {
+                rawText = current.batteryLowColorText
+                fallbackColor = current.batteryLowColorValue
+            }
+            BatteryColorSlot.POWER_SAVE -> {
+                rawText = current.batteryPowerSaveColorText
+                fallbackColor = current.batteryPowerSaveColorValue
+            }
+            BatteryColorSlot.HEALTH_FRAME -> {
+                rawText = current.batteryHealthFrameColorText
+                fallbackColor = current.batteryHealthFrameColorValue
+            }
+        }
+        val normalized = rawText.normalizeArgbColorTextOrNull() ?: fallbackColor.toArgbText()
+        val color = normalized.toLongOrNull(16)?.toInt() ?: fallbackColor
+        when (slot) {
+            BatteryColorSlot.NORMAL_CHARGING -> {
+                _uiState.value = current.copy(
+                    batteryNormalChargingColor = color,
+                    batteryNormalChargingColorText = normalized
+                )
+                repository.saveBatteryNormalChargingColor(color)
+            }
+            BatteryColorSlot.FAST_CHARGING -> {
+                _uiState.value = current.copy(
+                    batteryFastChargingColor = color,
+                    batteryFastChargingColorText = normalized
+                )
+                repository.saveBatteryFastChargingColor(color)
+            }
+            BatteryColorSlot.PERFORMANCE -> {
+                _uiState.value = current.copy(
+                    batteryPerformanceColorValue = color,
+                    batteryPerformanceColorText = normalized
+                )
+                repository.saveBatteryPerformanceColorValue(color)
+            }
+            BatteryColorSlot.LOW_BATTERY -> {
+                _uiState.value = current.copy(
+                    batteryLowColorValue = color,
+                    batteryLowColorText = normalized
+                )
+                repository.saveBatteryLowColorValue(color)
+            }
+            BatteryColorSlot.POWER_SAVE -> {
+                _uiState.value = current.copy(
+                    batteryPowerSaveColorValue = color,
+                    batteryPowerSaveColorText = normalized
+                )
+                repository.saveBatteryPowerSaveColorValue(color)
+            }
+            BatteryColorSlot.HEALTH_FRAME -> {
+                _uiState.value = current.copy(
+                    batteryHealthFrameColorValue = color,
+                    batteryHealthFrameColorText = normalized
+                )
+                repository.saveBatteryHealthFrameColorValue(color)
+            }
+        }
+    }
+
     fun showFormatHelpDialog() {
         _uiState.value = _uiState.value.copy(showFormatHelpDialog = true)
     }
@@ -306,8 +422,16 @@ class StatusBarSettingsViewModel(
     }
 }
 
-private fun StatusBarSettingsUiState.withTextColorText(): StatusBarSettingsUiState {
-    return copy(textColorText = textColor.toArgbText())
+private fun StatusBarSettingsUiState.withColorTexts(): StatusBarSettingsUiState {
+    return copy(
+        textColorText = textColor.toArgbText(),
+        batteryNormalChargingColorText = batteryNormalChargingColor.toArgbText(),
+        batteryFastChargingColorText = batteryFastChargingColor.toArgbText(),
+        batteryPerformanceColorText = batteryPerformanceColorValue.toArgbText(),
+        batteryLowColorText = batteryLowColorValue.toArgbText(),
+        batteryPowerSaveColorText = batteryPowerSaveColorValue.toArgbText(),
+        batteryHealthFrameColorText = batteryHealthFrameColorValue.toArgbText()
+    )
 }
 
 private fun Int.toArgbText(): String {
@@ -359,6 +483,21 @@ data class StatusBarSettingsUiState(
     val batteryStyle: BatteryIndicatorStyle = BatteryIndicatorStyle.DEFAULT_FRAMED,
     val batterySegmentedClassicColor: Boolean = true,
     val batterySegmentedChargingStyle: SegmentedChargingStyle = SegmentedChargingStyle.FILL_FROM_EMPTY,
+    val batteryLowColorEnabled: Boolean = false,
+    val batteryPowerSaveColorEnabled: Boolean = false,
+    val batteryHealthFrameColorEnabled: Boolean = false,
+    val batteryNormalChargingColor: Int = BatteryIndicatorPolicy.COLOR_NORMAL_CHARGING_FILL,
+    val batteryNormalChargingColorText: String = "",
+    val batteryFastChargingColor: Int = BatteryIndicatorPolicy.COLOR_FAST_CHARGING_FILL,
+    val batteryFastChargingColorText: String = "",
+    val batteryPerformanceColorValue: Int = BatteryIndicatorPolicy.COLOR_HIGH_PERFORMANCE_FILL,
+    val batteryPerformanceColorText: String = "",
+    val batteryLowColorValue: Int = BatteryIndicatorPolicy.COLOR_LOW_BATTERY_FILL,
+    val batteryLowColorText: String = "",
+    val batteryPowerSaveColorValue: Int = BatteryIndicatorPolicy.COLOR_POWER_SAVE_FILL,
+    val batteryPowerSaveColorText: String = "",
+    val batteryHealthFrameColorValue: Int = BatteryIndicatorPolicy.COLOR_HEALTH_FRAME,
+    val batteryHealthFrameColorText: String = "",
     val showFormatHelpDialog: Boolean = false,
     val showSaveSuccessDialog: Boolean = false,
     val isRestartProcessing: Boolean = false,

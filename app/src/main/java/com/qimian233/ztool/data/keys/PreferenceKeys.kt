@@ -175,6 +175,9 @@ object PreferenceKeys {
     val SYSTEMUI_BATTERY_PERCENT_BOLD = BoolKey("systemui_battery_percent_bold", false)
     val SYSTEMUI_BATTERY_SEGMENTED_CLASSIC_COLOR =
         BoolKey("systemui_battery_segmented_classic_color", true)
+    val SYSTEMUI_BATTERY_LOW_COLOR = BoolKey("systemui_battery_low_color", false)
+    val SYSTEMUI_BATTERY_POWER_SAVE_COLOR = BoolKey("systemui_battery_power_save_color", false)
+    val SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR = BoolKey("systemui_battery_health_frame_color", false)
     val FORCE_IMMERSIVE_MODE = BoolKey("force_immersive_mode", false)
     val FORCE_LENOVO_AOD = BoolKey("ForceLenovoAOD", false)
     val QS_ROUND_CORNER = BoolKey("qs_round_corner", false)
@@ -375,6 +378,12 @@ object PreferenceKeys {
     val CUSTOM_LAUNCHER_ROW = IntKey("CustomLauncherRow", 4)
     val CUSTOM_LAUNCHER_COLUMN = IntKey("CustomLauncherColumn", 6)
     val CUSTOM_STATUSBAR_CLOCK_TEXT_COLOR = IntKey("Custom_StatusBarClockTextColor", 0xFFFFFFFF.toInt())
+    val SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE = IntKey("systemui_battery_normal_charging_color_value", 0xFF34C759.toInt())
+    val SYSTEMUI_BATTERY_FAST_CHARGING_COLOR_VALUE = IntKey("systemui_battery_fast_charging_color_value", 0xFFBF5AF2.toInt())
+    val SYSTEMUI_BATTERY_PERFORMANCE_COLOR_VALUE = IntKey("systemui_battery_performance_color_value", 0xFF0A84FF.toInt())
+    val SYSTEMUI_BATTERY_LOW_COLOR_VALUE = IntKey("systemui_battery_low_color_value", 0xFFFF0000.toInt())
+    val SYSTEMUI_BATTERY_POWER_SAVE_COLOR_VALUE = IntKey("systemui_battery_power_save_color_value", 0xFFCC8E47.toInt())
+    val SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE = IntKey("systemui_battery_health_frame_color_value", 0xFF18AD74.toInt())
     // ZUI dialog pills: corner radius in dp (0 = square, > half the button height = pill)
     // and the two fills used when ZUI_DIALOG_FOLLOW_SYSTEM_COLORS is off.
     val ZUI_DIALOG_BUTTON_RADIUS = IntKey("zui_dialog_button_radius_dp", 22)
@@ -578,6 +587,8 @@ object PreferenceKeys {
         SYSTEMUI_NETWORK_SPEED_HIDE_BOTH, SYSTEMUI_BATTERY_INDICATOR, SYSTEMUI_BATTERY_PERCENTAGE,
         SYSTEMUI_BATTERY_CHARGING_COLOR, SYSTEMUI_BATTERY_PERFORMANCE_COLOR,
         SYSTEMUI_BATTERY_PERCENT_BOLD, SYSTEMUI_BATTERY_SEGMENTED_CLASSIC_COLOR,
+        SYSTEMUI_BATTERY_LOW_COLOR, SYSTEMUI_BATTERY_POWER_SAVE_COLOR,
+        SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR,
         FORCE_IMMERSIVE_MODE, FORCE_LENOVO_AOD, QS_ROUND_CORNER,
         BRIGHTNESS_SLIDER_PERCENTAGE, VOLUME_SLIDER_PERCENTAGE,
         CONTROL_CENTER_LONG_PRESS, VOLUME_DETAIL_PANEL, HIDE_DETAIL_INDICATOR, QS_COLOR,
@@ -650,7 +661,11 @@ object PreferenceKeys {
 
     val intKeys: List<IntKey> = listOf(
         LOG_LEVEL, CUSTOM_LAUNCHER_ROW, CUSTOM_LAUNCHER_COLUMN,
-        CUSTOM_STATUSBAR_CLOCK_TEXT_COLOR, NOTIFY_NUM_SIZE,
+        CUSTOM_STATUSBAR_CLOCK_TEXT_COLOR,
+        SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE, SYSTEMUI_BATTERY_FAST_CHARGING_COLOR_VALUE,
+        SYSTEMUI_BATTERY_PERFORMANCE_COLOR_VALUE, SYSTEMUI_BATTERY_LOW_COLOR_VALUE,
+        SYSTEMUI_BATTERY_POWER_SAVE_COLOR_VALUE, SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE,
+        NOTIFY_NUM_SIZE,
         ZUI_DIALOG_BUTTON_RADIUS, ZUI_DIALOG_POSITIVE_COLOR, ZUI_DIALOG_NEGATIVE_COLOR,
         ZUI_LOADING_INDICATOR_COLOR,
         ZUI_SWITCH_TRACK_COLOR,

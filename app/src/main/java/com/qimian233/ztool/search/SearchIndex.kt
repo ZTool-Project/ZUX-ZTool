@@ -681,11 +681,68 @@ object SearchIndex {
             parentKey = "status_bar_battery_indicator"
         ),
         systemUiStatusBar.item(
+            id = "status_bar_battery_normal_charging_color_value",
+            titleRes = R.string.system_ui_status_bar_battery_normal_charging_color_label,
+            parentTitleRes = R.string.system_ui_status_bar_battery_charging_color_title,
+            parentKey = "status_bar_battery_charging_color"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_fast_charging_color_value",
+            titleRes = R.string.system_ui_status_bar_battery_fast_charging_color_label,
+            parentTitleRes = R.string.system_ui_status_bar_battery_charging_color_title,
+            parentKey = "status_bar_battery_charging_color"
+        ),
+        systemUiStatusBar.item(
             id = "status_bar_battery_performance_color",
             titleRes = R.string.system_ui_status_bar_battery_performance_color_title,
             summaryRes = R.string.system_ui_status_bar_battery_performance_color_summary,
             parentTitleRes = R.string.system_ui_status_bar_battery_indicator_title,
             parentKey = "status_bar_battery_indicator"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_performance_color_value",
+            titleRes = R.string.system_ui_status_bar_battery_performance_color_label,
+            parentTitleRes = R.string.system_ui_status_bar_battery_performance_color_title,
+            parentKey = "status_bar_battery_performance_color"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_low_color",
+            titleRes = R.string.system_ui_status_bar_battery_low_color_title,
+            summaryRes = R.string.system_ui_status_bar_battery_low_color_summary,
+            parentTitleRes = R.string.system_ui_status_bar_battery_indicator_title,
+            parentKey = "status_bar_battery_indicator"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_low_color_value",
+            titleRes = R.string.system_ui_status_bar_battery_low_color_label,
+            parentTitleRes = R.string.system_ui_status_bar_battery_low_color_title,
+            parentKey = "status_bar_battery_low_color"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_power_save_color",
+            titleRes = R.string.system_ui_status_bar_battery_power_save_color_title,
+            summaryRes = R.string.system_ui_status_bar_battery_power_save_color_summary,
+            parentTitleRes = R.string.system_ui_status_bar_battery_indicator_title,
+            parentKey = "status_bar_battery_indicator"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_power_save_color_value",
+            titleRes = R.string.system_ui_status_bar_battery_power_save_color_label,
+            parentTitleRes = R.string.system_ui_status_bar_battery_power_save_color_title,
+            parentKey = "status_bar_battery_power_save_color"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_health_frame_color",
+            titleRes = R.string.system_ui_status_bar_battery_health_frame_color_title,
+            summaryRes = R.string.system_ui_status_bar_battery_health_frame_color_summary,
+            parentTitleRes = R.string.system_ui_status_bar_battery_indicator_title,
+            parentKey = "status_bar_battery_indicator"
+        ),
+        systemUiStatusBar.item(
+            id = "status_bar_battery_health_frame_color_value",
+            titleRes = R.string.system_ui_status_bar_battery_health_frame_color_label,
+            parentTitleRes = R.string.system_ui_status_bar_battery_health_frame_color_title,
+            parentKey = "status_bar_battery_health_frame_color"
         ),
 
         systemUiLockScreen.item(

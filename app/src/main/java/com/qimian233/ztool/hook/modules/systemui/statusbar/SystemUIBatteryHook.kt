@@ -115,6 +115,42 @@ class SystemUIBatteryHook : AppHookModule() {
                 PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE.default
             )
         )
+        val normalChargingColorValue = prefs.getInt(
+            PreferenceKeys.SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE.name,
+            PreferenceKeys.SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE.default
+        )
+        val fastChargingColorValue = prefs.getInt(
+            PreferenceKeys.SYSTEMUI_BATTERY_FAST_CHARGING_COLOR_VALUE.name,
+            PreferenceKeys.SYSTEMUI_BATTERY_FAST_CHARGING_COLOR_VALUE.default
+        )
+        val performanceModeColorValue = prefs.getInt(
+            PreferenceKeys.SYSTEMUI_BATTERY_PERFORMANCE_COLOR_VALUE.name,
+            PreferenceKeys.SYSTEMUI_BATTERY_PERFORMANCE_COLOR_VALUE.default
+        )
+        val customLowBatteryColor = prefs.getBoolean(
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR.name,
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR.default
+        )
+        val lowBatteryColorValue = prefs.getInt(
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR_VALUE.name,
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR_VALUE.default
+        )
+        val customPowerSaveColor = prefs.getBoolean(
+            PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR.name,
+            PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR.default
+        )
+        val powerSaveColorValue = prefs.getInt(
+            PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR_VALUE.name,
+            PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR_VALUE.default
+        )
+        val customHealthFrameColor = prefs.getBoolean(
+            PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR.name,
+            PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR.default
+        )
+        val healthFrameColorValue = prefs.getInt(
+            PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE.name,
+            PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE.default
+        )
         val explicitEnabled = if (prefs.contains(PreferenceKeys.SYSTEMUI_BATTERY_INDICATOR.name)) {
             prefs.getBoolean(
                 PreferenceKeys.SYSTEMUI_BATTERY_INDICATOR.name,
@@ -138,7 +174,16 @@ class SystemUIBatteryHook : AppHookModule() {
             percentBold = percentBold,
             style = style,
             segmentedClassicColor = segmentedClassicColor,
-            segmentedChargingStyle = segmentedChargingStyle
+            segmentedChargingStyle = segmentedChargingStyle,
+            normalChargingColorValue = normalChargingColorValue,
+            fastChargingColorValue = fastChargingColorValue,
+            performanceModeColorValue = performanceModeColorValue,
+            customLowBatteryColor = customLowBatteryColor,
+            lowBatteryColorValue = lowBatteryColorValue,
+            customPowerSaveColor = customPowerSaveColor,
+            powerSaveColorValue = powerSaveColorValue,
+            customHealthFrameColor = customHealthFrameColor,
+            healthFrameColorValue = healthFrameColorValue
         )
     } catch (_: Throwable) {
         logger.warn("Failed to read battery indicator preferences, using defaults")

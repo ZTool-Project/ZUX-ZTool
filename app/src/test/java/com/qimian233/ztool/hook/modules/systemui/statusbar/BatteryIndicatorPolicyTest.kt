@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.statusbar
 
+import com.qimian233.ztool.data.keys.PreferenceKeys
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -760,5 +761,211 @@ class BatteryIndicatorPolicyTest {
             options = options.copy(externalPercent = true)
         )
         assertEquals(BatteryIndicatorPolicy.ALPHA_OPAQUE, withExternalPercent.fillAlpha)
+    }
+
+    @Test
+    fun `custom colors override all six battery states when switches are enabled`() {
+        val normalColor = 0xFF123456.toInt()
+        val fastColor = 0xFF654321.toInt()
+        val perfColor = 0xFF112233.toInt()
+        val lowColor = 0xFF445566.toInt()
+        val powerSaveColor = 0xFF778899.toInt()
+        val healthColor = 0xFFABCDEF.toInt()
+
+        val options = BatteryIndicatorOptions(
+            enabled = true,
+            externalPercent = true,
+            chargingColor = true,
+            performanceModeColor = true,
+            normalChargingColorValue = normalColor,
+            fastChargingColorValue = fastColor,
+            performanceModeColorValue = perfColor,
+            customLowBatteryColor = true,
+            lowBatteryColorValue = lowColor,
+            customPowerSaveColor = true,
+            powerSaveColorValue = powerSaveColor,
+            customHealthFrameColor = true,
+            healthFrameColorValue = healthColor
+        )
+
+        val normalCharging = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 60, isCharging = true, chargeRate = 1),
+            options
+        )
+        assertEquals(normalColor, normalCharging.fillColor)
+        assertEquals(BatteryIndicatorPolicy.ALPHA_OPAQUE, normalCharging.fillAlpha)
+
+        val fastCharging = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(
+                level = 60,
+                isCharging = true,
+                chargeRate = BatteryIndicatorPolicy.FAST_CHARGE_RATE_THRESHOLD
+            ),
+            options
+        )
+        assertEquals(fastColor, fastCharging.fillColor)
+        assertEquals(BatteryIndicatorPolicy.ALPHA_OPAQUE, fastCharging.fillAlpha)
+
+        val performance = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 60, isHighPerformance = true),
+            options
+        )
+        assertEquals(perfColor, performance.fillColor)
+        assertEquals(BatteryIndicatorPolicy.ALPHA_OPAQUE, performance.fillAlpha)
+
+        val lowBattery = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 10, isCharging = false),
+            options
+        )
+        assertEquals(lowColor, lowBattery.fillColor)
+        assertEquals(BatteryIndicatorPolicy.ALPHA_OPAQUE, lowBattery.fillAlpha)
+
+        val powerSave = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 60, isPowerSave = true),
+            options
+        )
+        assertEquals(powerSaveColor, powerSave.fillColor)
+        assertEquals(BatteryIndicatorPolicy.ALPHA_OPAQUE, powerSave.fillAlpha)
+
+        val healthFrame = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 80, isHealthFrameActive = true),
+            options
+        )
+        assertEquals(healthColor, healthFrame.frameColor)
+        assertEquals(BatteryIndicatorPolicy.ALPHA_OPAQUE, healthFrame.frameAlpha)
+    }
+
+    @Test
+    fun `low battery, power save, and health frame ignore custom values when switches are off`() {
+        val options = BatteryIndicatorOptions(
+            enabled = true,
+            customLowBatteryColor = false,
+            lowBatteryColorValue = 0xFF111111.toInt(),
+            customPowerSaveColor = false,
+            powerSaveColorValue = 0xFF222222.toInt(),
+            customHealthFrameColor = false,
+            healthFrameColorValue = 0xFF333333.toInt()
+        )
+
+        val lowBattery = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 12, isCharging = false),
+            options
+        )
+        assertEquals(BatteryIndicatorPolicy.COLOR_LOW_BATTERY_FILL, lowBattery.fillColor)
+
+        val powerSave = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 50, isPowerSave = true),
+            options
+        )
+        assertEquals(BatteryIndicatorPolicy.COLOR_POWER_SAVE_FILL, powerSave.fillColor)
+
+        val healthFrame = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 80, isHealthFrameActive = true),
+            options
+        )
+        assertEquals(BatteryIndicatorPolicy.COLOR_HEALTH_FRAME, healthFrame.frameColor)
+    }
+
+    @Test
+    fun `filled container and ring styles still ignore health frame when customHealthFrameColor is enabled`() {
+        val optionsBase = BatteryIndicatorOptions(
+            enabled = true,
+            customHealthFrameColor = true,
+            healthFrameColorValue = 0xFFABCDEF.toInt()
+        )
+        val healthState = BatteryIndicatorState(
+            level = 80,
+            isBlackTheme = false,
+            isHealthFrameActive = true
+        )
+
+        for (style in listOf(
+            BatteryIndicatorStyle.FRAMELESS,
+            BatteryIndicatorStyle.IOS_STYLE,
+            BatteryIndicatorStyle.VERTICAL,
+            BatteryIndicatorStyle.PIE,
+            BatteryIndicatorStyle.RING
+        )) {
+            val resolved = BatteryIndicatorPolicy.resolveColors(
+                healthState,
+                optionsBase.copy(style = style)
+            )
+            assertEquals(BatteryIndicatorPolicy.COLOR_WHITE, resolved.frameColor)
+            assertEquals(BatteryIndicatorPolicy.ALPHA_FRAMELESS_CONTAINER_DARK_BAR, resolved.frameAlpha)
+        }
+    }
+
+    @Test
+    fun `translucent custom colors preserve opaque rgb and modulate alpha including inner percent scaling`() {
+        val translucentFill = 0x80224466.toInt()
+        val expectedOpaqueFill = 0xFF224466.toInt()
+        val translucentFrame = 0x8018AD74.toInt()
+        val expectedOpaqueFrame = 0xFF18AD74.toInt()
+
+        val externalCharging = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 60, isCharging = true, chargeRate = 1, systemShowPercent = true),
+            BatteryIndicatorOptions(
+                enabled = true,
+                externalPercent = true,
+                chargingColor = true,
+                normalChargingColorValue = translucentFill
+            )
+        )
+        assertEquals(expectedOpaqueFill, externalCharging.fillColor)
+        assertEquals((255 * 0x80) / 255, externalCharging.fillAlpha)
+
+        val innerCharging = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 60, isCharging = true, chargeRate = 1, systemShowPercent = true),
+            BatteryIndicatorOptions(
+                enabled = true,
+                externalPercent = false,
+                chargingColor = true,
+                normalChargingColorValue = translucentFill
+            )
+        )
+        assertEquals(expectedOpaqueFill, innerCharging.fillColor)
+        assertEquals(
+            (BatteryIndicatorPolicy.ALPHA_FILL_CHARGING_INNER_PERCENT * 0x80) / 255,
+            innerCharging.fillAlpha
+        )
+
+        val healthFrame = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 80, isHealthFrameActive = true),
+            BatteryIndicatorOptions(
+                enabled = true,
+                customHealthFrameColor = true,
+                healthFrameColorValue = translucentFrame
+            )
+        )
+        assertEquals(expectedOpaqueFrame, healthFrame.frameColor)
+        assertEquals((255 * 0x80) / 255, healthFrame.frameAlpha)
+    }
+
+    @Test
+    fun `preference key default color values match BatteryIndicatorPolicy constants`() {
+        assertEquals(
+            BatteryIndicatorPolicy.COLOR_NORMAL_CHARGING_FILL,
+            PreferenceKeys.SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE.default
+        )
+        assertEquals(
+            BatteryIndicatorPolicy.COLOR_FAST_CHARGING_FILL,
+            PreferenceKeys.SYSTEMUI_BATTERY_FAST_CHARGING_COLOR_VALUE.default
+        )
+        assertEquals(
+            BatteryIndicatorPolicy.COLOR_HIGH_PERFORMANCE_FILL,
+            PreferenceKeys.SYSTEMUI_BATTERY_PERFORMANCE_COLOR_VALUE.default
+        )
+        assertEquals(
+            BatteryIndicatorPolicy.COLOR_LOW_BATTERY_FILL,
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR_VALUE.default
+        )
+        assertEquals(
+            BatteryIndicatorPolicy.COLOR_POWER_SAVE_FILL,
+            PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR_VALUE.default
+        )
+        assertEquals(
+            BatteryIndicatorPolicy.COLOR_HEALTH_FRAME,
+            PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE.default
+        )
     }
 }

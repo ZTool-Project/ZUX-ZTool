@@ -88,6 +88,42 @@ class StatusBarSettingsRepository(
             batteryStyle = batteryStyle,
             batterySegmentedClassicColor = batterySegmentedClassicColor,
             batterySegmentedChargingStyle = batterySegmentedChargingStyle,
+            batteryLowColorEnabled = prefsUtils.loadBooleanSetting(
+                KEY_BATTERY_LOW_COLOR,
+                PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR.default
+            ),
+            batteryPowerSaveColorEnabled = prefsUtils.loadBooleanSetting(
+                KEY_BATTERY_POWER_SAVE_COLOR,
+                PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR.default
+            ),
+            batteryHealthFrameColorEnabled = prefsUtils.loadBooleanSetting(
+                KEY_BATTERY_HEALTH_FRAME_COLOR,
+                PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR.default
+            ),
+            batteryNormalChargingColor = prefsUtils.loadIntegerSetting(
+                KEY_BATTERY_NORMAL_CHARGING_COLOR_VALUE,
+                PreferenceKeys.SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE.default
+            ),
+            batteryFastChargingColor = prefsUtils.loadIntegerSetting(
+                KEY_BATTERY_FAST_CHARGING_COLOR_VALUE,
+                PreferenceKeys.SYSTEMUI_BATTERY_FAST_CHARGING_COLOR_VALUE.default
+            ),
+            batteryPerformanceColorValue = prefsUtils.loadIntegerSetting(
+                KEY_BATTERY_PERFORMANCE_COLOR_VALUE,
+                PreferenceKeys.SYSTEMUI_BATTERY_PERFORMANCE_COLOR_VALUE.default
+            ),
+            batteryLowColorValue = prefsUtils.loadIntegerSetting(
+                KEY_BATTERY_LOW_COLOR_VALUE,
+                PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR_VALUE.default
+            ),
+            batteryPowerSaveColorValue = prefsUtils.loadIntegerSetting(
+                KEY_BATTERY_POWER_SAVE_COLOR_VALUE,
+                PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR_VALUE.default
+            ),
+            batteryHealthFrameColorValue = prefsUtils.loadIntegerSetting(
+                KEY_BATTERY_HEALTH_FRAME_COLOR_VALUE,
+                PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE.default
+            ),
             clockFormat = loadedClockFormat,
             clockPreview = buildClockPreview(loadedClockFormat),
             textSize = prefsUtils.loadFloatSetting(KEY_CLOCK_TEXT_SIZE, 16.0f),
@@ -319,6 +355,42 @@ class StatusBarSettingsRepository(
         prefsUtils.saveStringSetting(KEY_BATTERY_SEGMENTED_CHARGING_STYLE, style.prefValue)
     }
 
+    fun saveBatteryLowColorEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BATTERY_LOW_COLOR, enabled)
+    }
+
+    fun saveBatteryPowerSaveColorEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BATTERY_POWER_SAVE_COLOR, enabled)
+    }
+
+    fun saveBatteryHealthFrameColorEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BATTERY_HEALTH_FRAME_COLOR, enabled)
+    }
+
+    fun saveBatteryNormalChargingColor(color: Int) {
+        prefsUtils.saveIntegerSetting(KEY_BATTERY_NORMAL_CHARGING_COLOR_VALUE, color)
+    }
+
+    fun saveBatteryFastChargingColor(color: Int) {
+        prefsUtils.saveIntegerSetting(KEY_BATTERY_FAST_CHARGING_COLOR_VALUE, color)
+    }
+
+    fun saveBatteryPerformanceColorValue(color: Int) {
+        prefsUtils.saveIntegerSetting(KEY_BATTERY_PERFORMANCE_COLOR_VALUE, color)
+    }
+
+    fun saveBatteryLowColorValue(color: Int) {
+        prefsUtils.saveIntegerSetting(KEY_BATTERY_LOW_COLOR_VALUE, color)
+    }
+
+    fun saveBatteryPowerSaveColorValue(color: Int) {
+        prefsUtils.saveIntegerSetting(KEY_BATTERY_POWER_SAVE_COLOR_VALUE, color)
+    }
+
+    fun saveBatteryHealthFrameColorValue(color: Int) {
+        prefsUtils.saveIntegerSetting(KEY_BATTERY_HEALTH_FRAME_COLOR_VALUE, color)
+    }
+
     fun forceStopScope(): ShellActionResult {
         val scopes = listOf(ScopeKeys.SYSTEM_UI)
         return when (val result = ScopeUtils.restartScope(scopes)) {
@@ -399,6 +471,22 @@ class StatusBarSettingsRepository(
             PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CLASSIC_COLOR.name
         private val KEY_BATTERY_SEGMENTED_CHARGING_STYLE =
             PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE.name
+        private val KEY_BATTERY_LOW_COLOR = PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR.name
+        private val KEY_BATTERY_POWER_SAVE_COLOR = PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR.name
+        private val KEY_BATTERY_HEALTH_FRAME_COLOR =
+            PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR.name
+        private val KEY_BATTERY_NORMAL_CHARGING_COLOR_VALUE =
+            PreferenceKeys.SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE.name
+        private val KEY_BATTERY_FAST_CHARGING_COLOR_VALUE =
+            PreferenceKeys.SYSTEMUI_BATTERY_FAST_CHARGING_COLOR_VALUE.name
+        private val KEY_BATTERY_PERFORMANCE_COLOR_VALUE =
+            PreferenceKeys.SYSTEMUI_BATTERY_PERFORMANCE_COLOR_VALUE.name
+        private val KEY_BATTERY_LOW_COLOR_VALUE =
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR_VALUE.name
+        private val KEY_BATTERY_POWER_SAVE_COLOR_VALUE =
+            PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR_VALUE.name
+        private val KEY_BATTERY_HEALTH_FRAME_COLOR_VALUE =
+            PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE.name
         private const val DEFAULT_REFRESH_INTERVAL = 3.0f
 
         /** Matches NetworkSpeedRefresh's clamp: a sub-0.5 s refresh costs ~4 % SystemUI CPU per Hz. */
