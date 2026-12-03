@@ -43,15 +43,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.resolver.CandidateSource
 import com.qimian233.ztool.data.resolver.ResolverCandidate
+import com.qimian233.ztool.data.resolver.ResolverRestartResult
 import com.qimian233.ztool.data.resolver.ResolverSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
+import com.qimian233.ztool.ui.components.RestartScopeOption
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialog
+import com.qimian233.ztool.ui.components.ZToolRestartSystemDialog
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSearchableListDialog
 import com.qimian233.ztool.ui.components.ZToolSettingsList
@@ -65,7 +70,6 @@ import com.qimian233.ztool.viewmodel.ResolverMenuSettingsViewModel
 @Composable
 fun ResolverMenuSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     targetId: String? = null
 ) {
@@ -110,7 +114,7 @@ fun ResolverMenuSettingsRoute(
                 viewModel.clearObservedCache()
                 Toast.makeText(context, R.string.resolver_observed_cleared_message, Toast.LENGTH_SHORT).show()
             },
-            onRestartScope = viewModel::showRestartDialog,
+            onRestartScope = viewModel::showRestartScopeDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -129,40 +133,64 @@ fun ResolverMenuSettingsRoute(
         )
     }
 
-    if (uiState.showRestartDialog) {
-        ZToolDialog(
-            onDismissRequest = viewModel::dismissRestartDialog,
-            title = { Text(stringResource(R.string.common_restart_xp_title)) },
-            text = {
-                Text(
-                    stringResource(R.string.common_restart_xp_message_header) +
-                        packageName + " " +
-                        stringResource(R.string.common_restart_xp_message)
-                )
+    if (uiState.showRestartScopeDialog) {
+        val restartFailPrefix = stringResource(R.string.common_restart_fail_prefix)
+        val options = listOf(
+            RestartScopeOption(
+                scope = ScopeKeys.ZUI_RESOLVER,
+                label = stringResource(R.string.resolver_app_name),
+                modified = ScopeKeys.ZUI_RESOLVER in uiState.dirtyScopes
+            ),
+            RestartScopeOption(
+                scope = ScopeKeys.SYSTEM_SERVER,
+                label = stringResource(R.string.system_framework_app_name),
+                modified = ScopeKeys.SYSTEM_SERVER in uiState.dirtyScopes
+            )
+        )
+        ZToolRestartScopeDialog(
+            options = options,
+            selectedScopes = uiState.selectedRestartScopes,
+            onToggleScope = viewModel::toggleRestartScope,
+            onConfirm = {
+                viewModel.confirmRestartSelection { result ->
+                    when (result) {
+                        ResolverRestartResult.Success -> Toast.makeText(
+                            context,
+                            R.string.common_restart_success,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        is ResolverRestartResult.PartialSuccess -> Toast.makeText(
+                            context,
+                            restartFailPrefix + result.failed.joinToString(),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        is ResolverRestartResult.Failure -> Toast.makeText(
+                            context,
+                            restartFailPrefix + result.message,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
             },
-            confirmButton = {
-                ZToolTextButton(
-                    onClick = {
-                        viewModel.restartScope(
-                            onFailure = {
-                                Toast.makeText(
-                                    context,
-                                    R.string.system_update_restart_failed,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        )
-                    },
-                    text = stringResource(R.string.common_restart_yes)
-                )
+            onDismiss = viewModel::dismissRestartScopeDialog
+        )
+    }
+
+    if (uiState.showRestartSystemDialog) {
+        val restartFailPrefix = stringResource(R.string.common_restart_fail_prefix)
+        ZToolRestartSystemDialog(
+            title = stringResource(R.string.system_framework_restart_system_title),
+            message = stringResource(R.string.system_framework_restart_system_message),
+            onConfirm = {
+                viewModel.restartSystem { error ->
+                    Toast.makeText(
+                        context,
+                        restartFailPrefix + error,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             },
-            dismissButton = {
-                ZToolTextButton(
-                    onClick = viewModel::dismissRestartDialog,
-                    text = stringResource(R.string.common_restart_no),
-                    isPrimary = false
-                )
-            }
+            onDismiss = viewModel::dismissRestartSystemDialog
         )
     }
 }

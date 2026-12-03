@@ -996,7 +996,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             ResolverMenuSettingsRoute(
                 title = stringResource(R.string.resolver_app_name),
-                packageName = ScopeKeys.ZUI_RESOLVER.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {

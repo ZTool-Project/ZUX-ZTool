@@ -3,7 +3,7 @@ package com.qimian233.ztool.data.resolver
 import android.content.Context
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.data.keys.PreferenceKeys
-import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.utils.ScopeUtils
 
@@ -35,6 +35,7 @@ data class ResolverSettingsSnapshot(
 
 sealed interface ResolverRestartResult {
     data object Success : ResolverRestartResult
+    data class PartialSuccess(val failed: List<String>) : ResolverRestartResult
     data class Failure(val message: String) : ResolverRestartResult
 }
 
@@ -121,18 +122,29 @@ class ResolverSettingsRepository(
         observedStore.clear()
     }
 
-    /** Restarts only com.zui.resolver (system_server reboot is left to the user if single-target is toggled). */
-    fun restartResolverScope(): ResolverRestartResult {
-        return when (val result = ScopeUtils.restartScope(listOf(ScopeKeys.ZUI_RESOLVER), shellExecutor)) {
-            is ScopeUtils.RestartResult.Success -> ResolverRestartResult.Success
-            is ScopeUtils.RestartResult.PartialSuccess -> ResolverRestartResult.Failure(
-                result.failed.joinToString()
-            )
-            is ScopeUtils.RestartResult.Failure -> ResolverRestartResult.Failure(result.message)
+    /** Restarts selected app scopes; callers route `RebootSystem` plans to [restartSystem]. */
+    fun restartScopes(scopes: Collection<Scope>): ResolverRestartResult {
+        return when (val plan = ScopeUtils.planRestart(scopes)) {
+            ScopeUtils.RestartPlan.RebootSystem ->
+                ResolverRestartResult.Failure("System reboot required")
+            is ScopeUtils.RestartPlan.RestartApps -> {
+                when (val result = ScopeUtils.restartScope(plan.scopes, shellExecutor)) {
+                    is ScopeUtils.RestartResult.Success -> ResolverRestartResult.Success
+                    is ScopeUtils.RestartResult.PartialSuccess ->
+                        ResolverRestartResult.PartialSuccess(result.failed)
+                    is ScopeUtils.RestartResult.Failure ->
+                        ResolverRestartResult.Failure(result.message)
+                }
+            }
         }
     }
 
+    /** Triggers a full reboot for `SYSTEM_SERVER` / framework-level changes. */
+    fun restartSystem(): EnhancedShellExecutor.ShellResult =
+        shellExecutor.executeRootCommand("reboot", RESTART_TIMEOUT_SECONDS)
+
     companion object {
+        private const val RESTART_TIMEOUT_SECONDS = 5
         private val KEY_ENABLED = PreferenceKeys.RESOLVER_MENU_ENHANCE.name
         private val KEY_AUTO_LAUNCH_SINGLE = PreferenceKeys.RESOLVER_OPEN_AUTO_LAUNCH_SINGLE.name
         private val KEY_HIDE_ALL_DIRECT_SHARE = PreferenceKeys.RESOLVER_DIRECT_SHARE_HIDE_ALL.name
