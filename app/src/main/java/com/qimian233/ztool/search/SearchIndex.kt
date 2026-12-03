@@ -2564,6 +2564,14 @@ object SearchIndex {
             titleRes = R.string.resolver_share_delete_screenshot_title,
             summaryRes = R.string.resolver_share_delete_screenshot_summary,
             keywords = listOf("screenshot", "delete", "trash", "share", "截图", "截屏", "删除", "回收站", "分享")
+        ),
+        resolverMenu.item(
+            id = "resolver_share_delete_screenshot_remember",
+            titleRes = R.string.resolver_share_delete_screenshot_remember_title,
+            summaryRes = R.string.resolver_share_delete_screenshot_remember_summary,
+            parentTitleRes = R.string.resolver_share_delete_screenshot_title,
+            parentKey = "resolver_share_delete_screenshot",
+            keywords = listOf("remember", "persist", "screenshot", "记住", "记忆", "截图")
         )
     )
 

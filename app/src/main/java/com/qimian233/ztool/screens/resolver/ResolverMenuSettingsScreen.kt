@@ -103,6 +103,7 @@ fun ResolverMenuSettingsRoute(
             onAutoLaunchSingleChanged = viewModel::setAutoLaunchSingleOpen,
             onHideAllDirectShareChanged = viewModel::setHideAllDirectShare,
             onShareDeleteScreenshotChanged = viewModel::setShareDeleteScreenshotEnabled,
+            onShareDeleteScreenshotRememberChanged = viewModel::setShareDeleteScreenshotRemember,
             onOpenDialog = viewModel::openDialog,
             onRescanTargets = viewModel::refreshTargetsWithRoot,
             onClearObserved = {
@@ -187,6 +188,7 @@ private fun ResolverMenuSettingsScreen(
     onAutoLaunchSingleChanged: (Boolean) -> Unit,
     onHideAllDirectShareChanged: (Boolean) -> Unit,
     onShareDeleteScreenshotChanged: (Boolean) -> Unit,
+    onShareDeleteScreenshotRememberChanged: (Boolean) -> Unit,
     onOpenDialog: (ResolverDialogKind) -> Unit,
     onRescanTargets: () -> Unit,
     onClearObserved: () -> Unit,
@@ -233,6 +235,7 @@ private fun ResolverMenuSettingsScreen(
                         onAutoLaunchSingleChanged = onAutoLaunchSingleChanged,
                         onHideAllDirectShareChanged = onHideAllDirectShareChanged,
                         onShareDeleteScreenshotChanged = onShareDeleteScreenshotChanged,
+                        onShareDeleteScreenshotRememberChanged = onShareDeleteScreenshotRememberChanged,
                         onOpenDialog = onOpenDialog,
                         onRescanTargets = onRescanTargets,
                         onClearObserved = onClearObserved
@@ -252,6 +255,7 @@ private fun resolverSettingsSections(
     onAutoLaunchSingleChanged: (Boolean) -> Unit,
     onHideAllDirectShareChanged: (Boolean) -> Unit,
     onShareDeleteScreenshotChanged: (Boolean) -> Unit,
+    onShareDeleteScreenshotRememberChanged: (Boolean) -> Unit,
     onOpenDialog: (ResolverDialogKind) -> Unit,
     onRescanTargets: () -> Unit,
     onClearObserved: () -> Unit
@@ -297,6 +301,18 @@ private fun resolverSettingsSections(
                     key = "resolver_share_delete_screenshot"
                 )
             )
+            if (state.shareDeleteScreenshotEnabled) {
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.resolver_share_delete_screenshot_remember_title),
+                        summary = stringResource(R.string.resolver_share_delete_screenshot_remember_summary),
+                        checked = state.shareDeleteScreenshotRemember,
+                        onCheckedChange = onShareDeleteScreenshotRememberChanged,
+                        icon = ZToolIcons.History,
+                        key = "resolver_share_delete_screenshot_remember"
+                    )
+                )
+            }
         }
     )
 

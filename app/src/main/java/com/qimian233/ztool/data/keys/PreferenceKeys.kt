@@ -355,6 +355,8 @@ object PreferenceKeys {
     val RESOLVER_OPEN_AUTO_LAUNCH_SINGLE = BoolKey("resolver_open_auto_launch_single", false)
     val RESOLVER_DIRECT_SHARE_HIDE_ALL = BoolKey("resolver_direct_share_hide_all", false)
     val RESOLVER_SHARE_DELETE_SCREENSHOT = BoolKey("resolver_share_delete_screenshot", false)
+    val RESOLVER_SHARE_DELETE_SCREENSHOT_REMEMBER =
+        BoolKey("resolver_share_delete_screenshot_remember", false)
     val AUTO_CHECK_UPDATE = BoolKey("auto_check_update", true)
     // App-local behavior: fetch the release feed through the ghproxy mirror first
     val USE_GH_PROXY_FOR_UPDATE = BoolKey("use_gh_proxy_for_update", false)
@@ -637,7 +639,7 @@ object PreferenceKeys {
         YIYAN, IS_SYSTEMUI_PERMISSION_CONFIRMED, IS_CONFIG_UPGRADED,
         HALF_WIDTH_PUNCT, SOGOU_ENTER_KEY,
         RESOLVER_MENU_ENHANCE, RESOLVER_OPEN_AUTO_LAUNCH_SINGLE, RESOLVER_DIRECT_SHARE_HIDE_ALL,
-        RESOLVER_SHARE_DELETE_SCREENSHOT,
+        RESOLVER_SHARE_DELETE_SCREENSHOT, RESOLVER_SHARE_DELETE_SCREENSHOT_REMEMBER,
         SYSTEMUI_REALWATTS_SHOW_VOLTAGE, SYSTEMUI_REALWATTS_SHOW_CURRENT,
         SYSTEMUI_REALWATTS_SHOW_POWER, SYSTEMUI_REALWATTS_SHOW_TEMPERATURE,
         SYSTEMUI_REALWATTS_SHOW_INDICATOR, SYSTEMUI_REALWATTS_CUSTOM_FORMAT_ENABLED,

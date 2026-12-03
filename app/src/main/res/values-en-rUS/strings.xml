@@ -1847,6 +1847,8 @@
     <string name="resolver_screenshot_section_title">Screenshot Sharing</string>
     <string name="resolver_share_delete_screenshot_title">Delete Screenshot After Sharing</string>
     <string name="resolver_share_delete_screenshot_summary">Show a delete toggle on the share sheet for screenshots and move them to trash after the target app exits</string>
+    <string name="resolver_share_delete_screenshot_remember_title">Remember Last Choice</string>
+    <string name="resolver_share_delete_screenshot_remember_summary">Persist the last state of the delete-after-sharing toggle inside the system share sheet</string>
 
     <!-- OTA changelog line spacing & recovery -->
     <string name="system_update_changelog_line_spacing_title">Custom changelog line spacing</string>

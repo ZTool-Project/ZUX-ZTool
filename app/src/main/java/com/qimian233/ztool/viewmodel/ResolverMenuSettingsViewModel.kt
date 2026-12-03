@@ -29,6 +29,7 @@ data class ResolverMenuSettingsUiState(
     val autoLaunchSingleOpen: Boolean = false,
     val hideAllDirectShare: Boolean = false,
     val shareDeleteScreenshotEnabled: Boolean = false,
+    val shareDeleteScreenshotRemember: Boolean = false,
     val openPinned: List<String> = emptyList(),
     val openBlocked: List<String> = emptyList(),
     val sharePinned: List<String> = emptyList(),
@@ -72,6 +73,7 @@ class ResolverMenuSettingsViewModel(
             autoLaunchSingleOpen = snapshot.autoLaunchSingleOpen,
             hideAllDirectShare = snapshot.hideAllDirectShare,
             shareDeleteScreenshotEnabled = snapshot.shareDeleteScreenshotEnabled,
+            shareDeleteScreenshotRemember = snapshot.shareDeleteScreenshotRemember,
             openPinned = snapshot.openPinned,
             openBlocked = snapshot.openBlocked,
             sharePinned = snapshot.sharePinned,
@@ -124,6 +126,11 @@ class ResolverMenuSettingsViewModel(
     fun setShareDeleteScreenshotEnabled(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(shareDeleteScreenshotEnabled = enabled)
         repository.saveShareDeleteScreenshotEnabled(enabled)
+    }
+
+    fun setShareDeleteScreenshotRemember(remember: Boolean) {
+        _uiState.value = _uiState.value.copy(shareDeleteScreenshotRemember = remember)
+        repository.saveShareDeleteScreenshotRemember(remember)
     }
 
     fun openDialog(kind: ResolverDialogKind) {

@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.ResolveInfo
 import android.content.res.Configuration
 import android.graphics.Color
@@ -128,6 +129,7 @@ class ShareDeleteScreenshotResolverHook : AppHookModule() {
                 sessions.getOrPut(activity) {
                     SessionState(
                         isScreenshot = fromSystemUi,
+                        deleteAfterShareEnabled = loadInitialToggleState(activity),
                         uris = uris.map { it.toString() },
                         filePaths = List(uris.size) { "" },
                         callerPackage = callerPkg
@@ -635,6 +637,7 @@ class ShareDeleteScreenshotResolverHook : AppHookModule() {
                 synchronized(session) {
                     session.deleteAfterShareEnabled = isChecked
                 }
+                persistToggleStateIfEnabled(activity, isChecked)
                 logger.debug("Delete screenshot after share toggled: $isChecked")
             }
         }
@@ -686,6 +689,41 @@ class ShareDeleteScreenshotResolverHook : AppHookModule() {
         ).toInt()
     }
 
+    private fun isRememberLastChoiceEnabled(): Boolean {
+        return runCatching {
+            remotePreferences.getBoolean(
+                PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT_REMEMBER.name,
+                PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT_REMEMBER.default
+            )
+        }.getOrDefault(false)
+    }
+
+    private fun getHostPrefs(context: Context): SharedPreferences? {
+        val appContext = context.applicationContext ?: context
+        return runCatching {
+            appContext.createDeviceProtectedStorageContext()
+                .getSharedPreferences(HOST_PREFS_NAME, Context.MODE_PRIVATE)
+        }.getOrNull() ?: runCatching {
+            appContext.getSharedPreferences(HOST_PREFS_NAME, Context.MODE_PRIVATE)
+        }.getOrNull()
+    }
+
+    private fun loadInitialToggleState(context: Context): Boolean {
+        if (!isRememberLastChoiceEnabled()) return false
+        return runCatching {
+            getHostPrefs(context)?.getBoolean(HOST_KEY_DELETE_AFTER_SHARE, false) ?: false
+        }.getOrDefault(false)
+    }
+
+    private fun persistToggleStateIfEnabled(context: Context, checked: Boolean) {
+        if (!isRememberLastChoiceEnabled()) return
+        runCatching {
+            getHostPrefs(context)?.edit()?.putBoolean(HOST_KEY_DELETE_AFTER_SHARE, checked)?.apply()
+        }.onFailure { t ->
+            logger.debug("Failed persisting share-delete toggle state: ${t.message}")
+        }
+    }
+
     private fun resolveUserId(userHandle: UserHandle?, fallback: Int): Int {
         if (userHandle == null) return fallback
         return runCatching { userHandleIdentifierMethod?.invoke(userHandle) as? Int }.getOrNull()
@@ -695,5 +733,7 @@ class ShareDeleteScreenshotResolverHook : AppHookModule() {
     companion object {
         private const val TOGGLE_ROW_TAG = "ztool_delete_screenshot_row"
         private const val TOGGLE_SWITCH_TAG = "ztool_delete_screenshot_switch"
+        private const val HOST_PREFS_NAME = "ztool_share_delete_prefs"
+        private const val HOST_KEY_DELETE_AFTER_SHARE = "delete_after_share_checked"
     }
 }
