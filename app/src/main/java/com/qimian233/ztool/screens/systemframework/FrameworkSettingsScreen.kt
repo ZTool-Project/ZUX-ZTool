@@ -93,6 +93,16 @@ fun FrameworkSettingsRoute(
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
 
+    val scopes = remember {
+        buildList {
+            add(ScopeKeys.SYSTEM_SERVER)
+            add(ScopeKeys.SYSTEM_UI)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) {
+                add(ScopeKeys.DESKTOP_LAUNCHER)
+            }
+        }
+    }
+
     HighlightController(
         highlightTargetId = targetId,
         scrollState = scrollState,
@@ -103,7 +113,7 @@ fun FrameworkSettingsRoute(
             title = title,
             state = uiState,
             onBack = onBack,
-            onRestart = viewModel::showRestartScopeDialog,
+            onRestart = { viewModel.showRestartScopeDialog(scopes) },
             onKeepRotationChanged = viewModel::setKeepRotation,
             onForceImmersiveModeChanged = viewModel::setForceImmersiveMode,
             onWorkModePortraitChanged = viewModel::setWorkModePortrait,
@@ -167,15 +177,6 @@ fun FrameworkSettingsRoute(
         )
     }
 
-    val scopes = remember {
-        buildList {
-            add(ScopeKeys.SYSTEM_SERVER)
-            add(ScopeKeys.SYSTEM_UI)
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) {
-                add(ScopeKeys.DESKTOP_LAUNCHER)
-            }
-        }
-    }
     ZToolRestartScopeDialogs(
         scopes = scopes,
         state = uiState.restartState,

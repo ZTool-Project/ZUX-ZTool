@@ -301,6 +301,96 @@ class ModulePreferencesSyncEngineTest {
         assertNull(remote.all["k"])
     }
 
+    @Test
+    fun onCommitted_firesWithBeforeAndAfterSnapshotsOnlyOnEffectiveChange() {
+        val local = InMemorySharedPreferences()
+        val meta = InMemorySharedPreferences(
+            mapOf(ModulePreferencesSyncEngine.KEY_LOCAL_SSOT_BOOTSTRAPPED to true)
+        )
+        val events = mutableListOf<Triple<Set<String>, Map<String, Any?>, Map<String, Any?>>>()
+        val engine = ModulePreferencesSyncEngine(
+            localPrefs = local,
+            metaPrefs = meta,
+            remotePrefsProvider = { null },
+            onCommitted = { changed, before, after ->
+                events.add(Triple(changed, before, after))
+            }
+        )
+
+        // Writing default value when key is absent should not notify.
+        assertTrue(engine.saveBooleanSetting(PreferenceKeys.DISABLE_FLAG_SECURE.name, false))
+        assertTrue(events.isEmpty())
+
+        // Changing to true notifies with exact before/after snapshots.
+        assertTrue(engine.saveBooleanSetting(PreferenceKeys.DISABLE_FLAG_SECURE.name, true))
+        assertEquals(1, events.size)
+        assertEquals(setOf(PreferenceKeys.DISABLE_FLAG_SECURE.name), events[0].first)
+        assertEquals(false, events[0].second[PreferenceKeys.DISABLE_FLAG_SECURE.name])
+        assertEquals(true, events[0].third[PreferenceKeys.DISABLE_FLAG_SECURE.name])
+
+        // Re-writing same value does not notify.
+        assertTrue(engine.saveBooleanSetting(PreferenceKeys.DISABLE_FLAG_SECURE.name, true))
+        assertEquals(1, events.size)
+
+        // Removing key back to default notifies.
+        assertTrue(engine.removeSetting(PreferenceKeys.DISABLE_FLAG_SECURE.name))
+        assertEquals(2, events.size)
+        assertEquals(true, events[1].second[PreferenceKeys.DISABLE_FLAG_SECURE.name])
+        assertNull(events[1].third[PreferenceKeys.DISABLE_FLAG_SECURE.name])
+    }
+
+    @Test
+    fun onCommitted_doesNotFireOnReconcileOrTypeRepair() {
+        val local = InMemorySharedPreferences(
+            mapOf(PreferenceKeys.DISABLE_FLAG_SECURE.name to "true")
+        )
+        val meta = InMemorySharedPreferences()
+        val remote = InMemorySharedPreferences(
+            mapOf(PreferenceKeys.CUSTOM_LAUNCHER_ROW.name to 5)
+        )
+        val events = mutableListOf<Set<String>>()
+        val engine = ModulePreferencesSyncEngine(
+            localPrefs = local,
+            metaPrefs = meta,
+            remotePrefsProvider = { remote },
+            onCommitted = { changed, _, _ -> events.add(changed) }
+        )
+
+        engine.reconcileWithRemote()
+        assertTrue(engine.loadBooleanSetting(PreferenceKeys.DISABLE_FLAG_SECURE.name, false))
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun onCommitted_batchWriteAndClearAllEmitChangedKeys() {
+        val local = InMemorySharedPreferences()
+        val meta = InMemorySharedPreferences(
+            mapOf(ModulePreferencesSyncEngine.KEY_LOCAL_SSOT_BOOTSTRAPPED to true)
+        )
+        val events = mutableListOf<Set<String>>()
+        val engine = ModulePreferencesSyncEngine(
+            localPrefs = local,
+            metaPrefs = meta,
+            remotePrefsProvider = { null },
+            onCommitted = { changed, _, _ -> events.add(changed) }
+        )
+
+        assertTrue(
+            engine.writeConfigToSharedPrefs(
+                mapOf(
+                    PreferenceKeys.DISABLE_FLAG_SECURE.name to true,
+                    PreferenceKeys.CUSTOM_LAUNCHER_ROW.name to 4 // matches default
+                )
+            )
+        )
+        assertEquals(1, events.size)
+        assertEquals(setOf(PreferenceKeys.DISABLE_FLAG_SECURE.name), events[0])
+
+        assertTrue(engine.clearAllSettings())
+        assertEquals(2, events.size)
+        assertEquals(setOf(PreferenceKeys.DISABLE_FLAG_SECURE.name), events[1])
+    }
+
     private class InMemorySharedPreferences(
         initial: Map<String, Any?> = emptyMap(),
         var throwOnCommit: Boolean = false

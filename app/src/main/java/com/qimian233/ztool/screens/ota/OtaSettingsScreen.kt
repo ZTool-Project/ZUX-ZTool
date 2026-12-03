@@ -94,6 +94,7 @@ fun OtaSettingsRoute(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
+    val restartScopes = remember { listOf(ScopeKeys.OTA, ScopeKeys.TB_ENGINE, ScopeKeys.SETTINGS) }
 
     HighlightController(
         highlightTargetId = targetId,
@@ -123,7 +124,7 @@ fun OtaSettingsRoute(
                 copyToClipboard(it)
                 Toast.makeText(context, R.string.system_update_changelog_copied, Toast.LENGTH_SHORT).show()
             },
-            onRestartScope = viewModel::showRestartScopeDialog,
+            onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -137,7 +138,7 @@ fun OtaSettingsRoute(
     }
 
     ZToolRestartScopeDialogs(
-        scopes = listOf(ScopeKeys.OTA, ScopeKeys.TB_ENGINE, ScopeKeys.SETTINGS),
+        scopes = restartScopes,
         state = uiState.restartState,
         onToggleScope = viewModel::toggleRestartScope,
         onConfirmSelection = viewModel::confirmRestartSelection,

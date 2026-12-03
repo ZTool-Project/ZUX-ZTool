@@ -65,6 +65,13 @@ fun SystemUiSettingsRoute(
     }
 
     val uiState by viewModel.uiState.collectAsState()
+    val restartScopes = remember {
+        listOf(
+            ScopeKeys.SYSTEM_UI,
+            ScopeKeys.WALLPAPER_SETTINGS,
+            ScopeKeys.SYSTEM_SERVER
+        )
+    }
 
     SystemUiSettingsScreen(
         title = title,
@@ -74,15 +81,11 @@ fun SystemUiSettingsRoute(
         onOpenControlCenter = onOpenControlCenter,
         onOpenAnimationWallpaper = onOpenAnimationWallpaper,
         onOpenMisc = onOpenMisc,
-        onRestartScope = viewModel::showRestartScopeDialog,
+        onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
     )
 
     ZToolRestartScopeDialogs(
-        scopes = listOf(
-            ScopeKeys.SYSTEM_UI,
-            ScopeKeys.WALLPAPER_SETTINGS,
-            ScopeKeys.SYSTEM_SERVER
-        ),
+        scopes = restartScopes,
         state = uiState.restartState,
         onToggleScope = viewModel::toggleRestartScope,
         onConfirmSelection = viewModel::confirmRestartSelection,

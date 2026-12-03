@@ -22,9 +22,9 @@ class SystemUiSettingsViewModel(
         // UiState has no persisted fields; kept for consistency
     }
 
-    fun showRestartScopeDialog() {
+    fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
-        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog())
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
     }
 
     fun dismissRestartScopeDialog() {
@@ -52,7 +52,7 @@ class SystemUiSettingsViewModel(
                     withContext(Dispatchers.Main) {
                         val latest = _uiState.value
                         _uiState.value = latest.copy(
-                            restartState = latest.restartState.finishAppRestart(plan.scopes, result)
+                            restartState = latest.restartState.finishAppRestart()
                         )
                         onResult(result)
                     }

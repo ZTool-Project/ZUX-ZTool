@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.keys.Scope
-import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.safecenter.SafeCenterSettingsRepository
 import com.qimian233.ztool.utils.ScopeUtils
 import kotlinx.coroutines.Dispatchers
@@ -29,35 +28,24 @@ class SafeCenterSettingsViewModel(
         }
     }
 
-    private fun markDirty(vararg scopes: Scope) {
-        val current = _uiState.value
-        val updated = current.restartState.markDirty(*scopes)
-        if (updated != current.restartState) {
-            _uiState.value = current.copy(restartState = updated)
-        }
-    }
-
     fun setDefaultEnableAutorun(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(defaultEnableAutorun = enabled)
-        markDirty(ScopeKeys.ZUI_SAFE_CENTER, ScopeKeys.LENOVO_SAFE_CENTER)
         repository.saveDefaultEnableAutorun(enabled)
     }
 
     fun setDisableAllVirusScan(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableAllVirusScan = enabled)
-        markDirty(ScopeKeys.ZUI_SAFE_CENTER, ScopeKeys.LENOVO_SAFE_CENTER)
         repository.saveDisableAllVirusScan(enabled)
     }
 
     fun setDocumentsUiBypass(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(documentsUiBypass = enabled)
-        markDirty(ScopeKeys.DOCUMENTS_UI)
         repository.saveDocumentsUiBypass(enabled)
     }
 
-    fun showRestartScopeDialog() {
+    fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
-        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog())
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
     }
 
     fun dismissRestartScopeDialog() {
@@ -83,7 +71,7 @@ class SafeCenterSettingsViewModel(
                     withContext(Dispatchers.Main) {
                         val latest = _uiState.value
                         _uiState.value = latest.copy(
-                            restartState = latest.restartState.finishAppRestart(plan.scopes, result)
+                            restartState = latest.restartState.finishAppRestart()
                         )
                         onResult(result)
                     }

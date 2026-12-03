@@ -111,6 +111,13 @@ object ScopeUtils {
             }
         }
 
+        val succeeded = scopes.filter {
+            it.howToRestart != HowToRestart.Reboot && it.packageName !in failed
+        }
+        if (succeeded.isNotEmpty()) {
+            DirtyScopeStore.clearScopes(succeeded)
+        }
+
         return when {
             failed.isEmpty() -> RestartResult.Success
             failed.size == scopes.size -> RestartResult.Failure("All packages failed to restart")

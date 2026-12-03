@@ -87,6 +87,8 @@ fun LauncherSettingsRoute(
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
 
+    val restartScopes = remember { listOf(ScopeKeys.LAUNCHER, ScopeKeys.SYSTEM_SERVER) }
+
     HighlightController(
         highlightTargetId = targetId,
         scrollState = scrollState,
@@ -97,7 +99,7 @@ fun LauncherSettingsRoute(
             title = title,
             state = uiState,
             onBack = onBack,
-            onRestart = viewModel::showRestartScopeDialog,
+            onRestart = { viewModel.showRestartScopeDialog(restartScopes) },
             onForceStopModeChanged = viewModel::setForceStopMode,
             onSelectForceStopWhitelist = {
                 val activity = context as? android.app.Activity
@@ -158,7 +160,7 @@ fun LauncherSettingsRoute(
     }
 
     ZToolRestartScopeDialogs(
-        scopes = listOf(ScopeKeys.LAUNCHER, ScopeKeys.SYSTEM_SERVER),
+        scopes = restartScopes,
         state = uiState.restartState,
         onToggleScope = viewModel::toggleRestartScope,
         onConfirmSelection = viewModel::confirmRestartSelection,

@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.freeform.LauncherFreeformTriggerConfig
 import com.qimian233.ztool.data.keys.Scope
-import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.keys.WallpaperZoomModes
 import com.qimian233.ztool.data.launcher.ExternalGridInputs
 import com.qimian233.ztool.data.launcher.GridCounts
@@ -42,14 +41,6 @@ class LauncherSettingsViewModel(
         }
         loadInstalledIconPacks()
         refreshExternalGridInputs()
-    }
-
-    private fun markDirty(vararg scopes: Scope) {
-        val current = _uiState.value
-        val updated = current.restartState.markDirty(*scopes)
-        if (updated != current.restartState) {
-            _uiState.value = current.copy(restartState = updated)
-        }
     }
 
     /** PackageManager queries are off-main; the picker simply appears when done. */
@@ -98,7 +89,6 @@ class LauncherSettingsViewModel(
 
     fun setForceStopMode(mode: ForceStopMode) {
         _uiState.value = _uiState.value.copy(forceStopMode = mode)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveForceStopMode(mode)
     }
 
@@ -107,7 +97,6 @@ class LauncherSettingsViewModel(
             Log.d(TAG, "Selected protected app package: $it")
         }
         _uiState.value = _uiState.value.copy(forceStopWhitelist = packageNames)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveForceStopWhitelist(packageNames)
     }
 
@@ -117,19 +106,16 @@ class LauncherSettingsViewModel(
 
     fun setMoreBigDock(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(moreBigDock = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveMoreBigDock(enabled)
     }
 
     fun setForceFreeformEntry(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(forceFreeformEntry = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveForceFreeformEntry(enabled)
     }
 
     fun setCustomGridSize(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(customGridSize = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveCustomGridSize(enabled)
         applyPreviewGrid()
     }
@@ -138,7 +124,6 @@ class LauncherSettingsViewModel(
         val current = _uiState.value
         val row = value.coerceIn(LauncherSettingsRepository.GRID_MIN, LauncherSettingsRepository.GRID_MAX)
         _uiState.value = current.copy(customGridRow = row)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveGridValues(row, current.customGridColumn)
         applyPreviewGrid()
     }
@@ -147,134 +132,112 @@ class LauncherSettingsViewModel(
         val current = _uiState.value
         val column = value.coerceIn(LauncherSettingsRepository.GRID_MIN, LauncherSettingsRepository.GRID_MAX)
         _uiState.value = current.copy(customGridColumn = column)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveGridValues(current.customGridRow, column)
         applyPreviewGrid()
     }
 
     fun setCleanSearch(value: Boolean) {
         _uiState.value = _uiState.value.copy(cleanGlobalSearch = value)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveCleanSearch(value)
     }
 
     fun setRemoveSearchRecommend(value: Boolean) {
         _uiState.value = _uiState.value.copy(removeSearchRecommend = value)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveRemoveSearchRecommend(value)
     }
 
     fun setRemoveHotWordView(value: Boolean) {
         _uiState.value = _uiState.value.copy(removeHotWordView = value)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveRemoveHotWordView(value)
     }
 
     fun setShowRamInfo(value: Boolean) {
         _uiState.value = _uiState.value.copy(showRamInfo = value)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveShowRamInfo(value)
     }
 
     fun setBeautifyRamInfo(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(beautifyRamInfo = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveBeautifyRamInfo(enabled)
     }
 
     fun setLauncherNoLabelMode(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(noLabelMode = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveLauncherNoLabelMode(enabled)
     }
 
     fun setLauncherDrawerNoLabelMode(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(drawerNoLabelMode = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveLauncherDrawerNoLabelMode(enabled)
     }
 
     fun setCloudFolderAutoDismiss(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(cloudFolderDismiss = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveCloudFolderAutoDismiss(enabled)
     }
 
     fun setLauncherHideBluePoint(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(hideBluePoint = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveLauncherHideBluePoint(enabled)
     }
 
     fun setDisableRecentAppDisplay(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableRecentAppDisplay = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveDisableRecentAppDisplay(enabled)
     }
 
     fun setLauncherBatchUninstall(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(launcherBatchUninstall = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveLauncherBatchUninstall(enabled)
     }
 
     fun setBigFolderAlign(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(bigFolderAlign = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveBigFolderAlign(enabled)
     }
 
     fun setBigFolderSquareStyle(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(bigFolderSquareStyle = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveBigFolderSquareStyle(enabled)
     }
 
     fun setBigFolderStripStyle(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(bigFolderStripStyle = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveBigFolderStripStyle(enabled)
     }
 
     fun setBigFolderWideStyle(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(bigFolderWideStyle = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveBigFolderWideStyle(enabled)
     }
 
     fun setBigFolderExternalTitle(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(bigFolderExternalTitle = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveBigFolderExternalTitle(enabled)
     }
 
     fun setAppIconUnmask(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(appIconUnmask = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveAppIconUnmask(enabled)
     }
 
     fun setAppIconUnmaskDynamic(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(appIconUnmaskDynamic = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveAppIconUnmaskDynamic(enabled)
     }
 
     fun setWideGrid(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(wideGrid = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveWideGrid(enabled)
     }
 
     fun setWideGridSquare(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(wideGridSquare = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveWideGridSquare(enabled)
     }
 
     fun setWideGridSideInset(inset: Int) {
         _uiState.value = _uiState.value.copy(wideGridSideInset = inset)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveWideGridSideInset(inset)
     }
 
@@ -285,55 +248,39 @@ class LauncherSettingsViewModel(
 
     fun setBigFolderBlurGuard(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(bigFolderBlurGuard = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveBigFolderBlurGuard(enabled)
     }
 
     fun setIconScaleOverride(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(iconScaleOverride = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveIconScaleOverride(enabled)
     }
 
     fun setIconScaleValue(scale: Float) {
         _uiState.value = _uiState.value.copy(iconScaleValue = scale)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveIconScaleValue(scale)
     }
 
     fun setIconPackEnabled(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(iconPackEnabled = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveIconPackEnabled(enabled)
     }
 
     fun setIconPackPackage(packageName: String) {
         _uiState.value = _uiState.value.copy(iconPackPackage = packageName)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveIconPackPackage(packageName)
     }
 
     fun setQuickstepWallpaperZoom(enabled: Boolean) {
         val current = _uiState.value
         _uiState.value = current.copy(quickstepWallpaperZoom = enabled)
-        if (WallpaperZoomModes.isContinuous(current.quickstepWallpaperZoomMode)) {
-            markDirty(ScopeKeys.LAUNCHER, ScopeKeys.SYSTEM_SERVER)
-        } else {
-            markDirty(ScopeKeys.LAUNCHER)
-        }
         repository.saveQuickstepWallpaperZoom(enabled)
     }
 
     fun setQuickstepWallpaperZoomMode(mode: String) {
         val current = _uiState.value
-        val previous = current.quickstepWallpaperZoomMode
         val normalized = WallpaperZoomModes.normalizeQuickstep(mode)
         _uiState.value = current.copy(quickstepWallpaperZoomMode = normalized)
-        if (WallpaperZoomModes.isContinuous(previous) || WallpaperZoomModes.isContinuous(normalized)) {
-            markDirty(ScopeKeys.LAUNCHER, ScopeKeys.SYSTEM_SERVER)
-        } else {
-            markDirty(ScopeKeys.LAUNCHER)
-        }
         repository.saveQuickstepWallpaperZoomMode(normalized)
     }
 
@@ -353,12 +300,10 @@ class LauncherSettingsViewModel(
                 showDisableDockWarningDialog = false
             )
         }
-        markDirty(ScopeKeys.LAUNCHER)
     }
 
     fun setDisableDockBackground(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableDockBackground = enabled)
-        markDirty(ScopeKeys.LAUNCHER)
         repository.saveDisableDockBackground(enabled)
     }
 
@@ -371,9 +316,9 @@ class LauncherSettingsViewModel(
         _uiState.value = _uiState.value.copy(showDisableDockWarningDialog = false)
     }
 
-    fun showRestartScopeDialog() {
+    fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
-        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog())
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
     }
 
     fun dismissRestartScopeDialog() {
@@ -401,7 +346,7 @@ class LauncherSettingsViewModel(
                     withContext(Dispatchers.Main) {
                         val latest = _uiState.value
                         _uiState.value = latest.copy(
-                            restartState = latest.restartState.finishAppRestart(plan.scopes, result)
+                            restartState = latest.restartState.finishAppRestart()
                         )
                         onResult(result)
                     }

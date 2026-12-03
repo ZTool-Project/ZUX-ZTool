@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.Environment
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.utils.DirtyScopeStore
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import java.io.File
 import java.io.FileOutputStream
@@ -112,6 +114,9 @@ class CustomizeAboutDeviceInfoRepository(
                 "mkdir -p \"$TARGET_DIR_PATH\" && cp \"${tempFile.absolutePath}\" \"$targetPath\" && chmod 644 \"$targetPath\" && rm -f \"$stalePath\"",
                 10
             )
+            if (shellResult.isSuccess) {
+                DirtyScopeStore.markDirty(ScopeKeys.SETTINGS)
+            }
             return shellResult.isSuccess
         } finally {
             framedBitmap?.recycle()

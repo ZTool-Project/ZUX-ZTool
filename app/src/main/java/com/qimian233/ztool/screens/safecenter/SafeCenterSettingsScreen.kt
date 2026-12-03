@@ -66,6 +66,14 @@ fun SafeCenterSettingsRoute(
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
 
+    val restartScopes = remember {
+        listOf(
+            ScopeKeys.ZUI_SAFE_CENTER,
+            ScopeKeys.LENOVO_SAFE_CENTER,
+            ScopeKeys.DOCUMENTS_UI
+        )
+    }
+
     HighlightController(
         highlightTargetId = targetId,
         scrollState = scrollState,
@@ -76,7 +84,7 @@ fun SafeCenterSettingsRoute(
             title = title,
             state = uiState,
             onBack = onBack,
-            onRestart = viewModel::showRestartScopeDialog,
+            onRestart = { viewModel.showRestartScopeDialog(restartScopes) },
             onDefaultEnableAutorunChanged = viewModel::setDefaultEnableAutorun,
             onDisableAllVirusScanChanged = viewModel::setDisableAllVirusScan,
             onDocumentsUiBypassChanged = viewModel::setDocumentsUiBypass,
@@ -86,11 +94,7 @@ fun SafeCenterSettingsRoute(
     }
 
     ZToolRestartScopeDialogs(
-        scopes = listOf(
-            ScopeKeys.ZUI_SAFE_CENTER,
-            ScopeKeys.LENOVO_SAFE_CENTER,
-            ScopeKeys.DOCUMENTS_UI
-        ),
+        scopes = restartScopes,
         state = uiState.restartState,
         onToggleScope = viewModel::toggleRestartScope,
         onConfirmSelection = viewModel::confirmRestartSelection,

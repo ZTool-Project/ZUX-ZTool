@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.Scope
-import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.ota.OtaSettingsRepository
 import com.qimian233.ztool.utils.ScopeUtils
 import kotlinx.coroutines.Dispatchers
@@ -37,14 +36,6 @@ class OtaSettingsViewModel(
         )
     }
 
-    private fun markDirty(vararg scopes: Scope) {
-        val current = _uiState.value
-        val updated = current.restartState.markDirty(*scopes)
-        if (updated != current.restartState) {
-            _uiState.value = current.copy(restartState = updated)
-        }
-    }
-
     fun loadCurrentDeviceInfo(unknownText: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val info = repository.loadCurrentDeviceInfo()
@@ -58,37 +49,31 @@ class OtaSettingsViewModel(
 
     fun setDisableOtaCheck(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableOtaCheck = enabled)
-        markDirty(ScopeKeys.OTA)
         repository.saveDisableOtaCheck(enabled)
     }
 
     fun setDisableAutoOtaInstall(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(noAutoOtaInstall = enabled)
-        markDirty(ScopeKeys.OTA)
         repository.saveNoAutoNightInstall(enabled)
     }
 
     fun setBlockOtaInstallDialog(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(blockOtaInstallDialog = enabled)
-        markDirty(ScopeKeys.OTA)
         repository.saveBlockOtaInstallDialog(enabled)
     }
 
     fun setHideOtaUpdate(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(hideOtaUpdateHint = enabled)
-        markDirty(ScopeKeys.SETTINGS)
         repository.saveHideOtaUpdateHint(enabled)
     }
 
     fun setDisableOtaNotificationAndRedDot(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableOtaNotificationAndRedDot = enabled)
-        markDirty(ScopeKeys.OTA)
         repository.saveBlockOtaNotificationAndRedDot(enabled)
     }
 
     fun setChangelogLineSpacingEnabled(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(changelogLineSpacingEnabled = enabled)
-        markDirty(ScopeKeys.OTA)
         repository.saveChangelogLineSpacingEnabled(enabled)
     }
 
@@ -98,7 +83,6 @@ class OtaSettingsViewModel(
             OtaSettingsRepository.CHANGELOG_LINE_SPACING_MAX_DP
         )
         _uiState.value = _uiState.value.copy(changelogLineSpacingDp = clamped)
-        markDirty(ScopeKeys.OTA)
         repository.saveChangelogLineSpacingDp(clamped)
     }
 
@@ -129,9 +113,9 @@ class OtaSettingsViewModel(
         _uiState.value = _uiState.value.copy(errorDialogMessage = null)
     }
 
-    fun showRestartScopeDialog() {
+    fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
-        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog())
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
     }
 
     fun dismissRestartScopeDialog() {
@@ -157,7 +141,7 @@ class OtaSettingsViewModel(
                     withContext(Dispatchers.Main) {
                         val latest = _uiState.value
                         _uiState.value = latest.copy(
-                            restartState = latest.restartState.finishAppRestart(plan.scopes, result)
+                            restartState = latest.restartState.finishAppRestart()
                         )
                         onResult(result)
                     }

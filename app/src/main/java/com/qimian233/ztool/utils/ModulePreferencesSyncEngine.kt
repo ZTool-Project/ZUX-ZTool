@@ -15,7 +15,12 @@ internal class ModulePreferencesSyncEngine(
     private val metaPrefs: SharedPreferences,
     private val remotePrefsProvider: () -> SharedPreferences?,
     private val lock: Any = Any(),
-    private val log: (level: Int, msg: String, err: Throwable?) -> Unit = { _, _, _ -> }
+    private val log: (level: Int, msg: String, err: Throwable?) -> Unit = { _, _, _ -> },
+    private val onCommitted: (
+        changedKeys: Set<String>,
+        before: Map<String, Any?>,
+        after: Map<String, Any?>
+    ) -> Unit = { _, _, _ -> }
 ) {
 
     enum class SyncOutcome {
@@ -99,7 +104,7 @@ internal class ModulePreferencesSyncEngine(
                     "Repairing illegal boolean setting type for $key: ${storedValue?.javaClass?.simpleName}",
                     null
                 )
-                saveBooleanSetting(key, repaired)
+                writeSingle(key, repaired, notifyDirty = false) { putBoolean(key, repaired) }
                 repaired
             } else {
                 log(
@@ -128,7 +133,7 @@ internal class ModulePreferencesSyncEngine(
                     "Repairing illegal string setting type for $key: ${storedValue?.javaClass?.simpleName}",
                     null
                 )
-                saveStringSetting(key, repaired)
+                writeSingle(key, repaired, notifyDirty = false) { putString(key, repaired) }
                 repaired
             } else {
                 log(LOG_ERROR, "Illegal string setting value for $key, using default", e)
@@ -153,7 +158,7 @@ internal class ModulePreferencesSyncEngine(
                     "Repairing illegal integer setting type for $key: ${storedValue?.javaClass?.simpleName}",
                     null
                 )
-                saveIntegerSetting(key, repaired)
+                writeSingle(key, repaired, notifyDirty = false) { putInt(key, repaired) }
                 repaired
             } else {
                 log(
@@ -182,7 +187,7 @@ internal class ModulePreferencesSyncEngine(
                     "Repairing illegal float setting type for $key: ${storedValue?.javaClass?.simpleName}",
                     null
                 )
-                saveFloatSetting(key, repaired)
+                writeSingle(key, repaired, notifyDirty = false) { putFloat(key, repaired) }
                 repaired
             } else {
                 log(
@@ -202,27 +207,37 @@ internal class ModulePreferencesSyncEngine(
         writeSingle(key, "<removed>") { remove(key) }
 
     /** Clears local and remote settings without resetting bootstrap metadata. */
-    fun clearAllSettings(): Boolean = synchronized(lock) {
-        ensureBootstrappedIfRemoteReady()
-        val localSuccess = try {
-            localPrefs.edit().clear().commit()
-        } catch (t: Throwable) {
-            log(LOG_ERROR, "Failed to clear local settings", t)
-            false
-        }
-        if (localSuccess) {
-            val remote = safeRemotePrefs()
-            if (remote != null) {
-                try {
-                    if (!remote.edit().clear().commit()) {
-                        log(LOG_WARN, "Remote clear commit returned false", null)
+    fun clearAllSettings(): Boolean {
+        var before: Map<String, Any?> = emptyMap()
+        var after: Map<String, Any?> = emptyMap()
+        val localSuccess = synchronized(lock) {
+            ensureBootstrappedIfRemoteReady()
+            before = localPrefs.all
+            val cleared = try {
+                localPrefs.edit().clear().commit()
+            } catch (t: Throwable) {
+                log(LOG_ERROR, "Failed to clear local settings", t)
+                false
+            }
+            if (cleared) {
+                after = localPrefs.all
+                val remote = safeRemotePrefs()
+                if (remote != null) {
+                    try {
+                        if (!remote.edit().clear().commit()) {
+                            log(LOG_WARN, "Remote clear commit returned false", null)
+                        }
+                    } catch (t: Throwable) {
+                        log(LOG_ERROR, "Failed to clear remote settings", t)
                     }
-                } catch (t: Throwable) {
-                    log(LOG_ERROR, "Failed to clear remote settings", t)
                 }
             }
+            cleared
         }
-        localSuccess
+        if (localSuccess) {
+            notifyIfChanged(before.keys, before, after)
+        }
+        return localSuccess
     }
 
     fun getAllSettings(): Map<String, Any> {
@@ -293,15 +308,19 @@ internal class ModulePreferencesSyncEngine(
         }
         if (resolved.isEmpty()) return true
 
-        return synchronized(lock) {
+        var before: Map<String, Any?> = emptyMap()
+        var after: Map<String, Any?> = emptyMap()
+        val localCommitted = synchronized(lock) {
             ensureBootstrappedIfRemoteReady()
-            val localCommitted = try {
+            before = localPrefs.all
+            val committed = try {
                 writeMapToPrefs(localPrefs, resolved, clearFirst = false)
             } catch (t: Throwable) {
                 log(LOG_ERROR, "Failed to batch-commit local settings", t)
                 false
             }
-            if (localCommitted) {
+            if (committed) {
+                after = localPrefs.all
                 val remote = safeRemotePrefs()
                 if (remote != null) {
                     try {
@@ -313,8 +332,12 @@ internal class ModulePreferencesSyncEngine(
                     }
                 }
             }
-            localCommitted
+            committed
         }
+        if (localCommitted) {
+            notifyIfChanged(resolved.keys, before, after)
+        }
+        return localCommitted
     }
 
     private fun ensureBootstrappedIfRemoteReady() {
@@ -407,33 +430,62 @@ internal class ModulePreferencesSyncEngine(
     private inline fun writeSingle(
         key: String,
         valueForLog: Any?,
+        notifyDirty: Boolean = true,
         crossinline mutate: SharedPreferences.Editor.() -> Unit
-    ): Boolean = synchronized(lock) {
-        ensureBootstrappedIfRemoteReady()
-        val localSuccess = try {
-            val editor = localPrefs.edit()
-            mutate(editor)
-            editor.commit()
-        } catch (t: Throwable) {
-            log(LOG_ERROR, "Failed to write local setting: $key", t)
-            false
-        }
-        if (localSuccess) {
-            val remote = safeRemotePrefs()
-            if (remote != null) {
-                try {
-                    val editor = remote.edit()
-                    mutate(editor)
-                    if (!editor.commit()) {
-                        log(LOG_WARN, "Remote commit returned false ($key = $valueForLog)", null)
+    ): Boolean {
+        var before: Map<String, Any?> = emptyMap()
+        var after: Map<String, Any?> = emptyMap()
+        val localSuccess = synchronized(lock) {
+            ensureBootstrappedIfRemoteReady()
+            if (notifyDirty) {
+                before = localPrefs.all
+            }
+            val committed = try {
+                val editor = localPrefs.edit()
+                mutate(editor)
+                editor.commit()
+            } catch (t: Throwable) {
+                log(LOG_ERROR, "Failed to write local setting: $key", t)
+                false
+            }
+            if (committed) {
+                if (notifyDirty) {
+                    after = localPrefs.all
+                }
+                val remote = safeRemotePrefs()
+                if (remote != null) {
+                    try {
+                        val editor = remote.edit()
+                        mutate(editor)
+                        if (!editor.commit()) {
+                            log(LOG_WARN, "Remote commit returned false ($key = $valueForLog)", null)
+                        }
+                    } catch (t: Throwable) {
+                        log(LOG_ERROR, "Failed to mirror setting to remote ($key)", t)
                     }
-                } catch (t: Throwable) {
-                    log(LOG_ERROR, "Failed to mirror setting to remote ($key)", t)
                 }
             }
+            log(LOG_DEBUG, "Saved $key: $valueForLog, localSuccess: $committed", null)
+            committed
         }
-        log(LOG_DEBUG, "Saved $key: $valueForLog, localSuccess: $localSuccess", null)
-        localSuccess
+        if (localSuccess && notifyDirty) {
+            notifyIfChanged(setOf(key), before, after)
+        }
+        return localSuccess
+    }
+
+    private fun notifyIfChanged(
+        candidateKeys: Set<String>,
+        before: Map<String, Any?>,
+        after: Map<String, Any?>
+    ) {
+        val changed = candidateKeys.filter { key ->
+            val default = PreferenceKeys.defaultValueOf(key)
+            !valuesEqualWithType(before[key] ?: default, after[key] ?: default)
+        }.toSet()
+        if (changed.isNotEmpty()) {
+            onCommitted(changed, before, after)
+        }
     }
 
     private fun writeMapToPrefs(

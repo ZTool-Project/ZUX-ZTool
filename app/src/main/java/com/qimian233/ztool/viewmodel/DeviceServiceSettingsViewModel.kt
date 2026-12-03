@@ -3,7 +3,6 @@ package com.qimian233.ztool.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.keys.Scope
-import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.lsfdevice.DeviceServiceSettingsRepository
 import com.qimian233.ztool.utils.ScopeUtils
 import kotlinx.coroutines.Dispatchers
@@ -24,41 +23,29 @@ class DeviceServiceSettingsViewModel(
         _uiState.value = repository.loadState().copy(restartState = current.restartState)
     }
 
-    private fun markDirty(vararg scopes: Scope) {
-        val current = _uiState.value
-        val updated = current.restartState.markDirty(*scopes)
-        if (updated != current.restartState) {
-            _uiState.value = current.copy(restartState = updated)
-        }
-    }
-
     fun setDisablePush(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disablePush = enabled)
-        markDirty(ScopeKeys.LENOVO_DEVICE_SERVICE)
         repository.saveDisablePush(enabled)
     }
 
     fun setDisableAutoInstall(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableAutoInstall = enabled)
-        markDirty(ScopeKeys.LENOVO_DEVICE_SERVICE)
         repository.saveDisableAutoInstall(enabled)
     }
 
     fun setDisableAppListReporting(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableAppListReporting = enabled)
-        markDirty(ScopeKeys.LENOVO_DEVICE_SERVICE)
         repository.saveDisableAppListReporting(enabled)
     }
 
     fun setDisableTabPushoutSdac(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableTabPushoutSdac = enabled)
-        markDirty(ScopeKeys.TAB_PUSHOUT)
         repository.saveDisableTabPushoutSdac(enabled)
     }
 
-    fun showRestartScopeDialog() {
+    fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
-        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog())
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
     }
 
     fun dismissRestartScopeDialog() {
@@ -84,7 +71,7 @@ class DeviceServiceSettingsViewModel(
                     withContext(Dispatchers.Main) {
                         val latest = _uiState.value
                         _uiState.value = latest.copy(
-                            restartState = latest.restartState.finishAppRestart(plan.scopes, result)
+                            restartState = latest.restartState.finishAppRestart()
                         )
                         onResult(result)
                     }

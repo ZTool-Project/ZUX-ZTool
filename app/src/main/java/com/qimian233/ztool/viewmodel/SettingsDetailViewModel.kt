@@ -1,12 +1,11 @@
 package com.qimian233.ztool.viewmodel
 
-import android.os.Build
 import android.net.Uri
+import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.freeform.FreeformEdgeBubbleConfig
 import com.qimian233.ztool.data.keys.Scope
-import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
 import com.qimian233.ztool.data.settings.HeaderFrameFitMode
 import com.qimian233.ztool.data.settings.OvConfigSelection
@@ -40,17 +39,8 @@ class SettingsDetailViewModel(
         }
     }
 
-    private fun markDirty(vararg scopes: Scope) {
-        val current = _uiState.value
-        val updated = current.restartState.markDirty(*scopes)
-        if (updated != current.restartState) {
-            _uiState.value = current.copy(restartState = updated)
-        }
-    }
-
     fun setRemoveBlacklist(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(removeBlacklist = enabled)
-        markDirty(ScopeKeys.SETTINGS)
         repository.saveRemoveBlacklist(enabled)
     }
 
@@ -91,31 +81,26 @@ class SettingsDetailViewModel(
 
     fun setSplitScreenMandatory(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(splitScreenMandatory = enabled)
-        markDirty(ScopeKeys.SETTINGS)
         repository.saveSplitScreenMandatory(enabled)
     }
 
     fun setAllowNativePermissionController(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(allowNativePermissionController = enabled)
-        markDirty(ScopeKeys.SETTINGS, ScopeKeys.PERMISSION_CONTROLLER, ScopeKeys.ZUI_SAFE_CENTER)
         repository.saveAllowNativePermissionController(enabled)
     }
 
     fun setAllowDisableDolby(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(allowDisableDolby = enabled)
-        markDirty(ScopeKeys.SETTINGS, ScopeKeys.SYSTEM_UI)
         repository.saveAllowDisableDolby(enabled)
     }
 
     fun setAppDetails(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(appDetail = enabled)
-        markDirty(ScopeKeys.SETTINGS)
         repository.saveAppDetails(enabled)
     }
 
     fun setAppIconUnmask(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(appIconUnmask = enabled)
-        markDirty(ScopeKeys.SETTINGS)
         repository.saveAppIconUnmask(enabled)
     }
 
@@ -124,7 +109,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(enabled = enabled)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoModelEnabled(enabled: Boolean) {
@@ -132,7 +116,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(modelEnabled = enabled)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoCpuEnabled(enabled: Boolean) {
@@ -140,7 +123,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(cpuEnabled = enabled)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoRamEnabled(enabled: Boolean) {
@@ -148,7 +130,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(ramEnabled = enabled)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoRomEnabled(enabled: Boolean) {
@@ -156,7 +137,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(romEnabled = enabled)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoSoftwareEnabled(enabled: Boolean) {
@@ -164,7 +144,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(softwareEnabled = enabled)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoHeaderEnabled(enabled: Boolean) {
@@ -172,7 +151,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(headerEnabled = enabled)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoHeaderAutoFrameEnabled(enabled: Boolean) {
@@ -180,7 +158,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(headerAutoFrameEnabled = enabled)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoHeaderExtractDeviceFrameEnabled(enabled: Boolean) {
@@ -190,7 +167,6 @@ class SettingsDetailViewModel(
                 headerExtractDeviceFrameEnabled = enabled
             )
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoHeaderFrameFitMode(mode: HeaderFrameFitMode) {
@@ -198,7 +174,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(headerFrameFitMode = mode)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoModel(value: String) {
@@ -206,7 +181,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(model = value)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoCpu(value: String) {
@@ -214,7 +188,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(cpu = value)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoRam(value: String) {
@@ -222,7 +195,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(ram = value)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoRom(value: String) {
@@ -230,7 +202,6 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(rom = value)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAboutDeviceInfoSoftware(value: String) {
@@ -238,12 +209,10 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(software = value)
         )
-        markDirty(ScopeKeys.SETTINGS)
     }
 
     fun setAllowAddingLanguage(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(allowAddingLanguages = enabled)
-        markDirty(ScopeKeys.SETTINGS)
         repository.saveAllowAddingLanguages(enabled)
     }
 
@@ -251,17 +220,14 @@ class SettingsDetailViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             val saved = aboutDeviceInfoRepository.saveDeviceHeaderImage(repository.context, uri)
             withContext(Dispatchers.Main) {
-                if (saved) {
-                    markDirty(ScopeKeys.SETTINGS)
-                }
                 onResult(saved)
             }
         }
     }
 
-    fun showRestartScopeDialog() {
+    fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
-        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog())
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
     }
 
     fun dismissRestartScopeDialog() {
@@ -287,7 +253,7 @@ class SettingsDetailViewModel(
                     withContext(Dispatchers.Main) {
                         val latest = _uiState.value
                         _uiState.value = latest.copy(
-                            restartState = latest.restartState.finishAppRestart(plan.scopes, result)
+                            restartState = latest.restartState.finishAppRestart()
                         )
                         onResult(result)
                     }

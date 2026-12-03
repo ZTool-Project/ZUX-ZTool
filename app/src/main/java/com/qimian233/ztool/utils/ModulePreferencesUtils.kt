@@ -140,6 +140,9 @@ class ModulePreferencesUtils(
                         else ->
                             if (err != null) Log.e(TAG, msg, err) else Log.e(TAG, msg)
                     }
+                },
+                onCommitted = { changedKeys, before, after ->
+                    DirtyScopeStore.onPreferencesCommitted(changedKeys, before, after)
                 }
             )
         }

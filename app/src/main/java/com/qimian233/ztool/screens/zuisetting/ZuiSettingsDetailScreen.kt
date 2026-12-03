@@ -90,6 +90,14 @@ fun SettingsDetailRoute(
 
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
+    val restartScopes = remember {
+        listOf(
+            ScopeKeys.SETTINGS,
+            ScopeKeys.PERMISSION_CONTROLLER,
+            ScopeKeys.ZUI_SAFE_CENTER,
+            ScopeKeys.SYSTEM_UI
+        )
+    }
 
     HighlightController(
         highlightTargetId = targetId,
@@ -126,17 +134,12 @@ fun SettingsDetailRoute(
         onAboutDeviceInfoSoftwareChanged = viewModel::setAboutDeviceInfoSoftware,
         onAboutDeviceInfoHeaderSelected = { aboutDeviceInfoImageLauncher.launch(arrayOf("image/*")) },
         onAllowAddingLanguageChanged = viewModel::setAllowAddingLanguage,
-        onRestartScope = viewModel::showRestartScopeDialog,
+        onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
         )
     }
 
     ZToolRestartScopeDialogs(
-        scopes = listOf(
-            ScopeKeys.SETTINGS,
-            ScopeKeys.PERMISSION_CONTROLLER,
-            ScopeKeys.ZUI_SAFE_CENTER,
-            ScopeKeys.SYSTEM_UI
-        ),
+        scopes = restartScopes,
         state = uiState.restartState,
         onToggleScope = viewModel::toggleRestartScope,
         onConfirmSelection = viewModel::confirmRestartSelection,

@@ -6,7 +6,9 @@ import android.os.Environment
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.Scope
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.keys.WallpaperZoomModes
+import com.qimian233.ztool.utils.DirtyScopeStore
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.ScopeRestartUiState
@@ -70,7 +72,11 @@ class AnimationWallpaperSettingsRepository(
             val process = Runtime.getRuntime()
                 .exec(arrayOf("su", "-c", "cat > $targetPath && chmod 644 $targetPath"))
             process.outputStream.use { it.write(bytes) }
-            return process.waitFor() == 0
+            val saved = process.waitFor() == 0
+            if (saved) {
+                DirtyScopeStore.markDirty(ScopeKeys.SYSTEM_UI)
+            }
+            return saved
         } catch (_: Exception) {
             return false
         }

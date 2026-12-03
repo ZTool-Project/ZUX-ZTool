@@ -3,9 +3,7 @@ package com.qimian233.ztool.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.keys.Scope
-import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.resolver.ResolverCandidate
-import com.qimian233.ztool.data.resolver.ResolverRestartResult
 import com.qimian233.ztool.data.resolver.ResolverRuleBucket
 import com.qimian233.ztool.data.resolver.ResolverRules
 import com.qimian233.ztool.data.resolver.ResolverSettingsRepository
@@ -47,11 +45,7 @@ data class ResolverMenuSettingsUiState(
     val observedDirectShareCount: Int = 0,
     val isScanning: Boolean = false,
     val activeDialog: ResolverDialogKind? = null,
-    val dirtyScopes: Set<Scope> = emptySet(),
-    val selectedRestartScopes: Set<Scope> = emptySet(),
-    val showRestartScopeDialog: Boolean = false,
-    val showRestartSystemDialog: Boolean = false,
-    val isRestarting: Boolean = false
+    val restartState: ScopeRestartUiState = ScopeRestartUiState()
 )
 
 /** ViewModel backing Share, Open-With, and Direct Share rule customization and discovery. */
@@ -115,41 +109,28 @@ class ResolverMenuSettingsViewModel(
         }
     }
 
-    private fun markDirty(vararg scopes: Scope) {
-        val current = _uiState.value
-        val updated = current.dirtyScopes + scopes
-        if (updated != current.dirtyScopes) {
-            _uiState.value = current.copy(dirtyScopes = updated)
-        }
-    }
-
     fun setEnabled(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(enabled = enabled)
-        markDirty(ScopeKeys.ZUI_RESOLVER, ScopeKeys.SYSTEM_SERVER)
         repository.saveEnabled(enabled)
     }
 
     fun setAutoLaunchSingleOpen(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(autoLaunchSingleOpen = enabled)
-        markDirty(ScopeKeys.SYSTEM_SERVER)
         repository.saveAutoLaunchSingleOpen(enabled)
     }
 
     fun setHideAllDirectShare(hidden: Boolean) {
         _uiState.value = _uiState.value.copy(hideAllDirectShare = hidden)
-        markDirty(ScopeKeys.ZUI_RESOLVER)
         repository.saveHideAllDirectShare(hidden)
     }
 
     fun setShareDeleteScreenshotEnabled(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(shareDeleteScreenshotEnabled = enabled)
-        markDirty(ScopeKeys.ZUI_RESOLVER, ScopeKeys.SYSTEM_SERVER)
         repository.saveShareDeleteScreenshotEnabled(enabled)
     }
 
     fun setShareDeleteScreenshotRemember(remember: Boolean) {
         _uiState.value = _uiState.value.copy(shareDeleteScreenshotRemember = remember)
-        markDirty(ScopeKeys.ZUI_RESOLVER)
         repository.saveShareDeleteScreenshotRemember(remember)
     }
 
@@ -169,7 +150,6 @@ class ResolverMenuSettingsViewModel(
                 val updated = toggleInList(_uiState.value.openBlocked, normalized)
                 val cleanedPinned = _uiState.value.openPinned.filterNot { it == normalized }
                 _uiState.value = _uiState.value.copy(openBlocked = updated, openPinned = cleanedPinned)
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.OpenBlocked, updated)
                 repository.saveRuleList(ResolverRuleBucket.OpenPinned, cleanedPinned)
             }
@@ -177,7 +157,6 @@ class ResolverMenuSettingsViewModel(
                 val updated = toggleInList(_uiState.value.shareBlocked, normalized)
                 val cleanedPinned = _uiState.value.sharePinned.filterNot { it == normalized }
                 _uiState.value = _uiState.value.copy(shareBlocked = updated, sharePinned = cleanedPinned)
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.ShareBlocked, updated)
                 repository.saveRuleList(ResolverRuleBucket.SharePinned, cleanedPinned)
             }
@@ -188,7 +167,6 @@ class ResolverMenuSettingsViewModel(
                     directShareBlocked = updated,
                     directSharePinned = cleanedPinned
                 )
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.DirectShareBlocked, updated)
                 repository.saveRuleList(ResolverRuleBucket.DirectSharePinned, cleanedPinned)
             }
@@ -206,7 +184,6 @@ class ResolverMenuSettingsViewModel(
                 val updated = current + normalized
                 val cleanedBlocked = _uiState.value.openBlocked.filterNot { it == normalized }
                 _uiState.value = _uiState.value.copy(openPinned = updated, openBlocked = cleanedBlocked)
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.OpenPinned, updated)
                 repository.saveRuleList(ResolverRuleBucket.OpenBlocked, cleanedBlocked)
             }
@@ -216,7 +193,6 @@ class ResolverMenuSettingsViewModel(
                 val updated = current + normalized
                 val cleanedBlocked = _uiState.value.shareBlocked.filterNot { it == normalized }
                 _uiState.value = _uiState.value.copy(sharePinned = updated, shareBlocked = cleanedBlocked)
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.SharePinned, updated)
                 repository.saveRuleList(ResolverRuleBucket.ShareBlocked, cleanedBlocked)
             }
@@ -229,7 +205,6 @@ class ResolverMenuSettingsViewModel(
                     directSharePinned = updated,
                     directShareBlocked = cleanedBlocked
                 )
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.DirectSharePinned, updated)
                 repository.saveRuleList(ResolverRuleBucket.DirectShareBlocked, cleanedBlocked)
             }
@@ -257,37 +232,31 @@ class ResolverMenuSettingsViewModel(
             ResolverDialogKind.OpenPinned -> {
                 if (_uiState.value.openPinned.isEmpty()) return
                 _uiState.value = _uiState.value.copy(openPinned = emptyList())
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.OpenPinned, emptyList())
             }
             ResolverDialogKind.OpenBlocked -> {
                 if (_uiState.value.openBlocked.isEmpty()) return
                 _uiState.value = _uiState.value.copy(openBlocked = emptyList())
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.OpenBlocked, emptyList())
             }
             ResolverDialogKind.SharePinned -> {
                 if (_uiState.value.sharePinned.isEmpty()) return
                 _uiState.value = _uiState.value.copy(sharePinned = emptyList())
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.SharePinned, emptyList())
             }
             ResolverDialogKind.ShareBlocked -> {
                 if (_uiState.value.shareBlocked.isEmpty()) return
                 _uiState.value = _uiState.value.copy(shareBlocked = emptyList())
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.ShareBlocked, emptyList())
             }
             ResolverDialogKind.DirectSharePinned -> {
                 if (_uiState.value.directSharePinned.isEmpty()) return
                 _uiState.value = _uiState.value.copy(directSharePinned = emptyList())
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.DirectSharePinned, emptyList())
             }
             ResolverDialogKind.DirectShareBlocked -> {
                 if (_uiState.value.directShareBlocked.isEmpty()) return
                 _uiState.value = _uiState.value.copy(directShareBlocked = emptyList())
-                markDirty(ScopeKeys.ZUI_RESOLVER)
                 repository.saveRuleList(ResolverRuleBucket.DirectShareBlocked, emptyList())
             }
         }
@@ -304,57 +273,37 @@ class ResolverMenuSettingsViewModel(
         }
     }
 
-    fun showRestartScopeDialog() {
+    fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
-        _uiState.value = current.copy(
-            selectedRestartScopes = current.dirtyScopes,
-            showRestartScopeDialog = true
-        )
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
     }
 
     fun dismissRestartScopeDialog() {
-        _uiState.value = _uiState.value.copy(showRestartScopeDialog = false)
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissScopeDialog())
     }
 
     fun toggleRestartScope(scope: Scope) {
         val current = _uiState.value
-        val updated = if (scope in current.selectedRestartScopes) {
-            current.selectedRestartScopes - scope
-        } else {
-            current.selectedRestartScopes + scope
-        }
-        _uiState.value = current.copy(selectedRestartScopes = updated)
+        _uiState.value = current.copy(restartState = current.restartState.toggleScope(scope))
     }
 
-    fun confirmRestartSelection(onResult: (ResolverRestartResult) -> Unit) {
-        val selected = _uiState.value.selectedRestartScopes
-        if (selected.isEmpty()) return
+    fun confirmRestartSelection(onResult: (ScopeUtils.RestartResult) -> Unit) {
+        val current = _uiState.value.restartState
+        if (current.isRestarting || current.selectedRestartScopes.isEmpty()) return
 
-        when (val plan = ScopeUtils.planRestart(selected)) {
+        when (val plan = ScopeUtils.planRestart(current.selectedRestartScopes)) {
             ScopeUtils.RestartPlan.RebootSystem -> {
-                _uiState.value = _uiState.value.copy(
-                    showRestartScopeDialog = false,
-                    showRestartSystemDialog = true
-                )
+                _uiState.value = _uiState.value.copy(restartState = current.openSystemDialog())
             }
             is ScopeUtils.RestartPlan.RestartApps -> {
-                _uiState.value = _uiState.value.copy(
-                    showRestartScopeDialog = false,
-                    isRestarting = true
-                )
+                _uiState.value = _uiState.value.copy(restartState = current.beginAppRestart())
                 viewModelScope.launch(Dispatchers.IO) {
                     val result = repository.restartScopes(plan.scopes)
                     withContext(Dispatchers.Main) {
-                        val succeededScopes = when (result) {
-                            ResolverRestartResult.Success -> plan.scopes.toSet()
-                            is ResolverRestartResult.PartialSuccess ->
-                                plan.scopes.filterNot { it.packageName in result.failed }.toSet()
-                            is ResolverRestartResult.Failure -> emptySet()
-                        }
-                        val current = _uiState.value
-                        _uiState.value = current.copy(
-                            isRestarting = false,
-                            dirtyScopes = current.dirtyScopes - succeededScopes
+                        val latest = _uiState.value
+                        _uiState.value = latest.copy(
+                            restartState = latest.restartState.finishAppRestart()
                         )
                         onResult(result)
                     }
@@ -364,11 +313,13 @@ class ResolverMenuSettingsViewModel(
     }
 
     fun dismissRestartSystemDialog() {
-        _uiState.value = _uiState.value.copy(showRestartSystemDialog = false)
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissSystemDialog())
     }
 
     fun restartSystem(onFailure: (String) -> Unit) {
-        _uiState.value = _uiState.value.copy(showRestartSystemDialog = false)
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissSystemDialog())
         viewModelScope.launch(Dispatchers.IO) {
             val result = repository.restartSystem()
             if (!result.isSuccess) {
@@ -389,7 +340,6 @@ class ResolverMenuSettingsViewModel(
                 val updated = transform(previous)
                 if (updated != previous) {
                     _uiState.value = _uiState.value.copy(openPinned = updated)
-                    markDirty(ScopeKeys.ZUI_RESOLVER)
                     repository.saveRuleList(ResolverRuleBucket.OpenPinned, updated)
                 }
             }
@@ -398,7 +348,6 @@ class ResolverMenuSettingsViewModel(
                 val updated = transform(previous)
                 if (updated != previous) {
                     _uiState.value = _uiState.value.copy(sharePinned = updated)
-                    markDirty(ScopeKeys.ZUI_RESOLVER)
                     repository.saveRuleList(ResolverRuleBucket.SharePinned, updated)
                 }
             }
@@ -407,7 +356,6 @@ class ResolverMenuSettingsViewModel(
                 val updated = transform(previous)
                 if (updated != previous) {
                     _uiState.value = _uiState.value.copy(directSharePinned = updated)
-                    markDirty(ScopeKeys.ZUI_RESOLVER)
                     repository.saveRuleList(ResolverRuleBucket.DirectSharePinned, updated)
                 }
             }

@@ -87,6 +87,8 @@ fun GameToolSettingsRoute(
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
 
+    val restartScopes = remember { listOf(ScopeKeys.GAME_SERVICE, ScopeKeys.SYSTEM_SERVER) }
+
     HighlightController(
         highlightTargetId = targetId,
         scrollState = scrollState,
@@ -97,7 +99,7 @@ fun GameToolSettingsRoute(
             title = title,
             state = uiState,
             onBack = onBack,
-            onRestart = viewModel::showRestartScopeDialog,
+            onRestart = { viewModel.showRestartScopeDialog(restartScopes) },
             onDisableGameAudioChanged = viewModel::setDisableGameAudio,
             onDisguiseDeviceChanged = viewModel::setDisguiseDevice,
             onDisguiseModelChanged = viewModel::setDisguiseModel,
@@ -140,7 +142,7 @@ fun GameToolSettingsRoute(
     }
 
     ZToolRestartScopeDialogs(
-        scopes = listOf(ScopeKeys.GAME_SERVICE, ScopeKeys.SYSTEM_SERVER),
+        scopes = restartScopes,
         state = uiState.restartState,
         onToggleScope = viewModel::toggleRestartScope,
         onConfirmSelection = viewModel::confirmRestartSelection,

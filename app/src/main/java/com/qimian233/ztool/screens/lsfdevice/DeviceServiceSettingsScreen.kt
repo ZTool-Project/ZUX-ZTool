@@ -65,6 +65,7 @@ fun DeviceServiceSettingsRoute(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
+    val restartScopes = remember { listOf(ScopeKeys.LENOVO_DEVICE_SERVICE, ScopeKeys.TAB_PUSHOUT) }
 
     HighlightController(
         highlightTargetId = targetId,
@@ -80,14 +81,14 @@ fun DeviceServiceSettingsRoute(
             onDisableAutoInstallChanged = viewModel::setDisableAutoInstall,
             onDisableAppListReportingChanged = viewModel::setDisableAppListReporting,
             onDisableTabPushoutSdacChanged = viewModel::setDisableTabPushoutSdac,
-            onRestartScope = viewModel::showRestartScopeDialog,
+            onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
     }
 
     ZToolRestartScopeDialogs(
-        scopes = listOf(ScopeKeys.LENOVO_DEVICE_SERVICE, ScopeKeys.TAB_PUSHOUT),
+        scopes = restartScopes,
         state = uiState.restartState,
         onToggleScope = viewModel::toggleRestartScope,
         onConfirmSelection = viewModel::confirmRestartSelection,

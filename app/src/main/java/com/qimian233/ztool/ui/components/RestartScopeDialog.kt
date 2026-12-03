@@ -15,6 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +28,7 @@ import com.qimian233.ztool.data.keys.HowToRestart
 import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.utils.DirtyScopeStore
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.ScopeRestartUiState
 
@@ -46,6 +49,7 @@ fun scopeRestartLabelRes(scope: Scope): Int = when (scope) {
     ScopeKeys.DOCUMENTS_UI -> R.string.common_restart_scope_documents_ui_name
     ScopeKeys.OTA -> R.string.system_update_app_name
     ScopeKeys.TB_ENGINE -> R.string.tb_engine_app_name
+    ScopeKeys.PACKAGE_INSTALLER -> R.string.package_installer_app_name
     ScopeKeys.SYSTEM_UI -> R.string.system_ui_app_name
     ScopeKeys.WALLPAPER_SETTINGS -> R.string.common_restart_scope_wallpaper_settings_name
     ScopeKeys.SYSTEM_SERVER -> R.string.system_framework_app_name
@@ -74,17 +78,20 @@ fun ZToolRestartScopeDialogs(
     onConfirmSelection: ((ScopeUtils.RestartResult) -> Unit) -> Unit,
     onDismissScopeDialog: () -> Unit,
     onConfirmSystemReboot: (((String) -> Unit) -> Unit)? = null,
-    onDismissSystemDialog: () -> Unit = {}
+    onDismissSystemDialog: () -> Unit = {},
+    dirtyScopes: Set<Scope>? = null
 ) {
     val context = LocalContext.current
     val restartFailPrefix = stringResource(R.string.common_restart_fail_prefix)
+    val globalDirtyScopes by DirtyScopeStore.dirtyScopes.collectAsState()
+    val resolvedDirtyScopes = dirtyScopes ?: globalDirtyScopes
 
     if (state.showRestartScopeDialog) {
         val options = scopes.map { scope ->
             RestartScopeOption(
                 scope = scope,
                 label = stringResource(scopeRestartLabelRes(scope)),
-                modified = scope in state.dirtyScopes
+                modified = scope in resolvedDirtyScopes
             )
         }
         ZToolRestartScopeDialog(

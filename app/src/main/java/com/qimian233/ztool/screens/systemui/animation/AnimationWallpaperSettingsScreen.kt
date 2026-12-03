@@ -143,6 +143,14 @@ fun AnimationWallpaperSettingsRoute(
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
 
+    val restartScopes = remember {
+        listOf(
+            ScopeKeys.SYSTEM_UI,
+            ScopeKeys.WALLPAPER_SETTINGS,
+            ScopeKeys.SYSTEM_SERVER
+        )
+    }
+
     HighlightController(
         highlightTargetId = targetId,
         scrollState = scrollState,
@@ -162,7 +170,7 @@ fun AnimationWallpaperSettingsRoute(
             onWallpaperScaleModeChanged = viewModel::setWallpaperScaleMode,
             onShadeWallpaperZoomFollowChanged = viewModel::setShadeWallpaperZoomFollow,
             onShadeWallpaperZoomModeChanged = viewModel::setShadeWallpaperZoomMode,
-            onRestartScope = viewModel::showRestartScopeDialog,
+            onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
             onSelectPortraitVideo = { portraitVideoLauncher.launch(arrayOf("video/*")) },
             onSelectLandVideo = { landVideoLauncher.launch(arrayOf("video/*")) },
             onSelectWpPortraitVideo = { wpPortraitLauncher.launch(arrayOf("video/*")) },
@@ -173,11 +181,7 @@ fun AnimationWallpaperSettingsRoute(
     }
 
     ZToolRestartScopeDialogs(
-        scopes = listOf(
-            ScopeKeys.SYSTEM_UI,
-            ScopeKeys.WALLPAPER_SETTINGS,
-            ScopeKeys.SYSTEM_SERVER
-        ),
+        scopes = restartScopes,
         state = uiState.restartState,
         onToggleScope = viewModel::toggleRestartScope,
         onConfirmSelection = viewModel::confirmRestartSelection,

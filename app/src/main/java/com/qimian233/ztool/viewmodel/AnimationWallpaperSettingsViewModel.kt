@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.keys.Scope
-import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.keys.WallpaperZoomModes
 import com.qimian233.ztool.data.systemui.AnimationWallpaperSettingsRepository
 import com.qimian233.ztool.data.systemui.AnimationWallpaperSettingsUiState
@@ -28,14 +27,6 @@ class AnimationWallpaperSettingsViewModel(
         _uiState.value = loadInitialState().copy(restartState = current.restartState)
     }
 
-    private fun markDirty(vararg scopes: Scope) {
-        val current = _uiState.value
-        val updated = current.restartState.markDirty(*scopes)
-        if (updated != current.restartState) {
-            _uiState.value = current.copy(restartState = updated)
-        }
-    }
-
     private fun loadInitialState(): AnimationWallpaperSettingsUiState {
         try {
             return repository.loadState()
@@ -47,85 +38,59 @@ class AnimationWallpaperSettingsViewModel(
 
     fun setNoChargeAnimation(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(noChargeAnimation = enabled)
-        markDirty(ScopeKeys.SYSTEM_UI)
         repository.saveNoChargeAnimation(enabled)
     }
 
     fun setChargeAnimationFix(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(chargeAnimationFix = enabled)
-        markDirty(ScopeKeys.WALLPAPER_SETTINGS)
         repository.saveChargeAnimationFix(enabled)
     }
 
     fun setCustomChargeAnimation(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(customChargeAnimation = enabled)
-        markDirty(ScopeKeys.SYSTEM_UI)
         repository.saveCustomChargeAnimation(enabled)
     }
 
     fun setChargeAnimDurationEnabled(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(chargeAnimDurationEnabled = enabled)
-        markDirty(ScopeKeys.SYSTEM_UI)
         repository.saveChargeAnimDurationEnabled(enabled)
     }
 
     fun setChargeAnimDurationMs(durationMs: Int) {
         _uiState.value = _uiState.value.copy(chargeAnimDurationMs = durationMs)
-        markDirty(ScopeKeys.SYSTEM_UI)
         repository.saveChargeAnimDurationMs(durationMs)
     }
 
     fun setDesktopLiveWallpaper(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(desktopLiveWallpaper = enabled)
-        markDirty(ScopeKeys.SYSTEM_UI)
         repository.saveDesktopLiveWallpaper(enabled)
     }
 
     fun setWallpaperScaleMode(mode: String) {
         _uiState.value = _uiState.value.copy(wallpaperScaleMode = mode)
-        markDirty(ScopeKeys.SYSTEM_UI)
         repository.saveWallpaperScaleMode(mode)
     }
 
     fun setShadeWallpaperZoomFollow(enabled: Boolean) {
-        val current = _uiState.value
-        _uiState.value = current.copy(shadeWallpaperZoomFollow = enabled)
-        if (WallpaperZoomModes.isContinuous(current.shadeWallpaperZoomMode)) {
-            markDirty(ScopeKeys.SYSTEM_UI, ScopeKeys.SYSTEM_SERVER)
-        } else {
-            markDirty(ScopeKeys.SYSTEM_UI)
-        }
+        _uiState.value = _uiState.value.copy(shadeWallpaperZoomFollow = enabled)
         repository.saveShadeWallpaperZoomFollow(enabled)
     }
 
     fun setShadeWallpaperZoomMode(mode: String) {
-        val current = _uiState.value
-        val previousMode = current.shadeWallpaperZoomMode
         val normalized = WallpaperZoomModes.normalize(mode)
-        _uiState.value = current.copy(shadeWallpaperZoomMode = normalized)
-        if (WallpaperZoomModes.isContinuous(previousMode) || WallpaperZoomModes.isContinuous(normalized)) {
-            markDirty(ScopeKeys.SYSTEM_UI, ScopeKeys.SYSTEM_SERVER)
-        } else {
-            markDirty(ScopeKeys.SYSTEM_UI)
-        }
+        _uiState.value = _uiState.value.copy(shadeWallpaperZoomMode = normalized)
         repository.saveShadeWallpaperZoomMode(normalized)
     }
 
-    fun saveCustomChargeVideo(uri: Uri, fileName: String): Boolean {
-        val saved = repository.saveVideo(uri, fileName)
-        if (saved) markDirty(ScopeKeys.SYSTEM_UI)
-        return saved
-    }
+    fun saveCustomChargeVideo(uri: Uri, fileName: String): Boolean =
+        repository.saveVideo(uri, fileName)
 
-    fun saveWallpaperVideo(uri: Uri, fileName: String): Boolean {
-        val saved = repository.saveVideo(uri, fileName)
-        if (saved) markDirty(ScopeKeys.SYSTEM_UI)
-        return saved
-    }
+    fun saveWallpaperVideo(uri: Uri, fileName: String): Boolean =
+        repository.saveVideo(uri, fileName)
 
-    fun showRestartScopeDialog() {
+    fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
-        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog())
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
     }
 
     fun dismissRestartScopeDialog() {
@@ -153,7 +118,7 @@ class AnimationWallpaperSettingsViewModel(
                     withContext(Dispatchers.Main) {
                         val latest = _uiState.value
                         _uiState.value = latest.copy(
-                            restartState = latest.restartState.finishAppRestart(plan.scopes, result)
+                            restartState = latest.restartState.finishAppRestart()
                         )
                         onResult(result)
                     }

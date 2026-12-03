@@ -33,12 +33,6 @@ data class ResolverSettingsSnapshot(
     val observedDirectShareCount: Int = 0
 )
 
-sealed interface ResolverRestartResult {
-    data object Success : ResolverRestartResult
-    data class PartialSuccess(val failed: List<String>) : ResolverRestartResult
-    data class Failure(val message: String) : ResolverRestartResult
-}
-
 /** Persistence and discovery gateway for ZuiIntentResolver menu customization. */
 class ResolverSettingsRepository(
     context: Context,
@@ -123,21 +117,8 @@ class ResolverSettingsRepository(
     }
 
     /** Restarts selected app scopes; callers route `RebootSystem` plans to [restartSystem]. */
-    fun restartScopes(scopes: Collection<Scope>): ResolverRestartResult {
-        return when (val plan = ScopeUtils.planRestart(scopes)) {
-            ScopeUtils.RestartPlan.RebootSystem ->
-                ResolverRestartResult.Failure("System reboot required")
-            is ScopeUtils.RestartPlan.RestartApps -> {
-                when (val result = ScopeUtils.restartScope(plan.scopes, shellExecutor)) {
-                    is ScopeUtils.RestartResult.Success -> ResolverRestartResult.Success
-                    is ScopeUtils.RestartResult.PartialSuccess ->
-                        ResolverRestartResult.PartialSuccess(result.failed)
-                    is ScopeUtils.RestartResult.Failure ->
-                        ResolverRestartResult.Failure(result.message)
-                }
-            }
-        }
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
 
     /** Triggers a full reboot for `SYSTEM_SERVER` / framework-level changes. */
     fun restartSystem(): EnhancedShellExecutor.ShellResult =

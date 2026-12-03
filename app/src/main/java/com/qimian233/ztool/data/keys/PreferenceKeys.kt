@@ -596,6 +596,7 @@ object PreferenceKeys {
         REMOVE_BLACKLIST, ALLOW_DISPLAY_DOLBY, PERMISSION_CONTROLLER_HOOK,
         AUTO_OWNER_INFO, OWNER_INFO_OVERRIDE_DEVICE, SPLIT_SCREEN_MANDATORY, APP_DETAILS,
         ABOUT_DEVICE_INFO, ZTOOL_SETTINGS_ENTRY, ZTOOL_SETTINGS_SHOW_ALL_APPS, HIDE_OTA_UPDATE_HINT, ALLOW_ADD_LANGUAGE,
+        SETTINGS_APP_ICON_UNMASK,
         ABOUT_DEVICE_INFO_MODEL_ENABLED, ABOUT_DEVICE_INFO_CPU_ENABLED,
         ABOUT_DEVICE_INFO_RAM_ENABLED, ABOUT_DEVICE_INFO_ROM_ENABLED,
         ABOUT_DEVICE_INFO_SOFTWARE_ENABLED, ABOUT_DEVICE_INFO_HEADER_ENABLED,
@@ -615,6 +616,7 @@ object PreferenceKeys {
         DISABLE_RECENT_APPS_DISPLAY, LAUNCHER_BATCH_UNINSTALL,
         LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM,
         LAUNCHER_WIDE_GRID, LAUNCHER_WIDE_GRID_SQUARE, LAUNCHER_ICON_SCALE_OVERRIDE,
+        LAUNCHER_APP_ICON_UNMASK, LAUNCHER_APP_ICON_UNMASK_DYNAMIC, LAUNCHER_ICON_PACK,
         LAUNCHER_BIG_FOLDER_BLUR_GUARD,
         REMOVE_HOT_WORD_VIEW, REMOVE_SEARCH_RECOMMEND, BEAUTIFY_RAM_INFO,
         FORCE_STOP_WHITE_LIST_ENABLE, ZUI_LAUNCHER_HOTSEAT_BACKUP,
@@ -709,8 +711,25 @@ object PreferenceKeys {
         RESOLVER_SHARE_BLOCKED,
         RESOLVER_SHARE_PINNED,
         RESOLVER_DIRECT_SHARE_BLOCKED,
-        RESOLVER_DIRECT_SHARE_PINNED
+        RESOLVER_DIRECT_SHARE_PINNED,
+        LAUNCHER_ICON_PACK_PACKAGE
     )
+
+    private val defaultValuesByName: Map<String, Any> by lazy {
+        buildMap(booleanKeys.size + intKeys.size + floatKeys.size + stringKeys.size) {
+            booleanKeys.forEach { put(it.name, it.default) }
+            intKeys.forEach { put(it.name, it.default) }
+            floatKeys.forEach { put(it.name, it.default) }
+            stringKeys.forEach { put(it.name, it.default) }
+        }
+    }
+
+    /** Names of every typed key declared in [PreferenceKeys]. */
+    val allKeyNames: Set<String>
+        get() = defaultValuesByName.keys
+
+    /** Returns the typed default value for [name], or null if [name] is unregistered. */
+    fun defaultValueOf(name: String): Any? = defaultValuesByName[name]
 
     // Lookup helpers
 

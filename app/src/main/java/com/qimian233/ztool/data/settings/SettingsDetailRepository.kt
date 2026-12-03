@@ -12,6 +12,8 @@ import com.qimian233.ztool.service.EdgeBubbleService
 import com.qimian233.ztool.data.freeform.FreeformEdgeBubbleConfig
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.Scope
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.utils.DirtyScopeStore
 import com.qimian233.ztool.utils.EmbeddingConfigManager
 import com.qimian233.ztool.utils.MagiskModuleManager
 import com.qimian233.ztool.utils.ModulePreferencesUtils
@@ -142,11 +144,15 @@ class SettingsDetailRepository(
     fun isModuleEnabled(): Boolean = magiskManager.isModuleEnabled
 
     fun setModuleEnabled(enabled: Boolean): String {
-        return if (enabled) {
+        val result = if (enabled) {
             magiskManager.installModule(context)
         } else {
             magiskManager.removeModule(context)
         }
+        if (result == RESULT_SUCCESS) {
+            DirtyScopeStore.markDirty(ScopeKeys.SYSTEM_SERVER)
+        }
+        return result
     }
 
     fun restoreOriginalModule(): String {
@@ -154,6 +160,7 @@ class SettingsDetailRepository(
         val result = magiskManager.installModule(context)
         if (result == RESULT_SUCCESS) {
             clearFlashedConfigs()
+            DirtyScopeStore.markDirty(ScopeKeys.SYSTEM_SERVER)
         }
         return result
     }
@@ -192,6 +199,7 @@ class SettingsDetailRepository(
     fun flashEmbeddingConfigs(configs: List<EmbeddingConfigManager.ConfigFileInfo>) {
         embeddingConfigManager.flashConfigs(context, configs)
         addFlashedConfigKeys(configs.map { config -> config.toFlashedKey() })
+        DirtyScopeStore.markDirty(ScopeKeys.SYSTEM_SERVER)
     }
 
     fun loadOvConfigSelection(mode: Int): OvConfigSelection {
@@ -209,7 +217,11 @@ class SettingsDetailRepository(
         mode: Int
     ): String {
         ovConfigManager.updateConfigForMode(configMap, selectedPackages, mode)
-        return ovConfigManager.saveConfig(context, configMap)
+        val result = ovConfigManager.saveConfig(context, configMap)
+        if (result == RESULT_SUCCESS) {
+            DirtyScopeStore.markDirty(ScopeKeys.SYSTEM_SERVER)
+        }
+        return result
     }
 
     private fun saveFlashedConfigs(set: Set<String>) {
