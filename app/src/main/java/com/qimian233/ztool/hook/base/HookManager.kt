@@ -63,6 +63,7 @@ import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerV2DarkC
 import com.qimian233.ztool.hook.modules.pp.BlockGamePolicyUpdate
 import com.qimian233.ztool.hook.modules.pp.BlockPowerPolicySync
 import com.qimian233.ztool.hook.modules.resolver.ResolverMenuHook
+import com.qimian233.ztool.hook.modules.resolver.ShareDeleteScreenshotResolverHook
 import com.qimian233.ztool.hook.modules.safecenter.DisableAllVirusScans
 import com.qimian233.ztool.hook.modules.safecenter.EnableAutorunByDefault
 import com.qimian233.ztool.hook.modules.setting.AllowDisplayDolbyHook
@@ -110,6 +111,7 @@ import com.qimian233.ztool.hook.modules.systemframework.PackageManagerVerificati
 import com.qimian233.ztool.hook.modules.systemframework.PenHapticWaveformRedirectHook
 import com.qimian233.ztool.hook.modules.systemframework.ResolverSingleTargetHook
 import com.qimian233.ztool.hook.modules.systemframework.ShadeWallpaperZoomSystemHook
+import com.qimian233.ztool.hook.modules.systemframework.ShareDeleteScreenshotSystemHook
 import com.qimian233.ztool.hook.modules.systemframework.UnlockOvCommonAppListHook
 import com.qimian233.ztool.hook.modules.systemframework.VolumeKeyNonlinearRamp
 import com.qimian233.ztool.hook.modules.systemframework.WorkModePortrait
@@ -240,6 +242,7 @@ object HookManager {
         registerHookModule(AiInputExpand())
         registerHookModule(ShadeWallpaperZoomSystemHook())
         registerHookModule(ResolverSingleTargetHook())
+        registerHookModule(ShareDeleteScreenshotSystemHook())
 
         // Package manager core patches
         registerHookModule(PackageManagerDowngradeHook())
@@ -441,6 +444,7 @@ object HookManager {
 
     private fun registerResolverModules() {
         registerHookModule(ResolverMenuHook())
+        registerHookModule(ShareDeleteScreenshotResolverHook())
     }
 
     fun registerHookModule(module: BaseHookModule) {
