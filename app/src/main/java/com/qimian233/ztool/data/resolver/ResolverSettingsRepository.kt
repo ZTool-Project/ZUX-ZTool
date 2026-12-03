@@ -20,6 +20,7 @@ data class ResolverSettingsSnapshot(
     val enabled: Boolean = false,
     val autoLaunchSingleOpen: Boolean = false,
     val hideAllDirectShare: Boolean = false,
+    val shareDeleteScreenshotEnabled: Boolean = false,
     val openBlocked: List<String> = emptyList(),
     val openPinned: List<String> = emptyList(),
     val shareBlocked: List<String> = emptyList(),
@@ -52,6 +53,10 @@ class ResolverSettingsRepository(
             enabled = prefsUtils.loadBooleanSetting(KEY_ENABLED, false),
             autoLaunchSingleOpen = prefsUtils.loadBooleanSetting(KEY_AUTO_LAUNCH_SINGLE, false),
             hideAllDirectShare = prefsUtils.loadBooleanSetting(KEY_HIDE_ALL_DIRECT_SHARE, false),
+            shareDeleteScreenshotEnabled = prefsUtils.loadBooleanSetting(
+                KEY_SHARE_DELETE_SCREENSHOT,
+                PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT.default
+            ),
             openBlocked = ResolverRules.decodeList(prefsUtils.loadStringSetting(KEY_OPEN_BLOCKED, "")),
             openPinned = ResolverRules.decodeList(prefsUtils.loadStringSetting(KEY_OPEN_PINNED, "")),
             shareBlocked = ResolverRules.decodeList(prefsUtils.loadStringSetting(KEY_SHARE_BLOCKED, "")),
@@ -74,6 +79,10 @@ class ResolverSettingsRepository(
 
     fun saveHideAllDirectShare(hidden: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_HIDE_ALL_DIRECT_SHARE, hidden)
+    }
+
+    fun saveShareDeleteScreenshotEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SHARE_DELETE_SCREENSHOT, enabled)
     }
 
     fun saveRuleList(bucket: ResolverRuleBucket, items: List<String>) {
@@ -118,6 +127,7 @@ class ResolverSettingsRepository(
         private val KEY_ENABLED = PreferenceKeys.RESOLVER_MENU_ENHANCE.name
         private val KEY_AUTO_LAUNCH_SINGLE = PreferenceKeys.RESOLVER_OPEN_AUTO_LAUNCH_SINGLE.name
         private val KEY_HIDE_ALL_DIRECT_SHARE = PreferenceKeys.RESOLVER_DIRECT_SHARE_HIDE_ALL.name
+        private val KEY_SHARE_DELETE_SCREENSHOT = PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT.name
         private val KEY_OPEN_BLOCKED = PreferenceKeys.RESOLVER_OPEN_BLOCKED.name
         private val KEY_OPEN_PINNED = PreferenceKeys.RESOLVER_OPEN_PINNED.name
         private val KEY_SHARE_BLOCKED = PreferenceKeys.RESOLVER_SHARE_BLOCKED.name

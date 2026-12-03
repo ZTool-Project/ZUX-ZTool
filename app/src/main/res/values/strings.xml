@@ -1900,6 +1900,9 @@
     <string name="resolver_rule_move_up_label">上移</string>
     <string name="resolver_rule_move_down_label">下移</string>
     <string name="resolver_observed_cleared_message">已清空历史观测记录</string>
+    <string name="resolver_screenshot_section_title">截图分享</string>
+    <string name="resolver_share_delete_screenshot_title">分享后删除截图</string>
+    <string name="resolver_share_delete_screenshot_summary">分享截图时在系统分享面板显示删除开关，目标应用退出后将截图移入回收站</string>
 
     <!-- OTA changelog line spacing & recovery -->
     <string name="system_update_changelog_line_spacing_title">自定义更新日志行距</string>

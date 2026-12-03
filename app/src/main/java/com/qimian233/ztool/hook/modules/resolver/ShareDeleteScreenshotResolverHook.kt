@@ -60,7 +60,7 @@ class ShareDeleteScreenshotResolverHook : AppHookModule() {
         runCatching { UserHandle::class.java.getMethod("getIdentifier") }.getOrNull()
     }
 
-    override fun getModuleName(): String = PreferenceKeys.TEST_HOOK.name
+    override fun getModuleName(): String = PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT.name
 
     override fun getTargetPackages(): Array<out String> =
         arrayOf(ScopeKeys.ZUI_RESOLVER.packageName)
@@ -95,6 +95,7 @@ class ShareDeleteScreenshotResolverHook : AppHookModule() {
 
         hookWithId(updateStickyMethod, "share_delete_screenshot_chooser_ui") { chain ->
             val result = chain.proceed()
+            if (!isEnabled()) return@hookWithId result
             val activity = chain.thisObject as? Activity ?: return@hookWithId result
             val request = requestField.get(activity) ?: return@hookWithId result
             val targetIntent = getTargetIntentMethod.invoke(request) as? Intent
@@ -170,7 +171,7 @@ class ShareDeleteScreenshotResolverHook : AppHookModule() {
             val targetInfo = chain.args[0]
             val userHandle = chain.args[1] as? UserHandle
 
-            if (activity != null && targetInfo != null) {
+            if (activity != null && targetInfo != null && isEnabled()) {
                 runCatching {
                     maybeScheduleDeletion(
                         activity = activity,

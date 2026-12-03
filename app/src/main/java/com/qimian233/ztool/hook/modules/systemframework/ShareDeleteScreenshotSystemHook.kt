@@ -70,7 +70,7 @@ class ShareDeleteScreenshotSystemHook : SystemHookModule() {
         val arPackageNameField: Field
     )
 
-    override fun getModuleName(): String = PreferenceKeys.TEST_HOOK.name
+    override fun getModuleName(): String = PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT.name
 
     override fun getTargetPackages(): Array<out String> =
         arrayOf(ScopeKeys.SYSTEM_SERVER.packageName)
@@ -268,6 +268,7 @@ class ShareDeleteScreenshotSystemHook : SystemHookModule() {
     ) : BroadcastReceiver() {
 
         override fun onReceive(context: Context, intent: Intent) {
+            if (!isEnabled()) return
             val senderUid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 runCatching {
                     javaClass.getMethod("getSentFromUid").invoke(this) as Int

@@ -1844,6 +1844,9 @@
     <string name="resolver_rule_move_up_label">Move up</string>
     <string name="resolver_rule_move_down_label">Move down</string>
     <string name="resolver_observed_cleared_message">Observed history cleared</string>
+    <string name="resolver_screenshot_section_title">Screenshot Sharing</string>
+    <string name="resolver_share_delete_screenshot_title">Delete Screenshot After Sharing</string>
+    <string name="resolver_share_delete_screenshot_summary">Show a delete toggle on the share sheet for screenshots and move them to trash after the target app exits</string>
 
     <!-- OTA changelog line spacing & recovery -->
     <string name="system_update_changelog_line_spacing_title">Custom changelog line spacing</string>

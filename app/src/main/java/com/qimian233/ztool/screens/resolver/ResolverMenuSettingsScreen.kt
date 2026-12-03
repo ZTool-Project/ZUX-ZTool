@@ -102,6 +102,7 @@ fun ResolverMenuSettingsRoute(
             onEnabledChanged = viewModel::setEnabled,
             onAutoLaunchSingleChanged = viewModel::setAutoLaunchSingleOpen,
             onHideAllDirectShareChanged = viewModel::setHideAllDirectShare,
+            onShareDeleteScreenshotChanged = viewModel::setShareDeleteScreenshotEnabled,
             onOpenDialog = viewModel::openDialog,
             onRescanTargets = viewModel::refreshTargetsWithRoot,
             onClearObserved = {
@@ -185,6 +186,7 @@ private fun ResolverMenuSettingsScreen(
     onEnabledChanged: (Boolean) -> Unit,
     onAutoLaunchSingleChanged: (Boolean) -> Unit,
     onHideAllDirectShareChanged: (Boolean) -> Unit,
+    onShareDeleteScreenshotChanged: (Boolean) -> Unit,
     onOpenDialog: (ResolverDialogKind) -> Unit,
     onRescanTargets: () -> Unit,
     onClearObserved: () -> Unit,
@@ -230,6 +232,7 @@ private fun ResolverMenuSettingsScreen(
                         onEnabledChanged = onEnabledChanged,
                         onAutoLaunchSingleChanged = onAutoLaunchSingleChanged,
                         onHideAllDirectShareChanged = onHideAllDirectShareChanged,
+                        onShareDeleteScreenshotChanged = onShareDeleteScreenshotChanged,
                         onOpenDialog = onOpenDialog,
                         onRescanTargets = onRescanTargets,
                         onClearObserved = onClearObserved
@@ -248,6 +251,7 @@ private fun resolverSettingsSections(
     onEnabledChanged: (Boolean) -> Unit,
     onAutoLaunchSingleChanged: (Boolean) -> Unit,
     onHideAllDirectShareChanged: (Boolean) -> Unit,
+    onShareDeleteScreenshotChanged: (Boolean) -> Unit,
     onOpenDialog: (ResolverDialogKind) -> Unit,
     onRescanTargets: () -> Unit,
     onClearObserved: () -> Unit
@@ -280,8 +284,24 @@ private fun resolverSettingsSections(
         }
     )
 
+    val screenshotSection = SettingSection(
+        title = stringResource(R.string.resolver_screenshot_section_title),
+        items = buildList {
+            add(
+                SettingItem.Switch(
+                    title = stringResource(R.string.resolver_share_delete_screenshot_title),
+                    summary = stringResource(R.string.resolver_share_delete_screenshot_summary),
+                    checked = state.shareDeleteScreenshotEnabled,
+                    onCheckedChange = onShareDeleteScreenshotChanged,
+                    icon = ZToolIcons.Delete,
+                    key = "resolver_share_delete_screenshot"
+                )
+            )
+        }
+    )
+
     if (!state.enabled) {
-        return listOf(generalSection)
+        return listOf(generalSection, screenshotSection)
     }
 
     val openSection = SettingSection(
@@ -419,6 +439,7 @@ private fun resolverSettingsSections(
 
     return listOf(
         generalSection,
+        screenshotSection,
         openSection,
         shareSection,
         directShareSection,
