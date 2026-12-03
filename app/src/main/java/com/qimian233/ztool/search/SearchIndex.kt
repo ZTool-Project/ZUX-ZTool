@@ -634,8 +634,7 @@ object SearchIndex {
         ),
         systemUiStatusBar.item(
             id = "status_bar_battery_indicator",
-            titleRes = R.string.system_ui_status_bar_battery_indicator_title,
-            summaryRes = R.string.system_ui_status_bar_battery_indicator_summary
+            titleRes = R.string.system_ui_status_bar_battery_indicator_title
         ),
         systemUiStatusBar.item(
             id = "status_bar_battery_style",

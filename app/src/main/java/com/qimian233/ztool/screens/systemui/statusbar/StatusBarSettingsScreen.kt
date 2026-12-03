@@ -766,7 +766,6 @@ private fun statusBarSettingsSections(
                 add(
                     SettingItem.Switch(
                         title = stringResource(R.string.system_ui_status_bar_battery_indicator_title),
-                        summary = stringResource(R.string.system_ui_status_bar_battery_indicator_summary),
                         checked = state.batteryIndicatorEnabled,
                         onCheckedChange = onBatteryIndicatorEnabledChanged,
                         key = "status_bar_battery_indicator"

@@ -834,7 +834,6 @@
     <!--系统界面 状态栏电池显示资源值-->
     <string name="system_ui_status_bar_battery_title">电池</string>
     <string name="system_ui_status_bar_battery_indicator_title">自定义电池指示器</string>
-    <string name="system_ui_status_bar_battery_indicator_summary">开启后允许自定义电池样式，并支持 1% 精确电量渲染</string>
     <string name="system_ui_status_bar_battery_style_label">电池图标样式</string>
     <string name="system_ui_status_bar_battery_style_summary">选择状态栏电池图标的显示样式</string>
     <string name="system_ui_status_bar_battery_style_default_framed_name">默认线框</string>
@@ -855,20 +854,20 @@
     <string name="system_ui_status_bar_battery_external_segmented_summary">经典分段样式不支持在电池内部显示百分比，仅支持在电池右侧外部显示；开启后将强制在右侧显示电量</string>
     <string name="system_ui_status_bar_battery_percent_bold_title">粗体电量百分比</string>
     <string name="system_ui_status_bar_battery_percent_bold_summary">切换状态栏电池百分比文字的粗体与常规字重，图标内外模式均生效</string>
-    <string name="system_ui_status_bar_battery_charging_color_title">充电速度指示颜色</string>
+    <string name="system_ui_status_bar_battery_charging_color_title">充电速度颜色</string>
     <string name="system_ui_status_bar_battery_charging_color_summary">根据充电状态为电量填充部分着色：普通充电为绿色，快速充电为亮紫色</string>
-    <string name="system_ui_status_bar_battery_performance_color_title">性能模式指示颜色</string>
+    <string name="system_ui_status_bar_battery_performance_color_title">性能模式颜色</string>
     <string name="system_ui_status_bar_battery_performance_color_summary">在游戏助手野兽模式、性能模式或超神模式下将电量填充着色为亮蓝色</string>
     <string name="system_ui_status_bar_battery_normal_charging_color_label">普通充电颜色</string>
     <string name="system_ui_status_bar_battery_fast_charging_color_label">快速充电颜色</string>
     <string name="system_ui_status_bar_battery_performance_color_label">性能模式颜色</string>
-    <string name="system_ui_status_bar_battery_low_color_title">自定义低电量颜色</string>
+    <string name="system_ui_status_bar_battery_low_color_title">低电量颜色</string>
     <string name="system_ui_status_bar_battery_low_color_summary">开启后自定义未充电且电量 ≤15% 时的填充颜色（默认红色）</string>
     <string name="system_ui_status_bar_battery_low_color_label">低电量颜色</string>
-    <string name="system_ui_status_bar_battery_power_save_color_title">自定义节能模式颜色</string>
+    <string name="system_ui_status_bar_battery_power_save_color_title">节能模式颜色</string>
     <string name="system_ui_status_bar_battery_power_save_color_summary">开启后自定义系统节能模式下的电量填充颜色（默认琥珀黄）</string>
     <string name="system_ui_status_bar_battery_power_save_color_label">节能模式颜色</string>
-    <string name="system_ui_status_bar_battery_health_frame_color_title">自定义断充保护颜色</string>
+    <string name="system_ui_status_bar_battery_health_frame_color_title">断充保护颜色</string>
     <string name="system_ui_status_bar_battery_health_frame_color_summary">开启后自定义充电保护/旁路断充状态下的电池外框颜色（仅线框及经典分段样式生效，默认青绿色）</string>
     <string name="system_ui_status_bar_battery_health_frame_color_label">断充保护颜色</string>
     <!--系统界面 锁屏页资源值-->
