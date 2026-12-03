@@ -19,7 +19,4 @@ internal object ShareDeleteScreenshotContract {
 
     const val EDIT_SOURCE_EXTRA = "edit_source"
     const val SYSTEMUI_PACKAGE = "com.android.systemui"
-    const val DELETE_SCREENSHOT_RECEIVER_CLASS =
-        "com.android.systemui.screenshot.DeleteScreenshotReceiver"
-    const val EXTRA_SYSTEMUI_SCREENSHOT_URI = "android:screenshot_uri_id"
 }

@@ -1,6 +1,7 @@
 package com.qimian233.ztool.hook.modules.resolver
 
 import android.app.Activity
+import android.app.BroadcastOptions
 import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
@@ -9,6 +10,7 @@ import android.content.pm.ResolveInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.os.SystemClock
@@ -268,11 +270,31 @@ class ShareDeleteScreenshotResolverHook : AppHookModule() {
             putExtra(ShareDeleteScreenshotContract.EXTRA_CALLER_PACKAGE, callerPackage)
             putExtra(ShareDeleteScreenshotContract.EXTRA_TIMESTAMP_MS, SystemClock.elapsedRealtime())
         }
-        (activity.applicationContext ?: activity).sendBroadcast(broadcast)
+        sendScheduleBroadcast(activity.applicationContext ?: activity, broadcast)
         logger.info(
             "Scheduled screenshot delete: target=$targetPackage/$targetClass, " +
                 "uris=${uris.size}, sourceUser=$sourceUserId, targetUser=$targetUserId"
         )
+    }
+
+    private fun sendScheduleBroadcast(context: Context, broadcast: Intent) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val options = BroadcastOptions.makeBasic()
+                .setShareIdentityEnabled(true)
+                .toBundle()
+            context.sendOrderedBroadcast(
+                broadcast,
+                null,
+                options,
+                null,
+                null,
+                Activity.RESULT_CANCELED,
+                null,
+                null
+            )
+        } else {
+            context.sendBroadcast(broadcast)
+        }
     }
 
     private fun isEditTargetIntent(intent: Intent?): Boolean {

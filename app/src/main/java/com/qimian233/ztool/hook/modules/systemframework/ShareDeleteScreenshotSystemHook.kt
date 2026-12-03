@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.ContentResolver
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -32,7 +33,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Tracks share target lifecycle in system_server via ATMS task-stack notifications and
- * ActivityRecord.finishIfPossible, then deletes shared screenshots after a safety window.
+ * ActivityRecord.finishIfPossible, then moves shared screenshots to MediaStore trash after a safety window.
  */
 @SuppressLint("PrivateApi", "BlockedPrivateApi")
 @Suppress("DEPRECATION")
@@ -276,7 +277,10 @@ class ShareDeleteScreenshotSystemHook : SystemHookModule() {
             }
 
             if (!isAllowedSender(senderUid, context)) {
-                logger.warn("Rejected schedule-delete broadcast from untrusted uid=$senderUid")
+                logger.warn(
+                    "Rejected schedule-delete broadcast from untrusted uid=$senderUid, " +
+                        "resolverAppId=$resolverAppId"
+                )
                 return
             }
 
@@ -603,7 +607,8 @@ class ShareDeleteScreenshotSystemHook : SystemHookModule() {
             val userContext = createUserContext(systemContext, userHandle)
             val resolver = userContext.contentResolver
 
-            var deletedCount = 0
+            var trashedCount = 0
+            val methodSummary = ArrayList<String>(task.uris.size)
             for (i in task.uris.indices) {
                 val rawUri = runCatching { Uri.parse(task.uris[i]) }.getOrNull() ?: continue
                 val normalizedUri = normalizeUriAuthority(rawUri)
@@ -612,28 +617,40 @@ class ShareDeleteScreenshotSystemHook : SystemHookModule() {
                     filePath = queryDataPath(resolver, normalizedUri).orEmpty()
                 }
 
-                var deleted = deleteViaContentResolver(resolver, normalizedUri)
-                if (deleted <= 0 && filePath.isNotBlank()) {
-                    deleted = deleteViaMediaDataQuery(resolver, filePath)
-                }
-                if (deleted <= 0) {
-                    dispatchSystemUiDeleteFallback(systemContext, normalizedUri, userHandle)
-                }
-                if (deleted <= 0 && filePath.isNotBlank()) {
-                    val file = File(filePath)
-                    if (file.exists() && file.delete()) {
-                        deleted = 1
+                var method = "failed"
+                var trashed = false
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    if (trashViaMediaStore(resolver, normalizedUri) > 0) {
+                        trashed = true
+                        method = "mediastore"
+                    } else if (filePath.isNotBlank()) {
+                        val resolvedUri = queryMediaUriByPath(resolver, filePath)
+                        if (resolvedUri != null && trashViaMediaStore(resolver, resolvedUri) > 0) {
+                            trashed = true
+                            method = "mediastore_by_path"
+                        }
                     }
                 }
-                if (deleted > 0) {
-                    deletedCount++
+
+                var trashedPath: String? = null
+                if (!trashed && filePath.isNotBlank()) {
+                    trashedPath = trashViaFileRename(filePath)
+                    if (trashedPath != null) {
+                        trashed = true
+                        method = "file_rename"
+                    }
                 }
-                refreshMediaStore(userContext, resolver, normalizedUri, filePath)
+
+                if (trashed) {
+                    trashedCount++
+                }
+                methodSummary.add(method)
+                refreshMediaStore(userContext, resolver, normalizedUri, filePath, trashedPath)
             }
 
             logger.info(
-                "Share-delete task#${task.id} completed: deleted=$deletedCount/${task.uris.size}, " +
-                    "target=${task.targetPackage}"
+                "Share-delete task#${task.id} completed: trashed=$trashedCount/${task.uris.size}, " +
+                    "methods=$methodSummary, target=${task.targetPackage}"
             )
         } catch (t: Throwable) {
             logger.error("Share-delete task#${task.id} execution failed", t)
@@ -682,54 +699,57 @@ class ShareDeleteScreenshotSystemHook : SystemHookModule() {
         }.getOrNull()
     }
 
-    private fun deleteViaContentResolver(resolver: ContentResolver, uri: Uri): Int {
-        return try {
-            resolver.delete(uri, null, null)
-        } catch (t: Throwable) {
-            logger.debug("Direct ContentResolver.delete failed for $uri: ${t.message}")
-            0
-        }
-    }
-
-    private fun deleteViaMediaDataQuery(resolver: ContentResolver, filePath: String): Int {
-        return try {
-            resolver.delete(
+    private fun queryMediaUriByPath(resolver: ContentResolver, filePath: String): Uri? {
+        return runCatching {
+            resolver.query(
                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Images.Media._ID),
                 "${MediaStore.MediaColumns.DATA}=?",
-                arrayOf(filePath)
-            )
+                arrayOf(filePath),
+                null
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    Uri.withAppendedPath(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        c.getLong(0).toString()
+                    )
+                } else {
+                    null
+                }
+            }
+        }.getOrNull()
+    }
+
+    private fun trashViaMediaStore(resolver: ContentResolver, uri: Uri): Int {
+        return try {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.IS_TRASHED, 1)
+            }
+            resolver.update(uri, values, null, null)
         } catch (t: Throwable) {
-            logger.debug("MediaStore query delete failed for $filePath: ${t.message}")
+            logger.warn("MediaStore trash update failed for $uri: ${t.javaClass.simpleName}: ${t.message}")
             0
         }
     }
 
-    private fun dispatchSystemUiDeleteFallback(
-        systemContext: Context,
-        uri: Uri,
-        userHandle: UserHandle
-    ) {
-        runCatching {
-            val intent = Intent().apply {
-                component = ComponentName(
-                    ShareDeleteScreenshotContract.SYSTEMUI_PACKAGE,
-                    ShareDeleteScreenshotContract.DELETE_SCREENSHOT_RECEIVER_CLASS
-                )
-                putExtra(ShareDeleteScreenshotContract.EXTRA_SYSTEMUI_SCREENSHOT_URI, uri.toString())
+    private fun trashViaFileRename(filePath: String): String? {
+        return try {
+            val srcFile = File(filePath)
+            if (!srcFile.exists() || srcFile.name.startsWith(".trashed-")) {
+                return null
             }
-            val sendAsUser = runCatching {
-                systemContext.javaClass.getMethod(
-                    "sendBroadcastAsUser",
-                    Intent::class.java,
-                    UserHandle::class.java
-                ).invoke(systemContext, intent, userHandle)
+            val parent = srcFile.parentFile ?: return null
+            val expiresSec = System.currentTimeMillis() / 1000L + TRASH_RETENTION_SECONDS
+            val trashedFile = File(parent, ".trashed-$expiresSec-${srcFile.name}")
+            if (srcFile.renameTo(trashedFile)) {
+                trashedFile.absolutePath
+            } else {
+                logger.warn("File.renameTo failed: $filePath -> ${trashedFile.absolutePath}")
+                null
             }
-            if (sendAsUser.isFailure) {
-                systemContext.sendBroadcast(intent)
-            }
-            logger.debug("Dispatched SystemUI DeleteScreenshotReceiver fallback for $uri")
-        }.onFailure { t ->
-            logger.debug("SystemUI DeleteScreenshotReceiver fallback failed: ${t.message}")
+        } catch (t: Throwable) {
+            logger.warn("File trash rename failed for $filePath: ${t.javaClass.simpleName}: ${t.message}")
+            null
         }
     }
 
@@ -737,15 +757,20 @@ class ShareDeleteScreenshotSystemHook : SystemHookModule() {
         context: Context,
         resolver: ContentResolver,
         uri: Uri,
-        filePath: String
+        filePath: String,
+        trashedPath: String?
     ) {
         runCatching { resolver.notifyChange(uri, null) }
         runCatching { resolver.notifyChange(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, null) }
-        if (filePath.isNotBlank()) {
+        val scanPaths = listOfNotNull(
+            filePath.takeIf { it.isNotBlank() },
+            trashedPath?.takeIf { it.isNotBlank() }
+        ).distinct()
+        if (scanPaths.isNotEmpty()) {
             runCatching {
                 MediaScannerConnection.scanFile(
                     context,
-                    arrayOf(filePath),
+                    scanPaths.toTypedArray(),
                     null
                 ) { path, scannedUri ->
                     logger.debug("MediaScanner refreshed: path=$path uri=$scannedUri")
@@ -757,6 +782,7 @@ class ShareDeleteScreenshotSystemHook : SystemHookModule() {
     companion object {
         private const val RECEIVER_EXPORTED = 0x2
         private const val PER_USER_RANGE = 100000
+        private const val TRASH_RETENTION_SECONDS = 30L * 24 * 60 * 60
         private const val CONFIRM_DELAY_MS = 2500L
         private const val ENTER_TIMEOUT_MS = 15_000L
         private const val MAX_TASK_TTL_MS = 10 * 60 * 1000L
