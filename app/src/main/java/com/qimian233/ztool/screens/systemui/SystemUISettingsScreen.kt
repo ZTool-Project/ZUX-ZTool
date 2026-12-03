@@ -1,6 +1,5 @@
 package com.qimian233.ztool.screens.systemui
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,21 +21,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemui.SystemUiSettingsRepository
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
-import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
-import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.viewmodel.SystemUiSettingsViewModel
@@ -44,7 +42,6 @@ import com.qimian233.ztool.viewmodel.SystemUiSettingsViewModel
 @Composable
 fun SystemUiSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     onOpenStatusBar: () -> Unit,
     onOpenLockScreen: () -> Unit,
@@ -52,7 +49,6 @@ fun SystemUiSettingsRoute(
     onOpenAnimationWallpaper: () -> Unit,
     onOpenMisc: () -> Unit
 ) {
-    val context = LocalContext.current
     val owner = LocalViewModelStoreOwner.current
         ?: error("SystemUiSettingsRoute requires a ViewModelStoreOwner")
     val viewModel = remember(owner) {
@@ -78,29 +74,22 @@ fun SystemUiSettingsRoute(
         onOpenControlCenter = onOpenControlCenter,
         onOpenAnimationWallpaper = onOpenAnimationWallpaper,
         onOpenMisc = onOpenMisc,
-        onRestartScope = viewModel::showRestartDialog,
+        onRestartScope = viewModel::showRestartScopeDialog,
     )
 
-    if (uiState.showRestartDialog) {
-        val restartFailString = stringResource(R.string.common_restart_fail)
-        RestartScopeDialog(
-            packageName = packageName,
-            onConfirm = {
-                viewModel.forceStopScope { success, error ->
-                    if (success) {
-                        Toast.makeText(context, R.string.common_restart_success, Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(
-                            context,
-                            restartFailString + error,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            },
-            onDismiss = viewModel::dismissRestartDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = listOf(
+            ScopeKeys.SYSTEM_UI,
+            ScopeKeys.WALLPAPER_SETTINGS,
+            ScopeKeys.SYSTEM_SERVER
+        ),
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog,
+        onConfirmSystemReboot = viewModel::restartSystem,
+        onDismissSystemDialog = viewModel::dismissRestartSystemDialog
+    )
 }
 
 private class SystemUiSettingsViewModelFactory(
@@ -242,31 +231,5 @@ private fun systemUiNavigationItem(
             }
         },
         key = key
-    )
-}
-
-@Composable
-private fun RestartScopeDialog(
-    packageName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_restart_xp_title)) },
-        text = {
-            Text(
-                stringResource(R.string.common_restart_xp_message_header) +
-                    packageName +
-                    "，com.zui.wallpapersetting" +
-                    stringResource(R.string.common_restart_xp_message)
-            )
-        },
-        confirmButton = {
-            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_restart_yes))
-        },
-        dismissButton = {
-            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
-        }
     )
 }

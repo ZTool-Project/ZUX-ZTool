@@ -1,15 +1,16 @@
 package com.qimian233.ztool.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.systemui.SystemUiSettingsRepository
+import com.qimian233.ztool.utils.ScopeUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SystemUiSettingsViewModel(
     private val repository: SystemUiSettingsRepository
@@ -21,50 +22,64 @@ class SystemUiSettingsViewModel(
         // UiState has no persisted fields; kept for consistency
     }
 
-    fun showRestartDialog() {
-        if (!_uiState.value.isRestartProcessing) {
-            _uiState.value = _uiState.value.copy(showRestartDialog = true)
-        }
+    fun showRestartScopeDialog() {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog())
     }
 
-    fun dismissRestartDialog() {
-        _uiState.value = _uiState.value.copy(showRestartDialog = false)
+    fun dismissRestartScopeDialog() {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissScopeDialog())
     }
 
-    fun forceStopScope(onResult: (Boolean, String) -> Unit) {
-        if (_uiState.value.isRestartProcessing) return
+    fun toggleRestartScope(scope: Scope) {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.toggleScope(scope))
+    }
 
-        _uiState.value = _uiState.value.copy(
-            showRestartDialog = false,
-            isRestartProcessing = true
-        )
+    fun confirmRestartSelection(onResult: (ScopeUtils.RestartResult) -> Unit) {
+        val current = _uiState.value.restartState
+        if (current.isRestarting || current.selectedRestartScopes.isEmpty()) return
 
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val result = repository.forceStopScope()
-                withContext(Dispatchers.Main) {
-                    onResult(result.success, result.error)
-                }
-                Log.d(TAG, "Force stop result: success=${result.success}")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to force stop: ${e.message}")
-                withContext(Dispatchers.Main) {
-                    onResult(false, e.message.orEmpty())
-                }
-            } finally {
-                withContext(Dispatchers.Main) {
-                    _uiState.value = _uiState.value.copy(isRestartProcessing = false)
+        when (val plan = ScopeUtils.planRestart(current.selectedRestartScopes)) {
+            ScopeUtils.RestartPlan.RebootSystem -> {
+                _uiState.value = _uiState.value.copy(restartState = current.openSystemDialog())
+            }
+            is ScopeUtils.RestartPlan.RestartApps -> {
+                _uiState.value = _uiState.value.copy(restartState = current.beginAppRestart())
+                viewModelScope.launch(Dispatchers.IO) {
+                    val result = repository.restartScopes(plan.scopes)
+                    withContext(Dispatchers.Main) {
+                        val latest = _uiState.value
+                        _uiState.value = latest.copy(
+                            restartState = latest.restartState.finishAppRestart(plan.scopes, result)
+                        )
+                        onResult(result)
+                    }
                 }
             }
         }
     }
 
-    companion object {
-        private const val TAG = "SystemUiSettingsViewModel"
+    fun dismissRestartSystemDialog() {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissSystemDialog())
+    }
+
+    fun restartSystem(onFailure: (String) -> Unit) {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissSystemDialog())
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = repository.restartSystem()
+            if (!result.isSuccess) {
+                withContext(Dispatchers.Main) {
+                    onFailure(result.error.ifBlank { result.output })
+                }
+            }
+        }
     }
 }
 
 data class SystemUiSettingsUiState(
-    val isRestartProcessing: Boolean = false,
-    val showRestartDialog: Boolean = false
+    val restartState: ScopeRestartUiState = ScopeRestartUiState()
 )

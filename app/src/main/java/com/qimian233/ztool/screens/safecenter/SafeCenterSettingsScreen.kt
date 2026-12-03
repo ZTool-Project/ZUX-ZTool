@@ -1,6 +1,5 @@
 package com.qimian233.ztool.screens.safecenter
 
-import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,17 +26,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
-import com.qimian233.ztool.data.safecenter.SafeCenterRestartResult
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.safecenter.SafeCenterSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
-import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
-import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.viewmodel.SafeCenterSettingsUiState
 import com.qimian233.ztool.viewmodel.SafeCenterSettingsViewModel
@@ -45,7 +43,6 @@ import com.qimian233.ztool.viewmodel.SafeCenterSettingsViewModel
 @Composable
 fun SafeCenterSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     targetId: String? = null
 ) {
@@ -79,7 +76,7 @@ fun SafeCenterSettingsRoute(
             title = title,
             state = uiState,
             onBack = onBack,
-            onRestart = viewModel::showRestartConfirmDialog,
+            onRestart = viewModel::showRestartScopeDialog,
             onDefaultEnableAutorunChanged = viewModel::setDefaultEnableAutorun,
             onDisableAllVirusScanChanged = viewModel::setDisableAllVirusScan,
             onDocumentsUiBypassChanged = viewModel::setDocumentsUiBypass,
@@ -88,35 +85,17 @@ fun SafeCenterSettingsRoute(
         )
     }
 
-    if (uiState.showRestartConfirmDialog) {
-        val restartFailPrefixString = stringResource(R.string.common_restart_fail_prefix)
-        RestartConfirmDialog(
-            packageName = packageName,
-            onConfirm = {
-                viewModel.restartPackages(
-                    onResult = { result ->
-                        when (result) {
-                            is SafeCenterRestartResult.Failure -> {
-                                Toast.makeText(
-                                    context,
-                                    restartFailPrefixString + result.error,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                            SafeCenterRestartResult.Success -> {
-                                Toast.makeText(
-                                    context,
-                                    R.string.safe_center_app_process_restarted_message,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    }
-                )
-            },
-            onDismiss = viewModel::dismissRestartConfirmDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = listOf(
+            ScopeKeys.ZUI_SAFE_CENTER,
+            ScopeKeys.LENOVO_SAFE_CENTER,
+            ScopeKeys.DOCUMENTS_UI
+        ),
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog
+    )
 }
 
 internal class SafeCenterSettingsViewModelFactory(
@@ -231,31 +210,5 @@ internal fun safeCenterSettingsSections(
                 )
             )
         )
-    )
-}
-
-@Composable
-internal fun RestartConfirmDialog(
-    packageName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_restart_xp_title)) },
-        text = {
-            Text(
-                stringResource(R.string.common_restart_xp_message_header) +
-                    packageName +
-                    ", com.android.documentsui" +
-                    stringResource(R.string.common_restart_xp_message)
-            )
-        },
-        confirmButton = {
-            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_restart_yes))
-        },
-        dismissButton = {
-            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
-        }
     )
 }

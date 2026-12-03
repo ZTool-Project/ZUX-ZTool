@@ -304,6 +304,12 @@
     <string name="common_restart_scope_reboot_summary">Full system reboot</string>
     <string name="common_restart_scope_reboot_cover_hint">Includes System Framework; rebooting the system applies all changes.</string>
     <string name="common_restart_scope_reboot_button">Reboot system</string>
+    <string name="common_restart_scope_permission_controller_name">Permission Controller</string>
+    <string name="common_restart_scope_lenovo_safe_center_name">Lenovo Safe Center</string>
+    <string name="common_restart_scope_documents_ui_name">Files (DocumentsUI)</string>
+    <string name="common_restart_scope_wallpaper_settings_name">Wallpaper Settings</string>
+    <string name="common_restart_scope_desktop_launcher_name">PC Mode Launcher</string>
+    <string name="common_restart_scope_tab_pushout_name">Device Service Support</string>
     <string name="common_select_default">Disabled</string>
     <string name="game_tool_select_all_games">All games</string>
     <string name="common_select_white_list">Whitelist only</string>
@@ -312,7 +318,6 @@
     <string name="game_tool_whitelist_count">%d games enabled</string>
     <string name="game_tool_auto_open_prevent_touch_title">Auto-enable mistouch prevention</string>
     <string name="game_tool_auto_open_prevent_touch_summary">Allow whitelisted games or all games to automatically enable mistouch prevention when launched.</string>
-    <string name="game_tool_restart_fail_short">Restart failed</string>
     <string name="game_tool_function_title">Feature extensions</string>
     <string name="game_tool_game_audio_title">Disable game audio processing</string>
     <string name="game_tool_game_audio_summary">Try enabling this if game audio volume fluctuates. Requires a system reboot. Use this hook with allow turn off dolby in settings feature page.</string>
@@ -852,8 +857,6 @@
     <string name="system_ui_notify_num_unlimited">Unlimited</string>
     <string name="launcher_force_stop_title">Select apps to protect</string>
     <string name="launcher_protected_apps_summary">%d background apps protected</string>
-    <string name="launcher_force_stop_success">App process restarted</string>
-    <string name="launcher_force_stop_fail">Restart failed</string>
     <string name="launcher_select_all_app">All APPs</string>
     <string name="launcher_misc_title">Misc</string>
     <string name="launcher_disable_force_stop_enable_title">Native background management</string>
@@ -1086,7 +1089,6 @@
     <string name="safe_center_default_allow_autorun_title">Background behavior management</string>
     <string name="safe_center_default_allow_autorun_enable_title">Allow app auto-start by default</string>
     <string name="safe_center_default_allow_autorun_enable_summary">Allow all apps to auto-start by default.</string>
-    <string name="safe_center_app_process_restarted_message">App process restarted</string>
     <string name="common_restart_fail_prefix">Restart failed: </string>
     <string name="settings_flash_added_config">Flash configuration</string>
     <string name="settings_restore_module">Restore module</string>

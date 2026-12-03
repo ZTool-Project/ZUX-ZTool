@@ -4,13 +4,17 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import com.qimian233.ztool.EnhancedShellExecutor
-import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.keys.WallpaperZoomModes
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.utils.ScopeUtils
+import com.qimian233.ztool.viewmodel.ScopeRestartUiState
 
-class AnimationWallpaperSettingsRepository(private val context: Context) {
+class AnimationWallpaperSettingsRepository(
+    private val context: Context,
+    private val shellExecutor: EnhancedShellExecutor = EnhancedShellExecutor.getInstance()
+) {
     private val prefsUtils = ModulePreferencesUtils(context)
 
     fun loadState(): AnimationWallpaperSettingsUiState {
@@ -72,14 +76,11 @@ class AnimationWallpaperSettingsRepository(private val context: Context) {
         }
     }
 
-    fun forceStopScope(): ShellActionResult {
-        val scopes = ScopeUtils.getScopes(FeatureDestination.SystemUi)
-        return when (val result = ScopeUtils.restartScope(scopes)) {
-            is ScopeUtils.RestartResult.Success -> ShellActionResult(success = true, error = "", exitCode = 0)
-            is ScopeUtils.RestartResult.PartialSuccess -> ShellActionResult(success = false, error = "Partial failure: ${result.failed.joinToString()}", exitCode = -1)
-            is ScopeUtils.RestartResult.Failure -> ShellActionResult(success = false, error = result.message, exitCode = -1)
-        }
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
+
+    fun restartSystem(): EnhancedShellExecutor.ShellResult =
+        ScopeUtils.rebootSystem(shellExecutor)
 
     companion object {
         private var CUSTOM_VIDEO_DIR = Environment.getExternalStorageDirectory().path + "/Download/ZTool"
@@ -110,6 +111,5 @@ data class AnimationWallpaperSettingsUiState(
     val wallpaperScaleMode: String = "fit",
     val shadeWallpaperZoomFollow: Boolean = false,
     val shadeWallpaperZoomMode: String = WallpaperZoomModes.CONTINUOUS,
-    val isRestartProcessing: Boolean = false,
-    val showRestartDialog: Boolean = false
+    val restartState: ScopeRestartUiState = ScopeRestartUiState()
 )

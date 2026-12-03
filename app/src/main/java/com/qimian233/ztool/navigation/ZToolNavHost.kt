@@ -507,7 +507,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             SettingsDetailRoute(
                 title = stringResource(R.string.settings_app_name),
-                packageName = ScopeKeys.SETTINGS.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -571,7 +570,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             GameToolSettingsRoute(
                 title = stringResource(R.string.game_tool_app_name),
-                packageName = ScopeKeys.GAME_SERVICE.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -592,7 +590,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             SystemUiSettingsRoute(
                 title = stringResource(R.string.system_ui_app_name),
-                packageName = ScopeKeys.SYSTEM_UI.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -742,7 +739,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             OtaSettingsRoute(
                 title = stringResource(R.string.system_update_app_name),
-                packageName = ScopeKeys.OTA.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -805,7 +801,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             DeviceServiceSettingsRoute(
                 title = stringResource(R.string.device_service_app_name),
-                packageName = ScopeKeys.LENOVO_DEVICE_SERVICE.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -933,7 +928,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             LauncherSettingsRoute(
                 title = stringResource(R.string.launcher_app_name),
-                packageName = ScopeKeys.LAUNCHER.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -975,7 +969,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             SafeCenterSettingsRoute(
                 title = stringResource(R.string.safe_center_app_name),
-                packageName = ScopeKeys.ZUI_SAFE_CENTER.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {

@@ -118,6 +118,27 @@ object ScopeUtils {
         }
     }
 
+    /**
+     * Plans [scopes] via [planRestart] and restarts app scopes; rejects plans that require reboot.
+     */
+    fun restartSelectedScopes(
+        scopes: Collection<Scope>,
+        shellExecutor: EnhancedShellExecutor = EnhancedShellExecutor.getInstance(),
+        timeoutSeconds: Int = 5
+    ): RestartResult {
+        return when (val plan = planRestart(scopes)) {
+            RestartPlan.RebootSystem -> RestartResult.Failure("System reboot required")
+            is RestartPlan.RestartApps -> restartScope(plan.scopes, shellExecutor, timeoutSeconds)
+        }
+    }
+
+    /** Triggers a full device reboot for `SYSTEM_SERVER` / framework-level changes. */
+    fun rebootSystem(
+        shellExecutor: EnhancedShellExecutor = EnhancedShellExecutor.getInstance(),
+        timeoutSeconds: Int = 5
+    ): EnhancedShellExecutor.ShellResult =
+        shellExecutor.executeRootCommand("reboot", timeoutSeconds)
+
     internal fun buildKillProcessPattern(packageName: String): String {
         val escaped = ERE_META_CHARS.replace(packageName) { "\\${it.value}" }
         return "^$escaped(:|$)"

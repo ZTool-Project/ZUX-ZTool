@@ -38,6 +38,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.ota.OtaSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
@@ -46,6 +47,7 @@ import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolButton
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
@@ -60,7 +62,6 @@ import kotlin.math.roundToInt
 @Composable
 fun OtaSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     targetId: String? = null
 ) {
@@ -122,7 +123,7 @@ fun OtaSettingsRoute(
                 copyToClipboard(it)
                 Toast.makeText(context, R.string.system_update_changelog_copied, Toast.LENGTH_SHORT).show()
             },
-            onRestartScope = viewModel::showRestartDialog,
+            onRestartScope = viewModel::showRestartScopeDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -135,19 +136,13 @@ fun OtaSettingsRoute(
         )
     }
 
-    if (uiState.showRestartDialog) {
-        RestartScopeDialog(
-            packageName = packageName,
-            onConfirm = {
-                viewModel.restartScope(
-                    onFailure = {
-                        Toast.makeText(context, R.string.system_update_restart_failed, Toast.LENGTH_SHORT).show()
-                    }
-                )
-            },
-            onDismiss = viewModel::dismissRestartDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = listOf(ScopeKeys.OTA, ScopeKeys.TB_ENGINE, ScopeKeys.SETTINGS),
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog
+    )
 }
 
 private class OtaSettingsViewModelFactory(
@@ -499,37 +494,6 @@ private fun ErrorDialog(
         text = { Text(message) },
         confirmButton = {
             ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_confirm))
-        }
-    )
-}
-
-@Composable
-private fun RestartScopeDialog(
-    packageName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_restart_xp_title)) },
-        text = {
-            Text(
-                stringResource(R.string.common_restart_xp_message_header) +
-                        packageName +
-                        ", com.lenovo.tbengine" +
-                        ", com.android.settings " +
-                        stringResource(R.string.common_restart_xp_message)
-            )
-        },
-        confirmButton = {
-            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_restart_yes))
-        },
-        dismissButton = {
-            ZToolTextButton(
-                onClick = onDismiss,
-                text = stringResource(R.string.common_restart_no),
-                isPrimary = false
-            )
         }
     )
 }

@@ -29,16 +29,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemui.AnimationWallpaperSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
-import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
-import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.components.wallpaperZoomModeDropdown
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
@@ -162,7 +162,7 @@ fun AnimationWallpaperSettingsRoute(
             onWallpaperScaleModeChanged = viewModel::setWallpaperScaleMode,
             onShadeWallpaperZoomFollowChanged = viewModel::setShadeWallpaperZoomFollow,
             onShadeWallpaperZoomModeChanged = viewModel::setShadeWallpaperZoomMode,
-            onRestartScope = viewModel::showRestartDialog,
+            onRestartScope = viewModel::showRestartScopeDialog,
             onSelectPortraitVideo = { portraitVideoLauncher.launch(arrayOf("video/*")) },
             onSelectLandVideo = { landVideoLauncher.launch(arrayOf("video/*")) },
             onSelectWpPortraitVideo = { wpPortraitLauncher.launch(arrayOf("video/*")) },
@@ -172,21 +172,19 @@ fun AnimationWallpaperSettingsRoute(
         )
     }
 
-    if (uiState.showRestartDialog) {
-        val restartFailString = stringResource(R.string.common_restart_fail)
-        RestartScopeDialog(
-            onConfirm = {
-                viewModel.forceStopScope { success, error ->
-                    if (success) {
-                        Toast.makeText(context, R.string.common_restart_success, Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(context, restartFailString + error, Toast.LENGTH_SHORT).show()
-                    }
-                }
-            },
-            onDismiss = viewModel::dismissRestartDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = listOf(
+            ScopeKeys.SYSTEM_UI,
+            ScopeKeys.WALLPAPER_SETTINGS,
+            ScopeKeys.SYSTEM_SERVER
+        ),
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog,
+        onConfirmSystemReboot = viewModel::restartSystem,
+        onDismissSystemDialog = viewModel::dismissRestartSystemDialog
+    )
 }
 
 private class AnimationWallpaperSettingsViewModelFactory(
@@ -477,29 +475,5 @@ private fun animationWallpaperSettingsSections(
             title = stringResource(R.string.system_ui_animation_wallpaper_zoom_title),
             items = wallpaperZoomItems
         )
-    )
-}
-
-@Composable
-private fun RestartScopeDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_restart_xp_title)) },
-        text = {
-            Text(
-                stringResource(R.string.common_restart_xp_message_header) +
-                    "com.android.systemui，com.zui.wallpapersetting" +
-                    stringResource(R.string.common_restart_xp_message)
-            )
-        },
-        confirmButton = {
-            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_restart_yes))
-        },
-        dismissButton = {
-            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
-        }
     )
 }

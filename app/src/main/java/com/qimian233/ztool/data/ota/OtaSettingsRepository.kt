@@ -4,10 +4,10 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.qimian233.ztool.EnhancedShellExecutor
-import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.R
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.OtaInfoResult
 import com.qimian233.ztool.viewmodel.OtaSettingsUiState
@@ -94,16 +94,8 @@ class OtaSettingsRepository(
         return otaInfo.toOtaInfoResult()
     }
 
-    fun restartScope(): OtaRestartResult {
-        val scopes = ScopeUtils.getScopes(FeatureDestination.Ota)
-        return when (val result = ScopeUtils.restartScope(scopes, shellExecutor)) {
-            is ScopeUtils.RestartResult.Success -> OtaRestartResult.Success
-            is ScopeUtils.RestartResult.PartialSuccess -> OtaRestartResult.Failure(
-                "Partial failure: ${result.failed.joinToString()}"
-            )
-            is ScopeUtils.RestartResult.Failure -> OtaRestartResult.Failure(result.message)
-        }
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
 
     @Suppress("SameParameterValue")
     private fun readFileWithRoot(filePath: String): String {
@@ -242,8 +234,3 @@ class OtaSettingsRepository(
 data class CurrentDeviceInfo(
     val version: String
 )
-
-sealed interface OtaRestartResult {
-    data object Success : OtaRestartResult
-    data class Failure(val error: String) : OtaRestartResult
-}

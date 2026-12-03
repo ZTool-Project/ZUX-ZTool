@@ -2,9 +2,9 @@ package com.qimian233.ztool.data.gametool
 
 import android.content.Context
 import com.qimian233.ztool.EnhancedShellExecutor
-import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.GameToolSettingsUiState
 import com.qimian233.ztool.viewmodel.MistakeTouchMode
@@ -132,16 +132,11 @@ class GameToolSettingsRepository(
             .filter { it.isNotEmpty() }
     }
 
-    fun forceStopPackage(): GameToolRestartResult {
-        val scopes = ScopeUtils.getScopes(FeatureDestination.GameTool)
-        return when (val result = ScopeUtils.restartScope(scopes, shellExecutor)) {
-            is ScopeUtils.RestartResult.Success -> GameToolRestartResult.Success
-            is ScopeUtils.RestartResult.PartialSuccess -> GameToolRestartResult.Failure(
-                "Partial failure: ${result.failed.joinToString()}"
-            )
-            is ScopeUtils.RestartResult.Failure -> GameToolRestartResult.Failure(result.message)
-        }
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
+
+    fun restartSystem(): EnhancedShellExecutor.ShellResult =
+        ScopeUtils.rebootSystem(shellExecutor)
 
     private fun loadWhitelistPackages(): List<String> {
         return prefsUtils.loadStringSetting(KEY_MISTAKE_TOUCH_WHITE_LIST_GAME, "")
@@ -165,9 +160,4 @@ class GameToolSettingsRepository(
         private val KEY_MISTAKE_TOUCH_WHITE_LIST = PreferenceKeys.MISTAKE_TOUCH_WHITE_LIST.name
         private val KEY_MISTAKE_TOUCH_WHITE_LIST_GAME = PreferenceKeys.MISTAKE_TOUCH_WHITE_LIST_GAME.name
     }
-}
-
-sealed interface GameToolRestartResult {
-    data object Success : GameToolRestartResult
-    data class Failure(val error: String) : GameToolRestartResult
 }

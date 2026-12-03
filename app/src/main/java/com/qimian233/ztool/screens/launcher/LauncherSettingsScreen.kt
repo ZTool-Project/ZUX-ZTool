@@ -34,16 +34,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.keys.WallpaperZoomModes
 import com.qimian233.ztool.data.launcher.IconPackInfo
 import com.qimian233.ztool.data.launcher.LauncherPreviewRepository
-import com.qimian233.ztool.data.launcher.LauncherRestartResult
 import com.qimian233.ztool.data.launcher.LauncherSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolDialog
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.wallpaperZoomModeDropdown
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
 import com.qimian233.ztool.ui.components.ZToolPopupMenuSettingRow
@@ -61,7 +62,6 @@ import com.qimian233.ztool.viewmodel.LauncherSettingsViewModel
 @Composable
 fun LauncherSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     targetId: String? = null
 ) {
@@ -97,7 +97,7 @@ fun LauncherSettingsRoute(
             title = title,
             state = uiState,
             onBack = onBack,
-            onRestart = viewModel::showRestartConfirmDialog,
+            onRestart = viewModel::showRestartScopeDialog,
             onForceStopModeChanged = viewModel::setForceStopMode,
             onSelectForceStopWhitelist = {
                 val activity = context as? android.app.Activity
@@ -157,26 +157,15 @@ fun LauncherSettingsRoute(
         )
     }
 
-    if (uiState.showRestartConfirmDialog) {
-        RestartConfirmDialog(
-            packageName = packageName,
-            onConfirm = {
-                viewModel.forceStopPackage(
-                    onResult = { result ->
-                        when (result) {
-                            is LauncherRestartResult.Failure -> {
-                                Toast.makeText(context, R.string.launcher_force_stop_fail, Toast.LENGTH_SHORT).show()
-                            }
-                            LauncherRestartResult.Success -> {
-                                Toast.makeText(context, R.string.launcher_force_stop_success, Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                )
-            },
-            onDismiss = viewModel::dismissRestartConfirmDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = listOf(ScopeKeys.LAUNCHER, ScopeKeys.SYSTEM_SERVER),
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog,
+        onConfirmSystemReboot = viewModel::restartSystem,
+        onDismissSystemDialog = viewModel::dismissRestartSystemDialog
+    )
 
     if (uiState.showDisableDockWarningDialog) {
         DisableDockWarningDialog(
@@ -871,31 +860,6 @@ private fun GridSliderRow(
         onValueChange = { onValueChanged(it.toInt()) },
         valueRange = 3f..10f,
         steps = 6,
-    )
-}
-
-@Composable
-private fun RestartConfirmDialog(
-    packageName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_restart_xp_title)) },
-        text = {
-            Text(
-                stringResource(R.string.common_restart_xp_message_header) +
-                    packageName +
-                    stringResource(R.string.common_restart_xp_message)
-            )
-        },
-        confirmButton = {
-            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_restart_yes))
-        },
-        dismissButton = {
-            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
-        }
     )
 }
 

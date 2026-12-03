@@ -1,6 +1,5 @@
 package com.qimian233.ztool.screens.gametool
 
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,12 +41,14 @@ import com.qimian233.ztool.data.gametool.GameToolSettingsRepository
 import com.qimian233.ztool.data.gametool.ThermalZoneCatalog
 import com.qimian233.ztool.data.gametool.ThermalZoneHint
 import com.qimian233.ztool.data.gametool.ThermalZoneInfo
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolPopupMenuSettingRow
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSearchableListDialog
 import com.qimian233.ztool.ui.components.ZToolSettingsList
@@ -62,7 +63,6 @@ import com.qimian233.ztool.viewmodel.MistakeTouchMode
 @Composable
 fun GameToolSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     targetId: String? = null
 ) {
@@ -97,7 +97,7 @@ fun GameToolSettingsRoute(
             title = title,
             state = uiState,
             onBack = onBack,
-            onRestart = viewModel::showRestartConfirmDialog,
+            onRestart = viewModel::showRestartScopeDialog,
             onDisableGameAudioChanged = viewModel::setDisableGameAudio,
             onDisguiseDeviceChanged = viewModel::setDisguiseDevice,
             onDisguiseModelChanged = viewModel::setDisguiseModel,
@@ -139,19 +139,15 @@ fun GameToolSettingsRoute(
         )
     }
 
-    if (uiState.showRestartConfirmDialog) {
-        RestartConfirmDialog(
-            packageName = packageName,
-            onConfirm = {
-                viewModel.forceStopPackage(
-                    onFailure = {
-                        Toast.makeText(context, R.string.game_tool_restart_fail_short, Toast.LENGTH_SHORT).show()
-                    }
-                )
-            },
-            onDismiss = viewModel::dismissRestartConfirmDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = listOf(ScopeKeys.GAME_SERVICE, ScopeKeys.SYSTEM_SERVER),
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog,
+        onConfirmSystemReboot = viewModel::restartSystem,
+        onDismissSystemDialog = viewModel::dismissRestartSystemDialog
+    )
 }
 
 private class GameToolSettingsViewModelFactory(
@@ -675,29 +671,4 @@ private fun zoneHintDescriptionRes(hint: ThermalZoneHint): Int = when (hint) {
     ThermalZoneHint.DISPLAY -> R.string.game_tool_soc_temp_zone_desc_display
     ThermalZoneHint.MODEM_RF -> R.string.game_tool_soc_temp_zone_desc_modem
     ThermalZoneHint.OTHER -> R.string.game_tool_soc_temp_zone_desc_other
-}
-
-@Composable
-private fun RestartConfirmDialog(
-    packageName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_restart_xp_title)) },
-        text = {
-            Text(
-                stringResource(R.string.common_restart_xp_message_header) +
-                    packageName +
-                    stringResource(R.string.common_restart_xp_message)
-            )
-        },
-        confirmButton = {
-            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_restart_yes))
-        },
-        dismissButton = {
-            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
-        }
-    )
 }

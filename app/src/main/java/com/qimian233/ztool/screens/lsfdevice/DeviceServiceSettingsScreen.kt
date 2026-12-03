@@ -1,6 +1,5 @@
 package com.qimian233.ztool.screens.lsfdevice
 
-import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,16 +26,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.lsfdevice.DeviceServiceSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
-import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
-import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.viewmodel.DeviceServiceSettingsUiState
 import com.qimian233.ztool.viewmodel.DeviceServiceSettingsViewModel
@@ -44,7 +43,6 @@ import com.qimian233.ztool.viewmodel.DeviceServiceSettingsViewModel
 @Composable
 fun DeviceServiceSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     targetId: String? = null
 ) {
@@ -82,48 +80,19 @@ fun DeviceServiceSettingsRoute(
             onDisableAutoInstallChanged = viewModel::setDisableAutoInstall,
             onDisableAppListReportingChanged = viewModel::setDisableAppListReporting,
             onDisableTabPushoutSdacChanged = viewModel::setDisableTabPushoutSdac,
-            onRestartScope = viewModel::showRestartDialog,
+            onRestartScope = viewModel::showRestartScopeDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
     }
 
-    if (uiState.showRestartDialog) {
-        ZToolDialog(
-            onDismissRequest = viewModel::dismissRestartDialog,
-            title = { Text(stringResource(R.string.common_restart_xp_title)) },
-            text = {
-                Text(
-                    stringResource(R.string.common_restart_xp_message_header) +
-                            packageName + " " +
-                            stringResource(R.string.common_restart_xp_message)
-                )
-            },
-            confirmButton = {
-                ZToolTextButton(
-                    onClick = {
-                        viewModel.restartScope(
-                            onFailure = {
-                                Toast.makeText(
-                                    context,
-                                    R.string.system_update_restart_failed,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        )
-                    },
-                    text = stringResource(R.string.common_restart_yes)
-                )
-            },
-            dismissButton = {
-                ZToolTextButton(
-                    onClick = viewModel::dismissRestartDialog,
-                    text = stringResource(R.string.common_restart_no),
-                    isPrimary = false
-                )
-            }
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = listOf(ScopeKeys.LENOVO_DEVICE_SERVICE, ScopeKeys.TAB_PUSHOUT),
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog
+    )
 }
 
 private class DeviceServiceSettingsViewModelFactory(

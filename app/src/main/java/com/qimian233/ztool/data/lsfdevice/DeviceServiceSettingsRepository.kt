@@ -3,10 +3,9 @@ package com.qimian233.ztool.data.lsfdevice
 import android.content.Context
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.data.keys.PreferenceKeys
-import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.utils.ScopeUtils
-import com.qimian233.ztool.viewmodel.DeviceServiceRestartResult
 import com.qimian233.ztool.viewmodel.DeviceServiceSettingsUiState
 
 class DeviceServiceSettingsRepository(
@@ -41,16 +40,8 @@ class DeviceServiceSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_DISABLE_TAB_PUSHOUT_SDAC, enabled)
     }
 
-    fun restartScope(): DeviceServiceRestartResult {
-        val scopes = ScopeUtils.getScopes(FeatureDestination.DeviceService)
-        return when (val result = ScopeUtils.restartScope(scopes, shellExecutor)) {
-            is ScopeUtils.RestartResult.Success -> DeviceServiceRestartResult.Success
-            is ScopeUtils.RestartResult.PartialSuccess -> DeviceServiceRestartResult.Failure(
-                "Partial failure: ${result.failed.joinToString()}"
-            )
-            is ScopeUtils.RestartResult.Failure -> DeviceServiceRestartResult.Failure(result.message)
-        }
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
 
     companion object {
         private val KEY_DISABLE_PUSH = PreferenceKeys.DISABLE_LSF_DEVICE_PUSH.name

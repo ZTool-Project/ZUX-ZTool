@@ -28,6 +28,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
@@ -305,7 +306,7 @@ private fun RestartScopeDialog(
         text = {
             Text(
                 stringResource(R.string.common_restart_xp_message_header) +
-                    "com.android.systemui，com.zui.wallpapersetting" +
+                    ScopeKeys.SYSTEM_UI.packageName +
                     stringResource(R.string.common_restart_xp_message)
             )
         },

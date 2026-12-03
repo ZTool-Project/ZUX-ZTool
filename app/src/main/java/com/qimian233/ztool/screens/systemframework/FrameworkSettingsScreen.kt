@@ -1,7 +1,6 @@
 package com.qimian233.ztool.screens.systemframework
 
 import android.os.Build
-import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -39,6 +38,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemframework.FrameworkSettingsRepository
 import com.qimian233.ztool.data.pen.PenHapticRedirectRule
 import com.qimian233.ztool.data.pen.PenHapticWaveformCatalog
@@ -52,12 +52,12 @@ import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
 import com.qimian233.ztool.ui.components.ZToolOutlinedTextField
 import com.qimian233.ztool.ui.components.ZToolPopupDialogField
 import com.qimian233.ztool.ui.components.ZToolQuickHelpDialog
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsDivider
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolSliderRow
 import com.qimian233.ztool.ui.components.ZToolSwitchRow
-import com.qimian233.ztool.ui.components.ZToolRestartSystemDialog
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.utils.AppChooserDialog
@@ -103,7 +103,7 @@ fun FrameworkSettingsRoute(
             title = title,
             state = uiState,
             onBack = onBack,
-            onRestart = viewModel::showRestartConfirmDialog,
+            onRestart = viewModel::showRestartScopeDialog,
             onKeepRotationChanged = viewModel::setKeepRotation,
             onForceImmersiveModeChanged = viewModel::setForceImmersiveMode,
             onWorkModePortraitChanged = viewModel::setWorkModePortrait,
@@ -166,23 +166,25 @@ fun FrameworkSettingsRoute(
             onDismiss = viewModel::dismissAiInputInfoDialog
         )
     }
-    val restartFailPrefix = stringResource(R.string.common_restart_fail_prefix)
-    if (uiState.showRestartConfirmDialog) {
-        ZToolRestartSystemDialog(
-            title = stringResource(R.string.system_framework_restart_system_title),
-            message = stringResource(R.string.system_framework_restart_system_message),
-            onConfirm = {
-                viewModel.restartSystem { error ->
-                    Toast.makeText(
-                        context,
-                        restartFailPrefix + error,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            },
-            onDismiss = viewModel::dismissRestartConfirmDialog
-        )
+
+    val scopes = remember {
+        buildList {
+            add(ScopeKeys.SYSTEM_SERVER)
+            add(ScopeKeys.SYSTEM_UI)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) {
+                add(ScopeKeys.DESKTOP_LAUNCHER)
+            }
+        }
     }
+    ZToolRestartScopeDialogs(
+        scopes = scopes,
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog,
+        onConfirmSystemReboot = viewModel::restartSystem,
+        onDismissSystemDialog = viewModel::dismissRestartSystemDialog
+    )
 }
 
 private class FrameworkSettingsViewModelFactory(

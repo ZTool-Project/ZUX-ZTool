@@ -9,9 +9,9 @@ import android.provider.Settings
 import androidx.core.content.edit
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.service.EdgeBubbleService
-import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.data.freeform.FreeformEdgeBubbleConfig
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.utils.EmbeddingConfigManager
 import com.qimian233.ztool.utils.MagiskModuleManager
 import com.qimian233.ztool.utils.ModulePreferencesUtils
@@ -136,10 +136,8 @@ class SettingsDetailRepository(
         prefsUtils.saveBooleanSetting(KEY_ALLOW_ADDING_LANGUAGE, enabled)
     }
 
-    fun forceStopScope() {
-        val scopes = ScopeUtils.getScopes(FeatureDestination.SettingsDetail)
-        ScopeUtils.restartScope(scopes, shellExecutor)
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
 
     fun isModuleEnabled(): Boolean = magiskManager.isModuleEnabled
 

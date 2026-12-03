@@ -383,6 +383,12 @@
     <string name="common_restart_scope_reboot_summary">整机重启</string>
     <string name="common_restart_scope_reboot_cover_hint">已包含系统框架，将通过重启整个系统来应用全部更改。</string>
     <string name="common_restart_scope_reboot_button">重启系统</string>
+    <string name="common_restart_scope_permission_controller_name">权限控制器</string>
+    <string name="common_restart_scope_lenovo_safe_center_name">联想安全中心</string>
+    <string name="common_restart_scope_documents_ui_name">文件选择器</string>
+    <string name="common_restart_scope_wallpaper_settings_name">壁纸与个性化</string>
+    <string name="common_restart_scope_desktop_launcher_name">电脑模式桌面</string>
+    <string name="common_restart_scope_tab_pushout_name">设备服务支持</string>
     <!--游戏助手功能页资源值-->
     <string name="common_select_default">不开启</string>
     <string name="game_tool_select_all_games">全部游戏</string>
@@ -392,7 +398,6 @@
     <string name="game_tool_whitelist_count">已启用 %d 个游戏</string>
     <string name="game_tool_auto_open_prevent_touch_title">自动开启防误触</string>
     <string name="game_tool_auto_open_prevent_touch_summary">在游戏启动时候，允许白名单内或所有游戏自动开启防误触</string>
-    <string name="game_tool_restart_fail_short">重启失败</string>
     <string name="game_tool_function_title">功能拓展</string>
     <string name="game_tool_game_audio_title">禁止处理游戏音频</string>
     <string name="game_tool_game_audio_summary">游戏声音忽大忽小可以尝试开启，需重启系统，建议配合设置中的允许关闭杜比使用</string>
@@ -978,8 +983,6 @@
     <!--启动器功能页的资源值-->
     <string name="launcher_force_stop_title">选择需要保护的APP</string>
     <string name="launcher_protected_apps_summary">已保护%d个应用后台</string>
-    <string name="launcher_force_stop_success">已重启应用进程</string>
-    <string name="launcher_force_stop_fail">重启失败</string>
     <string name="launcher_select_all_app">全部应用</string>
     <string name="launcher_misc_title">杂项</string>
     <string name="launcher_disable_force_stop_enable_title">原生后台管理</string>
@@ -1214,7 +1217,6 @@
     <string name="safe_center_default_allow_autorun_title">后台行为管理</string>
     <string name="safe_center_default_allow_autorun_enable_title">默认允许APP自启</string>
     <string name="safe_center_default_allow_autorun_enable_summary">默认允许所有APP自启动</string>
-    <string name="safe_center_app_process_restarted_message">已重启应用进程</string>
     <string name="common_restart_fail_prefix">重启失败: </string>
 
     <!--配置选择页的资源值-->

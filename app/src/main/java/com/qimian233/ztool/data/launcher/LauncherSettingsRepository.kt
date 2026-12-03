@@ -3,10 +3,11 @@ package com.qimian233.ztool.data.launcher
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.data.freeform.LauncherFreeformTriggerConfig
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.keys.WallpaperZoomModes
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.ForceStopMode
@@ -14,7 +15,8 @@ import com.qimian233.ztool.viewmodel.LauncherSettingsUiState
 import kotlin.math.roundToInt
 
 class LauncherSettingsRepository(
-    private val context: Context
+    private val context: Context,
+    private val shellExecutor: EnhancedShellExecutor = EnhancedShellExecutor.getInstance()
 ) {
     private val prefsUtils = ModulePreferencesUtils(context)
 
@@ -380,16 +382,11 @@ class LauncherSettingsRepository(
             .map { it.packageName }
     }
 
-    fun forceStopPackage(): LauncherRestartResult {
-        val scopes = ScopeUtils.getScopes(FeatureDestination.Launcher)
-        return when (val result = ScopeUtils.restartScope(scopes)) {
-            is ScopeUtils.RestartResult.Success -> LauncherRestartResult.Success
-            is ScopeUtils.RestartResult.PartialSuccess -> LauncherRestartResult.Failure(
-                "Partial failure: ${result.failed.joinToString()}"
-            )
-            is ScopeUtils.RestartResult.Failure -> LauncherRestartResult.Failure(result.message)
-        }
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
+
+    fun restartSystem(): EnhancedShellExecutor.ShellResult =
+        ScopeUtils.rebootSystem(shellExecutor)
 
     private fun loadForceStopWhitelist(): List<String> {
         return prefsUtils.loadStringSetting(KEY_FORCE_STOP_WHITE_LIST, "")
@@ -484,11 +481,6 @@ class LauncherSettingsRepository(
         const val ICON_SCALE_MAX = 3.0f
         private const val ICON_SCALE_DEFAULT = 1.0f
     }
-}
-
-sealed interface LauncherRestartResult {
-    data object Success : LauncherRestartResult
-    data class Failure(val error: String) : LauncherRestartResult
 }
 
 /** One installed third-party icon pack, as listed in the picker. */

@@ -29,16 +29,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
 import com.qimian233.ztool.data.settings.HeaderFrameFitMode
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
-import com.qimian233.ztool.screens.safecenter.RestartConfirmDialog
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
 import com.qimian233.ztool.ui.components.ZToolPageSurface
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
@@ -49,7 +50,6 @@ import com.qimian233.ztool.viewmodel.SettingsDetailViewModel
 @Composable
 fun SettingsDetailRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     onOpenFontManager: () -> Unit = {},
     targetId: String? = null
@@ -126,19 +126,22 @@ fun SettingsDetailRoute(
         onAboutDeviceInfoSoftwareChanged = viewModel::setAboutDeviceInfoSoftware,
         onAboutDeviceInfoHeaderSelected = { aboutDeviceInfoImageLauncher.launch(arrayOf("image/*")) },
         onAllowAddingLanguageChanged = viewModel::setAllowAddingLanguage,
-        onRestartScope = viewModel::showRestartDialog,
+        onRestartScope = viewModel::showRestartScopeDialog,
         )
     }
 
-    if (uiState.showRestartDialog) {
-        RestartConfirmDialog(
-            packageName = packageName,
-            onConfirm = {
-                viewModel.restartScope()
-            },
-            onDismiss = viewModel::dismissRestartDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = listOf(
+            ScopeKeys.SETTINGS,
+            ScopeKeys.PERMISSION_CONTROLLER,
+            ScopeKeys.ZUI_SAFE_CENTER,
+            ScopeKeys.SYSTEM_UI
+        ),
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog
+    )
 }
 
 private class SettingsDetailViewModelFactory(

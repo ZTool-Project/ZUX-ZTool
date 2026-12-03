@@ -6,10 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.gametool.CpuCoreCatalog
 import com.qimian233.ztool.data.gametool.CpuCoreInfo
 import com.qimian233.ztool.data.gametool.DeviceModel
-import com.qimian233.ztool.data.gametool.GameToolRestartResult
 import com.qimian233.ztool.data.gametool.GameToolSettingsRepository
 import com.qimian233.ztool.data.gametool.ThermalZoneInfo
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.utils.ScopeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,7 +35,7 @@ class GameToolSettingsViewModel(
                     availableCpuCores = current.availableCpuCores,
                     availableThermalZones = current.availableThermalZones,
                     showThermalZonePicker = current.showThermalZonePicker,
-                    showRestartConfirmDialog = current.showRestartConfirmDialog
+                    restartState = current.restartState
                 )
             }
         } catch (e: Exception) {
@@ -65,23 +67,35 @@ class GameToolSettingsViewModel(
         }
     }
 
+    private fun markDirty(vararg scopes: Scope) {
+        val current = _uiState.value
+        val updated = current.restartState.markDirty(*scopes)
+        if (updated != current.restartState) {
+            _uiState.value = current.copy(restartState = updated)
+        }
+    }
+
     fun setDisableGameAudio(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disableGameAudio = enabled)
+        markDirty(ScopeKeys.GAME_SERVICE, ScopeKeys.SYSTEM_SERVER)
         repository.saveDisableGameAudio(enabled)
     }
 
     fun setDisguiseDevice(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(disguiseDevice = enabled)
+        markDirty(ScopeKeys.GAME_SERVICE)
         repository.saveDisguiseDevice(enabled)
     }
 
     fun setDisguiseModel(model: DeviceModel) {
         _uiState.value = _uiState.value.copy(disguiseModel = model.code)
+        markDirty(ScopeKeys.GAME_SERVICE)
         repository.saveDisguiseModel(model.code)
     }
 
     fun setFixCpuFrequency(enabled: Boolean) {
         _uiState.update { it.copy(fixCpuFrequency = enabled) }
+        markDirty(ScopeKeys.GAME_SERVICE)
         repository.saveFixCpuFrequency(enabled)
     }
 
@@ -102,6 +116,7 @@ class GameToolSettingsViewModel(
                 cpuFreqNode = nextNode
             )
         }
+        markDirty(ScopeKeys.GAME_SERVICE)
         repository.saveCpuFreqCore(coreIndex)
         if (nextNode != currentState.cpuFreqNode) {
             repository.saveCpuFreqNode(nextNode)
@@ -111,11 +126,13 @@ class GameToolSettingsViewModel(
     fun setCpuFreqNode(node: String) {
         if (node !in CpuCoreCatalog.ALLOWED_FREQ_NODES) return
         _uiState.update { it.copy(cpuFreqNode = node) }
+        markDirty(ScopeKeys.GAME_SERVICE)
         repository.saveCpuFreqNode(node)
     }
 
     fun setFixSocTemperature(enabled: Boolean) {
         _uiState.update { it.copy(fixSocTemperature = enabled) }
+        markDirty(ScopeKeys.GAME_SERVICE)
         repository.saveFixSocTemperature(enabled)
     }
 
@@ -136,11 +153,13 @@ class GameToolSettingsViewModel(
                 showThermalZonePicker = false
             )
         }
+        markDirty(ScopeKeys.GAME_SERVICE)
         repository.saveSocTempZone(type, indexHint)
     }
 
     fun setMistakeTouchMode(mode: MistakeTouchMode) {
         _uiState.value = _uiState.value.copy(mistakeTouchMode = mode)
+        markDirty(ScopeKeys.GAME_SERVICE)
         repository.saveMistakeTouchMode(mode)
     }
 
@@ -149,6 +168,7 @@ class GameToolSettingsViewModel(
             Log.d(TAG, "Selected game package: $it")
         }
         _uiState.value = _uiState.value.copy(targetGamePackages = packageNames)
+        markDirty(ScopeKeys.GAME_SERVICE)
         repository.saveWhitelistPackages(packageNames)
     }
 
@@ -156,21 +176,58 @@ class GameToolSettingsViewModel(
         return repository.loadManagedGamePackages()
     }
 
-    fun showRestartConfirmDialog() {
-        _uiState.value = _uiState.value.copy(showRestartConfirmDialog = true)
+    fun showRestartScopeDialog() {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog())
     }
 
-    fun dismissRestartConfirmDialog() {
-        _uiState.value = _uiState.value.copy(showRestartConfirmDialog = false)
+    fun dismissRestartScopeDialog() {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissScopeDialog())
     }
 
-    fun forceStopPackage(onFailure: () -> Unit) {
-        _uiState.value = _uiState.value.copy(showRestartConfirmDialog = false)
+    fun toggleRestartScope(scope: Scope) {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.toggleScope(scope))
+    }
+
+    fun confirmRestartSelection(onResult: (ScopeUtils.RestartResult) -> Unit) {
+        val current = _uiState.value.restartState
+        if (current.isRestarting || current.selectedRestartScopes.isEmpty()) return
+
+        when (val plan = ScopeUtils.planRestart(current.selectedRestartScopes)) {
+            ScopeUtils.RestartPlan.RebootSystem -> {
+                _uiState.value = _uiState.value.copy(restartState = current.openSystemDialog())
+            }
+            is ScopeUtils.RestartPlan.RestartApps -> {
+                _uiState.value = _uiState.value.copy(restartState = current.beginAppRestart())
+                viewModelScope.launch(Dispatchers.IO) {
+                    val result = repository.restartScopes(plan.scopes)
+                    withContext(Dispatchers.Main) {
+                        val latest = _uiState.value
+                        _uiState.value = latest.copy(
+                            restartState = latest.restartState.finishAppRestart(plan.scopes, result)
+                        )
+                        onResult(result)
+                    }
+                }
+            }
+        }
+    }
+
+    fun dismissRestartSystemDialog() {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissSystemDialog())
+    }
+
+    fun restartSystem(onFailure: (String) -> Unit) {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissSystemDialog())
         viewModelScope.launch(Dispatchers.IO) {
-            val result = repository.forceStopPackage()
-            if (result is GameToolRestartResult.Failure) {
+            val result = repository.restartSystem()
+            if (!result.isSuccess) {
                 withContext(Dispatchers.Main) {
-                    onFailure()
+                    onFailure(result.error.ifBlank { result.output })
                 }
             }
         }
@@ -203,7 +260,7 @@ data class GameToolSettingsUiState(
     val showThermalZonePicker: Boolean = false,
     val mistakeTouchMode: MistakeTouchMode = MistakeTouchMode.Default,
     val targetGamePackages: List<String> = emptyList(),
-    val showRestartConfirmDialog: Boolean = false
+    val restartState: ScopeRestartUiState = ScopeRestartUiState()
 ) {
     val whitelistCount: Int
         get() = targetGamePackages.size
