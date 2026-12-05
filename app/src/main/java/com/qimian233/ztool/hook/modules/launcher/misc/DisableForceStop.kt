@@ -1,6 +1,7 @@
 package com.qimian233.ztool.hook.modules.launcher.misc
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.os.Build
 import com.google.gson.JsonObject
@@ -12,6 +13,7 @@ import com.qimian233.ztool.hook.base.DexIndexStore
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import java.util.ArrayList
 
 /**
@@ -102,9 +104,150 @@ class DisableForceStop : AppHookModule() {
     }
 
     private fun hookZuiLauncherAndroid16(classLoader: ClassLoader, module: JsonObject?) {
+        if (hookForceStopTask(classLoader, module)) {
+            return
+        }
         hookForceStopHelper(classLoader, module)
         hookDismissTasks(classLoader, module)
         hookLegacyOverviewUtilities(classLoader)
+    }
+
+    private fun hookForceStopTask(classLoader: ClassLoader, module: JsonObject?): Boolean {
+        val forceStopTaskClass = resolveForceStopTaskClass(classLoader, module) ?: return false
+        var installed = false
+
+        val helperMethodName = readString(module, DexIndexConstants.Keys.FORCE_STOP_METHOD)
+            ?: "removeAppProcess"
+        val helperParams = parseParamTypes(
+            classLoader,
+            readString(module, DexIndexConstants.Keys.FORCE_STOP_PARAMS)
+        ) ?: arrayOf(
+            Context::class.java,
+            String::class.java,
+            Int::class.javaPrimitiveType!!
+        )
+        runCatching {
+            val method = runCatching {
+                forceStopTaskClass.getDeclaredMethod(helperMethodName, *helperParams)
+            }.getOrElse {
+                forceStopTaskClass.getDeclaredMethod(
+                    "removeAppProcess",
+                    Context::class.java,
+                    String::class.java,
+                    Int::class.javaPrimitiveType!!
+                )
+            }
+            hookForceStopKillMethod(method, "hook_165")
+            installed = true
+            logger.info("DisableForceStop: hooked ${forceStopTaskClass.name}#${method.name}")
+        }.onFailure {
+            logger.warn("DisableForceStop: ForceStopTask removeAppProcess failed: ${it.message}")
+        }
+
+        val syncMethodName = readString(module, DexIndexConstants.Keys.FORCE_STOP_SYNC_METHOD)
+            ?: "syncRemoveAppProcess"
+        runCatching {
+            val method = runCatching {
+                forceStopTaskClass.getDeclaredMethod(
+                    syncMethodName,
+                    Context::class.java,
+                    String::class.java,
+                    Int::class.javaPrimitiveType!!
+                )
+            }.getOrElse {
+                forceStopTaskClass.getDeclaredMethod(syncMethodName, *helperParams)
+            }
+            hookForceStopKillMethod(method, "force_stop_sync")
+            installed = true
+            logger.info("DisableForceStop: hooked ${forceStopTaskClass.name}#${method.name}")
+        }.onFailure {
+            logger.warn("DisableForceStop: ForceStopTask syncRemoveAppProcess failed: ${it.message}")
+        }
+
+        val batchMethodName = readString(module, DexIndexConstants.Keys.FORCE_STOP_BATCH_FILTER_METHOD)
+        val batchMethod = findBatchFilterMethod(forceStopTaskClass, batchMethodName)
+        if (batchMethod != null) {
+            hookWithId(batchMethod, "force_stop_batch_filter") { chain ->
+                val pkgName = chain.args.getOrNull(1) as? String
+                if (pkgName != null && isProtectedPackage(pkgName)) {
+                    logger.trace("ForceStopTask: excluded protected app from batch kill: $pkgName")
+                    return@hookWithId false
+                }
+                logger.trace("ForceStopTask: allow batch kill for: $pkgName")
+                chain.proceed()
+            }
+            installed = true
+            logger.info("DisableForceStop: hooked ${forceStopTaskClass.name}#${batchMethod.name}")
+        } else {
+            logger.warn("DisableForceStop: ForceStopTask batch filter method absent on ${forceStopTaskClass.name}")
+        }
+        return installed
+    }
+
+    private fun resolveForceStopTaskClass(classLoader: ClassLoader, module: JsonObject?): Class<*>? {
+        val indexedClassName = readString(module, DexIndexConstants.Keys.FORCE_STOP_CLASS)
+        val hasTaskKeys = readString(module, DexIndexConstants.Keys.FORCE_STOP_SYNC_METHOD) != null ||
+            readString(module, DexIndexConstants.Keys.FORCE_STOP_BATCH_FILTER_METHOD) != null
+        if (indexedClassName != null && (hasTaskKeys || indexedClassName == DEFAULT_FORCE_STOP_TASK_CLASS)) {
+            runCatching { return classLoader.loadClass(indexedClassName) }
+        }
+        runCatching { return classLoader.loadClass(DEFAULT_FORCE_STOP_TASK_CLASS) }
+        if (indexedClassName != null && !hasTaskKeys) {
+            val candidate = runCatching { classLoader.loadClass(indexedClassName) }.getOrNull()
+            if (candidate != null && (
+                    runCatching {
+                        candidate.getDeclaredMethod(
+                            "syncRemoveAppProcess",
+                            Context::class.java,
+                            String::class.java,
+                            Int::class.javaPrimitiveType!!
+                        )
+                    }.isSuccess || findBatchFilterMethod(candidate, null) != null
+                )
+            ) {
+                return candidate
+            }
+        }
+        return null
+    }
+
+    private fun findBatchFilterMethod(clazz: Class<*>, indexedName: String?): Method? {
+        val expectedParams = arrayOf<Class<*>>(
+            Activity::class.java,
+            String::class.java,
+            List::class.java,
+            List::class.java,
+            List::class.java
+        )
+        if (indexedName != null) {
+            runCatching {
+                val method = clazz.getDeclaredMethod(indexedName, *expectedParams)
+                if (method.returnType == Boolean::class.javaPrimitiveType) {
+                    return method
+                }
+            }
+        }
+        return clazz.declaredMethods.singleOrNull {
+            !Modifier.isStatic(it.modifiers) &&
+                it.returnType == Boolean::class.javaPrimitiveType &&
+                it.parameterTypes.contentEquals(expectedParams)
+        }
+    }
+
+    private fun hookForceStopKillMethod(method: Method, hookId: String) {
+        val paramTypes = method.parameterTypes
+        val pkgIndex = paramTypes.indexOfFirst { it == String::class.java }
+        val uidIndex = paramTypes.indexOfFirst { it == Int::class.javaPrimitiveType }
+        hookWithId(method, hookId) { chain ->
+            val pkgName = if (pkgIndex >= 0) chain.args.getOrNull(pkgIndex) as? String else null
+            val uid = if (uidIndex >= 0) chain.args.getOrNull(uidIndex) as? Int ?: -1 else -1
+            if (pkgName != null && isProtectedPackage(pkgName)) {
+                logger.trace("Android 16+: Blocked forced killing app in whitelist: $pkgName (UID: $uid)")
+                return@hookWithId null
+            }
+            logger.trace("Android 16+: Allow forced killing app: $pkgName")
+            chain.proceed()
+        }
     }
 
     private fun hookForceStopHelper(classLoader: ClassLoader, module: JsonObject?) {
@@ -483,6 +626,7 @@ class DisableForceStop : AppHookModule() {
     }
 
     private companion object {
+        const val DEFAULT_FORCE_STOP_TASK_CLASS = "com.zui.launcher.util.ForceStopTask"
         const val LEGACY_OVERVIEW_UTILITIES_CLASS = "com.zui.launcher.util.OverviewUtilities"
         const val DEFAULT_DISMISS_UTILS_CLASS = "com.android.quickstep.views.RecentsDismissUtils"
         const val DEFAULT_DISMISS_METHOD = "dismissTasks"

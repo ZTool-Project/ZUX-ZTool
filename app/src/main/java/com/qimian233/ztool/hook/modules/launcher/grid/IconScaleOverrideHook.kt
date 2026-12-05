@@ -14,9 +14,9 @@ import java.lang.reflect.Constructor
 /**
  * Overrides the launcher's custom icon scale without the 0.6..1.3 host clamp.
  *
- * Hooks Utilities#getCustomedIconScale on pre-18.6 builds; on 18.6+ where that
- * helper was inlined, writes customIconScale before DeviceProfile.<init> and
- * after InvariantDeviceProfile#initGrid so all derived profiles see it.
+ * Hooks UtilitiesZux#getCustomedIconScale on 18.6.0 stable; falls back to
+ * InvariantDeviceProfile#initGrid + DeviceProfile.<init> on 18.6.0-beta, then
+ * legacy Utilities#getCustomedIconScale on pre-18.6 builds.
  */
 @SuppressLint("PrivateApi")
 class IconScaleOverrideHook : AppHookModule() {
@@ -31,22 +31,22 @@ class IconScaleOverrideHook : AppHookModule() {
             ?.getAsJsonObject(DexIndexConstants.JSON_MODULES)
             ?.getAsJsonObject(DexIndexConstants.ModuleKeys.LAUNCHER_ICON_SCALE_OVERRIDE)
 
-        val legacyMethodName = readString(module, DexIndexConstants.Keys.ICON_SCALE_LEGACY_UTILS_METHOD)
-        val legacyMethod = if (legacyMethodName != null || module == null) {
-            runCatching {
-                val utilitiesClass = classLoader.loadClass("com.android.launcher3.Utilities")
-                findMethod(utilitiesClass, legacyMethodName ?: "getCustomedIconScale", Context::class.java)
-            }.getOrNull()
-        } else {
-            null
-        }
-        if (legacyMethod != null) {
-            hookWithId(legacyMethod, "launcher_icon_scale_override") { chain ->
+        val zuxUtilsClassName = readString(module, DexIndexConstants.Keys.ICON_SCALE_ZUX_UTILS_CLASS)
+            ?: DEFAULT_ZUX_UTILS_CLASS
+        val zuxUtilsMethodName = readString(module, DexIndexConstants.Keys.ICON_SCALE_ZUX_UTILS_METHOD)
+            ?: "getCustomedIconScale"
+        val zuxUtilsMethod = runCatching {
+            val zuxUtilsClass = classLoader.loadClass(zuxUtilsClassName)
+            findMethod(zuxUtilsClass, zuxUtilsMethodName, Context::class.java)
+                .takeIf { it.returnType == Float::class.javaPrimitiveType }
+        }.getOrNull()
+        if (zuxUtilsMethod != null) {
+            hookWithId(zuxUtilsMethod, "launcher_icon_scale_override_zux") { chain ->
                 val scale = readOverrideScale() ?: return@hookWithId chain.proceed()
-                logger.debug("IconScale: overriding customIconScale -> $scale")
+                logger.debug("IconScale: overriding UtilitiesZux customIconScale -> $scale")
                 scale
             }
-            logger.info("IconScaleOverrideHook installed (legacy Utilities#getCustomedIconScale)")
+            logger.info("IconScaleOverrideHook installed ($zuxUtilsClassName#$zuxUtilsMethodName)")
             return
         }
 
@@ -89,9 +89,28 @@ class IconScaleOverrideHook : AppHookModule() {
                 result
             }
             logger.info("IconScaleOverrideHook installed ($idpClassName#$initGridName + $dpClassName.<init>)")
+            return
         } catch (th: Throwable) {
-            logger.error("IconScale: failed to resolve 18.6+ scale targets, aborting", th)
+            logger.debug("IconScale: 18.6.0-beta IDP/DP path absent, trying legacy Utilities: ${th.message}")
         }
+
+        val legacyMethodName = readString(module, DexIndexConstants.Keys.ICON_SCALE_LEGACY_UTILS_METHOD)
+        val legacyMethod = runCatching {
+            val utilitiesClass = classLoader.loadClass("com.android.launcher3.Utilities")
+            findMethod(utilitiesClass, legacyMethodName ?: "getCustomedIconScale", Context::class.java)
+                .takeIf { it.returnType == Float::class.javaPrimitiveType }
+        }.getOrNull()
+        if (legacyMethod != null) {
+            hookWithId(legacyMethod, "launcher_icon_scale_override") { chain ->
+                val scale = readOverrideScale() ?: return@hookWithId chain.proceed()
+                logger.debug("IconScale: overriding customIconScale -> $scale")
+                scale
+            }
+            logger.info("IconScaleOverrideHook installed (legacy Utilities#getCustomedIconScale)")
+            return
+        }
+
+        logger.error("IconScale: failed to resolve any scale target, aborting")
     }
 
     private fun readOverrideScale(): Float? {
@@ -144,5 +163,9 @@ class IconScaleOverrideHook : AppHookModule() {
         } else {
             classLoader.loadClass(name)
         }
+    }
+
+    private companion object {
+        const val DEFAULT_ZUX_UTILS_CLASS = "com.zui.launcher.UtilitiesZux"
     }
 }

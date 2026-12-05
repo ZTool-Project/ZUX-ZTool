@@ -73,8 +73,8 @@ class LauncherFreeformSwipeTriggerHook : AppHookModule() {
         val consumerClass = classLoader.loadClass(OTHER_ACTIVITY_CONSUMER_CLASS)
         val onMotionEventMethod =
             findMethod(consumerClass, "onMotionEvent", MotionEvent::class.java)
-        val activePointerIdField = findField(consumerClass, "mActivePointerId")
-        val interactionHandlerField = findField(consumerClass, "mInteractionHandler")
+        val activePointerIdField = resolveActivePointerIdField(consumerClass, module)
+        val interactionHandlerField = resolveInteractionHandlerField(classLoader, consumerClass, module)
 
         val windowManagerImplClass = classLoader.loadClass(WINDOW_MANAGER_IMPL_CLASS)
         val addViewMethod = findMethod(
@@ -450,6 +450,44 @@ class LauncherFreeformSwipeTriggerHook : AppHookModule() {
             }?.apply { isAccessible = true }
                 ?: throw NoSuchMethodException("LongSwipeView setViewPercent(float) not found")
         }
+    }
+
+    private fun resolveInteractionHandlerField(
+        classLoader: ClassLoader,
+        consumerClass: Class<*>,
+        module: JsonObject?
+    ): Field {
+        val absHandlerClass = runCatching { classLoader.loadClass(ABS_SWIPE_UP_HANDLER) }.getOrNull()
+        readString(module, DexIndexConstants.Keys.SWIPE_TRIGGER_CONSUMER_HANDLER_FIELD)?.let { name ->
+            runCatching {
+                val field = findField(consumerClass, name)
+                if (absHandlerClass == null || absHandlerClass.isAssignableFrom(field.type)) {
+                    return field
+                }
+            }
+        }
+        if (absHandlerClass != null) {
+            consumerClass.declaredFields
+                .singleOrNull { !Modifier.isStatic(it.modifiers) && absHandlerClass.isAssignableFrom(it.type) }
+                ?.apply { isAccessible = true }
+                ?.let { return it }
+        }
+        return findField(consumerClass, "mInteractionHandler")
+    }
+
+    private fun resolveActivePointerIdField(
+        consumerClass: Class<*>,
+        module: JsonObject?
+    ): Field {
+        readString(module, DexIndexConstants.Keys.SWIPE_TRIGGER_CONSUMER_POINTER_ID_FIELD)?.let { name ->
+            runCatching {
+                val field = findField(consumerClass, name)
+                if (field.type == Int::class.javaPrimitiveType) {
+                    return field
+                }
+            }
+        }
+        return findField(consumerClass, "mActivePointerId")
     }
 
     private fun readString(module: JsonObject?, key: String): String? =

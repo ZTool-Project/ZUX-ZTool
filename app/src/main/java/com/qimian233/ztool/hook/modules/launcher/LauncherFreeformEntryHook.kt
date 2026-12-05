@@ -162,23 +162,42 @@ class LauncherFreeformEntryHook : AppHookModule() {
         val isSwipeForSplitField = runCatching { findField(swipeHandlerClass, "mIsSwipeForSplit") }.getOrNull()
         val continuingLastField = runCatching { findField(swipeHandlerClass, "mContinuingLastGesture") }.getOrNull()
         val dpField = runCatching { findField(swipeHandlerClass, "mDp") }.getOrNull()
-        val devicePropsField = dpField?.type?.let {
-            runCatching { findField(it, "mDeviceProperties") }.getOrNull()
+        val dpType = dpField?.type
+        val getDevicePropsMethod = dpType?.let {
+            runCatching { findMethod(it, "getDeviceProperties") }.getOrNull()
         }
-        val isLargeScreenField = devicePropsField?.type?.let {
-            runCatching { findField(it, "isLargeScreen") }.getOrNull()
+        val devicePropsField = if (getDevicePropsMethod == null) {
+            dpType?.let { runCatching { findField(it, "mDeviceProperties") }.getOrNull() }
+        } else {
+            null
         }
-        val isLandscapeField = devicePropsField?.type?.let {
-            runCatching { findField(it, "isLandscape") }.getOrNull()
+        val propsClass = getDevicePropsMethod?.returnType ?: devicePropsField?.type
+        val isLargeScreenMethod = propsClass?.let {
+            runCatching { findMethod(it, "isLargeScreen") }.getOrNull()
+        }
+        val isLargeScreenField = if (isLargeScreenMethod == null) {
+            propsClass?.let { runCatching { findField(it, "isLargeScreen") }.getOrNull() }
+        } else {
+            null
+        }
+        val isLandscapeMethod = propsClass?.let {
+            runCatching { findMethod(it, "isLandscape") }.getOrNull()
+        }
+        val isLandscapeField = if (isLandscapeMethod == null) {
+            propsClass?.let { runCatching { findField(it, "isLandscape") }.getOrNull() }
+        } else {
+            null
         }
         if (!warnedMissingSwipeFields) {
             val missing = buildList {
                 if (isSwipeForSplitField == null) add("mIsSwipeForSplit")
                 if (continuingLastField == null) add("mContinuingLastGesture")
                 if (dpField == null) add("mDp")
-                if (devicePropsField == null) add("mDeviceProperties")
-                if (isLargeScreenField == null) add("isLargeScreen")
-                if (isLandscapeField == null) add("isLandscape")
+                if (getDevicePropsMethod == null && devicePropsField == null) {
+                    add("getDeviceProperties/mDeviceProperties")
+                }
+                if (isLargeScreenMethod == null && isLargeScreenField == null) add("isLargeScreen")
+                if (isLandscapeMethod == null && isLandscapeField == null) add("isLandscape")
             }
             if (missing.isNotEmpty()) {
                 warnedMissingSwipeFields = true
@@ -197,8 +216,11 @@ class LauncherFreeformEntryHook : AppHookModule() {
                 val screenEligible = isSwipeScreenEligible(
                     instance,
                     dpField,
+                    getDevicePropsMethod,
                     devicePropsField,
+                    isLargeScreenMethod,
                     isLargeScreenField,
+                    isLandscapeMethod,
                     isLandscapeField
                 )
                 if (taskInfo != null && !isSwipeForSplit && !continuingLast && screenEligible) {
@@ -231,18 +253,31 @@ class LauncherFreeformEntryHook : AppHookModule() {
     private fun isSwipeScreenEligible(
         instance: Any,
         dpField: Field?,
+        getDevicePropsMethod: Method?,
         devicePropsField: Field?,
+        isLargeScreenMethod: Method?,
         isLargeScreenField: Field?,
+        isLandscapeMethod: Method?,
         isLandscapeField: Field?
     ): Boolean {
-        if (dpField == null || devicePropsField == null ||
-            isLargeScreenField == null || isLandscapeField == null
-        ) {
-            return true
-        }
+        if (dpField == null) return true
         val dp = dpField.get(instance) ?: return true
-        val props = devicePropsField.get(dp) ?: return true
-        return isLargeScreenField.getBoolean(props) || !isLandscapeField.getBoolean(props)
+        val props = when {
+            getDevicePropsMethod != null -> getDevicePropsMethod.invoke(dp)
+            devicePropsField != null -> devicePropsField.get(dp)
+            else -> null
+        } ?: return true
+        val isLargeScreen = when {
+            isLargeScreenMethod != null -> isLargeScreenMethod.invoke(props) as? Boolean
+            isLargeScreenField != null -> isLargeScreenField.getBoolean(props)
+            else -> null
+        } ?: return true
+        val isLandscape = when {
+            isLandscapeMethod != null -> isLandscapeMethod.invoke(props) as? Boolean
+            isLandscapeField != null -> isLandscapeField.getBoolean(props)
+            else -> null
+        } ?: return true
+        return isLargeScreen || !isLandscape
     }
 
     private fun readString(module: JsonObject?, key: String): String? =

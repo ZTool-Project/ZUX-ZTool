@@ -51,6 +51,7 @@ class ZuiLauncherHotseatHook : AppHookModule() {
         val createProfileParams = readString(module, DexIndexConstants.Keys.HOTSEAT_CREATE_PROFILE_PARAMS)
         val recalcMethod = readString(module, DexIndexConstants.Keys.HOTSEAT_RECALC_METHOD)
         val recalcParams = readString(module, DexIndexConstants.Keys.HOTSEAT_RECALC_PARAMS)
+        val initGridMethod = readString(module, DexIndexConstants.Keys.HOTSEAT_INIT_GRID_METHOD)
 
         logger.info("Hooking ZUI Launcher hotseat limit")
 
@@ -67,7 +68,7 @@ class ZuiLauncherHotseatHook : AppHookModule() {
             hookSpaceChecks(classLoader)
             hookDeviceProfile(classLoader, hasCalcHelper)
             hookAddItemMethods(classLoader)
-            hookDatabaseHotseatLimit(classLoader)
+            hookDatabaseHotseatLimit(classLoader, initGridMethod)
             hookLoaderCursorMethods(classLoader, loaderCursorBMethod)
             hookDatabaseOperations(classLoader)
             hookCellLayoutMethods(classLoader)
@@ -354,7 +355,7 @@ class ZuiLauncherHotseatHook : AppHookModule() {
         }
     }
 
-    private fun hookDatabaseHotseatLimit(classLoader: ClassLoader) {
+    private fun hookDatabaseHotseatLimit(classLoader: ClassLoader, indexedInitGridMethod: String?) {
         val invProfileClass = loadClassOrNull(classLoader, INVARIANT_DP_CLASS)
         if (invProfileClass == null) {
             logger.error("Failed to hook database hotseat limit: InvariantDeviceProfile missing")
@@ -386,8 +387,12 @@ class ZuiLauncherHotseatHook : AppHookModule() {
             return
         }
 
-        tryGetDeclared(invProfileClass, "initGrid", String::class.java)?.let { initGrid ->
-            hookWithId(initGrid, "hotseat_init_grid") { chain ->
+        val initGrid = indexedInitGridMethod
+            ?.let { tryGetDeclared(invProfileClass, it, String::class.java) }
+            ?.takeIf { it.returnType == Void.TYPE }
+            ?: tryGetDeclared(invProfileClass, "initGrid", String::class.java)
+        initGrid?.let { method ->
+            hookWithId(method, "hotseat_init_grid") { chain ->
                 val result = chain.proceed()
                 chain.thisObject?.let { raiseInvHotseatFields(it, numField, numShownField) }
                 result
@@ -644,7 +649,11 @@ class ZuiLauncherHotseatHook : AppHookModule() {
 
     private fun parseParamTypes(classLoader: ClassLoader, raw: String): Array<Class<*>>? =
         runCatching {
-            raw.split(",").map { resolveType(classLoader, it.trim()) }.toTypedArray()
+            if (raw.isBlank()) {
+                emptyArray()
+            } else {
+                raw.split(",").map { resolveType(classLoader, it.trim()) }.toTypedArray()
+            }
         }.getOrNull()
 
     private fun resolveType(classLoader: ClassLoader, name: String): Class<*> = when (name) {

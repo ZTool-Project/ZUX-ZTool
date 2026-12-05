@@ -8,6 +8,8 @@ import com.qimian233.ztool.dexindex.base.DexIndexConstants
 import com.qimian233.ztool.hook.base.AppHookModule
 import com.qimian233.ztool.hook.base.DexIndexStore
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
+import java.lang.reflect.Field
+import java.lang.reflect.Modifier
 
 /** Hides recent apps in the launcher taskbar and ZuiHotseat dock. */
 @SuppressLint("PrivateApi")
@@ -29,8 +31,15 @@ class DisableRecentAppsDisplay : AppHookModule() {
         val onChangedMethodName = module?.get(DexIndexConstants.Keys.RECENT_APPS_ON_CHANGED_METHOD)
             ?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotEmpty() }
             ?: DEFAULT_ON_CHANGED_METHOD
+        val canShowFieldName = module?.get(DexIndexConstants.Keys.RECENT_APPS_CAN_SHOW_FIELD)
+            ?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotEmpty() }
 
-        hookTaskbarRecentAppsController(classLoader, controllerClassName, onChangedMethodName)
+        hookTaskbarRecentAppsController(
+            classLoader,
+            controllerClassName,
+            onChangedMethodName,
+            canShowFieldName
+        )
         hookLegacyTaskbarUtilities(classLoader)
         hookHotseatRecentUsedShow(classLoader)
     }
@@ -38,18 +47,47 @@ class DisableRecentAppsDisplay : AppHookModule() {
     private fun hookTaskbarRecentAppsController(
         classLoader: ClassLoader,
         controllerClassName: String,
-        onChangedMethodName: String
+        onChangedMethodName: String,
+        canShowFieldName: String?
     ) {
         try {
             val controllerClass = classLoader.loadClass(controllerClassName)
             val onChangedMethod = findMethod(controllerClass, onChangedMethodName)
-            val canShowField = runCatching {
-                findField(controllerClass, "canShowRecentApps")
-            }.getOrNull()
+            val canShowField = resolveBooleanField(
+                controllerClass,
+                canShowFieldName,
+                "canShowRecentApps"
+            )
+            val setCanShowMethod = if (canShowField == null) {
+                runCatching {
+                    findMethod(
+                        controllerClass,
+                        "setCanShowRecentApps",
+                        Boolean::class.javaPrimitiveType
+                    )
+                }.getOrNull()
+            } else {
+                null
+            }
+            val getCanShowMethod = if (canShowField == null && setCanShowMethod != null) {
+                runCatching {
+                    findMethod(controllerClass, "getCanShowRecentApps")
+                }.getOrNull()?.takeIf { it.returnType == Boolean::class.javaPrimitiveType }
+            } else {
+                null
+            }
             hookWithId(onChangedMethod, "hook_taskbar_recent_apps") { chain ->
                 val instance = chain.thisObject
-                if (instance != null && canShowField != null) {
-                    runCatching { canShowField.setBoolean(instance, false) }
+                if (instance != null) {
+                    if (canShowField != null) {
+                        runCatching { canShowField.setBoolean(instance, false) }
+                    } else if (setCanShowMethod != null && getCanShowMethod != null) {
+                        runCatching {
+                            if (getCanShowMethod.invoke(instance) as? Boolean == true) {
+                                setCanShowMethod.invoke(instance, false)
+                            }
+                        }
+                    }
                 }
                 chain.proceed()
             }
@@ -57,6 +95,20 @@ class DisableRecentAppsDisplay : AppHookModule() {
         } catch (t: Throwable) {
             logger.debug("DisableRecentAppsDisplay: TaskbarRecentAppsController absent: ${t.message}")
         }
+    }
+
+    private fun resolveBooleanField(
+        owner: Class<*>,
+        indexedName: String?,
+        fallbackName: String
+    ): Field? {
+        if (indexedName != null) {
+            runCatching { findField(owner, indexedName) }.getOrNull()
+                ?.takeIf { !Modifier.isStatic(it.modifiers) && it.type == Boolean::class.javaPrimitiveType }
+                ?.let { return it }
+        }
+        return runCatching { findField(owner, fallbackName) }.getOrNull()
+            ?.takeIf { !Modifier.isStatic(it.modifiers) && it.type == Boolean::class.javaPrimitiveType }
     }
 
     private fun hookLegacyTaskbarUtilities(classLoader: ClassLoader) {

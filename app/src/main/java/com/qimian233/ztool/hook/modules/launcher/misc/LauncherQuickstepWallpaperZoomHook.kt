@@ -6,13 +6,18 @@ import android.app.WallpaperManager
 import android.graphics.PointF
 import android.os.IBinder
 import android.view.MotionEvent
+import com.google.gson.JsonObject
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.keys.WallpaperZoomModes
+import com.qimian233.ztool.dexindex.base.DexIndexConstants
 import com.qimian233.ztool.hook.base.AppHookModule
+import com.qimian233.ztool.hook.base.DexIndexStore
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -53,6 +58,10 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
             null
         }
 
+        val module = DexIndexStore.lookup(xposed, ScopeKeys.LAUNCHER.packageName)
+            ?.getAsJsonObject(DexIndexConstants.JSON_MODULES)
+            ?.getAsJsonObject(DexIndexConstants.ModuleKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM)
+
         val statefulActivityClass: Class<*>
         val getZoomUtilsMethod: Method
         val zoomUtilsZoomMethod: Method
@@ -60,12 +69,8 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
             statefulActivityClass = classLoader.loadClass(STATEFUL_ACTIVITY)
             getZoomUtilsMethod = findMethod(statefulActivityClass, "getWallpaperZoomUtils")
             val zoomUtilsClass = getZoomUtilsMethod.returnType
-            zoomUtilsZoomMethod = zoomUtilsClass.declaredMethods.firstOrNull { method ->
-                method.parameterTypes.size == 1 &&
-                    method.parameterTypes[0] == Boolean::class.javaPrimitiveType &&
-                    method.returnType == Void.TYPE
-            }?.apply { isAccessible = true }
-                ?: throw NoSuchMethodException("No void(boolean) method on ${zoomUtilsClass.name}")
+            zoomUtilsZoomMethod = resolveZoomUtilsMethod(zoomUtilsClass, module)
+                ?: throw NoSuchMethodException("No void(boolean) zoom method on ${zoomUtilsClass.name}")
         } catch (t: Throwable) {
             logger.error("Failed to resolve StatefulActivity wallpaper zoom utils", t)
             return
@@ -85,15 +90,17 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
             classLoader,
             statefulActivityClass,
             getZoomUtilsMethod,
-            zoomUtilsZoomMethod
+            zoomUtilsZoomMethod,
+            module
         )
         hookHomeOverviewTouchController(
             classLoader,
             statefulActivityClass,
             getZoomUtilsMethod,
-            zoomUtilsZoomMethod
+            zoomUtilsZoomMethod,
+            module
         )
-        hookDepthController(classLoader, ordinalField)
+        hookDepthController(classLoader, ordinalField, module)
         hookAppSwipeUpHandlers(
             classLoader,
             statefulActivityClass,
@@ -101,6 +108,23 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
             zoomUtilsZoomMethod
         )
         logger.info("LauncherQuickstepWallpaperZoomHook installed")
+    }
+
+    private fun resolveZoomUtilsMethod(zoomUtilsClass: Class<*>, module: JsonObject?): Method? {
+        val indexedName = readString(module, DexIndexConstants.Keys.WALLPAPER_ZOOM_UTILS_METHOD)
+        if (indexedName != null) {
+            optionalMethod(zoomUtilsClass, indexedName, Boolean::class.javaPrimitiveType)
+                ?.takeIf { it.returnType == Void.TYPE }
+                ?.let { return it }
+        }
+        optionalMethod(zoomUtilsClass, "zoom", Boolean::class.javaPrimitiveType)
+            ?.takeIf { it.returnType == Void.TYPE }
+            ?.let { return it }
+        return zoomUtilsClass.declaredMethods.singleOrNull { method ->
+            method.parameterTypes.size == 1 &&
+                method.parameterTypes[0] == Boolean::class.javaPrimitiveType &&
+                method.returnType == Void.TYPE
+        }?.apply { isAccessible = true }
     }
 
     private fun hookZoomUtilsGate(zoomUtilsZoomMethod: Method) {
@@ -170,14 +194,32 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
         classLoader: ClassLoader,
         statefulActivityClass: Class<*>,
         getZoomUtilsMethod: Method,
-        zoomUtilsZoomMethod: Method
+        zoomUtilsZoomMethod: Method,
+        module: JsonObject?
     ) {
         try {
             val detectorClass = classLoader.loadClass(BOTH_AXES_SWIPE_DETECTOR)
-            val mListenerField = findField(detectorClass, "mListener")
-            val listenerClass = mListenerField.type
-            val mXRangeField = optionalField(listenerClass, "mXRange")
-            val mLauncherField = findField(listenerClass, "mLauncher")
+            val mListenerField = resolveDetectorListenerField(classLoader, detectorClass, module)
+                ?: throw NoSuchFieldException("mListener in ${detectorClass.name}")
+
+            val indexedLauncherName = readString(
+                module,
+                DexIndexConstants.Keys.WALLPAPER_ZOOM_QUICKSWITCH_LAUNCHER_FIELD
+            )
+            val indexedXRangeName = readString(
+                module,
+                DexIndexConstants.Keys.WALLPAPER_ZOOM_QUICKSWITCH_XRANGE_FIELD
+            )
+            val listenerFieldsCache = ConcurrentHashMap<Class<*>, QuickSwitchFields>()
+
+            fun fieldsFor(listener: Any): QuickSwitchFields {
+                val cls = listener.javaClass
+                return listenerFieldsCache[cls] ?: resolveQuickSwitchFields(
+                    cls,
+                    indexedLauncherName,
+                    indexedXRangeName
+                ).also { listenerFieldsCache.putIfAbsent(cls, it) }
+            }
 
             val dragStartMethod = findMethod(
                 detectorClass,
@@ -193,7 +235,7 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
                 if (!isSettling) {
                     val detector = chain.thisObject ?: return@hookWithId result
                     val listener = mListenerField.get(detector) ?: return@hookWithId result
-                    val launcher = mLauncherField.get(listener)
+                    val launcher = fieldsFor(listener).launcherField?.get(listener)
                     if (launcher != null && statefulActivityClass.isInstance(launcher)) {
                         getZoomUtilsMethod.invoke(launcher)?.let {
                             zoomUtilsZoomMethod.invoke(it, true)
@@ -217,8 +259,10 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
                 val detector = chain.thisObject ?: return@hookWithId result
                 val point = chain.getArg(0) as? PointF ?: return@hookWithId result
                 val listener = mListenerField.get(detector) ?: return@hookWithId result
-                val launcher = mLauncherField.get(listener) as? Activity ?: return@hookWithId result
-                val xRange = mXRangeField?.getFloat(listener) ?: 0f
+                val fields = fieldsFor(listener)
+                val launcher = fields.launcherField?.get(listener) as? Activity
+                    ?: return@hookWithId result
+                val xRange = fields.xRangeField?.getFloat(listener) ?: 0f
                 if (xRange > 0f) {
                     val progress = (max(0f, point.x) / xRange).coerceIn(0f, 1f)
                     dispatchZoom(launcher, progress)
@@ -230,17 +274,68 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
         }
     }
 
+    private fun resolveDetectorListenerField(
+        classLoader: ClassLoader,
+        detectorClass: Class<*>,
+        module: JsonObject?
+    ): Field? {
+        val indexedName = readString(module, DexIndexConstants.Keys.WALLPAPER_ZOOM_DETECTOR_LISTENER_FIELD)
+        if (indexedName != null) {
+            optionalField(detectorClass, indexedName)
+                ?.takeIf { !Modifier.isStatic(it.modifiers) && !it.type.isPrimitive }
+                ?.let { return it }
+        }
+        val listenerInterface = loadClassOrNull(classLoader, BOTH_AXES_SWIPE_DETECTOR_LISTENER)
+        if (listenerInterface != null) {
+            detectorClass.declaredFields.singleOrNull {
+                !Modifier.isStatic(it.modifiers) && it.type == listenerInterface
+            }?.apply { isAccessible = true }?.let { return it }
+        }
+        return optionalField(detectorClass, "mListener")
+            ?.takeIf { !Modifier.isStatic(it.modifiers) }
+    }
+
+    private fun resolveQuickSwitchFields(
+        concreteClass: Class<*>,
+        indexedLauncherName: String?,
+        indexedXRangeName: String?
+    ): QuickSwitchFields {
+        val launcherField = resolveActivityField(concreteClass, indexedLauncherName)
+        val xRangeField = resolveTypedField(
+            concreteClass,
+            indexedXRangeName,
+            "mXRange",
+            Float::class.javaPrimitiveType!!
+        )
+        return QuickSwitchFields(launcherField, xRangeField)
+    }
+
     private fun hookHomeOverviewTouchController(
         classLoader: ClassLoader,
         statefulActivityClass: Class<*>,
         getZoomUtilsMethod: Method,
-        zoomUtilsZoomMethod: Method
+        zoomUtilsZoomMethod: Method,
+        module: JsonObject?
     ) {
         try {
             val ctrlClass = classLoader.loadClass(NO_BUTTON_NAVBAR_TO_OVERVIEW_CONTROLLER)
-            val handlingOverviewMethod = findMethod(ctrlClass, "handlingOverviewAnim")
-            val mLauncherField = findField(ctrlClass, "mLauncher")
-            val mStartedOverviewField = findField(ctrlClass, "mStartedOverview")
+            val indexedHandlingName = readString(
+                module,
+                DexIndexConstants.Keys.WALLPAPER_ZOOM_HOME_HANDLING_METHOD
+            )
+            val handlingOverviewMethod = indexedHandlingName?.let { name ->
+                optionalMethod(ctrlClass, name)?.takeIf { it.returnType == Boolean::class.javaPrimitiveType }
+            } ?: findMethod(ctrlClass, "handlingOverviewAnim")
+            val mLauncherField = resolveActivityField(
+                ctrlClass,
+                readString(module, DexIndexConstants.Keys.WALLPAPER_ZOOM_HOME_LAUNCHER_FIELD)
+            ) ?: throw NoSuchFieldException("mLauncher in ${ctrlClass.name}")
+            val mStartedOverviewField = resolveTypedField(
+                ctrlClass,
+                readString(module, DexIndexConstants.Keys.WALLPAPER_ZOOM_HOME_STARTED_FIELD),
+                "mStartedOverview",
+                Boolean::class.javaPrimitiveType!!
+            ) ?: throw NoSuchFieldException("mStartedOverview in ${ctrlClass.name}")
 
             val onDragStartMethod = findMethod(
                 ctrlClass,
@@ -310,16 +405,35 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
         }
     }
 
-    private fun hookDepthController(classLoader: ClassLoader, ordinalField: Field?) {
+    private fun hookDepthController(
+        classLoader: ClassLoader,
+        ordinalField: Field?,
+        module: JsonObject?
+    ) {
         try {
             val depthClass = classLoader.loadClass(BASE_DEPTH_CONTROLLER_IMPL)
-            val setDepthMethod = findMethod(depthClass, "setDepth", Float::class.javaPrimitiveType)
+            val indexedSetDepthName = readString(
+                module,
+                DexIndexConstants.Keys.WALLPAPER_ZOOM_DEPTH_SET_METHOD
+            )
+            val setDepthMethod = indexedSetDepthName?.let { name ->
+                optionalMethod(depthClass, name, Float::class.javaPrimitiveType)
+                    ?.takeIf { it.returnType == Void.TYPE }
+            } ?: findMethod(depthClass, "setDepth", Float::class.javaPrimitiveType)
             val mContainerField = findField(depthClass, "mContainer")
-            val mDepthField = findField(depthClass, "mDepth")
+            val mDepthField = resolveTypedField(
+                depthClass,
+                readString(module, DexIndexConstants.Keys.WALLPAPER_ZOOM_DEPTH_FIELD),
+                "mDepth",
+                Float::class.javaPrimitiveType!!
+            ) ?: throw NoSuchFieldException("mDepth in ${depthClass.name}")
 
             val launcherClass = loadClassOrNull(classLoader, LAUNCHER_CLASS)
+            val getStateManagerMethod = launcherClass?.let { optionalMethod(it, "getStateManager") }
             val mStateManagerField = launcherClass?.let { optionalField(it, "mStateManager") }
-            val smClass = mStateManagerField?.type
+            val smClass = getStateManagerMethod?.returnType ?: mStateManagerField?.type
+            val getStateMethod = smClass?.let { optionalMethod(it, "getState") }
+            val getTargetStateMethod = smClass?.let { optionalMethod(it, "getTargetState") }
             val mStateField = smClass?.let { optionalField(it, "mState") }
             val mConfigField = smClass?.let { optionalField(it, "mConfig") }
             val mTargetStateField = mConfigField?.type?.let { optionalField(it, "targetState") }
@@ -337,16 +451,32 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
 
                 var currentOrdinal = -1
                 var targetOrdinal = -1
+                val canReadCurState = getStateMethod != null || mStateField != null
+                val canReadTargetState = getTargetStateMethod != null ||
+                    (mConfigField != null && mTargetStateField != null)
                 if (launcherClass != null && launcherClass.isInstance(activity) &&
-                    mStateManagerField != null && mStateField != null &&
-                    mConfigField != null && mTargetStateField != null && ordinalField != null
+                    (getStateManagerMethod != null || mStateManagerField != null) &&
+                    canReadCurState && canReadTargetState && ordinalField != null
                 ) {
-                    val sm = mStateManagerField.get(activity)
-                    val curState = sm?.let { mStateField.get(it) }
-                    val cfg = sm?.let { mConfigField.get(it) }
-                    val tgtState = cfg?.let { mTargetStateField.get(it) }
-                    if (curState != null) currentOrdinal = ordinalField.getInt(curState)
-                    targetOrdinal = if (tgtState != null) ordinalField.getInt(tgtState) else currentOrdinal
+                    val sm = getStateManagerMethod?.invoke(activity) ?: mStateManagerField?.get(activity)
+                    val curState = sm?.let {
+                        if (getStateMethod != null) getStateMethod.invoke(it) else mStateField?.get(it)
+                    }
+                    val tgtState = sm?.let {
+                        if (getTargetStateMethod != null) {
+                            getTargetStateMethod.invoke(it)
+                        } else {
+                            mConfigField?.get(it)?.let { cfg -> mTargetStateField?.get(cfg) }
+                        }
+                    }
+                    if (curState != null && ordinalField.declaringClass.isInstance(curState)) {
+                        currentOrdinal = ordinalField.getInt(curState)
+                    }
+                    targetOrdinal = if (tgtState != null && ordinalField.declaringClass.isInstance(tgtState)) {
+                        ordinalField.getInt(tgtState)
+                    } else {
+                        currentOrdinal
+                    }
                     if ((currentOrdinal == ORDINAL_ALL_APPS || targetOrdinal == ORDINAL_ALL_APPS) &&
                         currentOrdinal !in OVERVIEW_FAMILY_ORDINALS &&
                         targetOrdinal !in OVERVIEW_FAMILY_ORDINALS
@@ -472,6 +602,62 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
         PreferenceKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM_MODE.default
     }
 
+    private fun readString(module: JsonObject?, key: String): String? =
+        module?.get(key)?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotEmpty() }
+
+    private fun resolveActivityField(owner: Class<*>, indexedName: String?): Field? {
+        if (indexedName != null) {
+            optionalField(owner, indexedName)
+                ?.takeIf { !Modifier.isStatic(it.modifiers) && Activity::class.java.isAssignableFrom(it.type) }
+                ?.let { return it }
+        }
+        optionalField(owner, "mLauncher")
+            ?.takeIf { !Modifier.isStatic(it.modifiers) && Activity::class.java.isAssignableFrom(it.type) }
+            ?.let { return it }
+        return findSingleActivityField(owner)
+    }
+
+    private fun findSingleActivityField(startClass: Class<*>): Field? {
+        var current: Class<*>? = startClass
+        while (current != null && current != Any::class.java) {
+            val candidates = current.declaredFields.filter {
+                !Modifier.isStatic(it.modifiers) && Activity::class.java.isAssignableFrom(it.type)
+            }
+            if (candidates.size == 1) {
+                return candidates[0].apply { isAccessible = true }
+            }
+            if (candidates.size > 1) return null
+            current = current.superclass
+        }
+        return null
+    }
+
+    private fun resolveTypedField(
+        owner: Class<*>,
+        indexedName: String?,
+        fallbackName: String,
+        expectedType: Class<*>
+    ): Field? {
+        if (indexedName != null) {
+            optionalField(owner, indexedName)
+                ?.takeIf { !Modifier.isStatic(it.modifiers) && it.type == expectedType }
+                ?.let { return it }
+        }
+        return optionalField(owner, fallbackName)
+            ?.takeIf { !Modifier.isStatic(it.modifiers) && it.type == expectedType }
+    }
+
+    private fun optionalMethod(
+        startClass: Class<*>,
+        name: String,
+        vararg parameterTypes: Class<*>?
+    ): Method? =
+        try {
+            findMethod(startClass, name, *parameterTypes)
+        } catch (_: NoSuchMethodException) {
+            null
+        }
+
     private fun loadClassOrNull(classLoader: ClassLoader, name: String): Class<*>? =
         try {
             classLoader.loadClass(name)
@@ -486,6 +672,11 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
             null
         }
 
+    private class QuickSwitchFields(
+        val launcherField: Field?,
+        val xRangeField: Field?
+    )
+
     companion object {
         private const val STATEFUL_ACTIVITY = "com.android.launcher3.statemanager.StatefulActivity"
         private const val LAUNCHER_CLASS = "com.android.launcher3.Launcher"
@@ -495,6 +686,8 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
             "com.android.launcher3.uioverrides.states.BackgroundAppState"
         private const val BOTH_AXES_SWIPE_DETECTOR =
             "com.android.launcher3.touch.BothAxesSwipeDetector"
+        private const val BOTH_AXES_SWIPE_DETECTOR_LISTENER =
+            $$"com.android.launcher3.touch.BothAxesSwipeDetector$Listener"
         private const val NO_BUTTON_NAVBAR_TO_OVERVIEW_CONTROLLER =
             "com.android.launcher3.uioverrides.touchcontrollers.NoButtonNavbarToOverviewTouchController"
         private const val BASE_DEPTH_CONTROLLER_IMPL =

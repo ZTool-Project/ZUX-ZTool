@@ -5,6 +5,7 @@ import com.qimian233.ztool.data.keys.PreferenceKeys
 /** Constants for the offline DexKit index. */
 object DexIndexConstants {
 
+    // v15 updates LauncherDexIndexer for ZUX Launcher 18.6.0 (Android 17) and adds WallpaperZoom keys.
     // v14 adds FreeformSidebarDexIndexer for SidebarDisableAutoHideHook.
     // v13 adds LauncherFreeformSwipeTriggerHook keys.
     // v12 adds BigFolderExternalTitleHook keys.
@@ -15,7 +16,7 @@ object DexIndexConstants {
     // v7 adds LauncherFreeformEntryHook keys for R8-obfuscated A17 ZUI Launcher.
     // v6 rebuilds existing SystemUI indexes for ordered paths and typed callback matching.
     // See docs/research/systemui_charging_animation_android17.md for earlier versions.
-    const val SCHEMA_VERSION = 14
+    const val SCHEMA_VERSION = 15
 
     const val JSON_SCHEMA_VERSION = "schemaVersion"
     const val JSON_GENERATED_AT = "generatedAt"
@@ -52,6 +53,7 @@ object DexIndexConstants {
         val LAUNCHER_ICON_SCALE_OVERRIDE = PreferenceKeys.LAUNCHER_ICON_SCALE_OVERRIDE.name
         val LAUNCHER_APP_ICON_UNMASK = PreferenceKeys.LAUNCHER_APP_ICON_UNMASK.name
         val LAUNCHER_ICON_PACK = PreferenceKeys.LAUNCHER_ICON_PACK.name
+        val LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM = PreferenceKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM.name
         val NO_CHARGE_ANIMATION = PreferenceKeys.NO_CHARGE_ANIMATION.name
         val SYSTEMUI_NETWORK_SPEED_DOUBLELAYER = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_DOUBLELAYER.name
         val BYPASS_SHARE_WARNING = PreferenceKeys.BYPASS_SHARE_WARNING.name
@@ -72,6 +74,8 @@ object DexIndexConstants {
         const val FORCE_STOP_CLASS = "forceStopClass"
         const val FORCE_STOP_METHOD = "forceStopMethod"
         const val FORCE_STOP_PARAMS = "forceStopParams"
+        const val FORCE_STOP_SYNC_METHOD = "forceStopSyncMethod"
+        const val FORCE_STOP_BATCH_FILTER_METHOD = "forceStopBatchFilterMethod"
         const val FORCE_STOP_DISMISS_CLASS = "forceStopDismissClass"
         const val FORCE_STOP_DISMISS_METHOD = "forceStopDismissMethod"
         const val FORCE_STOP_DISMISS_PARAMS = "forceStopDismissParams"
@@ -82,6 +86,7 @@ object DexIndexConstants {
         const val HOTSEAT_CREATE_PROFILE_PARAMS = "hotseatCreateProfileParams"
         const val HOTSEAT_RECALC_METHOD = "hotseatRecalcMethod"
         const val HOTSEAT_RECALC_PARAMS = "hotseatRecalcParams"
+        const val HOTSEAT_INIT_GRID_METHOD = "hotseatInitGridMethod"
         // DisableDockBackground (see docs/research/zui_launcher_dock_background.md)
         const val DOCK_PAINT_FIELDS = "dockPaintFields"
         const val DOCK_SPLIT_LINE_VIEW_FIELD = "dockSplitLineViewField"
@@ -90,6 +95,7 @@ object DexIndexConstants {
         // DisableRecentAppsDisplay
         const val RECENT_APPS_CONTROLLER_CLASS = "recentAppsControllerClass"
         const val RECENT_APPS_ON_CHANGED_METHOD = "recentAppsOnChangedMethod"
+        const val RECENT_APPS_CAN_SHOW_FIELD = "recentAppsCanShowField"
         // BatchUninstall
         const val BATCH_UNINSTALL_UPDATE_UI_METHOD = "batchUninstallUpdateUiMethod"
         const val BATCH_UNINSTALL_CLEAR_METHOD = "batchUninstallClearMethod"
@@ -114,6 +120,8 @@ object DexIndexConstants {
         const val SWIPE_TRIGGER_LONG_SWIPE_VIEW_FIELD = "swipeTriggerLongSwipeViewField"
         const val SWIPE_TRIGGER_LONG_SWIPE_VIEW_UPDATE_METHOD = "swipeTriggerLongSwipeViewUpdateMethod"
         const val SWIPE_TRIGGER_LONG_SWIPE_VIEW_SET_PERCENT_METHOD = "swipeTriggerLongSwipeViewSetPercentMethod"
+        const val SWIPE_TRIGGER_CONSUMER_HANDLER_FIELD = "swipeTriggerConsumerHandlerField"
+        const val SWIPE_TRIGGER_CONSUMER_POINTER_ID_FIELD = "swipeTriggerConsumerPointerIdField"
         // BluePointRemovalHook
         const val BLUE_POINT_CLASS = "bluePointClass"
         const val BLUE_POINT_IS_PACKAGE_NEW_METHOD = "bluePointIsPackageNewMethod"
@@ -166,11 +174,30 @@ object DexIndexConstants {
         const val BIG_FOLDER_ALIGN_PIM_FIRST_PAGE_FIELD = "bigFolderAlignPimFirstPageField"
         const val BIG_FOLDER_ALIGN_PIM_DRAW_PARAMS_METHOD = "bigFolderAlignPimDrawParamsMethod"
         const val BIG_FOLDER_ALIGN_PIM_CHECK_CLICK_METHOD = "bigFolderAlignPimCheckClickMethod"
+        const val BIG_FOLDER_ALIGN_PIM_CHECK_CLICK_PARAMS = "bigFolderAlignPimCheckClickParams"
         const val BIG_FOLDER_ALIGN_PIM_ICON_SIZE_FIELD = "bigFolderAlignPimIconSizeField"
         const val BIG_FOLDER_ALIGN_FAM_ICON_FIELD = "bigFolderAlignFamIconField"
         const val BIG_FOLDER_ALIGN_FAM_TMP_PARAMS_FIELD = "bigFolderAlignFamTmpParamsField"
         const val BIG_FOLDER_ALIGN_FAM_COMPUTE_BIG_ANIM_METHOD = "bigFolderAlignFamComputeBigAnimMethod"
         const val BIG_FOLDER_ALIGN_FAM_COMPUTE_BIG_ANIM_PARAMS = "bigFolderAlignFamComputeBigAnimParams"
+        const val BIG_FOLDER_ALIGN_PARAMS_SCALE_FIELD = "bigFolderAlignParamsScaleField"
+        const val BIG_FOLDER_ALIGN_FI_TRANSFORM_DURATION_FIELD = "bigFolderAlignFiTransformDurationField"
+        const val BIG_FOLDER_ALIGN_FI_TRANSFORM_INTERPOLATOR_FIELD = "bigFolderAlignFiTransformInterpolatorField"
+        const val BIG_FOLDER_ALIGN_PB_CELL_WIDTH_BIG_FIELD = "bigFolderAlignPbCellWidthBigField"
+        const val BIG_FOLDER_ALIGN_PB_CELL_HEIGHT_BIG_FIELD = "bigFolderAlignPbCellHeightBigField"
+        const val BIG_FOLDER_ALIGN_PB_PRE_RECT_FIELD = "bigFolderAlignPbPreRectField"
+        const val BIG_FOLDER_ALIGN_PB_DST_RECT_FIELD = "bigFolderAlignPbDstRectField"
+        const val BIG_FOLDER_ALIGN_PB_OFFSET_L_FIELD = "bigFolderAlignPbOffsetLField"
+        const val BIG_FOLDER_ALIGN_PB_OFFSET_T_FIELD = "bigFolderAlignPbOffsetTField"
+        const val BIG_FOLDER_ALIGN_PB_OFFSET_R_FIELD = "bigFolderAlignPbOffsetRField"
+        const val BIG_FOLDER_ALIGN_PB_OFFSET_B_FIELD = "bigFolderAlignPbOffsetBField"
+        const val BIG_FOLDER_ALIGN_PB_USE_BEFORE_BG_FIELD = "bigFolderAlignPbUseBeforeBgField"
+        const val BIG_FOLDER_ALIGN_PIM_PRE_PARAMS_FIELD = "bigFolderAlignPimPreParamsField"
+        const val BIG_FOLDER_ALIGN_PIM_OFFSET_X_FIELD = "bigFolderAlignPimOffsetXField"
+        const val BIG_FOLDER_ALIGN_PIM_OFFSET_Y_FIELD = "bigFolderAlignPimOffsetYField"
+        const val BIG_FOLDER_ALIGN_PIM_DST_WIDTH_FIELD = "bigFolderAlignPimDstWidthField"
+        const val BIG_FOLDER_ALIGN_PIM_DST_HEIGHT_FIELD = "bigFolderAlignPimDstHeightField"
+        const val BIG_FOLDER_ALIGN_PIM_HANDLE_ANIM_FIELD = "bigFolderAlignPimHandleAnimField"
         // BigFolderExternalTitleHook
         const val BIG_FOLDER_EXT_TITLE_FI_ACTIVITY_FIELD = "bigFolderExtTitleFiActivityField"
         const val BIG_FOLDER_EXT_TITLE_FI_SET_NAME_SIZE_METHOD =
@@ -181,6 +208,8 @@ object DexIndexConstants {
             "bigFolderExtTitleFiSetIconMarginMethod"
         const val BIG_FOLDER_EXT_TITLE_FI_SET_NAME_COLOR_METHOD =
             "bigFolderExtTitleFiSetNameColorMethod"
+        const val BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_STATIC_METHOD =
+            "bigFolderExtTitleResizeLabelStaticMethod"
         const val BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_LISTENER_CLASS =
             "bigFolderExtTitleResizeLabelListenerClass"
         const val BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_PB_FIELD =
@@ -207,6 +236,8 @@ object DexIndexConstants {
         const val WIDE_GRID_CELL_LP_CLASS = "wideGridCellLpClass"
         const val WIDE_GRID_CELL_LP_LOCKED_FIELD = "wideGridCellLpLockedField"
         // IconScaleOverrideHook
+        const val ICON_SCALE_ZUX_UTILS_CLASS = "iconScaleZuxUtilsClass"
+        const val ICON_SCALE_ZUX_UTILS_METHOD = "iconScaleZuxUtilsMethod"
         const val ICON_SCALE_LEGACY_UTILS_METHOD = "iconScaleLegacyUtilsMethod"
         const val ICON_SCALE_IDP_CLASS = "iconScaleIdpClass"
         const val ICON_SCALE_IDP_INIT_GRID_METHOD = "iconScaleIdpInitGridMethod"
@@ -245,6 +276,16 @@ object DexIndexConstants {
         const val ICON_PACK_OVERRIDES_PARAMS = "iconPackOverridesParams"
         const val ICON_PACK_STATE_METHOD = "iconPackStateMethod"
         const val ICON_PACK_APPEND_METHOD = "iconPackAppendMethod"
+        // LauncherQuickstepWallpaperZoomHook
+        const val WALLPAPER_ZOOM_UTILS_METHOD = "wallpaperZoomUtilsMethod"
+        const val WALLPAPER_ZOOM_DETECTOR_LISTENER_FIELD = "wallpaperZoomDetectorListenerField"
+        const val WALLPAPER_ZOOM_QUICKSWITCH_LAUNCHER_FIELD = "wallpaperZoomQuickswitchLauncherField"
+        const val WALLPAPER_ZOOM_QUICKSWITCH_XRANGE_FIELD = "wallpaperZoomQuickswitchXRangeField"
+        const val WALLPAPER_ZOOM_HOME_HANDLING_METHOD = "wallpaperZoomHomeHandlingMethod"
+        const val WALLPAPER_ZOOM_HOME_LAUNCHER_FIELD = "wallpaperZoomHomeLauncherField"
+        const val WALLPAPER_ZOOM_HOME_STARTED_FIELD = "wallpaperZoomHomeStartedField"
+        const val WALLPAPER_ZOOM_DEPTH_SET_METHOD = "wallpaperZoomDepthSetMethod"
+        const val WALLPAPER_ZOOM_DEPTH_FIELD = "wallpaperZoomDepthField"
         // NoChargeAnimation
         const val HANDLER_FIELD_NAME = "handlerFieldName"
         const val TARGET_CLASS = "targetClass"

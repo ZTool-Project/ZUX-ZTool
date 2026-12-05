@@ -57,6 +57,10 @@ class LauncherDexIndexer : DexIndexer {
         modules.add(DexIndexConstants.ModuleKeys.LAUNCHER_ICON_SCALE_OVERRIDE, indexIconScaleOverride(bridge))
         modules.add(DexIndexConstants.ModuleKeys.LAUNCHER_APP_ICON_UNMASK, indexLauncherAppIconUnmask(bridge))
         modules.add(DexIndexConstants.ModuleKeys.LAUNCHER_ICON_PACK, indexLauncherIconPack(bridge))
+        modules.add(
+            DexIndexConstants.ModuleKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM,
+            indexLauncherQuickstepWallpaperZoom(bridge)
+        )
         return modules
     }
 
@@ -104,7 +108,12 @@ class LauncherDexIndexer : DexIndexer {
                     m.paramTypeNames.sorted() == listOf("boolean", "java.util.List", viewClass.name).sorted()
             }
 
-            dataMethod = if (hotWordViewClass != null && setHotDataMethod != null) {
+            dataMethod = viewClass.methods.singleOrNull { m ->
+                isNormalInstanceMethod(m) &&
+                    m.name == "handleWordView" &&
+                    m.returnTypeName == "void" &&
+                    m.paramTypeNames == listOf("java.util.List")
+            } ?: if (hotWordViewClass != null && setHotDataMethod != null) {
                 bridge.findMethod {
                     matcher {
                         declaredClass = viewClass.name
@@ -160,25 +169,21 @@ class LauncherDexIndexer : DexIndexer {
                 out.addProperty(DexIndexConstants.Keys.CLEAN_SEARCH_HOTWORD_FIELD, hotWordField.name)
                 Log.i(TAG, "CleanGlobalSearch: hotWordField = ${hotWordField.name}")
 
-                // Only emit legacy init method when onFinishInflate does not touch hotWordField.
-                val inflatedInline = bridge.findMethod {
-                    matcher {
-                        declaredClass = viewClass.name
-                        name = "onFinishInflate"
-                        paramTypes()
-                        usingFields {
-                            add {
-                                declaredClass = viewClass.name
-                                name = hotWordField.name
-                            }
-                        }
-                    }
-                }.isNotEmpty()
-                if (!inflatedInline) {
-                    val legacyInit = bridge.findMethod {
+                val exactHotWordInit = viewClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.name == "hotWordView" &&
+                        it.returnTypeName == "void" &&
+                        it.paramCount == 0
+                }
+                if (exactHotWordInit != null) {
+                    out.addProperty(DexIndexConstants.Keys.HOTWORD_INIT_METHOD, exactHotWordInit.name)
+                    Log.i(TAG, "CleanGlobalSearch: init = ${exactHotWordInit.name}")
+                } else {
+                    // Only emit legacy init method when onFinishInflate does not touch hotWordField.
+                    val inflatedInline = bridge.findMethod {
                         matcher {
                             declaredClass = viewClass.name
-                            returnType = "void"
+                            name = "onFinishInflate"
                             paramTypes()
                             usingFields {
                                 add {
@@ -187,10 +192,25 @@ class LauncherDexIndexer : DexIndexer {
                                 }
                             }
                         }
-                    }.singleOrNull { isNormalInstanceMethod(it) && it.name != "onFinishInflate" }
-                    if (legacyInit != null) {
-                        out.addProperty(DexIndexConstants.Keys.HOTWORD_INIT_METHOD, legacyInit.name)
-                        Log.i(TAG, "CleanGlobalSearch: legacy init = ${legacyInit.name}")
+                    }.isNotEmpty()
+                    if (!inflatedInline) {
+                        val legacyInit = bridge.findMethod {
+                            matcher {
+                                declaredClass = viewClass.name
+                                returnType = "void"
+                                paramTypes()
+                                usingFields {
+                                    add {
+                                        declaredClass = viewClass.name
+                                        name = hotWordField.name
+                                    }
+                                }
+                            }
+                        }.singleOrNull { isNormalInstanceMethod(it) && it.name != "onFinishInflate" }
+                        if (legacyInit != null) {
+                            out.addProperty(DexIndexConstants.Keys.HOTWORD_INIT_METHOD, legacyInit.name)
+                            Log.i(TAG, "CleanGlobalSearch: legacy init = ${legacyInit.name}")
+                        }
                     }
                 }
             }
@@ -199,7 +219,12 @@ class LauncherDexIndexer : DexIndexer {
         }
 
         try {
-            val hintMethod = bridge.findMethod {
+            val hintMethod = viewClass.methods.singleOrNull {
+                isNormalInstanceMethod(it) &&
+                    it.name == "setHotWordHint" &&
+                    it.returnTypeName == "void" &&
+                    it.paramCount == 0
+            } ?: bridge.findMethod {
                 matcher {
                     declaredClass = viewClass.name
                     returnType = "void"
@@ -234,37 +259,82 @@ class LauncherDexIndexer : DexIndexer {
 
     private fun indexDisableForceStop(bridge: DexKitBridge): JsonObject {
         val out = JsonObject()
+        var forceStopClassName: String? = null
+        var forceStopMethodName: String? = null
+        var syncMethodName: String? = null
+
         try {
             // Omit searchPackages because R8 relocates OverviewUtilities out of com.zui.launcher.
             val expectedParamsSorted = listOf("android.content.Context", "int", "java.lang.String")
-            val forceStop = bridge.findMethod {
+            val candidates = bridge.findMethod {
                 matcher {
                     modifiers = Modifier.STATIC
                     returnType = "void"
                     paramCount = 3
                     usingStrings("removeAppProcess: skip alive-protected pkg=")
                 }
-            }.singleOrNull { md ->
-                md.paramTypeNames.sorted() == expectedParamsSorted
-            } ?: bridge.findMethod {
-                matcher {
-                    declaredClass = "com.zui.launcher.util.OverviewUtilities"
-                    paramTypes("android.content.Context", "java.lang.String", "int")
-                    returnType = "void"
-                }
-            }.singleOrNull { md ->
-                md.name != "removeAppProcess"
+            }.filter { md ->
+                isNormalMethod(md) && md.paramTypeNames.sorted() == expectedParamsSorted
+            }
+
+            val byClass = candidates.groupBy { it.className }
+            val (forceStop, syncMethod) = if (byClass.size == 1) {
+                val methods = byClass.values.single()
+                val primary = methods.firstOrNull { it.name == "removeAppProcess" } ?: methods.firstOrNull()
+                val sync = methods.firstOrNull { it.name == "syncRemoveAppProcess" }
+                    ?: methods.takeIf { it.size == 2 }?.firstOrNull { it.name != primary?.name }
+                primary to sync
+            } else {
+                val legacy = bridge.findMethod {
+                    matcher {
+                        declaredClass = "com.zui.launcher.util.OverviewUtilities"
+                        paramTypes("android.content.Context", "java.lang.String", "int")
+                        returnType = "void"
+                    }
+                }.singleOrNull { md -> md.name != "removeAppProcess" }
+                legacy to null
             }
 
             if (forceStop != null) {
+                forceStopClassName = forceStop.className
+                forceStopMethodName = forceStop.name
                 val params = forceStop.paramTypeNames.joinToString(",")
                 out.addProperty(DexIndexConstants.Keys.FORCE_STOP_CLASS, forceStop.className)
                 out.addProperty(DexIndexConstants.Keys.FORCE_STOP_METHOD, forceStop.name)
                 out.addProperty(DexIndexConstants.Keys.FORCE_STOP_PARAMS, params)
                 Log.i(TAG, "DisableForceStop: helper = ${forceStop.className}.${forceStop.name}($params)")
             }
+            if (syncMethod != null) {
+                syncMethodName = syncMethod.name
+                out.addProperty(DexIndexConstants.Keys.FORCE_STOP_SYNC_METHOD, syncMethod.name)
+                Log.i(TAG, "DisableForceStop: syncHelper = ${syncMethod.className}.${syncMethod.name}")
+            }
         } catch (t: Throwable) {
             Log.w(TAG, "DisableForceStop: helper query failed", t)
+        }
+
+        if (forceStopClassName != null) {
+            try {
+                val batchFilter = bridge.findMethod {
+                    matcher {
+                        declaredClass = forceStopClassName
+                        returnType = "boolean"
+                        paramTypes(
+                            "android.app.Activity",
+                            "java.lang.String",
+                            "java.util.List",
+                            "java.util.List",
+                            "java.util.List"
+                        )
+                    }
+                }.singleOrNull { isNormalInstanceMethod(it) }
+                if (batchFilter != null) {
+                    out.addProperty(DexIndexConstants.Keys.FORCE_STOP_BATCH_FILTER_METHOD, batchFilter.name)
+                    Log.i(TAG, "DisableForceStop: batchFilter = $forceStopClassName.${batchFilter.name}")
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "DisableForceStop: batchFilter query failed", t)
+            }
         }
 
         try {
@@ -278,6 +348,27 @@ class LauncherDexIndexer : DexIndexer {
                     )
                 }
             }.singleOrNull { isNormalInstanceMethod(it) }
+                ?: run {
+                    val targetClass = forceStopClassName
+                    val targetMethods = listOfNotNull(syncMethodName, forceStopMethodName).distinct()
+                    if (targetClass != null && targetMethods.isNotEmpty()) {
+                        val candidates = bridge.findMethod {
+                            matcher {
+                                returnType = "void"
+                                paramTypes("com.android.systemui.shared.recents.model.Task")
+                            }
+                        }.filter { md ->
+                            isNormalInstanceMethod(md) &&
+                                md.invokes.any { inv ->
+                                    inv.className == targetClass && inv.name in targetMethods
+                                }
+                        }
+                        candidates.singleOrNull()
+                            ?: candidates.singleOrNull { it.className.contains("RecentsDismissUtils") }
+                    } else {
+                        null
+                    }
+                }
             if (dismissMethod != null) {
                 val params = dismissMethod.paramTypeNames.joinToString(",")
                 out.addProperty(DexIndexConstants.Keys.FORCE_STOP_DISMISS_CLASS, dismissMethod.className)
@@ -313,15 +404,16 @@ class LauncherDexIndexer : DexIndexer {
 
         var calcClassName: String? = null
         try {
-            val createProfile = bridge.findMethod {
+            val createCandidates = bridge.findMethod {
                 matcher {
-                    modifiers = Modifier.STATIC
                     returnType = "com.android.launcher3.deviceprofile.HotseatProfile"
                     paramCount = 8
                 }
-            }.singleOrNull { md ->
-                md.paramTypeNames.sorted() == CREATE_HOTSEAT_PROFILE_PARAMS_SORTED
+            }.filter { md ->
+                isNormalMethod(md) && md.paramTypeNames.sorted() == CREATE_HOTSEAT_PROFILE_PARAMS_SORTED
             }
+            val createProfile = createCandidates.singleOrNull { Modifier.isStatic(it.modifiers) }
+                ?: createCandidates.singleOrNull()
             if (createProfile != null) {
                 calcClassName = createProfile.className
                 val params = createProfile.paramTypeNames.joinToString(",")
@@ -335,16 +427,17 @@ class LauncherDexIndexer : DexIndexer {
         }
 
         try {
-            val recalcMethod = bridge.findMethod {
+            val recalcCandidates = bridge.findMethod {
                 matcher {
                     if (calcClassName != null) declaredClass = calcClassName
-                    modifiers = Modifier.STATIC
                     returnType = "com.android.launcher3.deviceprofile.HotseatWithBorderAndSpace"
                     paramCount = 8
                 }
-            }.singleOrNull { md ->
-                md.paramTypeNames.sorted() == RECALC_HOTSEAT_PARAMS_SORTED
+            }.filter { md ->
+                isNormalMethod(md) && md.paramTypeNames.sorted() == RECALC_HOTSEAT_PARAMS_SORTED
             }
+            val recalcMethod = recalcCandidates.singleOrNull { Modifier.isStatic(it.modifiers) }
+                ?: recalcCandidates.singleOrNull()
             if (recalcMethod != null) {
                 if (calcClassName == null) {
                     out.addProperty(DexIndexConstants.Keys.HOTSEAT_CALC_CLASS, recalcMethod.className)
@@ -356,6 +449,31 @@ class LauncherDexIndexer : DexIndexer {
             }
         } catch (t: Throwable) {
             Log.w(TAG, "ZuiLauncherHotseatHook: recalc query failed", t)
+        }
+
+        try {
+            val initGridMethod = bridge.findMethod {
+                matcher {
+                    declaredClass = INVARIANT_DP_CLASS
+                    returnType = "void"
+                    paramTypes("java.lang.String")
+                    usingStrings("After initGrid:gridName:")
+                }
+            }.singleOrNull { isNormalInstanceMethod(it) }
+                ?: bridge.findMethod {
+                    matcher {
+                        declaredClass = INVARIANT_DP_CLASS
+                        name = "initGrid"
+                        returnType = "void"
+                        paramTypes("java.lang.String")
+                    }
+                }.singleOrNull { isNormalInstanceMethod(it) }
+            if (initGridMethod != null) {
+                out.addProperty(DexIndexConstants.Keys.HOTSEAT_INIT_GRID_METHOD, initGridMethod.name)
+                Log.i(TAG, "ZuiLauncherHotseatHook: initGridMethod = ${initGridMethod.name}")
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "ZuiLauncherHotseatHook: initGrid query failed", t)
         }
         return out
     }
@@ -414,12 +532,15 @@ class LauncherDexIndexer : DexIndexer {
             val cellLayoutClass = findClassByName(bridge, cellLayout)
             val blurProviderClass = cellLayoutClass?.interfaces?.singleOrNull { iface ->
                 val normalMethods = iface.methods.filter { isNormalMethod(it) }
-                normalMethods.size == 2 &&
-                    normalMethods.any { it.returnTypeName == "java.util.List" && it.paramCount == 0 } &&
+                normalMethods.any {
+                    it.name == "getBlurAreaData" && it.paramCount == 0 && it.returnTypeName != "void"
+                }
+            } ?: cellLayoutClass?.interfaces?.singleOrNull { iface ->
+                val normalMethods = iface.methods.filter { isNormalMethod(it) }
+                normalMethods.size in 1..2 &&
+                    normalMethods.all { it.paramCount == 0 && it.returnTypeName != "void" } &&
                     normalMethods.any {
-                        it.returnTypeName != "void" &&
-                            it.returnTypeName != "java.util.List" &&
-                            it.paramCount == 0
+                        it.returnTypeName != "java.util.List" && !it.returnTypeName.startsWith("java.")
                     }
             }
             if (blurProviderClass != null) {
@@ -482,16 +603,45 @@ class LauncherDexIndexer : DexIndexer {
             val onChangedMethod = bridge.findMethod {
                 matcher {
                     declaredClass = controllerClass.name
+                    name = "onRecentsOrHotseatChanged"
                     returnType = "boolean"
                     paramTypes()
                 }
             }.singleOrNull { isNormalInstanceMethod(it) }
+                ?: bridge.findMethod {
+                    matcher {
+                        declaredClass = controllerClass.name
+                        returnType = "boolean"
+                        paramTypes()
+                    }
+                }.singleOrNull { isNormalInstanceMethod(it) && it.name != "getCanShowRecentApps" }
             if (onChangedMethod != null) {
                 out.addProperty(DexIndexConstants.Keys.RECENT_APPS_ON_CHANGED_METHOD, onChangedMethod.name)
                 Log.i(TAG, "DisableRecentAppsDisplay: onChanged = ${onChangedMethod.name}")
             }
         } catch (t: Throwable) {
             Log.w(TAG, "DisableRecentAppsDisplay: onChanged query failed", t)
+        }
+
+        try {
+            val getter = bridge.findMethod {
+                matcher {
+                    declaredClass = controllerClass.name
+                    name = "getCanShowRecentApps"
+                    returnType = "boolean"
+                    paramTypes()
+                }
+            }.singleOrNull { isNormalInstanceMethod(it) }
+            val canShowField = fieldsOfTypeOn(getter, controllerClass.name, "boolean").singleOrNull()
+                ?: controllerClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "boolean" && it.name == "canShowRecentApps"
+                }?.name
+            if (canShowField != null) {
+                out.addProperty(DexIndexConstants.Keys.RECENT_APPS_CAN_SHOW_FIELD, canShowField)
+                Log.i(TAG, "DisableRecentAppsDisplay: canShowField = $canShowField")
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "DisableRecentAppsDisplay: canShowField query failed", t)
         }
         return out
     }
@@ -906,6 +1056,52 @@ class LauncherDexIndexer : DexIndexer {
             Log.w(TAG, "LauncherFreeformSwipeTrigger: LongSwipeView query failed", t)
         }
 
+        try {
+            val consumerClass = findClassByName(bridge, OTHER_ACTIVITY_CONSUMER_CLASS)
+            if (consumerClass != null) {
+                val handlerField = consumerClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == ABS_SWIPE_UP_HANDLER
+                } ?: consumerClass.fields.singleOrNull { f ->
+                    !Modifier.isStatic(f.modifiers) &&
+                        runCatching { isSubclassOf(f.type, ABS_SWIPE_UP_HANDLER) }.getOrDefault(false)
+                }
+                if (handlerField != null) {
+                    out.addProperty(
+                        DexIndexConstants.Keys.SWIPE_TRIGGER_CONSUMER_HANDLER_FIELD,
+                        handlerField.name
+                    )
+                    Log.i(
+                        TAG,
+                        "LauncherFreeformSwipeTrigger: consumerHandlerField = ${handlerField.name}"
+                    )
+                }
+
+                val pointerMethod = bridge.findMethod {
+                    matcher {
+                        declaredClass = OTHER_ACTIVITY_CONSUMER_CLASS
+                        returnType = "float"
+                        paramTypes("android.view.MotionEvent")
+                        addInvoke {
+                            declaredClass = "android.view.MotionEvent"
+                            name = "findPointerIndex"
+                        }
+                    }
+                }.singleOrNull { isNormalInstanceMethod(it) }
+                fieldsOfTypeOn(pointerMethod, OTHER_ACTIVITY_CONSUMER_CLASS, "int").singleOrNull()?.let {
+                    out.addProperty(
+                        DexIndexConstants.Keys.SWIPE_TRIGGER_CONSUMER_POINTER_ID_FIELD,
+                        it
+                    )
+                    Log.i(
+                        TAG,
+                        "LauncherFreeformSwipeTrigger: consumerPointerIdField = $it"
+                    )
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "LauncherFreeformSwipeTrigger: OtherActivityInputConsumer query failed", t)
+        }
+
         return out
     }
 
@@ -935,7 +1131,22 @@ class LauncherDexIndexer : DexIndexer {
         val out = JsonObject()
         try {
             val fiClass = findClassByName(bridge, FOLDER_ICON_CLASS)
-            val blurMethod = bridge.findMethod {
+            val blurDataTypeName = findClassByName(bridge, "com.zui.launcher.blur.LauncherBlurAreaData")?.name
+                ?: fiClass?.methods?.singleOrNull {
+                    isNormalInstanceMethod(it) && it.name == "getBlurAreaData" && it.paramCount == 0
+                }?.returnTypeName
+            val blurMethod = fiClass?.methods?.singleOrNull { md ->
+                isNormalInstanceMethod(md) &&
+                    md.returnTypeName == "void" &&
+                    md.paramCount == 0 &&
+                    md.invokes.any { it.name == "getDragController" || it.name == "getDragObject" } &&
+                    md.usingFields.any { uf ->
+                        uf.field.className == FOLDER_ICON_CLASS &&
+                            !Modifier.isStatic(uf.field.modifiers) &&
+                            ((blurDataTypeName != null && uf.field.typeName == blurDataTypeName) ||
+                                uf.field.typeName.endsWith("LauncherBlurAreaData"))
+                    }
+            } ?: bridge.findMethod {
                 matcher {
                     declaredClass = FOLDER_ICON_CLASS
                     paramCount = 0
@@ -962,10 +1173,16 @@ class LauncherDexIndexer : DexIndexer {
                 }
             }.singleOrNull { isNormalMethod(it) }
 
-            if (blurMethod != null && addProvider != null) {
+            if (blurMethod != null) {
                 val blurBools = fieldsOfTypeOn(blurMethod, FOLDER_ICON_CLASS, "boolean")
                 val providerBools = fieldsOfTypeOn(addProvider, FOLDER_ICON_CLASS, "boolean")
-                val dragFlag = blurBools.intersect(providerBools).singleOrNull()
+                val dragFlag = blurBools.singleOrNull()
+                    ?: if (addProvider != null) {
+                        blurBools.intersect(providerBools).singleOrNull()
+                            ?: (blurBools - providerBools).singleOrNull()
+                    } else {
+                        null
+                    }
                 if (dragFlag != null) {
                     out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_BLUR_DRAG_FLAG_FIELD, dragFlag)
                     Log.i(TAG, "BigFolderBlurGuard: dragFlag = $dragFlag")
@@ -1271,6 +1488,9 @@ class LauncherDexIndexer : DexIndexer {
     private fun indexBigFolderAlign(bridge: DexKitBridge): JsonObject {
         val out = JsonObject()
 
+        var boundsInts: Set<String> = emptySet()
+        var radiusInts: Set<String> = emptySet()
+        var setupInts: Set<String> = emptySet()
         try {
             val pbClass = findClassByName(bridge, PREVIEW_BG_CLASS)
             if (pbClass != null) {
@@ -1285,8 +1505,22 @@ class LauncherDexIndexer : DexIndexer {
                         it.returnTypeName == "int" &&
                         fieldsOfTypeOn(it, PREVIEW_BG_CLASS, "android.content.Context").isNotEmpty()
                 }
-                val boundsInts = fieldsOfTypeOn(pbGetBounds, PREVIEW_BG_CLASS, "int")
-                val radiusInts = fieldsOfTypeOn(pbGetRadius, PREVIEW_BG_CLASS, "int")
+                val pbSetup = pbClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.returnTypeName == "void" &&
+                        it.paramTypeNames == listOf(
+                            "android.content.Context",
+                            ACTIVITY_CONTEXT_CLASS,
+                            "android.view.View",
+                            "int",
+                            "int",
+                            "int",
+                            "int"
+                        )
+                }
+                boundsInts = fieldsOfTypeOn(pbGetBounds, PREVIEW_BG_CLASS, "int")
+                radiusInts = fieldsOfTypeOn(pbGetRadius, PREVIEW_BG_CLASS, "int")
+                setupInts = fieldsOfTypeOn(pbSetup, PREVIEW_BG_CLASS, "int")
                 val previewSize = boundsInts.intersect(radiusInts).singleOrNull()
                 previewSize?.let {
                     out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_PREVIEW_SIZE_FIELD, it)
@@ -1314,6 +1548,19 @@ class LauncherDexIndexer : DexIndexer {
                         out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_PREVIEW_SIZE_Y_FIELD, it)
                         Log.i(TAG, "BigFolderAlign: pbPreviewSizeYField = $it")
                     }
+                }
+
+                pbClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name == "cellWidthBig"
+                }?.let {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_CELL_WIDTH_BIG_FIELD, it.name)
+                    Log.i(TAG, "BigFolderAlign: pbCellWidthBigField = ${it.name}")
+                }
+                pbClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name == "cellHeightBig"
+                }?.let {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_CELL_HEIGHT_BIG_FIELD, it.name)
+                    Log.i(TAG, "BigFolderAlign: pbCellHeightBigField = ${it.name}")
                 }
             }
         } catch (t: Throwable) {
@@ -1361,13 +1608,51 @@ class LauncherDexIndexer : DexIndexer {
                     out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_RULE_ICON_SIZE_FIELD, it)
                     Log.i(TAG, "BigFolderAlign: ruleIconSizeField = $it")
                 }
-                if (baselineScale != null && iconSizeField != null) {
-                    (posFloats - baselineScale - iconSizeField).singleOrNull()?.let {
-                        out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_RULE_BG_WIDTH_FIELD, it)
-                        Log.i(TAG, "BigFolderAlign: ruleBgWidthField = $it")
-                    }
+
+                val legacyBgWidth = if (getPos != null && baselineScale != null && iconSizeField != null) {
+                    (posFloats - baselineScale - iconSizeField).singleOrNull()
+                } else {
+                    null
                 }
-                (allRuleFloats - posFloats).singleOrNull()?.let {
+                val legacyBgHeight = if (getPos != null) {
+                    (allRuleFloats - posFloats).singleOrNull()
+                } else {
+                    null
+                }
+
+                val computeFloats = fieldsOfTypeOn(computeMethod, LAYOUT_RULE_CLASS, "float")
+                val widthHeightPair = if (iconSizeField != null) computeFloats - iconSizeField else emptySet()
+                val threeArgPos = ruleClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.returnTypeName == "void" &&
+                        it.paramTypeNames == listOf("int", "int", "float[]")
+                }
+                val threeArgFloats = fieldsOfTypeOn(threeArgPos, LAYOUT_RULE_CLASS, "float")
+                val initThreeArgFloats = ruleClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.returnTypeName == "void" &&
+                        it.paramTypeNames == listOf("int", "float", "boolean")
+                }?.let { fieldsOfTypeOn(it, LAYOUT_RULE_CLASS, "float") }.orEmpty()
+
+                val newBgWidth = if (widthHeightPair.size == 2) {
+                    widthHeightPair.intersect(threeArgFloats).singleOrNull()
+                        ?: widthHeightPair.intersect(initThreeArgFloats).singleOrNull()
+                } else {
+                    null
+                }
+                val newBgHeight = if (newBgWidth != null) {
+                    (widthHeightPair - newBgWidth).singleOrNull()
+                } else {
+                    null
+                }
+
+                val bgWidthField = legacyBgWidth ?: newBgWidth
+                val bgHeightField = legacyBgHeight ?: newBgHeight
+                bgWidthField?.let {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_RULE_BG_WIDTH_FIELD, it)
+                    Log.i(TAG, "BigFolderAlign: ruleBgWidthField = $it")
+                }
+                bgHeightField?.let {
                     out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_RULE_BG_HEIGHT_FIELD, it)
                     Log.i(TAG, "BigFolderAlign: ruleBgHeightField = $it")
                 }
@@ -1463,6 +1748,156 @@ class LauncherDexIndexer : DexIndexer {
                 out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_FI_PAD_TOP_METHOD, it.name)
                 Log.i(TAG, "BigFolderAlign: fiPadTopMethod = ${it.name}")
             }
+
+            val fiOnAfterResize = fiClass?.methods?.singleOrNull {
+                isNormalInstanceMethod(it) && it.name == "onAfterResize" && it.paramCount == 0
+            }
+            val fiTransformDuration = fiClass?.fields?.singleOrNull {
+                Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name == "TRANSFORM_DURATION"
+            }?.name ?: fiOnAfterResize?.usingFields?.map { it.field }?.distinctBy { "${it.className}#${it.name}" }
+                ?.singleOrNull {
+                    it.className == FOLDER_ICON_CLASS &&
+                        Modifier.isStatic(it.modifiers) &&
+                        it.typeName == "int"
+                }?.name
+            fiTransformDuration?.let {
+                out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_FI_TRANSFORM_DURATION_FIELD, it)
+                Log.i(TAG, "BigFolderAlign: fiTransformDurationField = $it")
+            }
+
+            val fiTransformInterpolator = fiClass?.fields?.singleOrNull {
+                !Modifier.isStatic(it.modifiers) && it.name == "transformInterpolator"
+            }?.name ?: fiOnAfterResize?.usingFields?.map { it.field }?.distinctBy { "${it.className}#${it.name}" }
+                ?.singleOrNull {
+                    it.className == FOLDER_ICON_CLASS &&
+                        !Modifier.isStatic(it.modifiers) &&
+                        it.typeName.endsWith("Interpolator")
+                }?.name
+            fiTransformInterpolator?.let {
+                out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_FI_TRANSFORM_INTERPOLATOR_FIELD, it)
+                Log.i(TAG, "BigFolderAlign: fiTransformInterpolatorField = $it")
+            }
+
+            val pbClass = findClassByName(bridge, PREVIEW_BG_CLASS)
+            if (pbClass != null) {
+                val fiOnBeforeResize = fiClass?.methods?.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.name == "onBeforeResize" &&
+                        it.paramTypeNames == listOf("int", "int")
+                }
+                val pbFolderIconMethods = pbClass.methods.filter {
+                    isNormalInstanceMethod(it) &&
+                        it.returnTypeName == "void" &&
+                        it.paramTypeNames == listOf(FOLDER_ICON_CLASS)
+                }
+                val pbOnBeforeResize = pbFolderIconMethods.singleOrNull { it.name == "onBeforeResize" }
+                    ?: pbFolderIconMethods.singleOrNull { m ->
+                        fiOnBeforeResize?.invokes?.any {
+                            it.className == PREVIEW_BG_CLASS && it.name == m.name
+                        } == true
+                    }
+                    ?: pbFolderIconMethods.singleOrNull {
+                        fieldsOfTypeOn(it, PREVIEW_BG_CLASS, "android.graphics.Rect").size == 1
+                    }
+                val pbOnAfterResize = pbFolderIconMethods.singleOrNull { it.name == "onAfterResize" }
+                    ?: pbFolderIconMethods.singleOrNull { m ->
+                        fiOnAfterResize?.invokes?.any {
+                            it.className == PREVIEW_BG_CLASS && it.name == m.name
+                        } == true
+                    }
+                    ?: pbFolderIconMethods.singleOrNull {
+                        fieldsOfTypeOn(it, PREVIEW_BG_CLASS, "android.graphics.Rect").size == 2
+                    }
+
+                val preRect = pbClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) &&
+                        it.typeName == "android.graphics.Rect" &&
+                        it.name == "preFolderIconRect"
+                }?.name ?: fieldsOfTypeOn(pbOnBeforeResize, PREVIEW_BG_CLASS, "android.graphics.Rect").singleOrNull()
+                preRect?.let {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_PRE_RECT_FIELD, it)
+                    Log.i(TAG, "BigFolderAlign: pbPreRectField = $it")
+                }
+
+                val afterRects = fieldsOfTypeOn(pbOnAfterResize, PREVIEW_BG_CLASS, "android.graphics.Rect")
+                val dstRect = pbClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) &&
+                        it.typeName == "android.graphics.Rect" &&
+                        it.name == "dstFolderIconRect"
+                }?.name ?: preRect?.let { (afterRects - it).singleOrNull() }
+                dstRect?.let {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_DST_RECT_FIELD, it)
+                    Log.i(TAG, "BigFolderAlign: pbDstRectField = $it")
+                }
+
+                val useBeforeBgBt = pbClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) &&
+                        it.typeName == "boolean" &&
+                        it.name == "useBeforeBgBt"
+                }?.name ?: fieldsOfTypeOn(pbOnAfterResize, PREVIEW_BG_CLASS, "boolean").singleOrNull()
+                useBeforeBgBt?.let {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_USE_BEFORE_BG_FIELD, it)
+                    Log.i(TAG, "BigFolderAlign: pbUseBeforeBgField = $it")
+                }
+
+                val namedL = pbClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name == "offsetL"
+                }?.name
+                val namedT = pbClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name == "offsetT"
+                }?.name
+                val namedR = pbClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name == "offsetR"
+                }?.name
+                val namedB = pbClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name == "offsetB"
+                }?.name
+                if (namedL != null && namedT != null && namedR != null && namedB != null) {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_L_FIELD, namedL)
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_T_FIELD, namedT)
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_R_FIELD, namedR)
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_B_FIELD, namedB)
+                    Log.i(TAG, "BigFolderAlign: pbOffsets = $namedL/$namedT/$namedR/$namedB")
+                } else {
+                    val resizeLabelMethod = findStaticResizeLabelMethod(bridge)
+                        ?: findLegacyResizeLabelListenerClass(bridge)?.methods?.singleOrNull {
+                            isNormalInstanceMethod(it) &&
+                                it.name == "onAnimationUpdate" &&
+                                it.paramTypeNames == listOf("android.animation.ValueAnimator")
+                        }
+                    val labelInts = fieldsOfTypeOn(resizeLabelMethod, PREVIEW_BG_CLASS, "int")
+                    val afterInts = fieldsOfTypeOn(pbOnAfterResize, PREVIEW_BG_CLASS, "int")
+                    val offsetSet = afterInts - setupInts - boundsInts - radiusInts
+                    if (labelInts.size == 3) {
+                        val orderedLabelOffsets = pbClass.fields.filter {
+                            !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name in labelInts
+                        }.map { it.name }
+                        val offsetB = (offsetSet - labelInts).singleOrNull()
+                        if (orderedLabelOffsets.size == 3) {
+                            out.addProperty(
+                                DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_L_FIELD,
+                                orderedLabelOffsets[0]
+                            )
+                            out.addProperty(
+                                DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_T_FIELD,
+                                orderedLabelOffsets[1]
+                            )
+                            out.addProperty(
+                                DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_R_FIELD,
+                                orderedLabelOffsets[2]
+                            )
+                            Log.i(
+                                TAG,
+                                "BigFolderAlign: pbOffsetL/T/R = ${orderedLabelOffsets[0]}/${orderedLabelOffsets[1]}/${orderedLabelOffsets[2]}"
+                            )
+                        }
+                        offsetB?.let {
+                            out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_B_FIELD, it)
+                            Log.i(TAG, "BigFolderAlign: pbOffsetB = $it")
+                        }
+                    }
+                }
+            }
         } catch (t: Throwable) {
             Log.w(TAG, "BigFolderAlign: FolderIcon query failed", t)
         }
@@ -1495,6 +1930,16 @@ class LauncherDexIndexer : DexIndexer {
                     isNormalInstanceMethod(it) &&
                         it.returnTypeName == PREVIEW_PARAMS_CLASS &&
                         it.paramTypeNames == listOf(
+                            "android.view.View",
+                            "float",
+                            "float",
+                            "android.graphics.Rect",
+                            "int"
+                        )
+                } ?: pimClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.returnTypeName == PREVIEW_PARAMS_CLASS &&
+                        it.paramTypeNames == listOf(
                             FOLDER_ICON_CLASS,
                             "float",
                             "float",
@@ -1503,12 +1948,127 @@ class LauncherDexIndexer : DexIndexer {
                         )
                 }
                 checkClickMethod?.let {
+                    val params = it.paramTypeNames.joinToString(",")
                     out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_CHECK_CLICK_METHOD, it.name)
-                    Log.i(TAG, "BigFolderAlign: pimCheckClickMethod = ${it.name}")
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_CHECK_CLICK_PARAMS, params)
+                    Log.i(TAG, "BigFolderAlign: pimCheckClickMethod = ${it.name}($params)")
                 }
                 fieldsOfTypeOn(checkClickMethod, PREVIEW_ITEM_MGR_CLASS, "java.util.ArrayList").singleOrNull()?.let {
                     out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_FIRST_PAGE_FIELD, it)
                     Log.i(TAG, "BigFolderAlign: pimFirstPageField = $it")
+                }
+
+                val pimOnBeforeResize = pimClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.name == "onBeforeResize" &&
+                        it.returnTypeName == "void" &&
+                        it.paramTypeNames == listOf(FOLDER_ICON_CLASS, "int", "int")
+                } ?: pimClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.returnTypeName == "void" &&
+                        it.paramTypeNames == listOf(FOLDER_ICON_CLASS, "int", "int")
+                }
+                val preParamsField = pimClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) &&
+                        it.typeName == "java.util.ArrayList" &&
+                        it.name == "prePreviewItemParams"
+                }?.name ?: fieldsOfTypeOn(
+                    pimOnBeforeResize,
+                    PREVIEW_ITEM_MGR_CLASS,
+                    "java.util.ArrayList"
+                ).singleOrNull()
+                preParamsField?.let {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_PRE_PARAMS_FIELD, it)
+                    Log.i(TAG, "BigFolderAlign: pimPreParamsField = $it")
+                }
+
+                val namedDstW = pimClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name == "dstFolderIconWidth"
+                }?.name
+                val namedDstH = pimClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name == "dstFolderIconHeight"
+                }?.name
+                if (namedDstW != null && namedDstH != null) {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_DST_WIDTH_FIELD, namedDstW)
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_DST_HEIGHT_FIELD, namedDstH)
+                    Log.i(TAG, "BigFolderAlign: pimDstWidth/Height = $namedDstW/$namedDstH")
+                } else {
+                    val dstInts = fieldsOfTypeOn(pimOnBeforeResize, PREVIEW_ITEM_MGR_CLASS, "int")
+                    val orderedDst = pimClass.fields.filter {
+                        !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name in dstInts
+                    }.map { it.name }
+                    if (orderedDst.size == 2) {
+                        out.addProperty(
+                            DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_DST_WIDTH_FIELD,
+                            orderedDst[0]
+                        )
+                        out.addProperty(
+                            DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_DST_HEIGHT_FIELD,
+                            orderedDst[1]
+                        )
+                        Log.i(TAG, "BigFolderAlign: pimDstWidth/Height = ${orderedDst[0]}/${orderedDst[1]}")
+                    }
+                }
+
+                val adjustMethod = pimClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.name == "adjustPreviewItemParamsIfNeed" &&
+                        it.returnTypeName == "void" &&
+                        it.paramTypeNames == listOf("android.graphics.Rect", "android.graphics.Rect")
+                } ?: pimClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.returnTypeName == "void" &&
+                        it.paramTypeNames == listOf("android.graphics.Rect", "android.graphics.Rect")
+                }
+                val namedOffX = pimClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name == "offsetX"
+                }?.name
+                val namedOffY = pimClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name == "offsetY"
+                }?.name
+                if (namedOffX != null && namedOffY != null) {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_OFFSET_X_FIELD, namedOffX)
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_OFFSET_Y_FIELD, namedOffY)
+                    Log.i(TAG, "BigFolderAlign: pimOffsetX/Y = $namedOffX/$namedOffY")
+                } else {
+                    val offsetInts = fieldsOfTypeOn(adjustMethod, PREVIEW_ITEM_MGR_CLASS, "int")
+                    val orderedOffsets = pimClass.fields.filter {
+                        !Modifier.isStatic(it.modifiers) && it.typeName == "int" && it.name in offsetInts
+                    }.map { it.name }
+                    if (orderedOffsets.size == 2) {
+                        out.addProperty(
+                            DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_OFFSET_X_FIELD,
+                            orderedOffsets[0]
+                        )
+                        out.addProperty(
+                            DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_OFFSET_Y_FIELD,
+                            orderedOffsets[1]
+                        )
+                        Log.i(TAG, "BigFolderAlign: pimOffsetX/Y = ${orderedOffsets[0]}/${orderedOffsets[1]}")
+                    }
+                }
+
+                val handleAnimField = pimClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "boolean" && it.name == "handleAnim"
+                }?.name ?: run {
+                    val preParamsBools = if (preParamsField != null) {
+                        pimClass.methods.filter { md ->
+                            isNormalInstanceMethod(md) &&
+                                md.usingFields.any {
+                                    it.field.className == PREVIEW_ITEM_MGR_CLASS &&
+                                        it.field.name == preParamsField
+                                }
+                        }.flatMap { fieldsOfTypeOn(it, PREVIEW_ITEM_MGR_CLASS, "boolean") }.toSet()
+                    } else {
+                        emptySet()
+                    }
+                    preParamsBools.singleOrNull() ?: pimClass.fields.singleOrNull {
+                        !Modifier.isStatic(it.modifiers) && it.typeName == "boolean"
+                    }?.name
+                }
+                handleAnimField?.let {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_HANDLE_ANIM_FIELD, it)
+                    Log.i(TAG, "BigFolderAlign: pimHandleAnimField = $it")
                 }
             }
         } catch (t: Throwable) {
@@ -1533,7 +2093,7 @@ class LauncherDexIndexer : DexIndexer {
                 val computeBigAnim = famClass.methods.singleOrNull {
                     isNormalInstanceMethod(it) &&
                         it.returnTypeName == "void" &&
-                        it.paramCount == 15 &&
+                        (it.paramCount == 17 || it.paramCount == 15) &&
                         it.paramTypeNames[8] == "float" &&
                         it.paramTypeNames[10] == "float" &&
                         it.paramTypeNames[14] == "android.animation.AnimatorSet"
@@ -1552,6 +2112,34 @@ class LauncherDexIndexer : DexIndexer {
             }
         } catch (t: Throwable) {
             Log.w(TAG, "BigFolderAlign: FolderAnimationManager query failed", t)
+        }
+
+        try {
+            val paramsClass = findClassByName(bridge, PREVIEW_PARAMS_CLASS)
+            if (paramsClass != null) {
+                val nonScaleFloatNames = setOf(
+                    "index",
+                    "transX",
+                    "transY",
+                    "startTransX",
+                    "startTransY",
+                    "offsetTransX",
+                    "offsetTransY"
+                )
+                val scaleField = paramsClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "float" && it.name == "scale"
+                } ?: paramsClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) &&
+                        it.typeName == "float" &&
+                        it.name !in nonScaleFloatNames
+                }
+                scaleField?.let {
+                    out.addProperty(DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PARAMS_SCALE_FIELD, it.name)
+                    Log.i(TAG, "BigFolderAlign: paramsScaleField = ${it.name}")
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "BigFolderAlign: PreviewItemDrawingParams query failed", t)
         }
         return out
     }
@@ -1631,55 +2219,86 @@ class LauncherDexIndexer : DexIndexer {
         }
 
         try {
-            val listenerClass = bridge.findMethod {
-                searchPackages("com.android.launcher3.folder")
-                matcher {
-                    name = "onAnimationUpdate"
-                    paramTypes("android.animation.ValueAnimator")
-                    returnType = "void"
-                    addInvoke { name = "setTranslationY" }
-                    addInvoke { name = "setTranslationX" }
-                }
-            }.mapNotNull { it.declaredClass }
-                .distinctBy { it.name }
-                .singleOrNull { cls ->
-                    val pbFieldCount = cls.fields.count {
-                        !Modifier.isStatic(it.modifiers) && it.typeName == PREVIEW_BG_CLASS
-                    }
-                    val fiFieldCount = cls.fields.count {
-                        !Modifier.isStatic(it.modifiers) && it.typeName == FOLDER_ICON_CLASS
-                    }
-                    pbFieldCount == 1 && fiFieldCount == 1
-                }
-            if (listenerClass != null) {
+            val staticResizeMethod = findStaticResizeLabelMethod(bridge)
+            if (staticResizeMethod != null) {
                 out.addProperty(
-                    DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_LISTENER_CLASS,
-                    listenerClass.name
-                )
-                val pbField = listenerClass.fields.single {
-                    !Modifier.isStatic(it.modifiers) && it.typeName == PREVIEW_BG_CLASS
-                }
-                val fiField = listenerClass.fields.single {
-                    !Modifier.isStatic(it.modifiers) && it.typeName == FOLDER_ICON_CLASS
-                }
-                out.addProperty(
-                    DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_PB_FIELD,
-                    pbField.name
-                )
-                out.addProperty(
-                    DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_FI_FIELD,
-                    fiField.name
+                    DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_STATIC_METHOD,
+                    staticResizeMethod.name
                 )
                 Log.i(
                     TAG,
-                    "BigFolderExternalTitle: resizeListener = ${listenerClass.name}(${pbField.name}, ${fiField.name})"
+                    "BigFolderExternalTitle: resizeLabelStaticMethod = ${PREVIEW_BG_CLASS}.${staticResizeMethod.name}"
                 )
+            } else {
+                val listenerClass = findLegacyResizeLabelListenerClass(bridge)
+                if (listenerClass != null) {
+                    out.addProperty(
+                        DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_LISTENER_CLASS,
+                        listenerClass.name
+                    )
+                    val pbField = listenerClass.fields.single {
+                        !Modifier.isStatic(it.modifiers) && it.typeName == PREVIEW_BG_CLASS
+                    }
+                    val fiField = listenerClass.fields.single {
+                        !Modifier.isStatic(it.modifiers) && it.typeName == FOLDER_ICON_CLASS
+                    }
+                    out.addProperty(
+                        DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_PB_FIELD,
+                        pbField.name
+                    )
+                    out.addProperty(
+                        DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_FI_FIELD,
+                        fiField.name
+                    )
+                    Log.i(
+                        TAG,
+                        "BigFolderExternalTitle: resizeListener = ${listenerClass.name}(${pbField.name}, ${fiField.name})"
+                    )
+                }
             }
         } catch (t: Throwable) {
             Log.w(TAG, "BigFolderExternalTitle: resize listener query failed", t)
         }
         return out
     }
+
+    private fun findStaticResizeLabelMethod(bridge: DexKitBridge): MethodData? =
+        bridge.findMethod {
+            matcher {
+                declaredClass = PREVIEW_BG_CLASS
+                modifiers = Modifier.STATIC
+                paramTypes(
+                    PREVIEW_BG_CLASS,
+                    FOLDER_ICON_CLASS,
+                    "android.animation.ValueAnimator"
+                )
+                returnType = "void"
+                addInvoke { name = "setTranslationY" }
+                addInvoke { name = "setTranslationX" }
+            }
+        }.singleOrNull { isNormalMethod(it) }
+
+    private fun findLegacyResizeLabelListenerClass(bridge: DexKitBridge): ClassData? =
+        bridge.findMethod {
+            searchPackages("com.android.launcher3.folder")
+            matcher {
+                name = "onAnimationUpdate"
+                paramTypes("android.animation.ValueAnimator")
+                returnType = "void"
+                addInvoke { name = "setTranslationY" }
+                addInvoke { name = "setTranslationX" }
+            }
+        }.mapNotNull { it.declaredClass }
+            .distinctBy { it.name }
+            .singleOrNull { cls ->
+                val pbFieldCount = cls.fields.count {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == PREVIEW_BG_CLASS
+                }
+                val fiFieldCount = cls.fields.count {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == FOLDER_ICON_CLASS
+                }
+                pbFieldCount == 1 && fiFieldCount == 1
+            }
 
     private fun indexLauncherNoLabelMode(bridge: DexKitBridge): JsonObject {
         val out = JsonObject()
@@ -1886,25 +2505,40 @@ class LauncherDexIndexer : DexIndexer {
     private fun indexIconScaleOverride(bridge: DexKitBridge): JsonObject {
         val out = JsonObject()
         try {
-            findClassByName(bridge, "com.android.launcher3.Utilities")?.methods?.singleOrNull {
-                it.name == "getCustomedIconScale" && Modifier.isStatic(it.modifiers) &&
-                    it.returnTypeName == "float" && it.paramTypeNames == listOf("android.content.Context")
-            }?.let {
-                out.addProperty(DexIndexConstants.Keys.ICON_SCALE_LEGACY_UTILS_METHOD, it.name)
-                Log.i(TAG, "IconScaleOverride: legacyUtilsMethod = ${it.name}")
+            val zuxUtils = bridge.findMethod {
+                matcher {
+                    modifiers = Modifier.STATIC
+                    returnType = "float"
+                    paramTypes("android.content.Context")
+                    usingStrings("launcher_icon_size_scale")
+                }
+            }.singleOrNull { md ->
+                isNormalMethod(md) && md.className != "com.android.launcher3.Utilities"
+            }
+            if (zuxUtils != null) {
+                out.addProperty(DexIndexConstants.Keys.ICON_SCALE_ZUX_UTILS_CLASS, zuxUtils.className)
+                out.addProperty(DexIndexConstants.Keys.ICON_SCALE_ZUX_UTILS_METHOD, zuxUtils.name)
+                Log.i(TAG, "IconScaleOverride: zuxUtils = ${zuxUtils.className}.${zuxUtils.name}")
             }
         } catch (t: Throwable) {
-            Log.w(TAG, "IconScaleOverride: legacy utils query failed", t)
+            Log.w(TAG, "IconScaleOverride: ZuxUtils query failed", t)
         }
 
         try {
             val initGrid = bridge.findMethod {
                 matcher {
-                    usingStrings("launcher_icon_size_scale")
+                    usingStrings("After initGrid:gridName:")
                     paramTypes("java.lang.String")
                     returnType = "void"
                 }
-            }.singleOrNull { isNormalMethod(it) }
+            }.singleOrNull { isNormalInstanceMethod(it) }
+                ?: bridge.findMethod {
+                    matcher {
+                        usingStrings("launcher_icon_size_scale")
+                        paramTypes("java.lang.String")
+                        returnType = "void"
+                    }
+                }.singleOrNull { isNormalInstanceMethod(it) }
 
             if (initGrid != null) {
                 val idpClass = initGrid.declaredClass
@@ -1912,21 +2546,37 @@ class LauncherDexIndexer : DexIndexer {
                 out.addProperty(DexIndexConstants.Keys.ICON_SCALE_IDP_INIT_GRID_METHOD, initGrid.name)
                 Log.i(TAG, "IconScaleOverride: initGrid = ${initGrid.className}.${initGrid.name}")
 
-                val initGridFloats = initGrid.usingFields
-                    .map { it.field }
-                    .filter { it.className == initGrid.className && !Modifier.isStatic(it.modifiers) && it.typeName == "float" }
-                    .map { it.name }
-                    .toSet()
+                val customScaleField = idpClass?.fields?.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) &&
+                        it.typeName == "float" &&
+                        it.name == "customIconScale"
+                }?.name ?: run {
+                    val initGridFloats = initGrid.usingFields
+                        .map { it.field }
+                        .filter {
+                            it.className == initGrid.className &&
+                                !Modifier.isStatic(it.modifiers) &&
+                                it.typeName == "float"
+                        }
+                        .map { it.name }
+                        .toSet()
 
-                val iconCacheInit = findClassByName(bridge, "com.android.launcher3.icons.IconCache")?.methods
-                    ?.firstOrNull { it.name == "<init>" && it.paramCount > 0 }
-                val cacheFloats = iconCacheInit?.usingFields
-                    ?.map { it.field }
-                    ?.filter { it.className == initGrid.className && !Modifier.isStatic(it.modifiers) && it.typeName == "float" }
-                    ?.map { it.name }
-                    ?.toSet().orEmpty()
+                    val iconCacheInit = findClassByName(bridge, "com.android.launcher3.icons.IconCache")
+                        ?.methods
+                        ?.firstOrNull { it.name == "<init>" && it.paramCount > 0 }
+                    val cacheFloats = iconCacheInit?.usingFields
+                        ?.map { it.field }
+                        ?.filter {
+                            it.className == initGrid.className &&
+                                !Modifier.isStatic(it.modifiers) &&
+                                it.typeName == "float"
+                        }
+                        ?.map { it.name }
+                        ?.toSet().orEmpty()
 
-                initGridFloats.intersect(cacheFloats).singleOrNull()?.let {
+                    initGridFloats.intersect(cacheFloats).singleOrNull()
+                }
+                customScaleField?.let {
                     out.addProperty(DexIndexConstants.Keys.ICON_SCALE_IDP_CUSTOM_SCALE_FIELD, it)
                     Log.i(TAG, "IconScaleOverride: customScaleField = $it")
                 }
@@ -1946,6 +2596,18 @@ class LauncherDexIndexer : DexIndexer {
             }
         } catch (t: Throwable) {
             Log.w(TAG, "IconScaleOverride: initGrid query failed", t)
+        }
+
+        try {
+            findClassByName(bridge, "com.android.launcher3.Utilities")?.methods?.singleOrNull {
+                it.name == "getCustomedIconScale" && Modifier.isStatic(it.modifiers) &&
+                    it.returnTypeName == "float" && it.paramTypeNames == listOf("android.content.Context")
+            }?.let {
+                out.addProperty(DexIndexConstants.Keys.ICON_SCALE_LEGACY_UTILS_METHOD, it.name)
+                Log.i(TAG, "IconScaleOverride: legacyUtilsMethod = ${it.name}")
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "IconScaleOverride: legacy utils query failed", t)
         }
         return out
     }
@@ -2172,10 +2834,23 @@ class LauncherDexIndexer : DexIndexer {
 
     private fun indexLauncherIconPack(bridge: DexKitBridge): JsonObject {
         val out = JsonObject()
+        val hasContextField = { cls: ClassData ->
+            cls.fields.any { !Modifier.isStatic(it.modifiers) && it.typeName == "android.content.Context" }
+        }
         val provider = try {
-            bridge.findMethod {
-                matcher { usingStrings("Unable to load clock drawable info") }
-            }.mapNotNull { it.declaredClass }.distinctBy { it.name }.singleOrNull()
+            findClassByName(bridge, "com.android.launcher3.icons.IconProvider")?.takeIf(hasContextField)
+                ?: bridge.findMethod {
+                    matcher { usingStrings(".dynamic_icons") }
+                }.mapNotNull { it.declaredClass }.distinctBy { it.name }.singleOrNull(hasContextField)
+                ?: bridge.findMethod {
+                    matcher { name = "updateSystemState" }
+                }.mapNotNull { it.declaredClass }.distinctBy { it.name }.singleOrNull(hasContextField)
+                ?: bridge.findMethod {
+                    matcher { name = "loadPackageIcon" }
+                }.mapNotNull { it.declaredClass }.distinctBy { it.name }.singleOrNull(hasContextField)
+                ?: bridge.findMethod {
+                    matcher { usingStrings("Unable to load clock drawable info") }
+                }.mapNotNull { it.declaredClass }.distinctBy { it.name }.singleOrNull(hasContextField)
         } catch (t: Throwable) {
             Log.w(TAG, "LauncherIconPack: provider query failed", t)
             null
@@ -2260,15 +2935,23 @@ class LauncherDexIndexer : DexIndexer {
         }
 
         try {
-            // Modifier.isFinal distinguishes getStateForApp from overridable getApplicationInfoHash(ApplicationInfo).
-            val stateMethod = bridge.findMethod {
+            val appInfoMethods = bridge.findMethod {
                 matcher {
                     declaredClass = provider.name
                     paramTypes("android.content.pm.ApplicationInfo")
                 }
-            }.singleOrNull {
-                isNormalMethod(it) && Modifier.isFinal(it.modifiers)
-            }
+            }.filter { isNormalMethod(it) }
+            val stateMethod = appInfoMethods.singleOrNull { it.name == "getStateForApp" }
+                ?: appInfoMethods.singleOrNull { md ->
+                    bridge.findMethod {
+                        matcher {
+                            declaredClass = md.returnTypeName
+                            paramTypes("java.lang.String[]")
+                            returnType = md.returnTypeName
+                        }
+                    }.any { isNormalMethod(it) }
+                }
+                ?: appInfoMethods.singleOrNull { Modifier.isFinal(it.modifiers) }
             if (stateMethod != null) {
                 out.addProperty(DexIndexConstants.Keys.ICON_PACK_STATE_METHOD, stateMethod.name)
                 Log.i(TAG, "LauncherIconPack: stateMethod = ${stateMethod.name}")
@@ -2285,6 +2968,216 @@ class LauncherDexIndexer : DexIndexer {
             }
         } catch (t: Throwable) {
             Log.w(TAG, "LauncherIconPack: stateMethod query failed", t)
+        }
+        return out
+    }
+
+    private fun indexLauncherQuickstepWallpaperZoom(bridge: DexKitBridge): JsonObject {
+        val out = JsonObject()
+        try {
+            val statefulClass = findClassByName(bridge, STATEFUL_ACTIVITY_CLASS)
+            val zoomUtilsName = statefulClass?.methods
+                ?.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.name == "getWallpaperZoomUtils" &&
+                        it.paramCount == 0
+                }
+                ?.returnTypeName
+                ?: "com.zui.launcher.util.WallpaperZoomUtils"
+            val zoomUtilsClass = findClassByName(bridge, zoomUtilsName)
+            if (zoomUtilsClass != null) {
+                val voidBoolMethods = zoomUtilsClass.methods.filter {
+                    isNormalInstanceMethod(it) &&
+                        it.returnTypeName == "void" &&
+                        it.paramTypeNames == listOf("boolean")
+                }
+                val zoomMethod = voidBoolMethods.singleOrNull { it.name == "zoom" }
+                    ?: bridge.findMethod {
+                        matcher {
+                            declaredClass = zoomUtilsClass.name
+                            returnType = "void"
+                            paramTypes("boolean")
+                            usingStrings("zoom start : ")
+                        }
+                    }.singleOrNull { isNormalInstanceMethod(it) }
+                    ?: voidBoolMethods.singleOrNull()
+                zoomMethod?.let {
+                    out.addProperty(DexIndexConstants.Keys.WALLPAPER_ZOOM_UTILS_METHOD, it.name)
+                    Log.i(TAG, "LauncherQuickstepWallpaperZoom: zoomUtilsMethod = ${it.name}")
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "LauncherQuickstepWallpaperZoom: WallpaperZoomUtils query failed", t)
+        }
+
+        try {
+            val detectorClass = findClassByName(bridge, BOTH_AXES_SWIPE_DETECTOR_CLASS)
+            detectorClass?.fields?.singleOrNull {
+                !Modifier.isStatic(it.modifiers) &&
+                    it.typeName == $$"com.android.launcher3.touch.BothAxesSwipeDetector$Listener"
+            }?.let {
+                out.addProperty(DexIndexConstants.Keys.WALLPAPER_ZOOM_DETECTOR_LISTENER_FIELD, it.name)
+                Log.i(TAG, "LauncherQuickstepWallpaperZoom: detectorListenerField = ${it.name}")
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "LauncherQuickstepWallpaperZoom: BothAxesSwipeDetector query failed", t)
+        }
+
+        try {
+            val quickswitchClass = findClassByName(bridge, NO_BUTTON_QUICKSWITCH_CONTROLLER_CLASS)
+            if (quickswitchClass != null) {
+                quickswitchClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && isActivitySubclass(it)
+                }?.let {
+                    out.addProperty(
+                        DexIndexConstants.Keys.WALLPAPER_ZOOM_QUICKSWITCH_LAUNCHER_FIELD,
+                        it.name
+                    )
+                    Log.i(TAG, "LauncherQuickstepWallpaperZoom: quickswitchLauncher = ${it.name}")
+                }
+
+                val xRangeField = quickswitchClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == "float" && it.name == "mXRange"
+                }?.name ?: run {
+                    val onDrag = quickswitchClass.methods.singleOrNull {
+                        isNormalInstanceMethod(it) &&
+                            it.returnTypeName == "boolean" &&
+                            it.paramTypeNames == listOf("android.graphics.PointF", "android.view.MotionEvent")
+                    }
+                    val onDragFloats = fieldsOfTypeOn(onDrag, quickswitchClass.name, "float")
+                    quickswitchClass.fields.firstOrNull {
+                        !Modifier.isStatic(it.modifiers) &&
+                            it.typeName == "float" &&
+                            it.name in onDragFloats
+                    }?.name
+                }
+                xRangeField?.let {
+                    out.addProperty(DexIndexConstants.Keys.WALLPAPER_ZOOM_QUICKSWITCH_XRANGE_FIELD, it)
+                    Log.i(TAG, "LauncherQuickstepWallpaperZoom: quickswitchXRange = $it")
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "LauncherQuickstepWallpaperZoom: QuickSwitch controller query failed", t)
+        }
+
+        try {
+            val homeCtrlClass = findClassByName(bridge, NO_BUTTON_NAVBAR_TO_OVERVIEW_CONTROLLER_CLASS)
+            if (homeCtrlClass != null) {
+                findFieldInHierarchy(homeCtrlClass, "java.lang.Object") {
+                    !Modifier.isStatic(it.modifiers) && isActivitySubclass(it)
+                }?.let {
+                    out.addProperty(DexIndexConstants.Keys.WALLPAPER_ZOOM_HOME_LAUNCHER_FIELD, it.name)
+                    Log.i(TAG, "LauncherQuickstepWallpaperZoom: homeLauncher = ${it.name}")
+                }
+
+                val handlingMethod = homeCtrlClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.name == "handlingOverviewAnim" &&
+                        it.returnTypeName == "boolean" &&
+                        it.paramCount == 0
+                } ?: bridge.findMethod {
+                    matcher {
+                        declaredClass = homeCtrlClass.name
+                        returnType = "boolean"
+                        paramTypes()
+                        addInvoke { name = "getLastSystemUiStateFlags" }
+                    }
+                }.singleOrNull { isNormalInstanceMethod(it) }
+                handlingMethod?.let {
+                    out.addProperty(DexIndexConstants.Keys.WALLPAPER_ZOOM_HOME_HANDLING_METHOD, it.name)
+                    Log.i(TAG, "LauncherQuickstepWallpaperZoom: homeHandlingMethod = ${it.name}")
+                }
+
+                val startedField = homeCtrlClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) &&
+                        it.typeName == "boolean" &&
+                        it.name == "mStartedOverview"
+                }?.name ?: run {
+                    val jankWrapperEnd = findClassByName(
+                        bridge,
+                        "com.android.systemui.shared.system.InteractionJankMonitorWrapper"
+                    )?.methods?.singleOrNull {
+                        it.name == "end" && it.paramTypeNames == listOf("int")
+                    } ?: bridge.findMethod {
+                        matcher {
+                            modifiers = Modifier.STATIC
+                            returnType = "void"
+                            paramTypes("int")
+                            addInvoke {
+                                name = "end"
+                                paramTypes("int")
+                            }
+                        }
+                    }.firstOrNull { md ->
+                        md.invokes.any { inv -> inv.className.endsWith("InteractionJankMonitor") }
+                    }
+
+                    val endCaller = if (jankWrapperEnd != null) {
+                        bridge.findMethod {
+                            matcher {
+                                declaredClass = homeCtrlClass.name
+                                addInvoke {
+                                    declaredClass = jankWrapperEnd.className
+                                    name = jankWrapperEnd.name
+                                }
+                            }
+                        }.singleOrNull { isNormalInstanceMethod(it) }
+                    } else {
+                        bridge.findMethod {
+                            matcher {
+                                declaredClass = homeCtrlClass.name
+                                addInvoke {
+                                    name = "end"
+                                    paramTypes("int")
+                                }
+                            }
+                        }.singleOrNull { isNormalInstanceMethod(it) }
+                    }
+                    fieldsOfTypeOn(endCaller, homeCtrlClass.name, "boolean").singleOrNull()
+                }
+                startedField?.let {
+                    out.addProperty(DexIndexConstants.Keys.WALLPAPER_ZOOM_HOME_STARTED_FIELD, it)
+                    Log.i(TAG, "LauncherQuickstepWallpaperZoom: homeStartedField = $it")
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "LauncherQuickstepWallpaperZoom: HomeOverview controller query failed", t)
+        }
+
+        try {
+            val depthClass = findClassByName(bridge, BASE_DEPTH_CONTROLLER_IMPL_CLASS)
+            if (depthClass != null) {
+                val setDepthMethod = depthClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) &&
+                        it.name == "setDepth" &&
+                        it.returnTypeName == "void" &&
+                        it.paramTypeNames == listOf("float")
+                } ?: bridge.findMethod {
+                    matcher {
+                        declaredClass = depthClass.name
+                        returnType = "void"
+                        paramTypes("float")
+                        addInvoke {
+                            declaredClass = "java.lang.Float"
+                            name = "compare"
+                            paramTypes("float", "float")
+                        }
+                    }
+                }.singleOrNull { isNormalInstanceMethod(it) }
+                if (setDepthMethod != null) {
+                    out.addProperty(
+                        DexIndexConstants.Keys.WALLPAPER_ZOOM_DEPTH_SET_METHOD,
+                        setDepthMethod.name
+                    )
+                    Log.i(TAG, "LauncherQuickstepWallpaperZoom: depthSetMethod = ${setDepthMethod.name}")
+                    fieldsOfTypeOn(setDepthMethod, depthClass.name, "float").singleOrNull()?.let {
+                        out.addProperty(DexIndexConstants.Keys.WALLPAPER_ZOOM_DEPTH_FIELD, it)
+                        Log.i(TAG, "LauncherQuickstepWallpaperZoom: depthField = $it")
+                    }
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "LauncherQuickstepWallpaperZoom: BaseDepthControllerImpl query failed", t)
         }
         return out
     }
@@ -2321,6 +3214,9 @@ class LauncherDexIndexer : DexIndexer {
         return null
     }
 
+    private fun isActivitySubclass(field: FieldData): Boolean =
+        runCatching { isSubclassOf(field.type, "android.app.Activity") }.getOrDefault(false)
+
     private fun isSubclassOf(cls: ClassData, superName: String): Boolean {
         var current: ClassData? = cls
         while (current != null && current.name != "java.lang.Object") {
@@ -2334,7 +3230,18 @@ class LauncherDexIndexer : DexIndexer {
         const val TAG = "LauncherDexIndexer"
         const val OV_COMMON_MANAGER = "com.android.internal.ov.OvCommonManager"
         const val ABS_SWIPE_UP_HANDLER = "com.android.quickstep.AbsSwipeUpHandler"
+        const val OTHER_ACTIVITY_CONSUMER_CLASS =
+            "com.android.quickstep.inputconsumers.OtherActivityInputConsumer"
         const val LAUNCHER_SWIPE_HANDLER_V2 = "com.android.quickstep.LauncherSwipeHandlerV2"
+        const val STATEFUL_ACTIVITY_CLASS = "com.android.launcher3.statemanager.StatefulActivity"
+        const val BOTH_AXES_SWIPE_DETECTOR_CLASS =
+            "com.android.launcher3.touch.BothAxesSwipeDetector"
+        const val NO_BUTTON_QUICKSWITCH_CONTROLLER_CLASS =
+            "com.android.launcher3.uioverrides.touchcontrollers.NoButtonQuickSwitchTouchController"
+        const val NO_BUTTON_NAVBAR_TO_OVERVIEW_CONTROLLER_CLASS =
+            "com.android.launcher3.uioverrides.touchcontrollers.NoButtonNavbarToOverviewTouchController"
+        const val BASE_DEPTH_CONTROLLER_IMPL_CLASS =
+            "com.android.quickstep.util.BaseDepthControllerImpl"
         const val LONG_SWIPE_VIEW_CLASS = "com.zui.launcher.gesture.swipeview.LongSwipeView"
         const val STATIC_DENY_RES_NAME = "config_ovcDcv_StaticDenySet"
         const val SWIPE_FLOATING_LOG_ANCHOR = "supportSwipeFloatingWindow:"
@@ -2346,6 +3253,7 @@ class LauncherDexIndexer : DexIndexer {
         const val WORKSPACE_CLASS = "com.android.launcher3.Workspace"
         const val CONTAINER_CLASS = "com.android.launcher3.ShortcutAndWidgetContainer"
         const val DEVICE_PROFILE_CLASS = "com.android.launcher3.DeviceProfile"
+        const val INVARIANT_DP_CLASS = "com.android.launcher3.InvariantDeviceProfile"
         const val FOLDER_ICON_CLASS = "com.android.launcher3.folder.FolderIcon"
         const val FOLDER_CLASS = "com.android.launcher3.folder.Folder"
         const val FOLDER_INFO_CLASS = "com.android.launcher3.model.data.FolderInfo"

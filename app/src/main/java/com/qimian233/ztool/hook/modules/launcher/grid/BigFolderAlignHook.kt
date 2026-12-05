@@ -128,7 +128,7 @@ class BigFolderAlignHook : AppHookModule() {
     private var fiUpdateBgBlur: Method? = null
     private var fiTransformDuration: Field? = null
     private var fiTransformInterpolator: Field? = null
-    private lateinit var pbCellWidthBig: Field
+    private var pbCellWidthBig: Field? = null
     private lateinit var pbPreRect: Field
     private lateinit var pbDstRect: Field
     private lateinit var pbOffsetL: Field
@@ -195,7 +195,7 @@ class BigFolderAlignHook : AppHookModule() {
         folderIconReady = resolveFolderIconRefs(classLoader, module)
         pimReady = resolvePreviewItemManagerRefs(classLoader, module)
         famReady = resolveFamRefs(classLoader, module)
-        resizeReady = resolveResizeRefs(classLoader)
+        resizeReady = resolveResizeRefs(classLoader, module)
 
         hookSetupGeometry()
         if (bfcReady) hookChildCountRewrite()
@@ -235,7 +235,12 @@ class BigFolderAlignHook : AppHookModule() {
                 "basePreviewOffsetY",
                 "q"
             )
-            pbCellHeightBig = runCatching { findField(pb, "cellHeightBig") }.getOrNull()
+            pbCellHeightBig = resolveOptionalTypedField(
+                pb,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_CELL_HEIGHT_BIG_FIELD),
+                Int::class.javaPrimitiveType!!,
+                "cellHeightBig"
+            )
             pbSetup = findMethod(
                 pb, "setup",
                 Context::class.java, activityContextClass, View::class.java,
@@ -255,22 +260,27 @@ class BigFolderAlignHook : AppHookModule() {
     private fun resolveRuleRefs(classLoader: ClassLoader, module: JsonObject?): Boolean {
         return try {
             val rule = classLoader.loadClass("com.android.launcher3.folder.ClippedFolderIconLayoutRule")
-            ruleIconSize = resolveFirstField(
+            val floatType = Float::class.javaPrimitiveType!!
+            ruleIconSize = resolveFirstTypedField(
                 rule,
                 readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_RULE_ICON_SIZE_FIELD),
+                floatType,
                 "mIconSize",
                 "d"
             )
-            ruleBgWidth = resolveFirstField(
+            ruleBgWidth = resolveFirstTypedField(
                 rule,
                 readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_RULE_BG_WIDTH_FIELD),
+                floatType,
                 "mAvailableSpace",
                 "b"
             )
-            ruleBgHeight = resolveFirstField(
+            ruleBgHeight = resolveFirstTypedField(
                 rule,
                 readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_RULE_BG_HEIGHT_FIELD),
+                floatType,
                 "mAvailableSpaceY",
+                "j",
                 "i"
             )
 
@@ -295,12 +305,17 @@ class BigFolderAlignHook : AppHookModule() {
                 } ?: findMethod(rule, computeName ?: "c", i, i, FloatArray::class.java, i, i, i, i, i)
             }
             ruleComputeIs9Args = ruleCompute.parameterCount == 9
-            if (ruleComputeIs9Args) {
-                val paramsClass = ruleCompute.parameterTypes[2]
-                ruleParamsTransX = findField(paramsClass, "transX")
-                ruleParamsTransY = findField(paramsClass, "transY")
-                ruleParamsScale = findField(paramsClass, "scale")
+            val paramsClass = if (ruleComputeIs9Args) {
+                ruleCompute.parameterTypes[2].also {
+                    ruleParamsTransX = findField(it, "transX")
+                    ruleParamsTransY = findField(it, "transY")
+                }
+            } else {
+                runCatching {
+                    classLoader.loadClass("com.android.launcher3.folder.PreviewItemDrawingParams")
+                }.getOrNull()
             }
+            ruleParamsScale = paramsClass?.let { resolveParamsScaleField(it, module) }
             true
         } catch (t: Throwable) {
             logger.error("resolve rule refs failed, child grid hook skipped", t)
@@ -412,15 +427,36 @@ class BigFolderAlignHook : AppHookModule() {
             )
             val checkClickName = readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_CHECK_CLICK_METHOD)
                 ?: "checkClickFolderIconItem"
-            pimCheckClick = findMethod(
-                pim,
-                checkClickName,
-                fi,
-                Float::class.javaPrimitiveType,
-                Float::class.javaPrimitiveType,
-                Rect::class.java,
-                Int::class.javaPrimitiveType
+            val checkClickParams = readParams(
+                classLoader,
+                module,
+                DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_CHECK_CLICK_PARAMS
             )
+            pimCheckClick = (if (checkClickParams != null) {
+                runCatching { findMethod(pim, checkClickName, *checkClickParams) }.getOrNull()
+            } else {
+                null
+            })
+                ?: runCatching {
+                    findMethod(
+                        pim,
+                        checkClickName,
+                        View::class.java,
+                        Float::class.javaPrimitiveType,
+                        Float::class.javaPrimitiveType,
+                        Rect::class.java,
+                        Int::class.javaPrimitiveType
+                    )
+                }.getOrNull()
+                ?: findMethod(
+                    pim,
+                    checkClickName,
+                    fi,
+                    Float::class.javaPrimitiveType,
+                    Float::class.javaPrimitiveType,
+                    Rect::class.java,
+                    Int::class.javaPrimitiveType
+                )
             true
         } catch (t: Throwable) {
             logger.error("resolve PreviewItemManager refs failed, 9-item unstack skipped", t)
@@ -453,14 +489,17 @@ class BigFolderAlignHook : AppHookModule() {
             famComputeBigAnim = if (methodName != null && params != null) {
                 findMethod(fam, methodName, *params)
             } else {
-                fam.declaredMethods.singleOrNull { m ->
+                val candidates = fam.declaredMethods.filter { m ->
                     !Modifier.isStatic(m.modifiers) &&
                         m.returnType == Void.TYPE &&
-                        m.parameterCount == 15 &&
+                        (m.parameterCount == 17 || m.parameterCount == 15) &&
                         m.parameterTypes[8] == Float::class.javaPrimitiveType &&
                         m.parameterTypes[10] == Float::class.javaPrimitiveType &&
                         m.parameterTypes[14] == AnimatorSet::class.java
-                }?.apply { isAccessible = true }
+                }
+                (candidates.singleOrNull { it.parameterCount == 17 }
+                    ?: candidates.singleOrNull { it.parameterCount == 15 })
+                    ?.apply { isAccessible = true }
                     ?: throw NoSuchMethodException("FolderAnimationManager.computeBigFolderItemAnim")
             }
             true
@@ -470,41 +509,123 @@ class BigFolderAlignHook : AppHookModule() {
         }
     }
 
-    private fun resolveResizeRefs(classLoader: ClassLoader): Boolean {
+    private fun resolveResizeRefs(classLoader: ClassLoader, module: JsonObject?): Boolean {
         if (!folderIconReady || !pimReady || fiBg == null || fiPreviewItemMgr == null) {
             return false
         }
         return try {
+            val intType = Int::class.javaPrimitiveType!!
+            val boolType = Boolean::class.javaPrimitiveType!!
             val fi = classLoader.loadClass("com.android.launcher3.folder.FolderIcon")
-            fiOnBeforeResize = findMethod(
-                fi,
-                "onBeforeResize",
-                Int::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType
-            )
+            fiOnBeforeResize = findMethod(fi, "onBeforeResize", intType, intType)
             fiOnAfterResize = findMethod(fi, "onAfterResize")
             fiUpdateBgBlur = resolveOptionalMethod(fi, null, listOf("updateBgBlur"))
-            fiTransformDuration = resolveOptionalField(fi, null, "TRANSFORM_DURATION")
-            fiTransformInterpolator = resolveOptionalField(fi, null, "transformInterpolator")
+            fiTransformDuration = resolveOptionalTypedField(
+                fi,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_FI_TRANSFORM_DURATION_FIELD),
+                intType,
+                "TRANSFORM_DURATION"
+            )
+            fiTransformInterpolator = resolveOptionalTypedField(
+                fi,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_FI_TRANSFORM_INTERPOLATOR_FIELD),
+                TimeInterpolator::class.java,
+                "transformInterpolator"
+            )
 
             val pb = classLoader.loadClass("com.android.launcher3.folder.PreviewBackground")
-            pbCellWidthBig = findField(pb, "cellWidthBig")
-            pbCellHeightBig = pbCellHeightBig ?: findField(pb, "cellHeightBig")
-            pbPreRect = findField(pb, "preFolderIconRect")
-            pbDstRect = findField(pb, "dstFolderIconRect")
-            pbOffsetL = findField(pb, "offsetL")
-            pbOffsetT = findField(pb, "offsetT")
-            pbOffsetR = findField(pb, "offsetR")
-            pbOffsetB = findField(pb, "offsetB")
-            pbUseBeforeBgBt = resolveOptionalField(pb, null, "useBeforeBgBt")
+            pbCellWidthBig = resolveOptionalTypedField(
+                pb,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_CELL_WIDTH_BIG_FIELD),
+                intType,
+                "cellWidthBig"
+            )
+            pbCellHeightBig = pbCellHeightBig ?: resolveOptionalTypedField(
+                pb,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_CELL_HEIGHT_BIG_FIELD),
+                intType,
+                "cellHeightBig"
+            )
+            pbPreRect = resolveFirstTypedField(
+                pb,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_PRE_RECT_FIELD),
+                Rect::class.java,
+                "preFolderIconRect"
+            )
+            pbDstRect = resolveFirstTypedField(
+                pb,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_DST_RECT_FIELD),
+                Rect::class.java,
+                "dstFolderIconRect"
+            )
+            pbOffsetL = resolveFirstTypedField(
+                pb,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_L_FIELD),
+                intType,
+                "offsetL"
+            )
+            pbOffsetT = resolveFirstTypedField(
+                pb,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_T_FIELD),
+                intType,
+                "offsetT"
+            )
+            pbOffsetR = resolveFirstTypedField(
+                pb,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_R_FIELD),
+                intType,
+                "offsetR"
+            )
+            pbOffsetB = resolveFirstTypedField(
+                pb,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_B_FIELD),
+                intType,
+                "offsetB"
+            )
+            pbUseBeforeBgBt = resolveOptionalTypedField(
+                pb,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_USE_BEFORE_BG_FIELD),
+                boolType,
+                "useBeforeBgBt"
+            )
 
             val pim = classLoader.loadClass("com.android.launcher3.folder.PreviewItemManager")
-            pimPreParams = findField(pim, "prePreviewItemParams")
-            pimOffsetX = findField(pim, "offsetX")
-            pimOffsetY = findField(pim, "offsetY")
-            pimDstWidth = findField(pim, "dstFolderIconWidth")
-            pimDstHeight = findField(pim, "dstFolderIconHeight")
-            pimHandleAnim = resolveOptionalField(pim, null, "handleAnim")
+            pimPreParams = resolveFirstTypedField(
+                pim,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_PRE_PARAMS_FIELD),
+                List::class.java,
+                "prePreviewItemParams"
+            )
+            pimOffsetX = resolveFirstTypedField(
+                pim,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_OFFSET_X_FIELD),
+                intType,
+                "offsetX"
+            )
+            pimOffsetY = resolveFirstTypedField(
+                pim,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_OFFSET_Y_FIELD),
+                intType,
+                "offsetY"
+            )
+            pimDstWidth = resolveFirstTypedField(
+                pim,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_DST_WIDTH_FIELD),
+                intType,
+                "dstFolderIconWidth"
+            )
+            pimDstHeight = resolveFirstTypedField(
+                pim,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_DST_HEIGHT_FIELD),
+                intType,
+                "dstFolderIconHeight"
+            )
+            pimHandleAnim = resolveOptionalTypedField(
+                pim,
+                readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_HANDLE_ANIM_FIELD),
+                boolType,
+                "handleAnim"
+            )
 
             val paramsClass = if (ruleReady && ruleComputeIs9Args) {
                 ruleCompute.parameterTypes[2]
@@ -517,7 +638,9 @@ class BigFolderAlignHook : AppHookModule() {
             paramOffsetTransY = findField(paramsClass, "offsetTransY")
             paramResizeTransX = ruleParamsTransX ?: findField(paramsClass, "transX")
             paramResizeTransY = ruleParamsTransY ?: findField(paramsClass, "transY")
-            paramResizeScale = ruleParamsScale ?: findField(paramsClass, "scale")
+            paramResizeScale = ruleParamsScale
+                ?: resolveParamsScaleField(paramsClass, module)
+                ?: throw NoSuchFieldException("PreviewItemDrawingParams.scale in $paramsClass")
             true
         } catch (t: Throwable) {
             logger.error("resolve resize refs failed, resize anim hook skipped", t)
@@ -975,20 +1098,26 @@ class BigFolderAlignHook : AppHookModule() {
                 )
 
                 val dstSpec = resolveSpec(dstSpanX, dstSpanY) ?: return@hookWithId null
+                val iconView = icon as? View
+                val dp = fiActivity?.let { runCatching { it.get(icon) }.getOrNull() }
+                    ?.let { runCatching { acGetDeviceProfile?.invoke(it) }.getOrNull() }
+                val page = LauncherGridMetrics.pageOf(iconView)
+                val metrics = LauncherGridMetrics.fromPage(page, dp) ?: LauncherGridMetrics.cached
                 val stockDstW = pimDstWidth.getInt(pim)
                 val stockDstH = pimDstHeight.getInt(pim)
-                val cellW = pbCellWidthBig.getInt(bg)
-                val cellH = pbCellHeightBig?.getInt(bg) ?: 0
+                val cellW = pbCellWidthBig?.let { runCatching { it.getInt(bg) }.getOrNull() }?.takeIf { it > 0 }
+                    ?: metrics?.cellWidth?.takeIf { it > 0 }
+                    ?: 0
+                val cellH = pbCellHeightBig?.let { runCatching { it.getInt(bg) }.getOrNull() }?.takeIf { it > 0 }
+                    ?: metrics?.cellHeight?.takeIf { it > 0 }
+                    ?: 0
                 val dstSlotW = (cellW * dstSpanX).takeIf { it > 0 } ?: stockDstW
                 val dstSlotH = (cellH * dstSpanY).takeIf { it > 0 } ?: stockDstH
                 val stockOffsetX = ((dstSlotW - stockDstW) / 2).coerceAtLeast(0)
                 val stockOffsetY = ((dstSlotH - stockDstH) / 2).coerceAtLeast(0)
-                val iconView = icon as? View
-                val dp = fiActivity?.let { runCatching { it.get(icon) }.getOrNull() }
-                    ?.let { runCatching { acGetDeviceProfile?.invoke(it) }.getOrNull() }
                 val dstRegion = BigFolderExternalTitleSupport.computeVerticalRegion(
                     dp = dp,
-                    page = LauncherGridMetrics.pageOf(iconView),
+                    page = page,
                     slotH = dstSlotH,
                     spanY = dstSpanY,
                     stockOffsetY = stockOffsetY,
@@ -1152,7 +1281,7 @@ class BigFolderAlignHook : AppHookModule() {
     }
 
     private fun resolveIconSpec(icon: Any?): FolderStyleSpec? {
-        if (icon == null || !folderIconReady) return null
+        if (icon == null || !folderIconReady || !fiInfo.declaringClass.isInstance(icon)) return null
         val info = fiInfo.get(icon) ?: return null
         return resolveSpec(fiSpanX.getInt(info), fiSpanY.getInt(info))
     }
@@ -1183,6 +1312,27 @@ class BigFolderAlignHook : AppHookModule() {
             ?.apply { isAccessible = true }
     }
 
+    private fun resolveParamsScaleField(paramsClass: Class<*>, module: JsonObject?): Field? {
+        val floatType = Float::class.javaPrimitiveType!!
+        val indexed = readString(module, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PARAMS_SCALE_FIELD)
+        if (indexed != null) {
+            runCatching { findField(paramsClass, indexed) }.getOrNull()
+                ?.takeIf { !Modifier.isStatic(it.modifiers) && it.type == floatType }
+                ?.let { return it }
+        }
+        runCatching { findField(paramsClass, "scale") }.getOrNull()
+            ?.takeIf { !Modifier.isStatic(it.modifiers) && it.type == floatType }
+            ?.let { return it }
+        return paramsClass.declaredFields
+            .filter {
+                !Modifier.isStatic(it.modifiers) &&
+                    it.type == floatType &&
+                    it.name !in NON_SCALE_DRAWING_PARAM_FIELDS
+            }
+            .singleOrNull()
+            ?.apply { isAccessible = true }
+    }
+
     private fun resolveFirstField(owner: Class<*>, indexed: String?, vararg fallbacks: String): Field {
         if (indexed != null) return findField(owner, indexed)
         for (name in fallbacks) {
@@ -1191,10 +1341,48 @@ class BigFolderAlignHook : AppHookModule() {
         throw NoSuchFieldException("${fallbacks.joinToString()} in $owner")
     }
 
+    private fun resolveFirstTypedField(
+        owner: Class<*>,
+        indexed: String?,
+        expectedType: Class<*>,
+        vararg fallbacks: String
+    ): Field {
+        if (indexed != null) {
+            runCatching { findField(owner, indexed) }.getOrNull()
+                ?.takeIf { expectedType.isAssignableFrom(it.type) }
+                ?.let { return it }
+        }
+        for (name in fallbacks) {
+            runCatching { findField(owner, name) }.getOrNull()
+                ?.takeIf { expectedType.isAssignableFrom(it.type) }
+                ?.let { return it }
+        }
+        throw NoSuchFieldException("${fallbacks.joinToString()} (${expectedType.simpleName}) in $owner")
+    }
+
     private fun resolveOptionalField(owner: Class<*>, indexed: String?, vararg fallbacks: String): Field? {
         if (indexed != null) return runCatching { findField(owner, indexed) }.getOrNull()
         for (name in fallbacks) {
             runCatching { return findField(owner, name) }
+        }
+        return null
+    }
+
+    private fun resolveOptionalTypedField(
+        owner: Class<*>,
+        indexed: String?,
+        expectedType: Class<*>,
+        vararg fallbacks: String
+    ): Field? {
+        if (indexed != null) {
+            runCatching { findField(owner, indexed) }.getOrNull()
+                ?.takeIf { expectedType.isAssignableFrom(it.type) }
+                ?.let { return it }
+        }
+        for (name in fallbacks) {
+            runCatching { findField(owner, name) }.getOrNull()
+                ?.takeIf { expectedType.isAssignableFrom(it.type) }
+                ?.let { return it }
         }
         return null
     }
@@ -1254,6 +1442,10 @@ class BigFolderAlignHook : AppHookModule() {
         private const val STRIP_MIN_GAP_RATIO = 0.025f
         private const val STRIP_2X1_MAX_HEADER_RATIO = 0.36f
         private const val DEFAULT_RESIZE_DURATION_MS = 300L
+
+        private val NON_SCALE_DRAWING_PARAM_FIELDS = setOf(
+            "index", "transX", "transY", "startTransX", "startTransY", "offsetTransX", "offsetTransY"
+        )
 
         private val loggedGeometry: MutableSet<String> =
             java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())

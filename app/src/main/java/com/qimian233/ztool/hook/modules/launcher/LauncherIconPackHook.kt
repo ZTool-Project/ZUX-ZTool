@@ -7,6 +7,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.ComponentInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.PackageItemInfo
+import android.graphics.drawable.Drawable
 import com.google.gson.JsonObject
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -14,7 +15,9 @@ import com.qimian233.ztool.dexindex.base.DexIndexConstants
 import com.qimian233.ztool.hook.base.AppHookModule
 import com.qimian233.ztool.hook.base.DexIndexStore
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
+import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import java.util.function.Supplier
 
 /**
@@ -48,24 +51,32 @@ class LauncherIconPackHook : AppHookModule() {
             ?.getAsJsonObject(DexIndexConstants.JSON_MODULES)
             ?.getAsJsonObject(DexIndexConstants.ModuleKeys.LAUNCHER_ICON_PACK)
 
-        val providerClassName = readString(module, DexIndexConstants.Keys.ICON_PACK_PROVIDER_CLASS)
-            ?: ICON_PROVIDER_CLASS
-        val providerClass = try {
-            classLoader.loadClass(providerClassName)
-        } catch (t: Throwable) {
-            logger.warn("Icon pack: IconProvider not found: ${t.message}")
-            return
+        val indexedProviderName = readString(module, DexIndexConstants.Keys.ICON_PACK_PROVIDER_CLASS)
+        val indexedContextName = readString(module, DexIndexConstants.Keys.ICON_PACK_CONTEXT_FIELD)
+
+        var effectiveModule = module
+        var providerClassName = indexedProviderName ?: ICON_PROVIDER_CLASS
+        var providerClass = runCatching { classLoader.loadClass(providerClassName) }.getOrNull()
+        var contextField = providerClass?.let { resolveContextField(it, indexedContextName) }
+
+        if (providerClass == null || contextField == null) {
+            if (indexedProviderName != null && indexedProviderName != ICON_PROVIDER_CLASS) {
+                logger.warn(
+                    "Icon pack: DexIndex provider $indexedProviderName lacks Context field " +
+                        "($indexedContextName); falling back to $ICON_PROVIDER_CLASS"
+                )
+                providerClassName = ICON_PROVIDER_CLASS
+                providerClass = runCatching { classLoader.loadClass(providerClassName) }.getOrNull()
+                contextField = providerClass?.let { resolveContextField(it, null) }
+                effectiveModule = null
+            }
         }
-        val contextFieldName = readString(module, DexIndexConstants.Keys.ICON_PACK_CONTEXT_FIELD)
-            ?: "mContext"
-        val contextField = try {
-            findField(providerClass, contextFieldName)
-        } catch (t: Throwable) {
-            logger.warn("Icon pack: $contextFieldName not found: ${t.message}")
+        if (providerClass == null || contextField == null) {
+            logger.warn("Icon pack: IconProvider or Context field not found on $providerClassName")
             return
         }
 
-        val subclassName = readString(module, DexIndexConstants.Keys.ICON_PACK_SUBCLASS)
+        val subclassName = readString(effectiveModule, DexIndexConstants.Keys.ICON_PACK_SUBCLASS)
         val providerCandidates = (listOfNotNull(subclassName) + PROVIDER_CLASS_CANDIDATES + providerClassName)
             .distinct()
 
@@ -78,8 +89,8 @@ class LauncherIconPackHook : AppHookModule() {
             }
         }
         try {
-            installIconHooks(classLoader, providerCandidates, module, resolver, contextOf)
-            installCacheStateHook(classLoader, providerCandidates, module, resolver, contextOf)
+            installIconHooks(classLoader, providerCandidates, effectiveModule, resolver, contextOf)
+            installCacheStateHook(classLoader, providerCandidates, effectiveModule, resolver, contextOf)
         } catch (t: Throwable) {
             logger.error("Icon pack: hook install failed", t)
         }
@@ -97,7 +108,11 @@ class LauncherIconPackHook : AppHookModule() {
         for (target in targets) {
             val method = findMostDerivedMethod(
                 providerCandidates, classLoader, target.name, target.parameterTypes
-            )
+            ) ?: if (target.id == "launcher_icon_pack_unified" || target.id == "launcher_icon_pack_overrides") {
+                findMostDerivedBySignature(providerCandidates, classLoader, Drawable::class.java, target.parameterTypes)
+            } else {
+                null
+            }
             if (method == null) {
                 logger.debug("Icon pack: ${target.signature} absent")
                 continue
@@ -140,8 +155,13 @@ class LauncherIconPackHook : AppHookModule() {
                     val params = unifiedParams ?: base.parameterTypes
                     val densityIdx = params.indexOfFirst { it == INT_TYPE }.takeIf { it >= 0 }
                         ?: base.densityIndex
-                    val compIdx = params.indexOfFirst { PackageItemInfo::class.java.isAssignableFrom(it) }
-                        .takeIf { it >= 0 } ?: 0
+                    val compIdx = params.indexOfFirst { it == PackageItemInfo::class.java }
+                        .takeIf { it >= 0 }
+                        ?: params.indexOfFirst {
+                            it != ApplicationInfo::class.java && PackageItemInfo::class.java.isAssignableFrom(it)
+                        }.takeIf { it >= 0 }
+                        ?: params.indexOfFirst { PackageItemInfo::class.java.isAssignableFrom(it) }
+                            .takeIf { it >= 0 } ?: 0
                     IconTarget(
                         id = base.id,
                         name = unifiedName ?: base.name,
@@ -199,6 +219,12 @@ class LauncherIconPackHook : AppHookModule() {
                     it.parameterTypes.size == 1 &&
                     it.parameterTypes[0] == Array<String>::class.java
             }?.apply { isAccessible = true }
+                ?: stateReturnType.declaredMethods.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) &&
+                        it.returnType == stateReturnType &&
+                        it.parameterTypes.size == 1 &&
+                        it.parameterTypes[0] == Array<String>::class.java
+                }?.apply { isAccessible = true }
         } else {
             null
         }
@@ -225,6 +251,47 @@ class LauncherIconPackHook : AppHookModule() {
             }
         }
         logger.info("Icon pack: $stateMethodName hooked on ${method.declaringClass.simpleName}")
+    }
+
+    private fun resolveContextField(clazz: Class<*>, preferredName: String?): Field? {
+        if (preferredName != null) {
+            runCatching { findField(clazz, preferredName) }.getOrNull()
+                ?.takeIf { Context::class.java.isAssignableFrom(it.type) }
+                ?.let { return it }
+        }
+        runCatching { findField(clazz, "mContext") }.getOrNull()
+            ?.takeIf { Context::class.java.isAssignableFrom(it.type) }
+            ?.let { return it }
+        var current: Class<*>? = clazz
+        while (current != null && current != Any::class.java) {
+            current.declaredFields
+                .singleOrNull { !Modifier.isStatic(it.modifiers) && it.type == Context::class.java }
+                ?.apply { isAccessible = true }
+                ?.let { return it }
+            current.declaredFields
+                .singleOrNull { !Modifier.isStatic(it.modifiers) && Context::class.java.isAssignableFrom(it.type) }
+                ?.apply { isAccessible = true }
+                ?.let { return it }
+            current = current.superclass
+        }
+        return null
+    }
+
+    private fun findMostDerivedBySignature(
+        candidates: List<String>,
+        classLoader: ClassLoader,
+        returnType: Class<*>,
+        parameterTypes: Array<Class<*>>
+    ): Method? {
+        for (className in candidates) {
+            val clazz = runCatching { classLoader.loadClass(className) }.getOrNull() ?: continue
+            clazz.declaredMethods.singleOrNull {
+                !Modifier.isStatic(it.modifiers) &&
+                    it.returnType == returnType &&
+                    it.parameterTypes.contentEquals(parameterTypes)
+            }?.apply { isAccessible = true }?.let { return it }
+        }
+        return null
     }
 
     private fun findMostDerivedMethod(

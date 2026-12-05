@@ -20,6 +20,7 @@ import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import java.util.WeakHashMap
 
 /**
@@ -194,6 +195,7 @@ class BigFolderExternalTitleHook : AppHookModule() {
     private lateinit var pimOffsetX: Field
     private lateinit var pimOffsetY: Field
     private lateinit var pimDstHeight: Field
+    private var resizeLabelStaticMethod: Method? = null
     private var resizeLabelOnUpdate: Method? = null
     private var resizeLabelPbField: Field? = null
     private var resizeLabelFiField: Field? = null
@@ -280,7 +282,12 @@ class BigFolderExternalTitleHook : AppHookModule() {
                 "basePreviewOffsetY",
                 "q"
             )
-            pbCellHeightBig = runCatching { findField(pb, "cellHeightBig") }.getOrNull()
+            pbCellHeightBig = resolveOptionalTypedField(
+                pb,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_CELL_HEIGHT_BIG_FIELD),
+                Int::class.javaPrimitiveType!!,
+                "cellHeightBig"
+            )
             pbSetup = findMethod(
                 pb,
                 "setup",
@@ -386,51 +393,124 @@ class BigFolderExternalTitleHook : AppHookModule() {
     ): Boolean {
         if (fiBg == null || fiPreviewItemMgr == null) return false
         return try {
+            val intType = Int::class.javaPrimitiveType!!
+            val boolType = Boolean::class.javaPrimitiveType!!
             val fi = classLoader.loadClass("com.android.launcher3.folder.FolderIcon")
-            fiOnBeforeResize = findMethod(
-                fi,
-                "onBeforeResize",
-                Int::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType
-            )
+            fiOnBeforeResize = findMethod(fi, "onBeforeResize", intType, intType)
             fiOnAfterResize = findMethod(fi, "onAfterResize")
 
             val pb = classLoader.loadClass("com.android.launcher3.folder.PreviewBackground")
-            pbPreRect = findField(pb, "preFolderIconRect")
-            pbDstRect = findField(pb, "dstFolderIconRect")
-            pbOffsetL = findField(pb, "offsetL")
-            pbOffsetT = findField(pb, "offsetT")
-            pbOffsetR = findField(pb, "offsetR")
-            pbOffsetB = findField(pb, "offsetB")
-            pbUseBeforeBgBt = runCatching { findField(pb, "useBeforeBgBt") }.getOrNull()
+            pbCellHeightBig = pbCellHeightBig ?: resolveOptionalTypedField(
+                pb,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_CELL_HEIGHT_BIG_FIELD),
+                intType,
+                "cellHeightBig"
+            )
+            pbPreRect = resolveFirstTypedField(
+                pb,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_PRE_RECT_FIELD),
+                Rect::class.java,
+                "preFolderIconRect"
+            )
+            pbDstRect = resolveFirstTypedField(
+                pb,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_DST_RECT_FIELD),
+                Rect::class.java,
+                "dstFolderIconRect"
+            )
+            pbOffsetL = resolveFirstTypedField(
+                pb,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_L_FIELD),
+                intType,
+                "offsetL"
+            )
+            pbOffsetT = resolveFirstTypedField(
+                pb,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_T_FIELD),
+                intType,
+                "offsetT"
+            )
+            pbOffsetR = resolveFirstTypedField(
+                pb,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_R_FIELD),
+                intType,
+                "offsetR"
+            )
+            pbOffsetB = resolveFirstTypedField(
+                pb,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_OFFSET_B_FIELD),
+                intType,
+                "offsetB"
+            )
+            pbUseBeforeBgBt = resolveOptionalTypedField(
+                pb,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PB_USE_BEFORE_BG_FIELD),
+                boolType,
+                "useBeforeBgBt"
+            )
 
             val pimClass = fiPreviewItemMgr?.type
                 ?: classLoader.loadClass("com.android.launcher3.folder.PreviewItemManager")
-            pimOffsetX = findField(pimClass, "offsetX")
-            pimOffsetY = findField(pimClass, "offsetY")
-            pimDstHeight = findField(pimClass, "dstFolderIconHeight")
+            pimOffsetX = resolveFirstTypedField(
+                pimClass,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_OFFSET_X_FIELD),
+                intType,
+                "offsetX"
+            )
+            pimOffsetY = resolveFirstTypedField(
+                pimClass,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_OFFSET_Y_FIELD),
+                intType,
+                "offsetY"
+            )
+            pimDstHeight = resolveFirstTypedField(
+                pimClass,
+                readString(alignModule, DexIndexConstants.Keys.BIG_FOLDER_ALIGN_PIM_DST_HEIGHT_FIELD),
+                intType,
+                "dstFolderIconHeight"
+            )
 
-            val listenerName = readString(
+            // Priority 1 (18.6.0): desugared static lambda on PreviewBackground.
+            val staticMethodName = readString(
                 extModule,
-                DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_LISTENER_CLASS
-            ) ?: "com.android.launcher3.folder.y1"
-            val listenerClass = runCatching { classLoader.loadClass(listenerName) }.getOrNull()
-            if (listenerClass != null) {
-                resizeLabelOnUpdate = runCatching {
-                    findMethod(listenerClass, "onAnimationUpdate", ValueAnimator::class.java)
-                }.getOrNull()
-                resizeLabelPbField = resolveFieldByType(
-                    listenerClass,
-                    readString(extModule, DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_PB_FIELD),
-                    pb.name,
-                    classLoader
-                )
-                resizeLabelFiField = resolveFieldByType(
-                    listenerClass,
-                    readString(extModule, DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_FI_FIELD),
-                    fi.name,
-                    classLoader
-                )
+                DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_STATIC_METHOD
+            )
+            resizeLabelStaticMethod = staticMethodName?.let { name ->
+                runCatching {
+                    findMethod(pb, name, pb, fi, ValueAnimator::class.java)
+                }.getOrNull()?.takeIf { Modifier.isStatic(it.modifiers) }
+            } ?: pb.declaredMethods.singleOrNull { m ->
+                Modifier.isStatic(m.modifiers) &&
+                    m.parameterCount == 3 &&
+                    m.parameterTypes[0] == pb &&
+                    m.parameterTypes[1] == fi &&
+                    m.parameterTypes[2] == ValueAnimator::class.java
+            }?.apply { isAccessible = true }
+
+            // Priority 2 (legacy): anonymous AnimatorUpdateListener class.
+            if (resizeLabelStaticMethod == null) {
+                val listenerName = readString(
+                    extModule,
+                    DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_LISTENER_CLASS
+                ) ?: "com.android.launcher3.folder.y1"
+                val listenerClass = runCatching { classLoader.loadClass(listenerName) }.getOrNull()
+                if (listenerClass != null) {
+                    resizeLabelOnUpdate = runCatching {
+                        findMethod(listenerClass, "onAnimationUpdate", ValueAnimator::class.java)
+                    }.getOrNull()
+                    resizeLabelPbField = resolveFieldByType(
+                        listenerClass,
+                        readString(extModule, DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_PB_FIELD),
+                        pb.name,
+                        classLoader
+                    )
+                    resizeLabelFiField = resolveFieldByType(
+                        listenerClass,
+                        readString(extModule, DexIndexConstants.Keys.BIG_FOLDER_EXT_TITLE_RESIZE_LABEL_FI_FIELD),
+                        fi.name,
+                        classLoader
+                    )
+                }
             }
             if (alignModule == null) {
                 logger.debug("BigFolderExternalTitle: resize resolved with fallback names")
@@ -716,15 +796,19 @@ class BigFolderExternalTitleHook : AppHookModule() {
                 )
 
                 if (!(dstSpanX > 1 || dstSpanY > 1)) return@hookWithId null
-                val cellH = pbCellHeightBig?.let { runCatching { it.getInt(bg) }.getOrNull() } ?: 0
+                val dp = getDeviceProfileFromIcon(icon)
+                val iconView = icon as? View
+                val page = LauncherGridMetrics.pageOf(iconView)
+                val metrics = LauncherGridMetrics.fromPage(page, dp) ?: LauncherGridMetrics.cached
+                val cellH = pbCellHeightBig?.let { runCatching { it.getInt(bg) }.getOrNull() }?.takeIf { it > 0 }
+                    ?: metrics?.cellHeight?.takeIf { it > 0 }
+                    ?: 0
                 val stockDstH = pimDstHeight.getInt(pim)
                 val dstSlotH = (cellH * dstSpanY).takeIf { it > 0 } ?: stockDstH
                 val stockOffsetY = ((dstSlotH - stockDstH) / 2).coerceAtLeast(0)
-                val dp = getDeviceProfileFromIcon(icon)
-                val iconView = icon as? View
                 val dstRegion = BigFolderExternalTitleSupport.computeVerticalRegion(
                     dp = dp,
-                    page = LauncherGridMetrics.pageOf(iconView),
+                    page = page,
                     slotH = dstSlotH,
                     spanY = dstSpanY,
                     stockOffsetY = stockOffsetY,
@@ -788,24 +872,14 @@ class BigFolderExternalTitleHook : AppHookModule() {
             null
         }
 
-        val onUpdate = resizeLabelOnUpdate
-        val pbField = resizeLabelPbField
-        val fiField = resizeLabelFiField
-        if (onUpdate != null && pbField != null && fiField != null) {
-            hookWithId(onUpdate, "big_folder_ext_title_resize_label_anim") { chain ->
+        val staticMethod = resizeLabelStaticMethod
+        if (staticMethod != null) {
+            hookWithId(staticMethod, "big_folder_ext_title_resize_label_anim") { chain ->
                 try {
-                    val anim = chain.args.getOrNull(0) as? ValueAnimator
-                    val pb = pbField.get(chain.thisObject)
-                    val icon = fiField.get(chain.thisObject)
-                    val label = icon?.let { fiLabel?.get(it) as? View }
-                    if (anim != null && pb != null && label != null) {
-                        val frac = (anim.animatedValue as? Float) ?: return@hookWithId chain.proceed()
-                        val offsetB = pbOffsetB.getInt(pb)
-                        val offsetL = pbOffsetL.getInt(pb)
-                        val offsetR = pbOffsetR.getInt(pb)
-                        label.translationY = offsetB * frac
-                        label.translationX = (offsetL + offsetR) * frac / 2f
-                        (icon as? View)?.invalidate()
+                    val pb = chain.args.getOrNull(0)
+                    val icon = chain.args.getOrNull(1)
+                    val anim = chain.args.getOrNull(2) as? ValueAnimator
+                    if (applyResizeLabelTranslation(pb, icon, anim)) {
                         return@hookWithId null
                     }
                 } catch (t: Throwable) {
@@ -813,7 +887,39 @@ class BigFolderExternalTitleHook : AppHookModule() {
                 }
                 chain.proceed()
             }
+        } else {
+            val onUpdate = resizeLabelOnUpdate
+            val pbField = resizeLabelPbField
+            val fiField = resizeLabelFiField
+            if (onUpdate != null && pbField != null && fiField != null) {
+                hookWithId(onUpdate, "big_folder_ext_title_resize_label_anim") { chain ->
+                    try {
+                        val anim = chain.args.getOrNull(0) as? ValueAnimator
+                        val pb = pbField.get(chain.thisObject)
+                        val icon = fiField.get(chain.thisObject)
+                        if (applyResizeLabelTranslation(pb, icon, anim)) {
+                            return@hookWithId null
+                        }
+                    } catch (t: Throwable) {
+                        logger.error("resize label animator override failed", t)
+                    }
+                    chain.proceed()
+                }
+            }
         }
+    }
+
+    private fun applyResizeLabelTranslation(pb: Any?, icon: Any?, anim: ValueAnimator?): Boolean {
+        val label = icon?.let { fiLabel?.get(it) as? View }
+        if (anim == null || pb == null || label == null) return false
+        val frac = (anim.animatedValue as? Float) ?: return false
+        val offsetB = pbOffsetB.getInt(pb)
+        val offsetL = pbOffsetL.getInt(pb)
+        val offsetR = pbOffsetR.getInt(pb)
+        label.translationY = offsetB * frac
+        label.translationX = (offsetL + offsetR) * frac / 2f
+        (icon as? View)?.invalidate()
+        return true
     }
 
     private fun isBigFolder(icon: Any): Boolean {
@@ -843,6 +949,44 @@ class BigFolderExternalTitleHook : AppHookModule() {
         return owner.declaredFields
             .firstOrNull { targetType.isAssignableFrom(it.type) }
             ?.apply { isAccessible = true }
+    }
+
+    private fun resolveFirstTypedField(
+        owner: Class<*>,
+        indexed: String?,
+        expectedType: Class<*>,
+        vararg fallbacks: String
+    ): Field {
+        if (indexed != null) {
+            runCatching { findField(owner, indexed) }.getOrNull()
+                ?.takeIf { expectedType.isAssignableFrom(it.type) }
+                ?.let { return it }
+        }
+        for (name in fallbacks) {
+            runCatching { findField(owner, name) }.getOrNull()
+                ?.takeIf { expectedType.isAssignableFrom(it.type) }
+                ?.let { return it }
+        }
+        throw NoSuchFieldException("${fallbacks.joinToString()} (${expectedType.simpleName}) in $owner")
+    }
+
+    private fun resolveOptionalTypedField(
+        owner: Class<*>,
+        indexed: String?,
+        expectedType: Class<*>,
+        vararg fallbacks: String
+    ): Field? {
+        if (indexed != null) {
+            runCatching { findField(owner, indexed) }.getOrNull()
+                ?.takeIf { expectedType.isAssignableFrom(it.type) }
+                ?.let { return it }
+        }
+        for (name in fallbacks) {
+            runCatching { findField(owner, name) }.getOrNull()
+                ?.takeIf { expectedType.isAssignableFrom(it.type) }
+                ?.let { return it }
+        }
+        return null
     }
 
     private fun resolveFirstField(owner: Class<*>, indexed: String?, vararg fallbacks: String): Field {

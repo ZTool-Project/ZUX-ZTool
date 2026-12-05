@@ -9,6 +9,7 @@ import com.qimian233.ztool.hook.base.DexIndexStore
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 
 /**
  * Guards FolderIcon's big-folder blur update against a null drag object while
@@ -45,18 +46,36 @@ class LauncherBigFolderBlurGuardHook : AppHookModule() {
             val dragObjMethodName = readKey(DexIndexConstants.Keys.BIG_FOLDER_BLUR_DRAG_OBJECT_METHOD)
             val dragObjFieldName = readKey(DexIndexConstants.Keys.BIG_FOLDER_BLUR_DRAG_OBJECT_FIELD)
 
-            val blurData = resolveFirstMethod(folderIcon, blurDataName, "updateBlurAreaData$1", "A")
-            val dragFlag = resolveFirstField(folderIcon, dragFlagName, "isBeingDragged", "S")
-            val activityContext = resolveFirstField(folderIcon, activityFieldName, "mActivity", "b")
-            val dragObjMethod = when {
-                dragObjMethodName != null -> runCatching { findMethod(dragController, dragObjMethodName) }.getOrNull()
-                module == null -> runCatching { findMethod(dragController, "getDragObject") }.getOrNull()
-                else -> null
-            }
-            val dragObjField = when {
-                dragObjFieldName != null -> runCatching { findField(dragController, dragObjFieldName) }.getOrNull()
-                dragObjMethod == null -> runCatching { findField(dragController, "mDragObject") }.getOrNull()
-                else -> null
+            val blurData = resolveFirstMethod(
+                folderIcon,
+                blurDataName,
+                Void.TYPE,
+                "updateBlurAreaData$1",
+                "A"
+            )
+            val dragFlag = resolveFirstField(
+                folderIcon,
+                dragFlagName,
+                Boolean::class.javaPrimitiveType,
+                "isBeingDragged",
+                "S"
+            )
+            val activityContext = resolveFirstField(
+                folderIcon,
+                activityFieldName,
+                null,
+                "mActivity",
+                "b"
+            )
+            val dragObjMethod = (dragObjMethodName?.let {
+                runCatching { findMethod(dragController, it) }.getOrNull()
+            } ?: runCatching { findMethod(dragController, "getDragObject") }.getOrNull())
+            val dragObjField = if (dragObjMethod == null) {
+                dragObjFieldName?.let {
+                    runCatching { findField(dragController, it) }.getOrNull()
+                } ?: runCatching { findField(dragController, "mDragObject") }.getOrNull()
+            } else {
+                null
             }
             if (dragObjMethod == null && dragObjField == null) {
                 throw NoSuchMethodException("DragController drag object getter/field not found")
@@ -118,20 +137,37 @@ class LauncherBigFolderBlurGuardHook : AppHookModule() {
         logger.debug("BigFolderBlurGuard installed")
     }
 
-    private fun resolveFirstField(owner: Class<*>, indexed: String?, vararg fallbacks: String): Field {
-        if (indexed != null) return findField(owner, indexed)
-        for (name in fallbacks) {
-            runCatching { return findField(owner, name) }
+    private fun resolveFirstField(
+        owner: Class<*>,
+        indexed: String?,
+        expectedType: Class<*>?,
+        vararg fallbacks: String
+    ): Field {
+        val candidates = listOfNotNull(indexed) + fallbacks.toList()
+        for (name in candidates) {
+            val field = runCatching { findField(owner, name) }.getOrNull() ?: continue
+            if (Modifier.isStatic(field.modifiers)) continue
+            if (expectedType != null && field.type != expectedType) continue
+            if (expectedType == null && field.type.isPrimitive) continue
+            return field
         }
-        throw NoSuchFieldException("${fallbacks.joinToString()} in $owner")
+        throw NoSuchFieldException("${candidates.joinToString()} in $owner")
     }
 
-    private fun resolveFirstMethod(owner: Class<*>, indexed: String?, vararg fallbacks: String): Method {
-        if (indexed != null) return findMethod(owner, indexed)
-        for (name in fallbacks) {
-            runCatching { return findMethod(owner, name) }
+    private fun resolveFirstMethod(
+        owner: Class<*>,
+        indexed: String?,
+        expectedReturnType: Class<*>?,
+        vararg fallbacks: String
+    ): Method {
+        val candidates = listOfNotNull(indexed) + fallbacks.toList()
+        for (name in candidates) {
+            val method = runCatching { findMethod(owner, name) }.getOrNull() ?: continue
+            if (Modifier.isStatic(method.modifiers)) continue
+            if (expectedReturnType != null && method.returnType != expectedReturnType) continue
+            return method
         }
-        throw NoSuchMethodException("${fallbacks.joinToString()} in $owner")
+        throw NoSuchMethodException("${candidates.joinToString()} in $owner")
     }
 
     /** True when the throwable or its cause chain is a NullPointerException. */
