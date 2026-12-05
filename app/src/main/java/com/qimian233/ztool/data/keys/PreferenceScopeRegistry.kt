@@ -413,6 +413,7 @@ object PreferenceScopeRegistry {
             PreferenceKeys.DISMISS_CLOUD_FOLDER_CONFIRMATION,
             PreferenceKeys.DISABLE_RECENT_APPS_DISPLAY,
             PreferenceKeys.LAUNCHER_BATCH_UNINSTALL,
+            PreferenceKeys.LAUNCHER_SHARE_APP_SHORTCUT,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_ALIGN,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_SQUARE_STYLE,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_STRIP_STYLE,
@@ -619,11 +620,11 @@ object PreferenceScopeRegistry {
             PreferenceKeys.ZUI_SWITCH_STYLE_KIND,
             PreferenceKeys.ZUI_SWITCH_MARK
         )
-        register(ScopeRule.UserManaged, PreferenceKeys.TEST_HOOK)
 
         // ── App-Local / Internal Bookkeeping (No Restart Needed) ────
         register(
             ScopeRule.None,
+            PreferenceKeys.TEST_HOOK,
             PreferenceKeys.FIX_NIGHT_MODE_OVERRIDE,
             PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_PREVIOUS,
             PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_PREVIOUS_VALUE,

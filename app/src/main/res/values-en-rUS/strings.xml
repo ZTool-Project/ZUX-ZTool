@@ -1672,6 +1672,7 @@
     <string name="common_wallpaper_zoom_mode_disable">Disable zoom</string>
     <string name="launcher_quickstep_wallpaper_zoom_title">Recents wallpaper zoom</string>
     <string name="launcher_quickstep_wallpaper_zoom_summary">Customize wallpaper scaling when swiping up to Recents (QuickStep). Continuous zoom modes require enabling the System Framework scope and rebooting the device to take effect.</string>
+    <string name="launcher_share_app_shortcut_title">Add share shortcut action</string>
     <!-- Read by the hook (CustomDateFormatter / CustomControlCenterDate) via getIdentifier; do not rename or remove -->
     <string name="ztool_date_lunar_label" tools:ignore="UnusedResources">Lunar %1$s/%2$s</string>
     <string name="ztool_date_lunar_leap_label" tools:ignore="UnusedResources">Lunar Leap %1$s/%2$s</string>

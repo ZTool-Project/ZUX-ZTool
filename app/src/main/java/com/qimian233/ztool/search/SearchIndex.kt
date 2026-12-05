@@ -2122,6 +2122,10 @@ object SearchIndex {
             titleRes = R.string.launcher_launcher_batch_uninstall
         ),
         launcher.item(
+            id = "launcher_share_app_shortcut",
+            titleRes = R.string.launcher_share_app_shortcut_title
+        ),
+        launcher.item(
             id = "launcher_clean_search",
             titleRes = R.string.launcher_clean_search
         ),

@@ -136,6 +136,7 @@ fun LauncherSettingsRoute(
             onCloudFolderDismissChanged = viewModel::setCloudFolderAutoDismiss,
             onDisableRecentAppDisplayChanged = viewModel::setDisableRecentAppDisplay,
             onLauncherBatchUninstallChanged = viewModel::setLauncherBatchUninstall,
+            onShareAppShortcutChanged = viewModel::setShareAppShortcut,
             onBigFolderAlignChanged = viewModel::setBigFolderAlign,
             onBigFolderSquareStyleChanged = viewModel::setBigFolderSquareStyle,
             onBigFolderStripStyleChanged = viewModel::setBigFolderStripStyle,
@@ -218,6 +219,7 @@ private fun LauncherSettingsScreen(
     onCloudFolderDismissChanged: (Boolean) -> Unit,
     onDisableRecentAppDisplayChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
+    onShareAppShortcutChanged: (Boolean) -> Unit,
     onBigFolderAlignChanged: (Boolean) -> Unit,
     onBigFolderSquareStyleChanged: (Boolean) -> Unit,
     onBigFolderStripStyleChanged: (Boolean) -> Unit,
@@ -299,6 +301,7 @@ private fun LauncherSettingsScreen(
                         onCloudFolderDismissChanged = onCloudFolderDismissChanged,
                         onDisableRecentAppDisplayChanged = onDisableRecentAppDisplayChanged,
                         onLauncherBatchUninstallChanged = onLauncherBatchUninstallChanged,
+                        onShareAppShortcutChanged = onShareAppShortcutChanged,
                         onBigFolderAlignChanged = onBigFolderAlignChanged,
                         onBigFolderSquareStyleChanged = onBigFolderSquareStyleChanged,
                         onBigFolderStripStyleChanged = onBigFolderStripStyleChanged,
@@ -348,6 +351,7 @@ private fun launcherSettingsSections(
     onCloudFolderDismissChanged: (Boolean) -> Unit,
     onDisableRecentAppDisplayChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
+    onShareAppShortcutChanged: (Boolean) -> Unit,
     onBigFolderAlignChanged: (Boolean) -> Unit,
     onBigFolderSquareStyleChanged: (Boolean) -> Unit,
     onBigFolderStripStyleChanged: (Boolean) -> Unit,
@@ -703,6 +707,14 @@ private fun launcherSettingsSections(
                 checked = state.launcherBatchUninstall,
                 onCheckedChange = onLauncherBatchUninstallChanged,
                 key = "launcher_batch_uninstall"
+            )
+        )
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_share_app_shortcut_title),
+                checked = state.shareAppShortcut,
+                onCheckedChange = onShareAppShortcutChanged,
+                key = "launcher_share_app_shortcut"
             )
         )
         add(

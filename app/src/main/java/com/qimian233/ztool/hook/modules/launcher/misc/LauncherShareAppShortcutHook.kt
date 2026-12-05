@@ -26,10 +26,7 @@ import java.util.Collections
 import java.util.Locale
 import java.util.WeakHashMap
 
-/**
- * Test hook that adds an APK share shortcut to app icon long-press menus on
- * the launcher workspace, drawer, and taskbar.
- */
+/** Adds an APK share shortcut to app icon long-press menus on the launcher workspace, drawer, and taskbar. */
 @SuppressLint("PrivateApi", "DiscouragedApi", "UseCompatLoadingForDrawables")
 class LauncherShareAppShortcutHook : AppHookModule() {
 
@@ -48,7 +45,7 @@ class LauncherShareAppShortcutHook : AppHookModule() {
 
     private val shareTargets = Collections.synchronizedMap(WeakHashMap<Any, ShareTarget>())
 
-    override fun getModuleName(): String = PreferenceKeys.TEST_HOOK.name
+    override fun getModuleName(): String = PreferenceKeys.LAUNCHER_SHARE_APP_SHORTCUT.name
 
     override fun getTargetPackages(): Array<out String> = arrayOf(ScopeKeys.LAUNCHER.packageName)
 

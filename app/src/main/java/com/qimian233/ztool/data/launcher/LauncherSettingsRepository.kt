@@ -82,6 +82,10 @@ class LauncherSettingsRepository(
             cloudFolderDismiss = prefsUtils.loadBooleanSetting(KEY_CLOUD_FOLDER_DISMISS, false),
             disableRecentAppDisplay = prefsUtils.loadBooleanSetting(KEY_DISABLE_RECENT_APP_DISPLAY, false),
             launcherBatchUninstall = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_BATCH_UNINSTALL, false),
+            shareAppShortcut = prefsUtils.loadBooleanSetting(
+                KEY_LAUNCHER_SHARE_APP_SHORTCUT,
+                PreferenceKeys.LAUNCHER_SHARE_APP_SHORTCUT.default
+            ),
             bigFolderAlign = prefsUtils.loadBooleanSetting(KEY_BIG_FOLDER_ALIGN, false),
             bigFolderSquareStyle = prefsUtils.loadBooleanSetting(
                 KEY_BIG_FOLDER_SQUARE_STYLE,
@@ -236,6 +240,10 @@ class LauncherSettingsRepository(
 
     fun saveLauncherBatchUninstall(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_BATCH_UNINSTALL, enabled)
+    }
+
+    fun saveShareAppShortcut(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_SHARE_APP_SHORTCUT, enabled)
     }
 
     fun saveBigFolderAlign(enabled: Boolean) {
@@ -446,6 +454,7 @@ class LauncherSettingsRepository(
         private val KEY_CLOUD_FOLDER_DISMISS = PreferenceKeys.DISMISS_CLOUD_FOLDER_CONFIRMATION.name
         private val KEY_DISABLE_RECENT_APP_DISPLAY = PreferenceKeys.DISABLE_RECENT_APPS_DISPLAY.name
         private val KEY_LAUNCHER_BATCH_UNINSTALL = PreferenceKeys.LAUNCHER_BATCH_UNINSTALL.name
+        private val KEY_LAUNCHER_SHARE_APP_SHORTCUT = PreferenceKeys.LAUNCHER_SHARE_APP_SHORTCUT.name
         private val KEY_BIG_FOLDER_ALIGN = PreferenceKeys.LAUNCHER_BIG_FOLDER_ALIGN.name
         private val KEY_BIG_FOLDER_SQUARE_STYLE =
             PreferenceKeys.LAUNCHER_BIG_FOLDER_SQUARE_STYLE.name
