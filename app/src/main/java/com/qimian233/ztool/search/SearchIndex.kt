@@ -329,8 +329,50 @@ object SearchIndex {
         requiresPackage = ScopeKeys.PACKAGE_INSTALLER.packageName
     )
 
-    private val launcher = Screen(
+    private val launcherHub = Screen(
         route = FeatureDestination.Launcher.route,
+        groupTitleRes = R.string.launcher_app_name,
+        requiresPackage = ScopeKeys.LAUNCHER.packageName
+    )
+
+    private val launcherGrid = Screen(
+        route = HiddenRoute.LAUNCHER_GRID,
+        groupTitleRes = R.string.launcher_app_name,
+        requiresPackage = ScopeKeys.LAUNCHER.packageName
+    )
+
+    private val launcherIcon = Screen(
+        route = HiddenRoute.LAUNCHER_ICON,
+        groupTitleRes = R.string.launcher_app_name,
+        requiresPackage = ScopeKeys.LAUNCHER.packageName
+    )
+
+    private val launcherBigFolder = Screen(
+        route = HiddenRoute.LAUNCHER_BIG_FOLDER,
+        groupTitleRes = R.string.launcher_app_name,
+        requiresPackage = ScopeKeys.LAUNCHER.packageName
+    )
+
+    private val launcherDock = Screen(
+        route = HiddenRoute.LAUNCHER_DOCK,
+        groupTitleRes = R.string.launcher_app_name,
+        requiresPackage = ScopeKeys.LAUNCHER.packageName
+    )
+
+    private val launcherRecents = Screen(
+        route = HiddenRoute.LAUNCHER_RECENTS,
+        groupTitleRes = R.string.launcher_app_name,
+        requiresPackage = ScopeKeys.LAUNCHER.packageName
+    )
+
+    private val launcherShortcuts = Screen(
+        route = HiddenRoute.LAUNCHER_SHORTCUTS,
+        groupTitleRes = R.string.launcher_app_name,
+        requiresPackage = ScopeKeys.LAUNCHER.packageName
+    )
+
+    private val launcherMisc = Screen(
+        route = HiddenRoute.LAUNCHER_MISC,
         groupTitleRes = R.string.launcher_app_name,
         requiresPackage = ScopeKeys.LAUNCHER.packageName
     )
@@ -1891,138 +1933,166 @@ object SearchIndex {
             parentMode = SearchParentMode.REQUIRE_OFF
         ),
 
-        launcher.item(
+        launcherHub.item(
+            id = "launcher_hub_grid",
+            titleRes = R.string.launcher_grid_title
+        ),
+        launcherHub.item(
+            id = "launcher_hub_icon",
+            titleRes = R.string.launcher_icon_title
+        ),
+        launcherHub.item(
+            id = "launcher_hub_big_folder",
+            titleRes = R.string.launcher_big_folder_title
+        ),
+        launcherHub.item(
+            id = "launcher_hub_dock",
+            titleRes = R.string.launcher_dock_title
+        ),
+        launcherHub.item(
+            id = "launcher_hub_recents",
+            titleRes = R.string.launcher_recents_title
+        ),
+        launcherHub.item(
+            id = "launcher_hub_shortcuts",
+            titleRes = R.string.launcher_shortcuts_title
+        ),
+        launcherHub.item(
+            id = "launcher_hub_misc",
+            titleRes = R.string.launcher_misc_title
+        ),
+
+        launcherGrid.item(
             id = "launcher_no_label_mode",
             titleRes = R.string.launcher_launcher_no_label_mode_title
         ),
-        launcher.item(
+        launcherGrid.item(
             id = "launcher_drawer_no_label_mode",
             titleRes = R.string.launcher_launcher_drawer_no_label_mode_title
         ),
-        launcher.item(
+        launcherGrid.item(
             id = "launcher_hide_blue_point",
             titleRes = R.string.launcher_launcher_hide_blue_point_title
         ),
-        launcher.item(
-            id = "launcher_cloud_folder_auto_dismiss",
-            titleRes = R.string.launcher_cloud_folder_auto_dismiss_title
-        ),
-        launcher.item(
+        launcherGrid.item(
             id = "launcher_custom_grid",
             titleRes = R.string.launcher_custom_grid_title,
             summaryRes = R.string.launcher_custom_grid_summary
         ),
-        launcher.item(
+        launcherGrid.item(
             id = "launcher_custom_grid_row",
             titleRes = R.string.launcher_input_row_number_here,
             parentTitleRes = R.string.launcher_custom_grid_title,
             parentKey = "launcher_custom_grid"
         ),
-        launcher.item(
+        launcherGrid.item(
             id = "launcher_custom_grid_column",
             titleRes = R.string.launcher_input_column_number_here,
             parentTitleRes = R.string.launcher_custom_grid_title,
             parentKey = "launcher_custom_grid"
         ),
-        launcher.item(
-            id = "launcher_big_folder_align",
-            titleRes = R.string.launcher_big_folder_align_title,
-            summaryRes = R.string.launcher_big_folder_align_summary
-        ),
-        launcher.item(
-            id = "launcher_big_folder_square_style",
-            titleRes = R.string.launcher_big_folder_square_style_title,
-            summaryRes = R.string.launcher_big_folder_square_style_summary,
-            parentTitleRes = R.string.launcher_big_folder_align_title,
-            parentKey = "launcher_big_folder_align"
-        ),
-        launcher.item(
-            id = "launcher_big_folder_strip_style",
-            titleRes = R.string.launcher_big_folder_strip_style_title,
-            summaryRes = R.string.launcher_big_folder_strip_style_summary,
-            parentTitleRes = R.string.launcher_big_folder_align_title,
-            parentKey = "launcher_big_folder_align"
-        ),
-        launcher.item(
-            id = "launcher_big_folder_wide_style",
-            titleRes = R.string.launcher_big_folder_wide_style_title,
-            summaryRes = R.string.launcher_big_folder_wide_style_summary,
-            parentTitleRes = R.string.launcher_big_folder_align_title,
-            parentKey = "launcher_big_folder_align"
-        ),
-        launcher.item(
-            id = "launcher_big_folder_external_title",
-            titleRes = R.string.launcher_big_folder_external_title_title,
-            summaryRes = R.string.launcher_big_folder_external_title_summary
-        ),
-        launcher.item(
-            id = "launcher_big_folder_blur_guard",
-            titleRes = R.string.launcher_big_folder_blur_guard_title,
-            summaryRes = R.string.launcher_big_folder_blur_guard_summary
-        ),
-        launcher.item(
-            id = "launcher_app_icon_unmask",
-            titleRes = R.string.launcher_app_icon_unmask_title,
-            summaryRes = R.string.launcher_app_icon_unmask_summary
-        ),
-        launcher.item(
-            id = "launcher_app_icon_unmask_dynamic",
-            titleRes = R.string.launcher_app_icon_unmask_dynamic_title,
-            summaryRes = R.string.launcher_app_icon_unmask_dynamic_summary,
-            parentTitleRes = R.string.launcher_app_icon_unmask_title,
-            parentKey = "launcher_app_icon_unmask"
-        ),
-        launcher.item(
-            id = "launcher_icon_pack",
-            titleRes = R.string.launcher_icon_pack_title,
-            summaryRes = R.string.launcher_icon_pack_summary,
-            keywords = listOf("图标包", "icon pack", "ADW", "CandyBar")
-        ),
-        launcher.item(
-            id = "launcher_icon_pack_package",
-            titleRes = R.string.launcher_icon_pack_package_title,
-            summaryRes = R.string.launcher_icon_pack_package_summary,
-            parentTitleRes = R.string.launcher_icon_pack_title,
-            parentKey = "launcher_icon_pack"
-        ),
-        launcher.item(
+        launcherGrid.item(
             id = "launcher_wide_grid",
             titleRes = R.string.launcher_wide_grid_title,
             summaryRes = R.string.launcher_wide_grid_summary
         ),
-        launcher.item(
+        launcherGrid.item(
             id = "launcher_wide_grid_square",
             titleRes = R.string.launcher_wide_grid_square_title,
             summaryRes = R.string.launcher_wide_grid_square_summary,
             parentTitleRes = R.string.launcher_wide_grid_title,
             parentKey = "launcher_wide_grid"
         ),
-        launcher.item(
+        launcherGrid.item(
             id = "launcher_wide_grid_side_inset",
             titleRes = R.string.launcher_wide_grid_side_inset_title,
             summaryRes = R.string.launcher_wide_grid_side_inset_summary,
             parentTitleRes = R.string.launcher_wide_grid_title,
             parentKey = "launcher_wide_grid"
         ),
-        launcher.item(
+        launcherGrid.item(
             id = "launcher_wide_grid_parity_preset",
             titleRes = R.string.launcher_wide_grid_parity_preset_title,
             summaryRes = R.string.launcher_wide_grid_parity_preset_summary,
             parentTitleRes = R.string.launcher_wide_grid_title,
             parentKey = "launcher_wide_grid"
         ),
-        launcher.item(
+
+        launcherIcon.item(
             id = "launcher_icon_scale_override",
             titleRes = R.string.launcher_icon_scale_override_title,
             summaryRes = R.string.launcher_icon_scale_override_summary
         ),
-        launcher.item(
+        launcherIcon.item(
             id = "launcher_icon_scale_value",
             titleRes = R.string.launcher_icon_scale_value_title,
             parentTitleRes = R.string.launcher_icon_scale_override_title,
             parentKey = "launcher_icon_scale_override"
         ),
-        launcher.item(
+        launcherIcon.item(
+            id = "launcher_app_icon_unmask",
+            titleRes = R.string.launcher_app_icon_unmask_title,
+            summaryRes = R.string.launcher_app_icon_unmask_summary
+        ),
+        launcherIcon.item(
+            id = "launcher_app_icon_unmask_dynamic",
+            titleRes = R.string.launcher_app_icon_unmask_dynamic_title,
+            summaryRes = R.string.launcher_app_icon_unmask_dynamic_summary,
+            parentTitleRes = R.string.launcher_app_icon_unmask_title,
+            parentKey = "launcher_app_icon_unmask"
+        ),
+        launcherIcon.item(
+            id = "launcher_icon_pack",
+            titleRes = R.string.launcher_icon_pack_title,
+            summaryRes = R.string.launcher_icon_pack_summary,
+            keywords = listOf("图标包", "icon pack", "ADW", "CandyBar")
+        ),
+        launcherIcon.item(
+            id = "launcher_icon_pack_package",
+            titleRes = R.string.launcher_icon_pack_package_title,
+            summaryRes = R.string.launcher_icon_pack_package_summary,
+            parentTitleRes = R.string.launcher_icon_pack_title,
+            parentKey = "launcher_icon_pack"
+        ),
+
+        launcherBigFolder.item(
+            id = "launcher_big_folder_align",
+            titleRes = R.string.launcher_big_folder_align_title,
+            summaryRes = R.string.launcher_big_folder_align_summary
+        ),
+        launcherBigFolder.item(
+            id = "launcher_big_folder_square_style",
+            titleRes = R.string.launcher_big_folder_square_style_title,
+            summaryRes = R.string.launcher_big_folder_square_style_summary,
+            parentTitleRes = R.string.launcher_big_folder_align_title,
+            parentKey = "launcher_big_folder_align"
+        ),
+        launcherBigFolder.item(
+            id = "launcher_big_folder_strip_style",
+            titleRes = R.string.launcher_big_folder_strip_style_title,
+            summaryRes = R.string.launcher_big_folder_strip_style_summary,
+            parentTitleRes = R.string.launcher_big_folder_align_title,
+            parentKey = "launcher_big_folder_align"
+        ),
+        launcherBigFolder.item(
+            id = "launcher_big_folder_wide_style",
+            titleRes = R.string.launcher_big_folder_wide_style_title,
+            summaryRes = R.string.launcher_big_folder_wide_style_summary,
+            parentTitleRes = R.string.launcher_big_folder_align_title,
+            parentKey = "launcher_big_folder_align"
+        ),
+        launcherBigFolder.item(
+            id = "launcher_big_folder_external_title",
+            titleRes = R.string.launcher_big_folder_external_title_title,
+            summaryRes = R.string.launcher_big_folder_external_title_summary
+        ),
+        launcherBigFolder.item(
+            id = "launcher_big_folder_blur_guard",
+            titleRes = R.string.launcher_big_folder_blur_guard_title,
+            summaryRes = R.string.launcher_big_folder_blur_guard_summary
+        ),
+
+        launcherDock.item(
             id = "launcher_disable_recent_app_display",
             titleRes = R.string.launcher_disable_recent_app_display
         ),
@@ -2073,19 +2143,19 @@ object SearchIndex {
             parentKey = "launcher_freeform_swipe_rounded",
             keywords = listOf("圆角", "半径", "radius", "corner")
         ),
-        launcher.item(
+        launcherDock.item(
             id = "launcher_larger_dock",
             titleRes = R.string.launcher_larger_dock_title,
             parentTitleRes = R.string.launcher_disable_dock_bar_title,
             parentKey = "launcher_disable_dock_bar",
             parentMode = SearchParentMode.REQUIRE_OFF
         ),
-        launcher.item(
+        launcherDock.item(
             id = "launcher_disable_dock_bar",
             titleRes = R.string.launcher_disable_dock_bar_title,
             summaryRes = R.string.launcher_disable_dock_bar_summary
         ),
-        launcher.item(
+        launcherDock.item(
             id = "launcher_disable_dock_background",
             titleRes = R.string.launcher_disable_dock_background_title,
             summaryRes = R.string.launcher_disable_dock_background_summary,
@@ -2093,87 +2163,94 @@ object SearchIndex {
             parentKey = "launcher_disable_dock_bar",
             parentMode = SearchParentMode.REQUIRE_OFF
         ),
-        launcher.item(
-            id = "launcher_force_stop_mode",
-            titleRes = R.string.launcher_disable_force_stop_enable_title,
-            summaryRes = R.string.launcher_disable_force_stop_enable_summary
-        ),
-        launcher.item(
-            id = "launcher_force_stop_whitelist",
-            titleRes = R.string.launcher_disable_force_stop_enable_title,
-            summaryRes = R.string.launcher_protected_apps_summary,
-            parentTitleRes = R.string.launcher_disable_force_stop_enable_title,
-            parentKey = "launcher_force_stop_mode"
-        ),
-        launcher.item(
+
+        launcherRecents.item(
             id = "launcher_show_ram_info",
             titleRes = R.string.launcher_show_ram_info,
             summaryRes = R.string.launcher_show_ram_info_summary
         ),
-        launcher.item(
+        launcherRecents.item(
             id = "launcher_beautify_ram_info",
             titleRes = R.string.launcher_beautify_ram_info,
             summaryRes = R.string.launcher_beautify_ram_info_summary,
             parentTitleRes = R.string.launcher_show_ram_info,
             parentKey = "launcher_show_ram_info"
         ),
-        launcher.item(
-            id = "launcher_batch_uninstall",
-            titleRes = R.string.launcher_launcher_batch_uninstall
+        launcherRecents.item(
+            id = "launcher_quickstep_wallpaper_zoom",
+            titleRes = R.string.launcher_quickstep_wallpaper_zoom_title,
+            summaryRes = R.string.launcher_quickstep_wallpaper_zoom_summary
         ),
-        launcher.item(
+        launcherRecents.item(
+            id = "launcher_quickstep_wallpaper_zoom_mode",
+            titleRes = R.string.common_wallpaper_zoom_mode_title,
+            parentTitleRes = R.string.launcher_quickstep_wallpaper_zoom_title,
+            parentKey = "launcher_quickstep_wallpaper_zoom"
+        ),
+
+        launcherShortcuts.item(
             id = "launcher_share_app_shortcut",
             titleRes = R.string.launcher_share_app_shortcut_title
         ),
-        launcher.item(
+        launcherShortcuts.item(
             id = "launcher_share_app_rename",
             titleRes = R.string.launcher_share_app_rename_title,
             parentTitleRes = R.string.launcher_share_app_shortcut_title,
             parentKey = "launcher_share_app_shortcut"
         ),
-        launcher.item(
+        launcherShortcuts.item(
             id = "launcher_share_app_apks",
             titleRes = R.string.launcher_share_app_apks_title,
             parentTitleRes = R.string.launcher_share_app_shortcut_title,
             parentKey = "launcher_share_app_shortcut"
         ),
-        launcher.item(
+        launcherShortcuts.item(
             id = "launcher_popup_shortcut_columns",
             titleRes = R.string.launcher_popup_shortcut_columns_title,
             summaryRes = R.string.launcher_popup_shortcut_columns_summary
         ),
-        launcher.item(
+        launcherShortcuts.item(
             id = "launcher_popup_shortcut_columns_count",
             titleRes = R.string.launcher_popup_shortcut_columns_count_title,
             parentTitleRes = R.string.launcher_popup_shortcut_columns_title,
             parentKey = "launcher_popup_shortcut_columns"
         ),
-        launcher.item(
+
+        launcherMisc.item(
+            id = "launcher_force_stop_mode",
+            titleRes = R.string.launcher_disable_force_stop_enable_title,
+            summaryRes = R.string.launcher_disable_force_stop_enable_summary
+        ),
+        launcherMisc.item(
+            id = "launcher_force_stop_whitelist",
+            titleRes = R.string.launcher_disable_force_stop_enable_title,
+            summaryRes = R.string.launcher_protected_apps_summary,
+            parentTitleRes = R.string.launcher_disable_force_stop_enable_title,
+            parentKey = "launcher_force_stop_mode"
+        ),
+        launcherMisc.item(
             id = "launcher_clean_search",
             titleRes = R.string.launcher_clean_search
         ),
-        launcher.item(
+        launcherMisc.item(
             id = "launcher_remove_search_recommend",
             titleRes = R.string.launcher_remove_search_recommend,
             parentTitleRes = R.string.launcher_clean_search,
             parentKey = "launcher_clean_search"
         ),
-        launcher.item(
+        launcherMisc.item(
             id = "launcher_remove_hot_word_view",
             titleRes = R.string.launcher_remove_hot_word_view,
             parentTitleRes = R.string.launcher_clean_search,
             parentKey = "launcher_clean_search"
         ),
-        launcher.item(
-            id = "launcher_quickstep_wallpaper_zoom",
-            titleRes = R.string.launcher_quickstep_wallpaper_zoom_title,
-            summaryRes = R.string.launcher_quickstep_wallpaper_zoom_summary
+        launcherMisc.item(
+            id = "launcher_cloud_folder_auto_dismiss",
+            titleRes = R.string.launcher_cloud_folder_auto_dismiss_title
         ),
-        launcher.item(
-            id = "launcher_quickstep_wallpaper_zoom_mode",
-            titleRes = R.string.common_wallpaper_zoom_mode_title,
-            parentTitleRes = R.string.launcher_quickstep_wallpaper_zoom_title,
-            parentKey = "launcher_quickstep_wallpaper_zoom"
+        launcherMisc.item(
+            id = "launcher_batch_uninstall",
+            titleRes = R.string.launcher_launcher_batch_uninstall
         ),
 
         mobileDesktop.item(

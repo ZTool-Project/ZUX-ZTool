@@ -26,6 +26,13 @@ import com.qimian233.ztool.screens.gametool.GameToolSettingsRoute
 import com.qimian233.ztool.screens.home.HomeCardPreviewRoute
 import com.qimian233.ztool.screens.home.HomeMainRoute
 import com.qimian233.ztool.screens.launcher.LauncherSettingsRoute
+import com.qimian233.ztool.screens.launcher.bigfolder.LauncherBigFolderSettingsRoute
+import com.qimian233.ztool.screens.launcher.dock.LauncherDockSettingsRoute
+import com.qimian233.ztool.screens.launcher.grid.LauncherGridSettingsRoute
+import com.qimian233.ztool.screens.launcher.icon.LauncherIconSettingsRoute
+import com.qimian233.ztool.screens.launcher.misc.LauncherMiscSettingsRoute
+import com.qimian233.ztool.screens.launcher.recents.LauncherRecentsSettingsRoute
+import com.qimian233.ztool.screens.launcher.shortcuts.LauncherShortcutsSettingsRoute
 import com.qimian233.ztool.screens.mobiledesktop.MobileDesktopSettingsRoute
 import com.qimian233.ztool.screens.ota.OtaSettingsRoute
 import com.qimian233.ztool.screens.packageinstaller.PackageInstallerSettingsRoute
@@ -935,6 +942,181 @@ internal fun MainRouteNavHost(
                         }
                     }
                 },
+                onOpenGrid = {
+                    navController.navigate(HiddenRoute.LAUNCHER_GRID) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenIcon = {
+                    navController.navigate(HiddenRoute.LAUNCHER_ICON) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenBigFolder = {
+                    navController.navigate(HiddenRoute.LAUNCHER_BIG_FOLDER) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenDock = {
+                    navController.navigate(HiddenRoute.LAUNCHER_DOCK) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenRecents = {
+                    navController.navigate(HiddenRoute.LAUNCHER_RECENTS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenShortcuts = {
+                    navController.navigate(HiddenRoute.LAUNCHER_SHORTCUTS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenMisc = {
+                    navController.navigate(HiddenRoute.LAUNCHER_MISC) {
+                        launchSingleTop = true
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_GRID),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherGridSettingsRoute(
+                title = stringResource(R.string.launcher_grid_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_ICON),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherIconSettingsRoute(
+                title = stringResource(R.string.launcher_icon_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_BIG_FOLDER),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherBigFolderSettingsRoute(
+                title = stringResource(R.string.launcher_big_folder_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_DOCK),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherDockSettingsRoute(
+                title = stringResource(R.string.launcher_dock_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_RECENTS),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherRecentsSettingsRoute(
+                title = stringResource(R.string.launcher_recents_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_SHORTCUTS),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherShortcutsSettingsRoute(
+                title = stringResource(R.string.launcher_shortcuts_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_MISC),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherMiscSettingsRoute(
+                title = stringResource(R.string.launcher_misc_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
                 targetId = backStackEntry.highlightTarget(),
             )
         }
@@ -1087,6 +1269,13 @@ private fun navigationRouteIndex(rawRoute: String?): Int {
         HiddenRoute.SETTINGS_DETAIL_MAGIC_WINDOW_SEARCH -> 3
         HiddenRoute.SETTINGS_DETAIL_FONT_MANAGER -> 3
         FeatureDestination.Launcher.route -> 2
+        HiddenRoute.LAUNCHER_GRID -> 3
+        HiddenRoute.LAUNCHER_ICON -> 3
+        HiddenRoute.LAUNCHER_BIG_FOLDER -> 3
+        HiddenRoute.LAUNCHER_DOCK -> 3
+        HiddenRoute.LAUNCHER_RECENTS -> 3
+        HiddenRoute.LAUNCHER_SHORTCUTS -> 3
+        HiddenRoute.LAUNCHER_MISC -> 3
         FeatureDestination.MobileDesktop.route -> 2
         FeatureDestination.Framework.route -> 2
         FeatureDestination.SafeCenter.route -> 2

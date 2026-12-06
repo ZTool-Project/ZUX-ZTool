@@ -3,7 +3,7 @@ package com.qimian233.ztool.data.freeform
 import android.content.Context
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.data.keys.Scope
-import com.qimian233.ztool.data.launcher.LauncherSettingsRepository
+import com.qimian233.ztool.data.launcher.LauncherFreeformRepository
 import com.qimian233.ztool.data.settings.OvConfigSelection
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
 import com.qimian233.ztool.data.systemframework.FrameworkSettingsRepository
@@ -25,8 +25,8 @@ class FreeformHubRepository(
     private val settingsDetailRepository: SettingsDetailRepository = SettingsDetailRepository(context),
     private val systemUiMiscSettingsRepository: SystemUiMiscSettingsRepository =
         SystemUiMiscSettingsRepository(context),
-    private val launcherSettingsRepository: LauncherSettingsRepository =
-        LauncherSettingsRepository(context),
+    private val launcherFreeformRepository: LauncherFreeformRepository =
+        LauncherFreeformRepository(context),
     private val frameworkSettingsRepository: FrameworkSettingsRepository =
         FrameworkSettingsRepository(context),
     private val shellExecutor: EnhancedShellExecutor = EnhancedShellExecutor.getInstance()
@@ -34,7 +34,7 @@ class FreeformHubRepository(
     fun loadState(): FreeformHubUiState {
         val detail = settingsDetailRepository.loadState()
         val misc = systemUiMiscSettingsRepository.loadState()
-        val launcher = launcherSettingsRepository.loadState()
+        val launcher = launcherFreeformRepository.loadState()
         val framework = frameworkSettingsRepository.loadState()
         return FreeformHubUiState(
             removeBlacklist = detail.removeBlacklist,
@@ -165,22 +165,22 @@ class FreeformHubRepository(
         systemUiMiscSettingsRepository.saveFreeformHandleMenuAnim(enabled)
 
     fun saveForceFreeformEntry(enabled: Boolean) =
-        launcherSettingsRepository.saveForceFreeformEntry(enabled)
+        launcherFreeformRepository.saveForceFreeformEntry(enabled)
 
     fun saveFreeformSwipeTrigger(enabled: Boolean) =
-        launcherSettingsRepository.saveFreeformSwipeTrigger(enabled)
+        launcherFreeformRepository.saveFreeformSwipeTrigger(enabled)
 
     fun saveFreeformSwipeTopPercent(percent: Int) =
-        launcherSettingsRepository.saveFreeformSwipeTopPercent(percent)
+        launcherFreeformRepository.saveFreeformSwipeTopPercent(percent)
 
     fun saveFreeformSwipeMargins(left: Int, right: Int) =
-        launcherSettingsRepository.saveFreeformSwipeMargins(left, right)
+        launcherFreeformRepository.saveFreeformSwipeMargins(left, right)
 
     fun saveFreeformSwipeRounded(enabled: Boolean) =
-        launcherSettingsRepository.saveFreeformSwipeRounded(enabled)
+        launcherFreeformRepository.saveFreeformSwipeRounded(enabled)
 
     fun saveFreeformSwipeCornerRadiusDp(dp: Int) =
-        launcherSettingsRepository.saveFreeformSwipeCornerRadiusDp(dp)
+        launcherFreeformRepository.saveFreeformSwipeCornerRadiusDp(dp)
 
     fun saveForceRelativeAppFreeform(enabled: Boolean) =
         frameworkSettingsRepository.saveForceRelativeAppFreeform(enabled)

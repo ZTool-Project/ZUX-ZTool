@@ -999,10 +999,13 @@
     <string name="launcher_misc_title">杂项</string>
     <string name="launcher_disable_force_stop_enable_title">原生后台管理</string>
     <string name="launcher_disable_force_stop_enable_summary">联想的后台策略比较激进，开启后使用原生后台策略，保证后台服务存活</string>
+    <string name="launcher_grid_title">网格</string>
+    <string name="launcher_icon_title">图标</string>
+    <string name="launcher_big_folder_title">大文件夹</string>
     <string name="launcher_dock_title">Dock 栏</string>
+    <string name="launcher_recents_title">最近任务</string>
+    <string name="launcher_shortcuts_title">快捷操作</string>
     <string name="launcher_larger_dock_title">Dock 栏扩容</string>
-    <string name="launcher_layout_title">桌面布局</string>
-    <string name="launcher_preview_title">桌面预览</string>
     <string name="launcher_custom_grid_title">自定义桌面网格行列数</string>
     <string name="launcher_custom_grid_summary">你看图标之间不是很宽敞吗（可能导致部分小组件显示异常）</string>
     <string name="launcher_big_folder_align_title">大文件夹对齐</string>
