@@ -719,13 +719,6 @@
     <string name="package_installer_disable_delete_package_summary">安装完成后默认取消勾选删除安装包</string>
     <string name="package_installer_lock_delete_checkbox_title">锁定删除安装包勾选项</string>
     <string name="package_installer_lock_delete_checkbox_summary">保持删除安装包选项始终未勾选，禁止手动重新勾选</string>
-    <!--系统界面 一级功能页导航资源值-->
-    <string name="system_ui_status_bar_setting_title">状态栏设置</string>
-    <string name="system_ui_status_bar_setting_summary">自定义状态栏时钟、通知图标等设置</string>
-    <string name="system_ui_lock_screen_setting_title">锁屏设置</string>
-    <string name="system_ui_lock_screen_summary">锁屏随机签名、充电功率显示等设置</string>
-    <string name="system_ui_control_center_title">控制中心设置</string>
-    <string name="system_ui_control_center_summary">自定义控制中心样式</string>
     <!--系统界面 一级功能页杂项资源值-->
     <string name="system_ui_lock_screen_aod_title">待机显示</string>
     <string name="system_ui_lock_screen_aod_native_enable_title">开启原生AOD显示</string>
@@ -1667,8 +1660,6 @@
     <string name="ztool_batch_uninstall_no_apps" tools:ignore="UnusedResources">所选中内容没有可卸载的应用，也没有可移除的图标</string>
     <string name="system_ui_animation_wallpaper_title_suffix">\ - 动画与壁纸</string>
     <string name="system_ui_animation_wallpaper_setting_title">动画与壁纸</string>
-    <string name="system_ui_animation_wallpaper_setting_summary">充电动画与桌面动态壁纸设置</string>
-    <string name="system_ui_misc_setting_summary">访客模式、人脸识别超时等杂项设置</string>
     <string name="search_hint">搜索功能与设置</string>
     <string name="search_no_results">没有匹配的结果</string>
     <string name="search_empty_hint">输入关键词以查找本应用的功能与设置项</string>

@@ -462,28 +462,23 @@ object SearchIndex {
     val all: List<SearchEntry> = featureCards + listOf(
         systemUiHub.item(
             id = "system_ui_hub_status_bar",
-            titleRes = R.string.system_ui_status_bar_setting_title,
-            summaryRes = R.string.system_ui_status_bar_setting_summary
+            titleRes = R.string.system_ui_status_bar_page_title
         ),
         systemUiHub.item(
             id = "system_ui_hub_lock_screen",
-            titleRes = R.string.system_ui_lock_screen_setting_title,
-            summaryRes = R.string.system_ui_lock_screen_summary
+            titleRes = R.string.system_ui_lock_screen_page_title
         ),
         systemUiHub.item(
             id = "system_ui_hub_control_center",
-            titleRes = R.string.system_ui_control_center_title,
-            summaryRes = R.string.system_ui_control_center_summary
+            titleRes = R.string.system_ui_control_center_page_title
         ),
         systemUiHub.item(
             id = "system_ui_hub_animation_wallpaper",
-            titleRes = R.string.system_ui_animation_wallpaper_setting_title,
-            summaryRes = R.string.system_ui_animation_wallpaper_setting_summary
+            titleRes = R.string.system_ui_animation_wallpaper_setting_title
         ),
         systemUiHub.item(
             id = "system_ui_hub_misc",
-            titleRes = R.string.system_ui_common_misc,
-            summaryRes = R.string.system_ui_misc_setting_summary
+            titleRes = R.string.system_ui_common_misc
         ),
 
         systemUiStatusBar.item(

@@ -178,32 +178,27 @@ private fun systemUiSettingsSections(
         SettingSection(
             items = listOf(
                 systemUiNavigationItem(
-                    title = stringResource(R.string.system_ui_status_bar_setting_title),
-                    summary = stringResource(R.string.system_ui_status_bar_setting_summary),
+                    title = stringResource(R.string.system_ui_status_bar_page_title),
                     onClick = onOpenStatusBar,
                     key = "system_ui_hub_status_bar"
                 ),
                 systemUiNavigationItem(
-                    title = stringResource(R.string.system_ui_lock_screen_setting_title),
-                    summary = stringResource(R.string.system_ui_lock_screen_summary),
+                    title = stringResource(R.string.system_ui_lock_screen_page_title),
                     onClick = onOpenLockScreen,
                     key = "system_ui_hub_lock_screen"
                 ),
                 systemUiNavigationItem(
-                    title = stringResource(R.string.system_ui_control_center_title),
-                    summary = stringResource(R.string.system_ui_control_center_summary),
+                    title = stringResource(R.string.system_ui_control_center_page_title),
                     onClick = onOpenControlCenter,
                     key = "system_ui_hub_control_center"
                 ),
                 systemUiNavigationItem(
-                    title = "动画与壁纸",
-                    summary = "充电动画与桌面动态壁纸设置",
+                    title = stringResource(R.string.system_ui_animation_wallpaper_setting_title),
                     onClick = onOpenAnimationWallpaper,
                     key = "system_ui_hub_animation_wallpaper"
                 ),
                 systemUiNavigationItem(
                     title = stringResource(R.string.system_ui_common_misc),
-                    summary = stringResource(R.string.system_ui_misc_setting_summary),
                     onClick = onOpenMisc,
                     key = "system_ui_hub_misc"
                 )
@@ -215,13 +210,11 @@ private fun systemUiSettingsSections(
 @Composable
 private fun systemUiNavigationItem(
     title: String,
-    summary: String,
     onClick: () -> Unit,
     key: String
 ): SettingItem {
     return SettingItem.Entry(
         title = title,
-        summary = summary,
         onClick = onClick,
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -629,12 +629,6 @@
     <string name="package_installer_disable_delete_package_summary">Uncheck the delete-APK option by default after installation.</string>
     <string name="package_installer_lock_delete_checkbox_title">Lock delete-APK checkbox</string>
     <string name="package_installer_lock_delete_checkbox_summary">Keep the delete-APK checkbox unchecked and prevent manually checking it.</string>
-    <string name="system_ui_status_bar_setting_title">Status bar settings</string>
-    <string name="system_ui_status_bar_setting_summary">Customize status bar clock, notification icons, and more.</string>
-    <string name="system_ui_lock_screen_setting_title">Lock screen settings</string>
-    <string name="system_ui_lock_screen_summary">Random lock screen signature, charging power display, and more.</string>
-    <string name="system_ui_control_center_title">Control center settings</string>
-    <string name="system_ui_control_center_summary">Customize control center style.</string>
     <string name="system_ui_lock_screen_aod_title">Always-on display</string>
     <string name="system_ui_lock_screen_aod_native_enable_title">Enable native AOD</string>
     <string name="system_ui_lock_screen_aod_lenovo_enable_title">Enable Lenovo AOD</string>
@@ -1611,8 +1605,6 @@
     <string name="ztool_batch_uninstall_no_apps" tools:ignore="UnusedResources">Nothing in the selection can be uninstalled or removed</string>
     <string name="system_ui_animation_wallpaper_title_suffix">\ - Animation &amp; wallpaper</string>
     <string name="system_ui_animation_wallpaper_setting_title">Animation &amp; wallpaper</string>
-    <string name="system_ui_animation_wallpaper_setting_summary">Charging animation and desktop live wallpaper settings</string>
-    <string name="system_ui_misc_setting_summary">Guest mode, face authentication timeout and other misc settings</string>
     <string name="search_hint">Search features &amp; settings</string>
     <string name="search_no_results">No matching results</string>
     <string name="search_empty_hint">Type keywords to find features and settings in this app</string>
