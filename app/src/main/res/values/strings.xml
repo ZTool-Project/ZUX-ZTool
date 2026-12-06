@@ -799,6 +799,7 @@
     <string name="system_ui_status_bar_chips_hide_share_to_app_summary">隐藏向应用共享屏幕时的状态胶囊</string>
     <string name="system_ui_status_bar_chips_hide_cast_to_other_device_title">隐藏投屏胶囊</string>
     <string name="system_ui_status_bar_chips_hide_cast_to_other_device_summary">隐藏向其他设备投屏时的状态胶囊</string>
+    <string name="system_ui_status_bar_page_title">状态栏</string>
     <string name="system_ui_status_bar_title_suffix">\ - 状态栏设置</string>
     <string-array name="notify_num_size_options">
         <item>0</item>
@@ -907,6 +908,7 @@
     <string name="system_ui_lock_screen_clock_color_picker_label">时钟颜色（AARRGGBB）</string>
     <string name="system_ui_lock_screen_api_address_hint">输入API地址</string>
     <!-- 锁屏设置相关字符串 -->
+    <string name="system_ui_lock_screen_page_title">锁屏</string>
     <string name="system_ui_lock_screen_title_suffix">\ - 锁屏设置</string>
     <string name="system_ui_lock_screen_please_input_api_address">请输入API地址</string>
     <string name="system_ui_lock_screen_testing_api_connection">正在测试API连接…</string>
@@ -939,6 +941,7 @@
     <string name="system_ui_control_center_custom_clock_text_color_title">修改字体颜色</string>
     <string name="system_ui_control_center_custom_clock_text_bold_title">启用粗体显示</string>
     <string name="system_ui_control_center_controller_date_format">输入时间格式</string>
+    <string name="system_ui_control_center_page_title">控制中心</string>
     <string name="system_ui_control_center_title_suffix">\ - 控制中心设置</string>
     <string name="system_ui_control_center_date_format_saved_message">自定义时间格式已保存</string>
     <string name="system_ui_control_center_date_format_help_title">时间格式帮助</string>

@@ -640,8 +640,7 @@ internal fun MainRouteNavHost(
             arguments = highlightTargetArguments
         ) { backStackEntry ->
             StatusBarSettingsRoute(
-                title = stringResource(R.string.system_ui_app_name) +
-                        stringResource(R.string.system_ui_status_bar_title_suffix),
+                title = stringResource(R.string.system_ui_status_bar_page_title),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SystemUi.route) {
@@ -661,8 +660,7 @@ internal fun MainRouteNavHost(
             arguments = highlightTargetArguments
         ) { backStackEntry ->
             LockScreenSettingsRoute(
-                title = stringResource(R.string.system_ui_app_name) +
-                        stringResource(R.string.system_ui_lock_screen_title_suffix),
+                title = stringResource(R.string.system_ui_lock_screen_page_title),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SystemUi.route) {
@@ -682,8 +680,7 @@ internal fun MainRouteNavHost(
             arguments = highlightTargetArguments
         ) { backStackEntry ->
             ControlCenterSettingsRoute(
-                title = stringResource(R.string.system_ui_app_name) +
-                        stringResource(R.string.system_ui_control_center_title_suffix),
+                title = stringResource(R.string.system_ui_control_center_page_title),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SystemUi.route) {
@@ -703,8 +700,7 @@ internal fun MainRouteNavHost(
             arguments = highlightTargetArguments
         ) { backStackEntry ->
             AnimationWallpaperSettingsRoute(
-                title = stringResource(R.string.system_ui_app_name) +
-                        " — 动画与壁纸",
+                title = stringResource(R.string.system_ui_animation_wallpaper_setting_title),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SystemUi.route) {
@@ -724,8 +720,7 @@ internal fun MainRouteNavHost(
             arguments = highlightTargetArguments
         ) { backStackEntry ->
             SystemUiMiscSettingsRoute(
-                title = stringResource(R.string.system_ui_app_name) +
-                        " — " + stringResource(R.string.system_ui_common_misc),
+                title = stringResource(R.string.system_ui_common_misc),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SystemUi.route) {

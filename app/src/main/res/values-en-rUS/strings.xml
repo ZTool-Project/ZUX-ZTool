@@ -704,6 +704,7 @@
     <string name="system_ui_status_bar_chips_hide_share_to_app_summary">Hide the chip shown while sharing screen to an app</string>
     <string name="system_ui_status_bar_chips_hide_cast_to_other_device_title">Hide screen cast chip</string>
     <string name="system_ui_status_bar_chips_hide_cast_to_other_device_summary">Hide the chip shown while casting to another device</string>
+    <string name="system_ui_status_bar_page_title">Status bar</string>
     <string name="system_ui_status_bar_title_suffix">\ - Status Bar Settings</string>
     <string name="system_ui_status_bar_network_title">Network speed</string>
     <string name="system_ui_status_bar_network_size_title">Optimize network speed scale</string>
@@ -789,6 +790,7 @@
     <string name="system_ui_lock_screen_clock_color_native_summary">ZUXOS 1.5 provides this feature natively; change it in Settings -> Wallpaper &amp; theme style -> Lock screen</string>
     <string name="system_ui_lock_screen_clock_color_picker_label">Clock color (AARRGGBB)</string>
     <string name="system_ui_lock_screen_api_address_hint">Enter API address</string>
+    <string name="system_ui_lock_screen_page_title">Lock screen</string>
     <string name="system_ui_lock_screen_title_suffix">\ - Lock Screen Settings</string>
     <string name="system_ui_lock_screen_please_input_api_address">Enter API address</string>
     <string name="system_ui_lock_screen_testing_api_connection">Testing API connection…</string>
@@ -815,6 +817,7 @@
     <string name="system_ui_control_center_custom_clock_text_color_title">Modify text color</string>
     <string name="system_ui_control_center_custom_clock_text_bold_title">Use bold fonts</string>
     <string name="system_ui_control_center_controller_date_format">Enter time format</string>
+    <string name="system_ui_control_center_page_title">Control center</string>
     <string name="system_ui_control_center_title_suffix">\ - Control Center Settings</string>
     <string name="system_ui_control_center_date_format_saved_message">Custom time format saved</string>
     <string name="system_ui_control_center_date_format_help_title">Time Format Help</string>
