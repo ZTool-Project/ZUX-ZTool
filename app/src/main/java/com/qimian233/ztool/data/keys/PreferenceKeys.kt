@@ -283,6 +283,7 @@ object PreferenceKeys {
     val LAUNCHER_SHARE_APP_SHORTCUT = BoolKey("launcher_share_app_shortcut", false)
     val LAUNCHER_SHARE_APP_RENAME = BoolKey("launcher_share_app_rename", false)
     val LAUNCHER_SHARE_APP_APKS = BoolKey("launcher_share_app_apks", false)
+    val LAUNCHER_POPUP_SHORTCUT_COLUMNS = BoolKey("launcher_popup_shortcut_columns", false)
     val LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM = BoolKey("launcher_quickstep_wallpaper_zoom", false)
     val LAUNCHER_BIG_FOLDER_ALIGN = BoolKey("big_folder_align", false)
     val LAUNCHER_BIG_FOLDER_SQUARE_STYLE = BoolKey("launcher_big_folder_square_style", false)
@@ -380,6 +381,7 @@ object PreferenceKeys {
     val LOG_LEVEL = IntKey("log_level", LogLevel.DEFAULT.priority)
     val CUSTOM_LAUNCHER_ROW = IntKey("CustomLauncherRow", 4)
     val CUSTOM_LAUNCHER_COLUMN = IntKey("CustomLauncherColumn", 6)
+    val LAUNCHER_POPUP_SHORTCUT_COLUMNS_COUNT = IntKey("launcher_popup_shortcut_columns_count", 7)
     val CUSTOM_STATUSBAR_CLOCK_TEXT_COLOR = IntKey("Custom_StatusBarClockTextColor", 0xFFFFFFFF.toInt())
     val SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE = IntKey("systemui_battery_normal_charging_color_value", 0xFF34C759.toInt())
     val SYSTEMUI_BATTERY_FAST_CHARGING_COLOR_VALUE = IntKey("systemui_battery_fast_charging_color_value", 0xFFBF5AF2.toInt())
@@ -631,6 +633,7 @@ object PreferenceKeys {
         LAUNCHER_SHARE_APP_SHORTCUT,
         LAUNCHER_SHARE_APP_RENAME,
         LAUNCHER_SHARE_APP_APKS,
+        LAUNCHER_POPUP_SHORTCUT_COLUMNS,
         LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM,
         LAUNCHER_WIDE_GRID, LAUNCHER_WIDE_GRID_SQUARE, LAUNCHER_ICON_SCALE_OVERRIDE,
         LAUNCHER_APP_ICON_UNMASK, LAUNCHER_APP_ICON_UNMASK_DYNAMIC, LAUNCHER_ICON_PACK,
@@ -667,6 +670,7 @@ object PreferenceKeys {
 
     val intKeys: List<IntKey> = listOf(
         LOG_LEVEL, CUSTOM_LAUNCHER_ROW, CUSTOM_LAUNCHER_COLUMN,
+        LAUNCHER_POPUP_SHORTCUT_COLUMNS_COUNT,
         CUSTOM_STATUSBAR_CLOCK_TEXT_COLOR,
         SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE, SYSTEMUI_BATTERY_FAST_CHARGING_COLOR_VALUE,
         SYSTEMUI_BATTERY_PERFORMANCE_COLOR_VALUE, SYSTEMUI_BATTERY_LOW_COLOR_VALUE,

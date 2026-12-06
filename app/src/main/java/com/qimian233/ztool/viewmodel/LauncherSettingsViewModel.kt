@@ -206,6 +206,20 @@ class LauncherSettingsViewModel(
         repository.saveShareAppApks(enabled)
     }
 
+    fun setPopupShortcutColumns(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(popupShortcutColumns = enabled)
+        repository.savePopupShortcutColumns(enabled)
+    }
+
+    fun setPopupShortcutColumnsCount(columns: Int) {
+        val clamped = columns.coerceIn(
+            LauncherSettingsRepository.POPUP_SHORTCUT_COLUMNS_MIN,
+            LauncherSettingsRepository.POPUP_SHORTCUT_COLUMNS_MAX
+        )
+        _uiState.value = _uiState.value.copy(popupShortcutColumnsCount = clamped)
+        repository.savePopupShortcutColumnsCount(clamped)
+    }
+
     fun setBigFolderAlign(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(bigFolderAlign = enabled)
         repository.saveBigFolderAlign(enabled)
@@ -431,6 +445,8 @@ data class LauncherSettingsUiState(
     val shareAppShortcut: Boolean = false,
     val shareAppRename: Boolean = false,
     val shareAppApks: Boolean = false,
+    val popupShortcutColumns: Boolean = false,
+    val popupShortcutColumnsCount: Int = 7,
     val bigFolderAlign: Boolean = false,
     val bigFolderSquareStyle: Boolean = false,
     val bigFolderStripStyle: Boolean = false,

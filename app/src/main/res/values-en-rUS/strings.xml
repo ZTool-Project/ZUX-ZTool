@@ -1675,6 +1675,9 @@
     <string name="launcher_share_app_shortcut_title">Add share shortcut action</string>
     <string name="launcher_share_app_rename_title">Use app name and version as filename</string>
     <string name="launcher_share_app_apks_title">Support sharing APKS</string>
+    <string name="launcher_popup_shortcut_columns_title">Custom quick action bar columns</string>
+    <string name="launcher_popup_shortcut_columns_summary">Set to the same value as the shortcut count for a single-row quick action panel</string>
+    <string name="launcher_popup_shortcut_columns_count_title">Columns per row</string>
     <!-- Read by the hook (CustomDateFormatter / CustomControlCenterDate) via getIdentifier; do not rename or remove -->
     <string name="ztool_date_lunar_label" tools:ignore="UnusedResources">Lunar %1$s/%2$s</string>
     <string name="ztool_date_lunar_leap_label" tools:ignore="UnusedResources">Lunar Leap %1$s/%2$s</string>

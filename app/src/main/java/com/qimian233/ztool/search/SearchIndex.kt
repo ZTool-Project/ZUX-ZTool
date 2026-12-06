@@ -2138,6 +2138,17 @@ object SearchIndex {
             parentKey = "launcher_share_app_shortcut"
         ),
         launcher.item(
+            id = "launcher_popup_shortcut_columns",
+            titleRes = R.string.launcher_popup_shortcut_columns_title,
+            summaryRes = R.string.launcher_popup_shortcut_columns_summary
+        ),
+        launcher.item(
+            id = "launcher_popup_shortcut_columns_count",
+            titleRes = R.string.launcher_popup_shortcut_columns_count_title,
+            parentTitleRes = R.string.launcher_popup_shortcut_columns_title,
+            parentKey = "launcher_popup_shortcut_columns"
+        ),
+        launcher.item(
             id = "launcher_clean_search",
             titleRes = R.string.launcher_clean_search
         ),

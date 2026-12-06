@@ -94,6 +94,14 @@ class LauncherSettingsRepository(
                 KEY_LAUNCHER_SHARE_APP_APKS,
                 PreferenceKeys.LAUNCHER_SHARE_APP_APKS.default
             ),
+            popupShortcutColumns = prefsUtils.loadBooleanSetting(
+                KEY_LAUNCHER_POPUP_SHORTCUT_COLUMNS,
+                PreferenceKeys.LAUNCHER_POPUP_SHORTCUT_COLUMNS.default
+            ),
+            popupShortcutColumnsCount = prefsUtils.loadIntegerSetting(
+                KEY_LAUNCHER_POPUP_SHORTCUT_COLUMNS_COUNT,
+                PreferenceKeys.LAUNCHER_POPUP_SHORTCUT_COLUMNS_COUNT.default
+            ).coerceIn(POPUP_SHORTCUT_COLUMNS_MIN, POPUP_SHORTCUT_COLUMNS_MAX),
             bigFolderAlign = prefsUtils.loadBooleanSetting(KEY_BIG_FOLDER_ALIGN, false),
             bigFolderSquareStyle = prefsUtils.loadBooleanSetting(
                 KEY_BIG_FOLDER_SQUARE_STYLE,
@@ -262,6 +270,17 @@ class LauncherSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_SHARE_APP_APKS, enabled)
     }
 
+    fun savePopupShortcutColumns(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_POPUP_SHORTCUT_COLUMNS, enabled)
+    }
+
+    fun savePopupShortcutColumnsCount(columns: Int) {
+        prefsUtils.saveIntegerSetting(
+            KEY_LAUNCHER_POPUP_SHORTCUT_COLUMNS_COUNT,
+            columns.coerceIn(POPUP_SHORTCUT_COLUMNS_MIN, POPUP_SHORTCUT_COLUMNS_MAX)
+        )
+    }
+
     fun saveBigFolderAlign(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_BIG_FOLDER_ALIGN, enabled)
     }
@@ -422,6 +441,8 @@ class LauncherSettingsRepository(
     companion object {
         const val GRID_MIN = 3
         const val GRID_MAX = 10
+        const val POPUP_SHORTCUT_COLUMNS_MIN = 3
+        const val POPUP_SHORTCUT_COLUMNS_MAX = 10
 
         // Side inset slider bounds, in dp: 0 = flush to the screen edge.
         // The hook converts dp to px with the launcher process density. The upper bound
@@ -473,6 +494,10 @@ class LauncherSettingsRepository(
         private val KEY_LAUNCHER_SHARE_APP_SHORTCUT = PreferenceKeys.LAUNCHER_SHARE_APP_SHORTCUT.name
         private val KEY_LAUNCHER_SHARE_APP_RENAME = PreferenceKeys.LAUNCHER_SHARE_APP_RENAME.name
         private val KEY_LAUNCHER_SHARE_APP_APKS = PreferenceKeys.LAUNCHER_SHARE_APP_APKS.name
+        private val KEY_LAUNCHER_POPUP_SHORTCUT_COLUMNS =
+            PreferenceKeys.LAUNCHER_POPUP_SHORTCUT_COLUMNS.name
+        private val KEY_LAUNCHER_POPUP_SHORTCUT_COLUMNS_COUNT =
+            PreferenceKeys.LAUNCHER_POPUP_SHORTCUT_COLUMNS_COUNT.name
         private val KEY_BIG_FOLDER_ALIGN = PreferenceKeys.LAUNCHER_BIG_FOLDER_ALIGN.name
         private val KEY_BIG_FOLDER_SQUARE_STYLE =
             PreferenceKeys.LAUNCHER_BIG_FOLDER_SQUARE_STYLE.name

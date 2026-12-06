@@ -58,6 +58,7 @@ import com.qimian233.ztool.utils.AppChooserDialog
 import com.qimian233.ztool.viewmodel.ForceStopMode
 import com.qimian233.ztool.viewmodel.LauncherSettingsUiState
 import com.qimian233.ztool.viewmodel.LauncherSettingsViewModel
+import kotlin.math.roundToInt
 
 @Composable
 fun LauncherSettingsRoute(
@@ -139,6 +140,8 @@ fun LauncherSettingsRoute(
             onShareAppShortcutChanged = viewModel::setShareAppShortcut,
             onShareAppRenameChanged = viewModel::setShareAppRename,
             onShareAppApksChanged = viewModel::setShareAppApks,
+            onPopupShortcutColumnsChanged = viewModel::setPopupShortcutColumns,
+            onPopupShortcutColumnsCountChanged = viewModel::setPopupShortcutColumnsCount,
             onBigFolderAlignChanged = viewModel::setBigFolderAlign,
             onBigFolderSquareStyleChanged = viewModel::setBigFolderSquareStyle,
             onBigFolderStripStyleChanged = viewModel::setBigFolderStripStyle,
@@ -224,6 +227,8 @@ private fun LauncherSettingsScreen(
     onShareAppShortcutChanged: (Boolean) -> Unit,
     onShareAppRenameChanged: (Boolean) -> Unit,
     onShareAppApksChanged: (Boolean) -> Unit,
+    onPopupShortcutColumnsChanged: (Boolean) -> Unit,
+    onPopupShortcutColumnsCountChanged: (Int) -> Unit,
     onBigFolderAlignChanged: (Boolean) -> Unit,
     onBigFolderSquareStyleChanged: (Boolean) -> Unit,
     onBigFolderStripStyleChanged: (Boolean) -> Unit,
@@ -308,6 +313,8 @@ private fun LauncherSettingsScreen(
                         onShareAppShortcutChanged = onShareAppShortcutChanged,
                         onShareAppRenameChanged = onShareAppRenameChanged,
                         onShareAppApksChanged = onShareAppApksChanged,
+                        onPopupShortcutColumnsChanged = onPopupShortcutColumnsChanged,
+                        onPopupShortcutColumnsCountChanged = onPopupShortcutColumnsCountChanged,
                         onBigFolderAlignChanged = onBigFolderAlignChanged,
                         onBigFolderSquareStyleChanged = onBigFolderSquareStyleChanged,
                         onBigFolderStripStyleChanged = onBigFolderStripStyleChanged,
@@ -360,6 +367,8 @@ private fun launcherSettingsSections(
     onShareAppShortcutChanged: (Boolean) -> Unit,
     onShareAppRenameChanged: (Boolean) -> Unit,
     onShareAppApksChanged: (Boolean) -> Unit,
+    onPopupShortcutColumnsChanged: (Boolean) -> Unit,
+    onPopupShortcutColumnsCountChanged: (Int) -> Unit,
     onBigFolderAlignChanged: (Boolean) -> Unit,
     onBigFolderSquareStyleChanged: (Boolean) -> Unit,
     onBigFolderStripStyleChanged: (Boolean) -> Unit,
@@ -740,6 +749,30 @@ private fun launcherSettingsSections(
                     checked = state.shareAppApks,
                     onCheckedChange = onShareAppApksChanged,
                     key = "launcher_share_app_apks"
+                )
+            )
+        }
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_popup_shortcut_columns_title),
+                summary = stringResource(R.string.launcher_popup_shortcut_columns_summary),
+                checked = state.popupShortcutColumns,
+                onCheckedChange = onPopupShortcutColumnsChanged,
+                key = "launcher_popup_shortcut_columns"
+            )
+        )
+        if (state.popupShortcutColumns) {
+            add(
+                SettingItem.Slider(
+                    title = stringResource(R.string.launcher_popup_shortcut_columns_count_title),
+                    value = state.popupShortcutColumnsCount.toFloat(),
+                    valueText = state.popupShortcutColumnsCount.toString(),
+                    valueRange = LauncherSettingsRepository.POPUP_SHORTCUT_COLUMNS_MIN.toFloat()..
+                        LauncherSettingsRepository.POPUP_SHORTCUT_COLUMNS_MAX.toFloat(),
+                    steps = LauncherSettingsRepository.POPUP_SHORTCUT_COLUMNS_MAX -
+                        LauncherSettingsRepository.POPUP_SHORTCUT_COLUMNS_MIN - 1,
+                    onValueChange = { onPopupShortcutColumnsCountChanged(it.roundToInt()) },
+                    key = "launcher_popup_shortcut_columns_count"
                 )
             )
         }

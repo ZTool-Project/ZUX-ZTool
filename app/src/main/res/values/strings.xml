@@ -1731,6 +1731,9 @@
     <string name="launcher_share_app_shortcut_title">添加分享快捷操作</string>
     <string name="launcher_share_app_rename_title">使用应用名称和版本名作为文件名称</string>
     <string name="launcher_share_app_apks_title">支持分享 APKS</string>
+    <string name="launcher_popup_shortcut_columns_title">自定义快捷操作栏列数</string>
+    <string name="launcher_popup_shortcut_columns_summary">设置为快捷方式数量相同值即得到单行快速操作面板</string>
+    <string name="launcher_popup_shortcut_columns_count_title">每行列数</string>
     <!-- Hook 侧读取（CustomDateFormatter / CustomControlCenterDate）；经 getIdentifier 按名加载，勿改名勿删 -->
     <string name="ztool_date_lunar_label" tools:ignore="UnusedResources">%1$s%2$s</string>
     <string name="ztool_date_lunar_leap_label" tools:ignore="UnusedResources">闰%1$s%2$s</string>
