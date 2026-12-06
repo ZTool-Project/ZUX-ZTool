@@ -1,9 +1,7 @@
 package com.qimian233.ztool.hook.modules.launcher.misc
 
 import android.annotation.SuppressLint
-import android.content.ClipData
 import android.content.Context
-import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.res.Configuration
@@ -30,12 +28,6 @@ import java.util.WeakHashMap
 @SuppressLint("PrivateApi", "DiscouragedApi", "UseCompatLoadingForDrawables")
 class LauncherShareAppShortcutHook : AppHookModule() {
 
-    private data class ShareTarget(
-        val packageName: String,
-        val apkFile: File,
-        val displayName: String
-    )
-
     private data class FileProviderHandle(
         val method: Method,
         val contextIdx: Int,
@@ -43,7 +35,7 @@ class LauncherShareAppShortcutHook : AppHookModule() {
         val fileIdx: Int
     )
 
-    private val shareTargets = Collections.synchronizedMap(WeakHashMap<Any, ShareTarget>())
+    private val shareTargets = Collections.synchronizedMap(WeakHashMap<Any, LauncherShareRequest>())
 
     override fun getModuleName(): String = PreferenceKeys.LAUNCHER_SHARE_APP_SHORTCUT.name
 
@@ -72,7 +64,6 @@ class LauncherShareAppShortcutHook : AppHookModule() {
         val itemInfoWithIconClass = classLoader.loadClass("com.android.launcher3.model.data.ItemInfoWithIcon")
         val itemTypeField = findField(itemInfoClass, "itemType")
         val userField = findField(itemInfoClass, "user")
-        val titleField = findField(itemInfoClass, "title")
         val getTargetPackageMethod = findMethod(itemInfoClass, "getTargetPackage")
 
         val appPairIconClass = runCatching {
@@ -139,7 +130,7 @@ class LauncherShareAppShortcutHook : AppHookModule() {
                         ?.takeIf { it.isNotEmpty() }
                     val user = userField.get(itemInfo) as? UserHandle ?: Process.myUserHandle()
                     val shareTarget = packageName?.let {
-                        resolveShareTarget(popup.context, itemInfo, it, user, titleField)
+                        resolveShareTarget(popup.context, it, user)
                     }
                     if (shareTarget == null) {
                         null
@@ -242,11 +233,9 @@ class LauncherShareAppShortcutHook : AppHookModule() {
 
     private fun resolveShareTarget(
         context: Context,
-        itemInfo: Any,
         packageName: String,
-        user: UserHandle,
-        titleField: java.lang.reflect.Field
-    ): ShareTarget? {
+        user: UserHandle
+    ): LauncherShareRequest? {
         val launcherApps = context.getSystemService(LauncherApps::class.java)
         val appInfo: ApplicationInfo = runCatching {
             launcherApps?.getApplicationInfo(packageName, 0, user)
@@ -259,56 +248,63 @@ class LauncherShareAppShortcutHook : AppHookModule() {
         if (!apkFile.isFile || !apkFile.canRead()) {
             return null
         }
-
-        val rawLabel = runCatching { appInfo.loadLabel(context.packageManager).toString() }.getOrNull()
-            ?.takeIf { it.isNotBlank() }
-            ?: (titleField.get(itemInfo) as? CharSequence)?.toString()?.takeIf { it.isNotBlank() }
-            ?: packageName
-        val sanitized = rawLabel.trim().replace(Regex("""[\\/:*?"<>|\r\n]+"""), "_")
-            .ifBlank { packageName }
-        val displayName = if (sanitized.endsWith(".apk", ignoreCase = true)) {
-            sanitized
-        } else {
-            "$sanitized.apk"
-        }
-        return ShareTarget(packageName, apkFile, displayName)
+        return LauncherShareRequest(packageName, user, appInfo, apkFile)
     }
 
     private fun launchApkShare(
         context: Context,
-        target: ShareTarget,
+        target: LauncherShareRequest,
         fileProviderHandle: FileProviderHandle?
     ) {
         try {
-            val contentUri = buildShareUri(context, target, fileProviderHandle)
-            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                type = APK_MIME_TYPE
-                putExtra(Intent.EXTRA_STREAM, contentUri)
-                clipData = ClipData.newRawUri(target.displayName, contentUri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (LauncherSharePipeline.apksHandler?.invoke(context, target) == true) {
+                return
             }
-            val chooserIntent = Intent.createChooser(sendIntent, null).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val renamedFileName = LauncherSharePipeline.resolveFileNameOrNull(
+                context,
+                target,
+                APK_EXTENSION
+            )
+            if (renamedFileName != null) {
+                val contentUri = LauncherShareVirtualProvider.register(
+                    target.baseApkFile,
+                    renamedFileName,
+                    LauncherShareConstants.APK_MIME_TYPE
+                )
+                LauncherSharePipeline.startShareChooser(
+                    context,
+                    contentUri,
+                    renamedFileName,
+                    LauncherShareConstants.APK_MIME_TYPE
+                )
+                logger.info("Shared APK ${target.packageName} as $renamedFileName")
+                return
             }
-            context.startActivity(chooserIntent)
-            logger.info("Shared APK ${target.packageName} as ${target.displayName}")
+            val contentUri = buildNativeShareUri(context, target.baseApkFile, fileProviderHandle)
+            val defaultName = "${LauncherShareConstants.DEFAULT_BASE_STEM}.$APK_EXTENSION"
+            LauncherSharePipeline.startShareChooser(
+                context,
+                contentUri,
+                defaultName,
+                LauncherShareConstants.APK_MIME_TYPE
+            )
+            logger.info("Shared APK ${target.packageName} as $defaultName")
         } catch (t: Throwable) {
             logger.error("Failed to share APK for ${target.packageName}", t)
         }
     }
 
-    private fun buildShareUri(
+    private fun buildNativeShareUri(
         context: Context,
-        target: ShareTarget,
+        apkFile: File,
         fileProviderHandle: FileProviderHandle?
     ): Uri {
         val baseUri = if (fileProviderHandle != null) {
             runCatching {
                 val args = arrayOfNulls<Any>(3)
                 args[fileProviderHandle.contextIdx] = context
-                args[fileProviderHandle.authorityIdx] = FILE_PROVIDER_AUTHORITY
-                args[fileProviderHandle.fileIdx] = target.apkFile
+                args[fileProviderHandle.authorityIdx] = LauncherShareConstants.FILE_PROVIDER_AUTHORITY
+                args[fileProviderHandle.fileIdx] = apkFile
                 fileProviderHandle.method.invoke(null, *args) as? Uri
             }.onFailure { t ->
                 logger.warn("FileProvider.getUriForFile failed, using fallback URI: ${t.message}")
@@ -318,17 +314,14 @@ class LauncherShareAppShortcutHook : AppHookModule() {
         }
 
         if (baseUri != null) {
-            return baseUri.buildUpon()
-                .appendQueryParameter("displayName", target.displayName)
-                .build()
+            return baseUri
         }
 
-        val encodedPath = Uri.encode(target.apkFile.canonicalPath.removePrefix("/"), "/")
+        val encodedPath = Uri.encode(apkFile.canonicalPath.removePrefix("/"), "/")
         return Uri.Builder()
             .scheme("content")
-            .authority(FILE_PROVIDER_AUTHORITY)
+            .authority(LauncherShareConstants.FILE_PROVIDER_AUTHORITY)
             .encodedPath("apps/$encodedPath")
-            .appendQueryParameter("displayName", target.displayName)
             .build()
     }
 
@@ -363,8 +356,7 @@ class LauncherShareAppShortcutHook : AppHookModule() {
     }
 
     private companion object {
-        const val FILE_PROVIDER_AUTHORITY = "com.zui.launcher.fileprovider"
-        const val APK_MIME_TYPE = "application/vnd.android.package-archive"
+        const val APK_EXTENSION = "apk"
         const val ITEM_TYPE_APPLICATION = 0
         const val ITEM_TYPE_TASK = 11
         const val ACCESSIBILITY_ACTION_ID = 0x5A540001

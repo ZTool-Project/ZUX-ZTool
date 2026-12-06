@@ -414,6 +414,8 @@ object PreferenceScopeRegistry {
             PreferenceKeys.DISABLE_RECENT_APPS_DISPLAY,
             PreferenceKeys.LAUNCHER_BATCH_UNINSTALL,
             PreferenceKeys.LAUNCHER_SHARE_APP_SHORTCUT,
+            PreferenceKeys.LAUNCHER_SHARE_APP_RENAME,
+            PreferenceKeys.LAUNCHER_SHARE_APP_APKS,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_ALIGN,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_SQUARE_STYLE,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_STRIP_STYLE,

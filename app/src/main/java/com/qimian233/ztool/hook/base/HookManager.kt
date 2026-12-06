@@ -38,6 +38,8 @@ import com.qimian233.ztool.hook.modules.launcher.misc.BatchUninstall
 import com.qimian233.ztool.hook.modules.launcher.misc.CleanGlobalSearch
 import com.qimian233.ztool.hook.modules.launcher.misc.DisableForceStop
 import com.qimian233.ztool.hook.modules.launcher.misc.LauncherQuickstepWallpaperZoomHook
+import com.qimian233.ztool.hook.modules.launcher.misc.LauncherShareAppApksHook
+import com.qimian233.ztool.hook.modules.launcher.misc.LauncherShareAppRenameHook
 import com.qimian233.ztool.hook.modules.launcher.misc.LauncherShareAppShortcutHook
 import com.qimian233.ztool.hook.modules.launcher.LauncherAppIconUnmaskHook
 import com.qimian233.ztool.hook.modules.launcher.LauncherIconPackHook
@@ -367,6 +369,8 @@ object HookManager {
         registerHookModule(IconScaleOverrideHook())
         registerHookModule(LauncherQuickstepWallpaperZoomHook())
         registerHookModule(LauncherShareAppShortcutHook())
+        registerHookModule(LauncherShareAppRenameHook())
+        registerHookModule(LauncherShareAppApksHook())
     }
 
     private fun registerDesktopLauncherModules() {

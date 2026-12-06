@@ -137,6 +137,8 @@ fun LauncherSettingsRoute(
             onDisableRecentAppDisplayChanged = viewModel::setDisableRecentAppDisplay,
             onLauncherBatchUninstallChanged = viewModel::setLauncherBatchUninstall,
             onShareAppShortcutChanged = viewModel::setShareAppShortcut,
+            onShareAppRenameChanged = viewModel::setShareAppRename,
+            onShareAppApksChanged = viewModel::setShareAppApks,
             onBigFolderAlignChanged = viewModel::setBigFolderAlign,
             onBigFolderSquareStyleChanged = viewModel::setBigFolderSquareStyle,
             onBigFolderStripStyleChanged = viewModel::setBigFolderStripStyle,
@@ -220,6 +222,8 @@ private fun LauncherSettingsScreen(
     onDisableRecentAppDisplayChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
     onShareAppShortcutChanged: (Boolean) -> Unit,
+    onShareAppRenameChanged: (Boolean) -> Unit,
+    onShareAppApksChanged: (Boolean) -> Unit,
     onBigFolderAlignChanged: (Boolean) -> Unit,
     onBigFolderSquareStyleChanged: (Boolean) -> Unit,
     onBigFolderStripStyleChanged: (Boolean) -> Unit,
@@ -302,6 +306,8 @@ private fun LauncherSettingsScreen(
                         onDisableRecentAppDisplayChanged = onDisableRecentAppDisplayChanged,
                         onLauncherBatchUninstallChanged = onLauncherBatchUninstallChanged,
                         onShareAppShortcutChanged = onShareAppShortcutChanged,
+                        onShareAppRenameChanged = onShareAppRenameChanged,
+                        onShareAppApksChanged = onShareAppApksChanged,
                         onBigFolderAlignChanged = onBigFolderAlignChanged,
                         onBigFolderSquareStyleChanged = onBigFolderSquareStyleChanged,
                         onBigFolderStripStyleChanged = onBigFolderStripStyleChanged,
@@ -352,6 +358,8 @@ private fun launcherSettingsSections(
     onDisableRecentAppDisplayChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
     onShareAppShortcutChanged: (Boolean) -> Unit,
+    onShareAppRenameChanged: (Boolean) -> Unit,
+    onShareAppApksChanged: (Boolean) -> Unit,
     onBigFolderAlignChanged: (Boolean) -> Unit,
     onBigFolderSquareStyleChanged: (Boolean) -> Unit,
     onBigFolderStripStyleChanged: (Boolean) -> Unit,
@@ -717,6 +725,24 @@ private fun launcherSettingsSections(
                 key = "launcher_share_app_shortcut"
             )
         )
+        if (state.shareAppShortcut) {
+            add(
+                SettingItem.Switch(
+                    title = stringResource(R.string.launcher_share_app_rename_title),
+                    checked = state.shareAppRename,
+                    onCheckedChange = onShareAppRenameChanged,
+                    key = "launcher_share_app_rename"
+                )
+            )
+            add(
+                SettingItem.Switch(
+                    title = stringResource(R.string.launcher_share_app_apks_title),
+                    checked = state.shareAppApks,
+                    onCheckedChange = onShareAppApksChanged,
+                    key = "launcher_share_app_apks"
+                )
+            )
+        }
         add(
             SettingItem.Switch(
                 title = stringResource(R.string.launcher_clean_search),

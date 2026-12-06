@@ -2126,6 +2126,18 @@ object SearchIndex {
             titleRes = R.string.launcher_share_app_shortcut_title
         ),
         launcher.item(
+            id = "launcher_share_app_rename",
+            titleRes = R.string.launcher_share_app_rename_title,
+            parentTitleRes = R.string.launcher_share_app_shortcut_title,
+            parentKey = "launcher_share_app_shortcut"
+        ),
+        launcher.item(
+            id = "launcher_share_app_apks",
+            titleRes = R.string.launcher_share_app_apks_title,
+            parentTitleRes = R.string.launcher_share_app_shortcut_title,
+            parentKey = "launcher_share_app_shortcut"
+        ),
+        launcher.item(
             id = "launcher_clean_search",
             titleRes = R.string.launcher_clean_search
         ),

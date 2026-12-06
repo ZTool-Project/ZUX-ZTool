@@ -86,6 +86,14 @@ class LauncherSettingsRepository(
                 KEY_LAUNCHER_SHARE_APP_SHORTCUT,
                 PreferenceKeys.LAUNCHER_SHARE_APP_SHORTCUT.default
             ),
+            shareAppRename = prefsUtils.loadBooleanSetting(
+                KEY_LAUNCHER_SHARE_APP_RENAME,
+                PreferenceKeys.LAUNCHER_SHARE_APP_RENAME.default
+            ),
+            shareAppApks = prefsUtils.loadBooleanSetting(
+                KEY_LAUNCHER_SHARE_APP_APKS,
+                PreferenceKeys.LAUNCHER_SHARE_APP_APKS.default
+            ),
             bigFolderAlign = prefsUtils.loadBooleanSetting(KEY_BIG_FOLDER_ALIGN, false),
             bigFolderSquareStyle = prefsUtils.loadBooleanSetting(
                 KEY_BIG_FOLDER_SQUARE_STYLE,
@@ -244,6 +252,14 @@ class LauncherSettingsRepository(
 
     fun saveShareAppShortcut(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_SHARE_APP_SHORTCUT, enabled)
+    }
+
+    fun saveShareAppRename(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_SHARE_APP_RENAME, enabled)
+    }
+
+    fun saveShareAppApks(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_SHARE_APP_APKS, enabled)
     }
 
     fun saveBigFolderAlign(enabled: Boolean) {
@@ -455,6 +471,8 @@ class LauncherSettingsRepository(
         private val KEY_DISABLE_RECENT_APP_DISPLAY = PreferenceKeys.DISABLE_RECENT_APPS_DISPLAY.name
         private val KEY_LAUNCHER_BATCH_UNINSTALL = PreferenceKeys.LAUNCHER_BATCH_UNINSTALL.name
         private val KEY_LAUNCHER_SHARE_APP_SHORTCUT = PreferenceKeys.LAUNCHER_SHARE_APP_SHORTCUT.name
+        private val KEY_LAUNCHER_SHARE_APP_RENAME = PreferenceKeys.LAUNCHER_SHARE_APP_RENAME.name
+        private val KEY_LAUNCHER_SHARE_APP_APKS = PreferenceKeys.LAUNCHER_SHARE_APP_APKS.name
         private val KEY_BIG_FOLDER_ALIGN = PreferenceKeys.LAUNCHER_BIG_FOLDER_ALIGN.name
         private val KEY_BIG_FOLDER_SQUARE_STYLE =
             PreferenceKeys.LAUNCHER_BIG_FOLDER_SQUARE_STYLE.name

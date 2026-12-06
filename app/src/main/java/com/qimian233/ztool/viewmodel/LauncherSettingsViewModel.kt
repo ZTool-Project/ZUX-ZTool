@@ -196,6 +196,16 @@ class LauncherSettingsViewModel(
         repository.saveShareAppShortcut(enabled)
     }
 
+    fun setShareAppRename(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(shareAppRename = enabled)
+        repository.saveShareAppRename(enabled)
+    }
+
+    fun setShareAppApks(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(shareAppApks = enabled)
+        repository.saveShareAppApks(enabled)
+    }
+
     fun setBigFolderAlign(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(bigFolderAlign = enabled)
         repository.saveBigFolderAlign(enabled)
@@ -419,6 +429,8 @@ data class LauncherSettingsUiState(
     val disableRecentAppDisplay: Boolean = false,
     val launcherBatchUninstall: Boolean = false,
     val shareAppShortcut: Boolean = false,
+    val shareAppRename: Boolean = false,
+    val shareAppApks: Boolean = false,
     val bigFolderAlign: Boolean = false,
     val bigFolderSquareStyle: Boolean = false,
     val bigFolderStripStyle: Boolean = false,
