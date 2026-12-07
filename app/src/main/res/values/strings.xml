@@ -1558,6 +1558,12 @@
     <string name="engineering_codes_item_offline_log">打开全部离线日志开关</string>
     <string name="launcher_launcher_no_label_mode_title">桌面无字模式</string>
     <string name="launcher_launcher_drawer_no_label_mode_title">抽屉无字模式</string>
+    <string name="launcher_label_text_scale_title">桌面标签字号缩放</string>
+    <string name="launcher_label_text_scale_summary">按倍率调整桌面图标与文件夹标签字号（不影响大文件夹内置标题）</string>
+    <string name="launcher_label_text_scale_value_title">桌面标签字号倍率</string>
+    <string name="launcher_drawer_label_text_scale_title">抽屉标签字号缩放</string>
+    <string name="launcher_drawer_label_text_scale_summary">按倍率调整应用抽屉与推荐栏图标标签字号</string>
+    <string name="launcher_drawer_label_text_scale_value_title">抽屉标签字号倍率</string>
     <string name="launcher_launcher_hide_blue_point_title">隐藏应用更新蓝点提示</string>
     <string name="mobile_desktop_disable_nearby_share_auto_shutdown_title">禁止互传自动关闭</string>
     <string name="system_update_disable_ota_auto_install_title">禁止 OTA 自动安装</string>

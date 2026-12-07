@@ -276,6 +276,8 @@ object PreferenceKeys {
     val LAUNCHER_RECENT_TASK_MEMORY_VIEW = BoolKey("launcher_recent_task_memory_view", false)
     val LAUNCHER_NO_LABEL_MODE = BoolKey("launcher_no_label_mode", false)
     val LAUNCHER_DRAWER_NO_LABEL_MODE = BoolKey("launcher_drawer_no_label_mode", false)
+    val LAUNCHER_LABEL_TEXT_SCALE = BoolKey("launcher_label_text_scale", false)
+    val LAUNCHER_DRAWER_LABEL_TEXT_SCALE = BoolKey("launcher_drawer_label_text_scale", false)
     val LAUNCHER_HIDE_BLUE_POINT = BoolKey("launcher_hide_blue_point", false)
     val DISMISS_CLOUD_FOLDER_CONFIRMATION = BoolKey("dismiss_cloud_folder_confirmation", false)
     val DISABLE_RECENT_APPS_DISPLAY = BoolKey("disable_recent_apps_display", false)
@@ -461,6 +463,8 @@ object PreferenceKeys {
     // Icon scale multiplier overriding Utilities#getCustomedIconScale in the launcher,
     // bypassing its 0.6~1.3 clamp. Only read when LAUNCHER_ICON_SCALE_OVERRIDE is on.
     val LAUNCHER_ICON_SCALE_VALUE = FloatKey("launcher_icon_scale_value", 1.0f)
+    val LAUNCHER_LABEL_TEXT_SCALE_VALUE = FloatKey("launcher_label_text_scale_value", 1.0f)
+    val LAUNCHER_DRAWER_LABEL_TEXT_SCALE_VALUE = FloatKey("launcher_drawer_label_text_scale_value", 1.0f)
 
     // ═══════════════════════════════════════════════════════════
     // String keys
@@ -624,7 +628,8 @@ object PreferenceKeys {
         DISABLE_FORCE_STOP, ZUI_LAUNCHER_HOTSEAT, CUSTOM_GRID_SIZE,
         CLEAN_GLOBAL_SEARCH, DISABLE_DOCK_BAR, DISABLE_DOCK_BACKGROUND,
         LAUNCHER_RECENT_TASK_MEMORY_VIEW, LAUNCHER_NO_LABEL_MODE,
-        LAUNCHER_DRAWER_NO_LABEL_MODE, LAUNCHER_BIG_FOLDER_ALIGN,
+        LAUNCHER_DRAWER_NO_LABEL_MODE, LAUNCHER_LABEL_TEXT_SCALE,
+        LAUNCHER_DRAWER_LABEL_TEXT_SCALE, LAUNCHER_BIG_FOLDER_ALIGN,
         LAUNCHER_BIG_FOLDER_SQUARE_STYLE, LAUNCHER_BIG_FOLDER_STRIP_STYLE,
         LAUNCHER_BIG_FOLDER_WIDE_STYLE,
         LAUNCHER_BIG_FOLDER_EXTERNAL_TITLE,
@@ -702,7 +707,8 @@ object PreferenceKeys {
         CUSTOM_STATUSBAR_CLOCK_TEXT_SIZE, CUSTOM_STATUSBAR_CLOCK_LETTER_SPACING,
         SYSTEMUI_NETWORK_SPEED_REFRESH_INTERVAL, SYSTEMUI_NETWORK_SPEED_HIDE_THRESHOLD,
         CUSTOM_CONTROL_CENTER_DATE_TEXT_SIZE, CUSTOM_CONTROL_CENTER_DATE_LETTER_SPACING,
-        LAUNCHER_ICON_SCALE_VALUE
+        LAUNCHER_ICON_SCALE_VALUE, LAUNCHER_LABEL_TEXT_SCALE_VALUE,
+        LAUNCHER_DRAWER_LABEL_TEXT_SCALE_VALUE
     )
 
     val stringKeys: List<StringKey> = listOf(

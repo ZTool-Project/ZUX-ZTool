@@ -42,6 +42,7 @@ import com.qimian233.ztool.ui.icons.ZToolIcons
 import com.qimian233.ztool.viewmodel.LauncherIconSettingsUiState
 import com.qimian233.ztool.viewmodel.LauncherIconSettingsViewModel
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun LauncherIconSettingsRoute(
@@ -82,7 +83,11 @@ fun LauncherIconSettingsRoute(
             onBack = onBack,
             onRestart = { viewModel.showRestartScopeDialog(restartScopes) },
             onLauncherNoLabelModeChanged = viewModel::setLauncherNoLabelMode,
+            onLabelTextScaleEnabledChanged = viewModel::setLabelTextScaleEnabled,
+            onLabelTextScaleValueChanged = viewModel::setLabelTextScaleValue,
             onLauncherDrawerNoLabelModeChanged = viewModel::setLauncherDrawerNoLabelMode,
+            onDrawerLabelTextScaleEnabledChanged = viewModel::setDrawerLabelTextScaleEnabled,
+            onDrawerLabelTextScaleValueChanged = viewModel::setDrawerLabelTextScaleValue,
             onLauncherHideBluePointChanged = viewModel::setLauncherHideBluePoint,
             onIconScaleOverrideChanged = viewModel::setIconScaleOverride,
             onIconScaleValueChanged = viewModel::setIconScaleValue,
@@ -125,7 +130,11 @@ private fun LauncherIconSettingsScreen(
     onBack: () -> Unit,
     onRestart: () -> Unit,
     onLauncherNoLabelModeChanged: (Boolean) -> Unit,
+    onLabelTextScaleEnabledChanged: (Boolean) -> Unit,
+    onLabelTextScaleValueChanged: (Float) -> Unit,
     onLauncherDrawerNoLabelModeChanged: (Boolean) -> Unit,
+    onDrawerLabelTextScaleEnabledChanged: (Boolean) -> Unit,
+    onDrawerLabelTextScaleValueChanged: (Float) -> Unit,
     onLauncherHideBluePointChanged: (Boolean) -> Unit,
     onIconScaleOverrideChanged: (Boolean) -> Unit,
     onIconScaleValueChanged: (Float) -> Unit,
@@ -175,7 +184,11 @@ private fun LauncherIconSettingsScreen(
                     sections = launcherIconSettingsSections(
                         state = state,
                         onLauncherNoLabelModeChanged = onLauncherNoLabelModeChanged,
+                        onLabelTextScaleEnabledChanged = onLabelTextScaleEnabledChanged,
+                        onLabelTextScaleValueChanged = onLabelTextScaleValueChanged,
                         onLauncherDrawerNoLabelModeChanged = onLauncherDrawerNoLabelModeChanged,
+                        onDrawerLabelTextScaleEnabledChanged = onDrawerLabelTextScaleEnabledChanged,
+                        onDrawerLabelTextScaleValueChanged = onDrawerLabelTextScaleValueChanged,
                         onLauncherHideBluePointChanged = onLauncherHideBluePointChanged,
                         onIconScaleOverrideChanged = onIconScaleOverrideChanged,
                         onIconScaleValueChanged = onIconScaleValueChanged,
@@ -196,7 +209,11 @@ private fun LauncherIconSettingsScreen(
 private fun launcherIconSettingsSections(
     state: LauncherIconSettingsUiState,
     onLauncherNoLabelModeChanged: (Boolean) -> Unit,
+    onLabelTextScaleEnabledChanged: (Boolean) -> Unit,
+    onLabelTextScaleValueChanged: (Float) -> Unit,
     onLauncherDrawerNoLabelModeChanged: (Boolean) -> Unit,
+    onDrawerLabelTextScaleEnabledChanged: (Boolean) -> Unit,
+    onDrawerLabelTextScaleValueChanged: (Float) -> Unit,
     onLauncherHideBluePointChanged: (Boolean) -> Unit,
     onIconScaleOverrideChanged: (Boolean) -> Unit,
     onIconScaleValueChanged: (Float) -> Unit,
@@ -205,26 +222,85 @@ private fun launcherIconSettingsSections(
     onIconPackEnabledChanged: (Boolean) -> Unit,
     onIconPackPackageChanged: (String) -> Unit,
 ): List<SettingSection> {
-    val labelAndBadgeItems = listOf(
-        SettingItem.Switch(
-            title = stringResource(R.string.launcher_launcher_no_label_mode_title),
-            checked = state.noLabelMode,
-            onCheckedChange = onLauncherNoLabelModeChanged,
-            key = "launcher_no_label_mode"
-        ),
-        SettingItem.Switch(
-            title = stringResource(R.string.launcher_launcher_drawer_no_label_mode_title),
-            checked = state.drawerNoLabelMode,
-            onCheckedChange = onLauncherDrawerNoLabelModeChanged,
-            key = "launcher_drawer_no_label_mode"
-        ),
-        SettingItem.Switch(
-            title = stringResource(R.string.launcher_launcher_hide_blue_point_title),
-            checked = state.hideBluePoint,
-            onCheckedChange = onLauncherHideBluePointChanged,
-            key = "launcher_hide_blue_point"
-        ),
-    )
+    val labelAndBadgeItems = buildList {
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_launcher_no_label_mode_title),
+                checked = state.noLabelMode,
+                onCheckedChange = onLauncherNoLabelModeChanged,
+                key = "launcher_no_label_mode"
+            )
+        )
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_label_text_scale_title),
+                summary = stringResource(R.string.launcher_label_text_scale_summary),
+                checked = state.labelTextScaleEnabled,
+                onCheckedChange = onLabelTextScaleEnabledChanged,
+                enabled = !state.noLabelMode,
+                key = "launcher_label_text_scale"
+            )
+        )
+        if (state.labelTextScaleEnabled && !state.noLabelMode) {
+            add(
+                SettingItem.Slider(
+                    title = stringResource(R.string.launcher_label_text_scale_value_title),
+                    value = state.labelTextScaleValue,
+                    valueText = String.format(Locale.US, "%.2fx", state.labelTextScaleValue),
+                    valueRange = LauncherIconSettingsRepository.LABEL_TEXT_SCALE_MIN..
+                        LauncherIconSettingsRepository.LABEL_TEXT_SCALE_MAX,
+                    // 0.05 step from 0.50 to 2.00 -> 29 intermediate steps
+                    steps = 29,
+                    onValueChange = {
+                        onLabelTextScaleValueChanged((it * 20f).roundToInt() / 20f)
+                    },
+                    key = "launcher_label_text_scale_value"
+                )
+            )
+        }
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_launcher_drawer_no_label_mode_title),
+                checked = state.drawerNoLabelMode,
+                onCheckedChange = onLauncherDrawerNoLabelModeChanged,
+                key = "launcher_drawer_no_label_mode"
+            )
+        )
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_drawer_label_text_scale_title),
+                summary = stringResource(R.string.launcher_drawer_label_text_scale_summary),
+                checked = state.drawerLabelTextScaleEnabled,
+                onCheckedChange = onDrawerLabelTextScaleEnabledChanged,
+                enabled = !state.drawerNoLabelMode,
+                key = "launcher_drawer_label_text_scale"
+            )
+        )
+        if (state.drawerLabelTextScaleEnabled && !state.drawerNoLabelMode) {
+            add(
+                SettingItem.Slider(
+                    title = stringResource(R.string.launcher_drawer_label_text_scale_value_title),
+                    value = state.drawerLabelTextScaleValue,
+                    valueText = String.format(Locale.US, "%.2fx", state.drawerLabelTextScaleValue),
+                    valueRange = LauncherIconSettingsRepository.LABEL_TEXT_SCALE_MIN..
+                        LauncherIconSettingsRepository.LABEL_TEXT_SCALE_MAX,
+                    steps = 29,
+                    onValueChange = {
+                        onDrawerLabelTextScaleValueChanged((it * 20f).roundToInt() / 20f)
+                    },
+                    key = "launcher_drawer_label_text_scale_value"
+                )
+            )
+        }
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_launcher_hide_blue_point_title),
+                checked = state.hideBluePoint,
+                onCheckedChange = onLauncherHideBluePointChanged,
+                key = "launcher_hide_blue_point"
+            )
+        )
+    }
 
     val iconItems = buildList {
         add(

@@ -1449,6 +1449,12 @@
     <string name="engineering_codes_item_offline_log">Open all offline log switches</string>
     <string name="launcher_launcher_no_label_mode_title">Launcher No-label Mode</string>
     <string name="launcher_launcher_drawer_no_label_mode_title">Drawer No-label Mode</string>
+    <string name="launcher_label_text_scale_title">Desktop label text scale</string>
+    <string name="launcher_label_text_scale_summary">Scale desktop icon and folder label text size (excludes native big-folder internal titles)</string>
+    <string name="launcher_label_text_scale_value_title">Desktop label text scale factor</string>
+    <string name="launcher_drawer_label_text_scale_title">Drawer label text scale</string>
+    <string name="launcher_drawer_label_text_scale_summary">Scale app drawer and prediction row icon label text size</string>
+    <string name="launcher_drawer_label_text_scale_value_title">Drawer label text scale factor</string>
     <string name="launcher_launcher_hide_blue_point_title">Hide app update blue dot</string>
     <string name="page_settings_advanced_hot_reload_starting">Requesting hot reload…</string>
     <string name="page_settings_advanced_hot_reload_confirm_title">Trigger a Hot Reload?</string>

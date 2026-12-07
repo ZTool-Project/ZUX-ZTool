@@ -5,6 +5,7 @@ import com.qimian233.ztool.data.keys.PreferenceKeys
 /** Constants for the offline DexKit index. */
 object DexIndexConstants {
 
+    // v16 adds FolderProfile.childTextSizePx and AllAppsProfile keys to LauncherGridMetrics.
     // v15 updates LauncherDexIndexer for ZUX Launcher 18.6.0 (Android 17) and adds WallpaperZoom keys.
     // v14 adds FreeformSidebarDexIndexer for SidebarDisableAutoHideHook.
     // v13 adds LauncherFreeformSwipeTriggerHook keys.
@@ -16,7 +17,7 @@ object DexIndexConstants {
     // v7 adds LauncherFreeformEntryHook keys for R8-obfuscated A17 ZUI Launcher.
     // v6 rebuilds existing SystemUI indexes for ordered paths and typed callback matching.
     // See docs/research/systemui_charging_animation_android17.md for earlier versions.
-    const val SCHEMA_VERSION = 15
+    const val SCHEMA_VERSION = 16
 
     const val JSON_SCHEMA_VERSION = "schemaVersion"
     const val JSON_GENERATED_AT = "generatedAt"
@@ -150,6 +151,12 @@ object DexIndexConstants {
         const val GRID_METRICS_WS_DESIRED_H_MARGIN_FIELD = "gridMetricsWsDesiredHMarginField"
         const val GRID_METRICS_FOLDER_ICON_SIZE_FIELD = "gridMetricsFolderIconSizeField"
         const val GRID_METRICS_FOLDER_ICON_OFFSET_Y_FIELD = "gridMetricsFolderIconOffsetYField"
+        const val GRID_METRICS_FOLDER_CHILD_TEXT_SIZE_FIELD = "gridMetricsFolderChildTextSizeField"
+        const val GRID_METRICS_ALL_APPS_PROFILE_CLASS = "gridMetricsAllAppsProfileClass"
+        const val GRID_METRICS_DP_ALL_APPS_PROFILE_FIELD = "gridMetricsDpAllAppsProfileField"
+        const val GRID_METRICS_DP_GET_ALL_APPS_PROFILE_METHOD = "gridMetricsDpGetAllAppsProfileMethod"
+        const val GRID_METRICS_ALL_APPS_ICON_TEXT_SIZE_FIELD = "gridMetricsAllAppsIconTextSizeField"
+        const val GRID_METRICS_ALL_APPS_CELL_HEIGHT_FIELD = "gridMetricsAllAppsCellHeightField"
         // BigFolderAlignHook
         const val BIG_FOLDER_ALIGN_PB_PREVIEW_SIZE_FIELD = "bigFolderAlignPbPreviewSizeField"
         const val BIG_FOLDER_ALIGN_PB_OFFSET_X_FIELD = "bigFolderAlignPbOffsetXField"

@@ -409,6 +409,8 @@ object PreferenceScopeRegistry {
             PreferenceKeys.LAUNCHER_RECENT_TASK_MEMORY_VIEW,
             PreferenceKeys.LAUNCHER_NO_LABEL_MODE,
             PreferenceKeys.LAUNCHER_DRAWER_NO_LABEL_MODE,
+            PreferenceKeys.LAUNCHER_LABEL_TEXT_SCALE,
+            PreferenceKeys.LAUNCHER_DRAWER_LABEL_TEXT_SCALE,
             PreferenceKeys.LAUNCHER_HIDE_BLUE_POINT,
             PreferenceKeys.DISMISS_CLOUD_FOLDER_CONFIRMATION,
             PreferenceKeys.DISABLE_RECENT_APPS_DISPLAY,
@@ -445,7 +447,12 @@ object PreferenceScopeRegistry {
             PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_RIGHT_PERCENT,
             PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_CORNER_RADIUS_DP
         )
-        register(launcher, PreferenceKeys.LAUNCHER_ICON_SCALE_VALUE)
+        register(
+            launcher,
+            PreferenceKeys.LAUNCHER_ICON_SCALE_VALUE,
+            PreferenceKeys.LAUNCHER_LABEL_TEXT_SCALE_VALUE,
+            PreferenceKeys.LAUNCHER_DRAWER_LABEL_TEXT_SCALE_VALUE
+        )
         register(
             launcher,
             PreferenceKeys.LAUNCHER_ICON_PACK_PACKAGE,

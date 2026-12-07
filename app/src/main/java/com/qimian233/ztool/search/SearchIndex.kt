@@ -2006,8 +2006,30 @@ object SearchIndex {
             titleRes = R.string.launcher_launcher_no_label_mode_title
         ),
         launcherIcon.item(
+            id = "launcher_label_text_scale",
+            titleRes = R.string.launcher_label_text_scale_title,
+            summaryRes = R.string.launcher_label_text_scale_summary
+        ),
+        launcherIcon.item(
+            id = "launcher_label_text_scale_value",
+            titleRes = R.string.launcher_label_text_scale_value_title,
+            parentTitleRes = R.string.launcher_label_text_scale_title,
+            parentKey = "launcher_label_text_scale"
+        ),
+        launcherIcon.item(
             id = "launcher_drawer_no_label_mode",
             titleRes = R.string.launcher_launcher_drawer_no_label_mode_title
+        ),
+        launcherIcon.item(
+            id = "launcher_drawer_label_text_scale",
+            titleRes = R.string.launcher_drawer_label_text_scale_title,
+            summaryRes = R.string.launcher_drawer_label_text_scale_summary
+        ),
+        launcherIcon.item(
+            id = "launcher_drawer_label_text_scale_value",
+            titleRes = R.string.launcher_drawer_label_text_scale_value_title,
+            parentTitleRes = R.string.launcher_drawer_label_text_scale_title,
+            parentKey = "launcher_drawer_label_text_scale"
         ),
         launcherIcon.item(
             id = "launcher_hide_blue_point",

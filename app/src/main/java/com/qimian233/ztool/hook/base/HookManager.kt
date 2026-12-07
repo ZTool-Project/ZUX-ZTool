@@ -29,7 +29,9 @@ import com.qimian233.ztool.hook.modules.launcher.grid.BigFolderAlignHook
 import com.qimian233.ztool.hook.modules.launcher.grid.BigFolderExternalTitleHook
 import com.qimian233.ztool.hook.modules.launcher.grid.CustomGridSize
 import com.qimian233.ztool.hook.modules.launcher.grid.DismissCloudFolderConfirmation
+import com.qimian233.ztool.hook.modules.launcher.grid.LauncherDrawerLabelTextScaleHook
 import com.qimian233.ztool.hook.modules.launcher.grid.LauncherDrawerNoLabelMode
+import com.qimian233.ztool.hook.modules.launcher.grid.LauncherLabelTextScaleHook
 import com.qimian233.ztool.hook.modules.launcher.grid.LauncherNoLabelMode
 import com.qimian233.ztool.hook.modules.launcher.grid.LauncherWideGridHook
 import com.qimian233.ztool.hook.modules.launcher.grid.LauncherBigFolderBlurGuardHook
@@ -359,6 +361,8 @@ object HookManager {
         registerHookModule(RecentTaskMemoryViewHook())
         registerHookModule(LauncherNoLabelMode())
         registerHookModule(LauncherDrawerNoLabelMode())
+        registerHookModule(LauncherLabelTextScaleHook())
+        registerHookModule(LauncherDrawerLabelTextScaleHook())
         registerHookModule(BluePointRemovalHook())
         registerHookModule(DismissCloudFolderConfirmation())
         registerHookModule(BigFolderAlignHook())

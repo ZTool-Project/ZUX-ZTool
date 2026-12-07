@@ -18,7 +18,20 @@ class LauncherIconSettingsRepository(
     fun loadState(): LauncherIconSettingsUiState {
         return LauncherIconSettingsUiState(
             noLabelMode = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_NO_LABEL_MODE, false),
+            labelTextScaleEnabled = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_LABEL_TEXT_SCALE, false),
+            labelTextScaleValue = prefsUtils.loadFloatSetting(
+                KEY_LAUNCHER_LABEL_TEXT_SCALE_VALUE,
+                LABEL_TEXT_SCALE_DEFAULT
+            ).coerceIn(LABEL_TEXT_SCALE_MIN, LABEL_TEXT_SCALE_MAX),
             drawerNoLabelMode = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_DRAWER_NO_LABEL_MODE, false),
+            drawerLabelTextScaleEnabled = prefsUtils.loadBooleanSetting(
+                KEY_LAUNCHER_DRAWER_LABEL_TEXT_SCALE,
+                false
+            ),
+            drawerLabelTextScaleValue = prefsUtils.loadFloatSetting(
+                KEY_LAUNCHER_DRAWER_LABEL_TEXT_SCALE_VALUE,
+                LABEL_TEXT_SCALE_DEFAULT
+            ).coerceIn(LABEL_TEXT_SCALE_MIN, LABEL_TEXT_SCALE_MAX),
             hideBluePoint = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_HIDE_BLUE_POINT, false),
             iconScaleOverride = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_ICON_SCALE_OVERRIDE, false),
             iconScaleValue = prefsUtils.loadFloatSetting(KEY_LAUNCHER_ICON_SCALE_VALUE, ICON_SCALE_DEFAULT)
@@ -36,6 +49,28 @@ class LauncherIconSettingsRepository(
 
     fun saveLauncherDrawerNoLabelMode(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_DRAWER_NO_LABEL_MODE, enabled)
+    }
+
+    fun saveLabelTextScaleEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_LABEL_TEXT_SCALE, enabled)
+    }
+
+    fun saveLabelTextScaleValue(scale: Float) {
+        prefsUtils.saveFloatSetting(
+            KEY_LAUNCHER_LABEL_TEXT_SCALE_VALUE,
+            scale.coerceIn(LABEL_TEXT_SCALE_MIN, LABEL_TEXT_SCALE_MAX)
+        )
+    }
+
+    fun saveDrawerLabelTextScaleEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_DRAWER_LABEL_TEXT_SCALE, enabled)
+    }
+
+    fun saveDrawerLabelTextScaleValue(scale: Float) {
+        prefsUtils.saveFloatSetting(
+            KEY_LAUNCHER_DRAWER_LABEL_TEXT_SCALE_VALUE,
+            scale.coerceIn(LABEL_TEXT_SCALE_MIN, LABEL_TEXT_SCALE_MAX)
+        )
     }
 
     fun saveLauncherHideBluePoint(enabled: Boolean) {
@@ -104,8 +139,19 @@ class LauncherIconSettingsRepository(
         const val ICON_SCALE_MAX = 3.0f
         private const val ICON_SCALE_DEFAULT = 1.0f
 
+        const val LABEL_TEXT_SCALE_MIN = 0.5f
+        const val LABEL_TEXT_SCALE_MAX = 2.0f
+        private const val LABEL_TEXT_SCALE_DEFAULT = 1.0f
+
         private val KEY_LAUNCHER_NO_LABEL_MODE = PreferenceKeys.LAUNCHER_NO_LABEL_MODE.name
+        private val KEY_LAUNCHER_LABEL_TEXT_SCALE = PreferenceKeys.LAUNCHER_LABEL_TEXT_SCALE.name
+        private val KEY_LAUNCHER_LABEL_TEXT_SCALE_VALUE =
+            PreferenceKeys.LAUNCHER_LABEL_TEXT_SCALE_VALUE.name
         private val KEY_LAUNCHER_DRAWER_NO_LABEL_MODE = PreferenceKeys.LAUNCHER_DRAWER_NO_LABEL_MODE.name
+        private val KEY_LAUNCHER_DRAWER_LABEL_TEXT_SCALE =
+            PreferenceKeys.LAUNCHER_DRAWER_LABEL_TEXT_SCALE.name
+        private val KEY_LAUNCHER_DRAWER_LABEL_TEXT_SCALE_VALUE =
+            PreferenceKeys.LAUNCHER_DRAWER_LABEL_TEXT_SCALE_VALUE.name
         private val KEY_LAUNCHER_HIDE_BLUE_POINT = PreferenceKeys.LAUNCHER_HIDE_BLUE_POINT.name
         private val KEY_LAUNCHER_ICON_SCALE_OVERRIDE = PreferenceKeys.LAUNCHER_ICON_SCALE_OVERRIDE.name
         private val KEY_LAUNCHER_ICON_SCALE_VALUE = PreferenceKeys.LAUNCHER_ICON_SCALE_VALUE.name

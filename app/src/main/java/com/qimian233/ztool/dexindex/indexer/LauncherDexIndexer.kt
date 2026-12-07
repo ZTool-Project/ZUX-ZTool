@@ -1230,6 +1230,7 @@ class LauncherDexIndexer : DexIndexer {
         val out = JsonObject()
         var wsClass: ClassData? = null
         var folderClass: ClassData? = null
+        var allAppsClass: ClassData? = null
 
         try {
             wsClass = bridge.findMethod {
@@ -1250,6 +1251,15 @@ class LauncherDexIndexer : DexIndexer {
             }.mapNotNull { it.declaredClass }.distinctBy { it.name }.singleOrNull()
                 ?: findClassByName(bridge, "com.android.launcher3.deviceprofile.FolderProfile")
 
+            allAppsClass = bridge.findMethod {
+                matcher {
+                    name = "toString"
+                    paramCount = 0
+                    usingStrings("AllAppsProfile(borderSpacePx=")
+                }
+            }.mapNotNull { it.declaredClass }.distinctBy { it.name }.singleOrNull()
+                ?: findClassByName(bridge, "com.android.launcher3.deviceprofile.AllAppsProfile")
+
             if (wsClass != null) {
                 out.addProperty(DexIndexConstants.Keys.GRID_METRICS_WORKSPACE_PROFILE_CLASS, wsClass.name)
                 Log.i(TAG, "LauncherGridMetrics: workspaceProfileClass = ${wsClass.name}")
@@ -1257,6 +1267,10 @@ class LauncherDexIndexer : DexIndexer {
             if (folderClass != null) {
                 out.addProperty(DexIndexConstants.Keys.GRID_METRICS_FOLDER_PROFILE_CLASS, folderClass.name)
                 Log.i(TAG, "LauncherGridMetrics: folderProfileClass = ${folderClass.name}")
+            }
+            if (allAppsClass != null) {
+                out.addProperty(DexIndexConstants.Keys.GRID_METRICS_ALL_APPS_PROFILE_CLASS, allAppsClass.name)
+                Log.i(TAG, "LauncherGridMetrics: allAppsProfileClass = ${allAppsClass.name}")
             }
 
             val dpClass = findClassByName(bridge, DEVICE_PROFILE_CLASS)
@@ -1292,6 +1306,19 @@ class LauncherDexIndexer : DexIndexer {
                 }?.let {
                     out.addProperty(DexIndexConstants.Keys.GRID_METRICS_DP_GET_FOLDER_PROFILE_METHOD, it.name)
                     Log.i(TAG, "LauncherGridMetrics: dpGetFolderProfileMethod = ${it.name}")
+                }
+            }
+            if (dpClass != null && allAppsClass != null) {
+                dpClass.fields.singleOrNull { !Modifier.isStatic(it.modifiers) && it.typeName == allAppsClass.name }
+                    ?.let {
+                        out.addProperty(DexIndexConstants.Keys.GRID_METRICS_DP_ALL_APPS_PROFILE_FIELD, it.name)
+                        Log.i(TAG, "LauncherGridMetrics: dpAllAppsProfileField = ${it.name}")
+                    }
+                dpClass.methods.singleOrNull {
+                    isNormalInstanceMethod(it) && it.paramCount == 0 && it.returnTypeName == allAppsClass.name
+                }?.let {
+                    out.addProperty(DexIndexConstants.Keys.GRID_METRICS_DP_GET_ALL_APPS_PROFILE_METHOD, it.name)
+                    Log.i(TAG, "LauncherGridMetrics: dpGetAllAppsProfileMethod = ${it.name}")
                 }
             }
         } catch (t: Throwable) {
@@ -1478,8 +1505,64 @@ class LauncherDexIndexer : DexIndexer {
                         Log.i(TAG, "LauncherGridMetrics: folderIconOffsetYField = $offsetY")
                     }
                 }
+                val fiSetNameSize = bridge.findMethod {
+                    matcher {
+                        declaredClass = FOLDER_ICON_CLASS
+                        paramCount = 0
+                        returnType = "void"
+                        addInvoke { name = "setTextSize" }
+                    }
+                }.singleOrNull { isNormalMethod(it) }
+                fieldsOfTypeOn(fiSetNameSize, fName, "int").singleOrNull()?.let { childTextSizeField ->
+                    out.addProperty(
+                        DexIndexConstants.Keys.GRID_METRICS_FOLDER_CHILD_TEXT_SIZE_FIELD,
+                        childTextSizeField
+                    )
+                    Log.i(TAG, "LauncherGridMetrics: folderChildTextSizeField = $childTextSizeField")
+                }
             } catch (t: Throwable) {
                 Log.w(TAG, "LauncherGridMetrics: folder fields query failed", t)
+            }
+        }
+
+        if (allAppsClass != null) {
+            try {
+                val aName = allAppsClass.name
+                allAppsClass.fields.singleOrNull { !Modifier.isStatic(it.modifiers) && it.typeName == "float" }
+                    ?.name
+                    ?.let { textSizeField ->
+                        out.addProperty(
+                            DexIndexConstants.Keys.GRID_METRICS_ALL_APPS_ICON_TEXT_SIZE_FIELD,
+                            textSizeField
+                        )
+                        Log.i(TAG, "LauncherGridMetrics: allAppsIconTextSizeField = $textSizeField")
+                    }
+
+                val getIconMethod = bridge.findMethod {
+                    matcher {
+                        declaredClass = "com.android.launcher3.allapps.BaseAllAppsAdapter"
+                        returnType = BUBBLE_TEXT_VIEW_CLASS
+                        paramTypes("android.view.ViewGroup")
+                    }
+                }.singleOrNull { isNormalInstanceMethod(it) }
+                val predMethod = bridge.findMethod {
+                    matcher {
+                        declaredClass = "com.android.launcher3.appprediction.PredictionRowView"
+                        paramCount = 0
+                        returnType = "int"
+                        addInvoke { name = "getPaddingBottom" }
+                    }
+                }.singleOrNull { isNormalInstanceMethod(it) }
+                (fieldsOfTypeOn(getIconMethod, aName, "int").singleOrNull()
+                    ?: fieldsOfTypeOn(predMethod, aName, "int").singleOrNull())?.let { cellHeightField ->
+                    out.addProperty(
+                        DexIndexConstants.Keys.GRID_METRICS_ALL_APPS_CELL_HEIGHT_FIELD,
+                        cellHeightField
+                    )
+                    Log.i(TAG, "LauncherGridMetrics: allAppsCellHeightField = $cellHeightField")
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "LauncherGridMetrics: allApps fields query failed", t)
             }
         }
         return out

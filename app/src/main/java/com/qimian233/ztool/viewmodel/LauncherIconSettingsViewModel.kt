@@ -58,6 +58,26 @@ class LauncherIconSettingsViewModel(
         repository.saveLauncherDrawerNoLabelMode(enabled)
     }
 
+    fun setLabelTextScaleEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(labelTextScaleEnabled = enabled)
+        repository.saveLabelTextScaleEnabled(enabled)
+    }
+
+    fun setLabelTextScaleValue(scale: Float) {
+        _uiState.value = _uiState.value.copy(labelTextScaleValue = scale)
+        repository.saveLabelTextScaleValue(scale)
+    }
+
+    fun setDrawerLabelTextScaleEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(drawerLabelTextScaleEnabled = enabled)
+        repository.saveDrawerLabelTextScaleEnabled(enabled)
+    }
+
+    fun setDrawerLabelTextScaleValue(scale: Float) {
+        _uiState.value = _uiState.value.copy(drawerLabelTextScaleValue = scale)
+        repository.saveDrawerLabelTextScaleValue(scale)
+    }
+
     fun setLauncherHideBluePoint(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(hideBluePoint = enabled)
         repository.saveLauncherHideBluePoint(enabled)
@@ -157,7 +177,11 @@ class LauncherIconSettingsViewModel(
 
 data class LauncherIconSettingsUiState(
     val noLabelMode: Boolean = false,
+    val labelTextScaleEnabled: Boolean = false,
+    val labelTextScaleValue: Float = 1.0f,
     val drawerNoLabelMode: Boolean = false,
+    val drawerLabelTextScaleEnabled: Boolean = false,
+    val drawerLabelTextScaleValue: Float = 1.0f,
     val hideBluePoint: Boolean = false,
     val iconScaleOverride: Boolean = false,
     val iconScaleValue: Float = 1.0f,
