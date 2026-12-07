@@ -3,6 +3,8 @@ package com.qimian233.ztool.hook.modules.systemui.qs
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.view.ViewGroup
+import android.widget.ProgressBar
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
@@ -17,6 +19,9 @@ class PortraitSplitShadeHook : AppHookModule() {
         private const val RES_NAME_MAX_TILES = "quick_qs_panel_max_tiles"
         private const val HOOK_ID_SPLIT_SHADE = "portrait_split_shade_res_bool"
         private const val HOOK_ID_TILE_COLUMNS = "portrait_split_shade_res_int"
+        private const val HOOK_ID_SLIDER_WIDTH = "portrait_split_shade_slider_width"
+        private const val TOGGLE_SLIDER_VIEW_CLASS = "com.android.systemui.settings.ToggleSliderView"
+        private const val HORIZONTAL_SLIDER_TYPE = 2
         private const val MIN_TILE_COLUMNS = 2
         private const val MAX_TILE_COLUMNS = 8
     }
@@ -86,6 +91,8 @@ class PortraitSplitShadeHook : AppHookModule() {
         }
 
         logger.info("PortraitSplitShadeHook installed")
+
+        hookHorizontalSliderWidth(param.defaultClassLoader)
 
         val customColumnsEnabled = remotePreferences.getBoolean(
             PreferenceKeys.PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS.name,
@@ -173,5 +180,33 @@ class PortraitSplitShadeHook : AppHookModule() {
         }
 
         logger.info("PortraitSplitShadeHook: portrait custom columns enabled ($customColumns)")
+    }
+
+    private fun hookHorizontalSliderWidth(classLoader: ClassLoader) {
+        runCatching {
+            val toggleSliderClass = classLoader.loadClass(TOGGLE_SLIDER_VIEW_CLASS)
+            val fromTypeField = findField(toggleSliderClass, "mFromType")
+            val refreshSeekBarMethod = findMethod(
+                toggleSliderClass,
+                "refreshSeekBar",
+                ProgressBar::class.java
+            )
+            hookWithId(refreshSeekBarMethod, HOOK_ID_SLIDER_WIDTH) { chain ->
+                val result = chain.proceed()
+                val sliderView = chain.thisObject
+                val progressBar = chain.args[0] as? ProgressBar ?: return@hookWithId result
+                if (fromTypeField.getInt(sliderView) == HORIZONTAL_SLIDER_TYPE) {
+                    val lp = progressBar.layoutParams
+                    if (lp != null && lp.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                        lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                        progressBar.layoutParams = lp
+                    }
+                }
+                result
+            }
+            logger.info("PortraitSplitShadeHook: hooked ToggleSliderView.refreshSeekBar for MATCH_PARENT width")
+        }.onFailure {
+            logger.warn("PortraitSplitShadeHook: failed to hook ToggleSliderView.refreshSeekBar: ${it.message}")
+        }
     }
 }
