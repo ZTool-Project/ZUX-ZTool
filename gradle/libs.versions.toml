@@ -20,7 +20,7 @@ lunar = "1.7.7"
 tinypinyin = "3.0.0"
 hiddenApiBypass = "6.2"
 gson = "2.15.0"
-dexkit = "2.3.0"
+dexkit = "2.3.1"
 leakcanary = "2.14"
 profileinstaller = "1.4.1"
 
