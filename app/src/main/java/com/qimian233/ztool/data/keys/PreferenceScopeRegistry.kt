@@ -281,6 +281,8 @@ object PreferenceScopeRegistry {
             PreferenceKeys.NOTIFICATION_CENTER_BLUR,
             PreferenceKeys.GUEST_MODE_CONTROLLER,
             PreferenceKeys.EXPAND_QS_PANEL_PORTRAIT,
+            PreferenceKeys.PORTRAIT_SPLIT_SHADE,
+            PreferenceKeys.PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS,
             PreferenceKeys.CUSTOMIZE_SLIDER_STYLE,
             PreferenceKeys.SWAP_SLIDERS_POSITION,
             PreferenceKeys.CUSTOM_CHARGE_ANIMATION,
@@ -336,6 +338,7 @@ object PreferenceScopeRegistry {
             PreferenceKeys.NOTIFICATION_CENTER_BLUR_PERCENT,
             PreferenceKeys.QS_PANEL_WIDTH_PERCENT,
             PreferenceKeys.QS_TILE_COLUMNS,
+            PreferenceKeys.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
             PreferenceKeys.CHARGE_ANIMATION_DURATION_MS,
             PreferenceKeys.LOCK_SCREEN_CLOCK_COLOR_VALUE,
             PreferenceKeys.LAUNCHER_FREEFORM_FULLSCREEN_WIDTH_PERCENT,
@@ -632,11 +635,10 @@ object PreferenceScopeRegistry {
             PreferenceKeys.ZUI_SWITCH_MARK
         )
 
-        register(ScopeRule.UserManaged, PreferenceKeys.TEST_HOOK)
-
         // ── App-Local / Internal Bookkeeping (No Restart Needed) ────
         register(
             ScopeRule.None,
+            PreferenceKeys.TEST_HOOK,
             PreferenceKeys.FIX_NIGHT_MODE_OVERRIDE,
             PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_PREVIOUS,
             PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_PREVIOUS_VALUE,

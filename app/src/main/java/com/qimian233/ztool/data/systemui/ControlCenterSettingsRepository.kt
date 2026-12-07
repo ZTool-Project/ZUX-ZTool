@@ -64,6 +64,15 @@ class ControlCenterSettingsRepository(
             expandQsPanelPortrait = prefsUtils.loadBooleanSetting(KEY_EXPAND_QS_PANEL_PORTRAIT, false),
             qsPanelWidthPercent = prefsUtils.loadIntegerSetting(KEY_QS_PANEL_WIDTH_PERCENT, DEFAULT_QS_PANEL_WIDTH_PERCENT),
             qsTileColumns = prefsUtils.loadIntegerSetting(KEY_QS_TILE_COLUMNS, DEFAULT_QS_TILE_COLUMNS),
+            portraitSplitShade = prefsUtils.loadBooleanSetting(KEY_PORTRAIT_SPLIT_SHADE, false),
+            portraitSplitShadeCustomColumns = prefsUtils.loadBooleanSetting(
+                KEY_PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS,
+                false
+            ),
+            portraitSplitShadeTileColumns = prefsUtils.loadIntegerSetting(
+                KEY_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
+                DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS
+            ).coerceIn(PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MIN, PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MAX),
             customizeSliderStyle = prefsUtils.loadBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE, false),
             sliderStyleIsVertical = prefsUtils.loadBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE_VALUE, false),
             swapSlidersPosition = prefsUtils.loadBooleanSetting(KEY_SWAP_SLIDERS_POSITION, false),
@@ -223,6 +232,9 @@ class ControlCenterSettingsRepository(
     }
 
     fun saveExpandQsPanelPortrait(enabled: Boolean) {
+        if (enabled && prefsUtils.loadBooleanSetting(KEY_PORTRAIT_SPLIT_SHADE, false)) {
+            prefsUtils.saveBooleanSetting(KEY_PORTRAIT_SPLIT_SHADE, false)
+        }
         if (enabled) {
             // Back up the current slider style preferences
             val currentStyle = prefsUtils.loadBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE, false)
@@ -240,6 +252,27 @@ class ControlCenterSettingsRepository(
             prefsUtils.saveBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE_VALUE, previousValue)
         }
         prefsUtils.saveBooleanSetting(KEY_EXPAND_QS_PANEL_PORTRAIT, enabled)
+    }
+
+    fun savePortraitSplitShade(enabled: Boolean) {
+        if (enabled && prefsUtils.loadBooleanSetting(KEY_EXPAND_QS_PANEL_PORTRAIT, false)) {
+            saveExpandQsPanelPortrait(false)
+        }
+        prefsUtils.saveBooleanSetting(KEY_PORTRAIT_SPLIT_SHADE, enabled)
+    }
+
+    fun savePortraitSplitShadeCustomColumns(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS, enabled)
+    }
+
+    fun savePortraitSplitShadeTileColumns(value: Int) {
+        prefsUtils.saveIntegerSetting(
+            KEY_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
+            value.coerceIn(
+                PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MIN,
+                PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MAX
+            )
+        )
     }
 
     fun saveCustomizeSliderStyle(enabled: Boolean) {
@@ -327,6 +360,9 @@ class ControlCenterSettingsRepository(
         private val KEY_EXPAND_QS_PANEL_PORTRAIT = PreferenceKeys.EXPAND_QS_PANEL_PORTRAIT.name
         private val KEY_QS_PANEL_WIDTH_PERCENT = PreferenceKeys.QS_PANEL_WIDTH_PERCENT.name
         private val KEY_QS_TILE_COLUMNS = PreferenceKeys.QS_TILE_COLUMNS.name
+        private val KEY_PORTRAIT_SPLIT_SHADE = PreferenceKeys.PORTRAIT_SPLIT_SHADE.name
+        private val KEY_PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS = PreferenceKeys.PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS.name
+        private val KEY_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS = PreferenceKeys.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS.name
         private val KEY_CUSTOMIZE_SLIDER_STYLE = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE.name
         private val KEY_CUSTOMIZE_SLIDER_STYLE_VALUE = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_VALUE.name
         private val KEY_SWAP_SLIDERS_POSITION = PreferenceKeys.SWAP_SLIDERS_POSITION.name
@@ -338,5 +374,8 @@ class ControlCenterSettingsRepository(
         const val QS_TILE_COLUMNS_MIN = 0
         const val QS_TILE_COLUMNS_MAX = 10
         const val DEFAULT_QS_TILE_COLUMNS = 7
+        const val PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MIN = 2
+        const val PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MAX = 8
+        const val DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS = 4
     }
 }

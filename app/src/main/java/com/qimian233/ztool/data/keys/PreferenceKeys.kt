@@ -190,6 +190,8 @@ object PreferenceKeys {
     val NOTIFICATION_CENTER_BLUR = BoolKey("notification_center_blur", false)
     val GUEST_MODE_CONTROLLER = BoolKey("guest_mode_controller", false)
     val EXPAND_QS_PANEL_PORTRAIT = BoolKey("expand_qs_panel_portrait", false)
+    val PORTRAIT_SPLIT_SHADE = BoolKey("portrait_split_shade", false)
+    val PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS = BoolKey("portrait_split_shade_custom_columns", false)
     val CUSTOMIZE_SLIDER_STYLE = BoolKey("customize_slider_style", false)
     val SWAP_SLIDERS_POSITION = BoolKey("swap_sliders_position", false)
     val CUSTOM_CHARGE_ANIMATION = BoolKey("custom_charge_animation", false)
@@ -411,6 +413,7 @@ object PreferenceKeys {
     val SCREEN_ON_OFF_ANIMATION_MS = IntKey("screen_on_off_animation_ms", 400)
     val QS_PANEL_WIDTH_PERCENT = IntKey("qs_panel_width_percent", 80)
     val QS_TILE_COLUMNS = IntKey("qs_tile_columns", 7)
+    val PORTRAIT_SPLIT_SHADE_TILE_COLUMNS = IntKey("portrait_split_shade_tile_columns", 4)
     val CHARGE_ANIMATION_DURATION_MS = IntKey("charge_animation_duration_ms", 3500)
     val LOCK_SCREEN_CLOCK_COLOR_VALUE = IntKey("lock_screen_clock_color_value", 0xFFFFFFFF.toInt())
     // Side inset (dp) kept between workspace grid and the left/right screen edges
@@ -602,6 +605,7 @@ object PreferenceKeys {
         BRIGHTNESS_SLIDER_PERCENTAGE, VOLUME_SLIDER_PERCENTAGE,
         CONTROL_CENTER_LONG_PRESS, VOLUME_DETAIL_PANEL, HIDE_DETAIL_INDICATOR, QS_COLOR,
         NOTIFICATION_CENTER_BLUR, GUEST_MODE_CONTROLLER, EXPAND_QS_PANEL_PORTRAIT,
+        PORTRAIT_SPLIT_SHADE, PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS,
         CUSTOMIZE_SLIDER_STYLE, SWAP_SLIDERS_POSITION, CUSTOM_CHARGE_ANIMATION, CHARGE_ANIMATION_DURATION,
         FORCE_NATIVE_AOD, LOCK_SCREEN_CLOCK_COLOR_CUSTOM,
         BYPASS_FACE_AUTH_TIMEOUT,
@@ -690,7 +694,7 @@ object PreferenceKeys {
         CUSTOM_SECOND_LABEL_ACTIVE_COLOR_VAL,
         NOTIFICATION_CENTER_BLUR_PERCENT,
         SCREEN_ON_OFF_ANIMATION_MS,
-        QS_PANEL_WIDTH_PERCENT, QS_TILE_COLUMNS,
+        QS_PANEL_WIDTH_PERCENT, QS_TILE_COLUMNS, PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
         CHARGE_ANIMATION_DURATION_MS, LOCK_SCREEN_CLOCK_COLOR_VALUE,
         LAUNCHER_WIDE_GRID_SIDE_INSET,
         SIDEBAR_DRAWER_SLOTS, SIDEBAR_DRAWER_RECENT_SLOTS,

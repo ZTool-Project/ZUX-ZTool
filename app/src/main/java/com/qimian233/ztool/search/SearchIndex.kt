@@ -1034,6 +1034,24 @@ object SearchIndex {
             parentTitleRes = R.string.system_ui_control_center_expand_qs_panel_portrait_title,
             parentKey = "control_center_expand_qs_panel_portrait"
         ),
+        systemUiControlCenter.item(
+            id = "control_center_portrait_split_shade",
+            titleRes = R.string.system_ui_control_center_portrait_split_shade_title,
+            summaryRes = R.string.system_ui_control_center_portrait_split_shade_summary,
+        ),
+        systemUiControlCenter.item(
+            id = "control_center_portrait_split_shade_custom_columns",
+            titleRes = R.string.system_ui_control_center_portrait_split_shade_custom_columns_title,
+            summaryRes = R.string.system_ui_control_center_portrait_split_shade_custom_columns_summary,
+            parentTitleRes = R.string.system_ui_control_center_portrait_split_shade_title,
+            parentKey = "control_center_portrait_split_shade"
+        ),
+        systemUiControlCenter.item(
+            id = "control_center_portrait_split_shade_tile_columns",
+            titleRes = R.string.system_ui_control_center_portrait_split_shade_tile_columns_title,
+            parentTitleRes = R.string.system_ui_control_center_portrait_split_shade_custom_columns_title,
+            parentKey = "control_center_portrait_split_shade_custom_columns"
+        ),
         systemUiAnimationWallpaper.item(
             id = "animation_no_charging_animation",
             titleRes = R.string.system_ui_animation_no_charging_animation_enable_title,

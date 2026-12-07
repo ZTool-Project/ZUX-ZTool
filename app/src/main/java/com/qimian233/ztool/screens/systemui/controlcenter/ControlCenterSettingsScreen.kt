@@ -169,6 +169,9 @@ fun ControlCenterSettingsRoute(
             onExpandQsPanelPortraitChanged = viewModel::setExpandQsPanelPortrait,
             onQsPanelWidthPercentChanged = viewModel::setQsPanelWidthPercent,
             onQsTileColumnsChanged = viewModel::setQsTileColumns,
+            onPortraitSplitShadeChanged = viewModel::setPortraitSplitShade,
+            onPortraitSplitShadeCustomColumnsChanged = viewModel::setPortraitSplitShadeCustomColumns,
+            onPortraitSplitShadeTileColumnsChanged = viewModel::setPortraitSplitShadeTileColumns,
             onCustomizeSliderStyleChanged = viewModel::setCustomizeSliderStyle,
             onSliderStyleValueChanged = viewModel::setSliderStyleValue,
             onSwapSlidersPositionChanged = viewModel::setSwapSlidersPosition,
@@ -276,6 +279,9 @@ private fun ControlCenterSettingsScreen(
     onExpandQsPanelPortraitChanged: (Boolean) -> Unit,
     onQsPanelWidthPercentChanged: (Int) -> Unit,
     onQsTileColumnsChanged: (Int) -> Unit,
+    onPortraitSplitShadeChanged: (Boolean) -> Unit,
+    onPortraitSplitShadeCustomColumnsChanged: (Boolean) -> Unit,
+    onPortraitSplitShadeTileColumnsChanged: (Int) -> Unit,
     onCustomizeSliderStyleChanged: (Boolean) -> Unit,
     onSliderStyleValueChanged: (Boolean) -> Unit,
     onSwapSlidersPositionChanged: (Boolean) -> Unit,
@@ -364,6 +370,9 @@ private fun ControlCenterSettingsScreen(
                         onExpandQsPanelPortraitChanged = onExpandQsPanelPortraitChanged,
                         onQsPanelWidthPercentChanged = onQsPanelWidthPercentChanged,
                         onQsTileColumnsChanged = onQsTileColumnsChanged,
+                        onPortraitSplitShadeChanged = onPortraitSplitShadeChanged,
+                        onPortraitSplitShadeCustomColumnsChanged = onPortraitSplitShadeCustomColumnsChanged,
+                        onPortraitSplitShadeTileColumnsChanged = onPortraitSplitShadeTileColumnsChanged,
                         onCustomizeSliderStyleChanged = onCustomizeSliderStyleChanged,
                         onSliderStyleValueChanged = onSliderStyleValueChanged,
                         onSwapSlidersPositionChanged = onSwapSlidersPositionChanged,
@@ -418,6 +427,9 @@ private fun controlCenterSettingsSections(
     onExpandQsPanelPortraitChanged: (Boolean) -> Unit,
     onQsPanelWidthPercentChanged: (Int) -> Unit,
     onQsTileColumnsChanged: (Int) -> Unit,
+    onPortraitSplitShadeChanged: (Boolean) -> Unit,
+    onPortraitSplitShadeCustomColumnsChanged: (Boolean) -> Unit,
+    onPortraitSplitShadeTileColumnsChanged: (Int) -> Unit,
     onCustomizeSliderStyleChanged: (Boolean) -> Unit,
     onSliderStyleValueChanged: (Boolean) -> Unit,
     onSwapSlidersPositionChanged: (Boolean) -> Unit,
@@ -523,6 +535,41 @@ private fun controlCenterSettingsSections(
                             key = "control_center_tile_columns"
                         )
                     )
+                }
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_control_center_portrait_split_shade_title),
+                        summary = stringResource(R.string.system_ui_control_center_portrait_split_shade_summary),
+                        checked = state.portraitSplitShade,
+                        onCheckedChange = onPortraitSplitShadeChanged,
+                        key = "control_center_portrait_split_shade"
+                    )
+                )
+                if (state.portraitSplitShade) {
+                    add(
+                        SettingItem.Switch(
+                            title = stringResource(R.string.system_ui_control_center_portrait_split_shade_custom_columns_title),
+                            summary = stringResource(R.string.system_ui_control_center_portrait_split_shade_custom_columns_summary),
+                            checked = state.portraitSplitShadeCustomColumns,
+                            onCheckedChange = onPortraitSplitShadeCustomColumnsChanged,
+                            key = "control_center_portrait_split_shade_custom_columns"
+                        )
+                    )
+                    if (state.portraitSplitShadeCustomColumns) {
+                        add(
+                            SettingItem.Slider(
+                                title = stringResource(R.string.system_ui_control_center_portrait_split_shade_tile_columns_title),
+                                value = state.portraitSplitShadeTileColumns.toFloat(),
+                                valueText = state.portraitSplitShadeTileColumns.toString(),
+                                valueRange = ControlCenterSettingsRepository.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MIN.toFloat()..
+                                    ControlCenterSettingsRepository.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MAX.toFloat(),
+                                steps = ControlCenterSettingsRepository.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MAX -
+                                    ControlCenterSettingsRepository.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MIN - 1,
+                                onValueChange = { onPortraitSplitShadeTileColumnsChanged(it.roundToInt()) },
+                                key = "control_center_portrait_split_shade_tile_columns"
+                            )
+                        )
+                    }
                 }
                 add(
                     SettingItem.Switch(

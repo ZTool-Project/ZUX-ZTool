@@ -224,6 +224,26 @@ class ControlCenterSettingsViewModel(
         _uiState.value = loadInitialState()
     }
 
+    fun setPortraitSplitShade(enabled: Boolean) {
+        repository.savePortraitSplitShade(enabled)
+        // Reload the state to reflect coupled fields such as expandQsPanelPortrait and sliderStyleForcedByQsPanel
+        _uiState.value = loadInitialState()
+    }
+
+    fun setPortraitSplitShadeCustomColumns(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(portraitSplitShadeCustomColumns = enabled)
+        repository.savePortraitSplitShadeCustomColumns(enabled)
+    }
+
+    fun setPortraitSplitShadeTileColumns(value: Int) {
+        val coerced = value.coerceIn(
+            ControlCenterSettingsRepository.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MIN,
+            ControlCenterSettingsRepository.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MAX
+        )
+        _uiState.value = _uiState.value.copy(portraitSplitShadeTileColumns = coerced)
+        repository.savePortraitSplitShadeTileColumns(coerced)
+    }
+
     fun setCustomizeSliderStyle(enabled: Boolean) {
         val current = _uiState.value
         if (current.sliderStyleForcedByQsPanel) return
@@ -413,6 +433,9 @@ data class ControlCenterSettingsUiState(
     val expandQsPanelPortrait: Boolean = false,
     val qsPanelWidthPercent: Int = ControlCenterSettingsRepository.DEFAULT_QS_PANEL_WIDTH_PERCENT,
     val qsTileColumns: Int = ControlCenterSettingsRepository.DEFAULT_QS_TILE_COLUMNS,
+    val portraitSplitShade: Boolean = false,
+    val portraitSplitShadeCustomColumns: Boolean = false,
+    val portraitSplitShadeTileColumns: Int = ControlCenterSettingsRepository.DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
     val customizeSliderStyle: Boolean = false,
     val sliderStyleIsVertical: Boolean = false,
     val swapSlidersPosition: Boolean = false,
@@ -433,6 +456,9 @@ data class ControlCenterSettingsUiState(
             portraitWidthPercent = qsPanelWidthPercent,
             portraitTileColumns = qsTileColumns,
             portraitLayoutEnabled = expandQsPanelPortrait,
+            portraitSplitShade = portraitSplitShade,
+            portraitSplitShadeCustomColumns = portraitSplitShadeCustomColumns,
+            portraitSplitShadeTileColumns = portraitSplitShadeTileColumns,
             sliderStyleEnabled = customizeSliderStyle,
             sliderStyleVertical = sliderStyleIsVertical,
             swapSlidersPosition = swapSlidersPosition,
@@ -455,6 +481,9 @@ data class ControlCenterPreviewConfig(
     val portraitWidthPercent: Int,
     val portraitTileColumns: Int,
     val portraitLayoutEnabled: Boolean,
+    val portraitSplitShade: Boolean = false,
+    val portraitSplitShadeCustomColumns: Boolean = false,
+    val portraitSplitShadeTileColumns: Int = ControlCenterSettingsRepository.DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
     val sliderStyleEnabled: Boolean,
     val sliderStyleVertical: Boolean,
     val swapSlidersPosition: Boolean,

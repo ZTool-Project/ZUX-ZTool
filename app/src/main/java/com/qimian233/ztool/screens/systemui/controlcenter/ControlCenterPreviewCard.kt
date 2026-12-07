@@ -182,15 +182,16 @@ private fun mockLayout(config: ControlCenterPreviewConfig, shortEdgeDp: Int): Mo
     val largeScreen = shortEdgeDp >= LargeScreenShortEdgeDp
     val nativeColumns = if (largeScreen) LargeScreenTileColumns else SmallScreenTileColumns
     return MockLayout(
-        portraitWidthPercent = if (config.portraitLayoutEnabled) {
-            config.portraitWidthPercent
-        } else {
-            NativePortraitWidthPercent
+        portraitWidthPercent = when {
+            config.portraitSplitShade -> NativePortraitWidthPercent
+            config.portraitLayoutEnabled -> config.portraitWidthPercent
+            else -> NativePortraitWidthPercent
         },
-        portraitColumns = if (config.portraitLayoutEnabled) {
-            config.portraitTileColumns
-        } else {
-            nativeColumns
+        portraitColumns = when {
+            config.portraitSplitShade ->
+                if (config.portraitSplitShadeCustomColumns) config.portraitSplitShadeTileColumns else nativeColumns
+            config.portraitLayoutEnabled -> config.portraitTileColumns
+            else -> nativeColumns
         },
         landscapeColumns = nativeColumns,
         // SystemUI forces the vertical slider on every screen narrower than sw720dp.
@@ -274,7 +275,7 @@ private fun PreviewAnnotations(
                 stringResource(
                     R.string.system_ui_control_center_preview_tile_columns_label,
                     layout.portraitColumns
-                ) to config.portraitLayoutEnabled
+                ) to (config.portraitLayoutEnabled || (config.portraitSplitShade && config.portraitSplitShadeCustomColumns))
             )
         } else {
             add(
@@ -393,6 +394,7 @@ private fun ControlCenterScreenMock(
         } else {
             layout.landscapeColumns
         }
+        val splitLayout = !portrait || config.portraitSplitShade
         val rows = if (portrait) PortraitTileRows else LandscapeTileRows
         val panelWidth = if (portrait) {
             frameWidth * layout.portraitWidthPercent.coerceIn(10, 100) / 100f
@@ -433,18 +435,18 @@ private fun ControlCenterScreenMock(
                     frameWidth = frameWidth,
                     portrait = portrait,
                     colors = colors,
-                    modifier = if (portrait) {
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = frameWidth * 0.12f, vertical = frameWidth * 0.04f)
-                    } else {
+                    modifier = if (splitLayout) {
                         Modifier
                             .align(Alignment.TopStart)
-                            .width(frameWidth * 0.36f)
+                            .width(frameWidth * if (portrait) 0.44f else 0.36f)
                             .padding(
                                 start = frameWidth * 0.04f,
                                 top = frameWidth * 0.03f
                             )
+                    } else {
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = frameWidth * 0.12f, vertical = frameWidth * 0.04f)
                     }
                 )
                 PanelBody(
@@ -454,12 +456,12 @@ private fun ControlCenterScreenMock(
                     columns = columns,
                     rows = rows,
                     colors = colors,
-                    modifier = if (portrait) {
-                        Modifier.align(Alignment.TopCenter)
-                    } else {
+                    modifier = if (splitLayout) {
                         Modifier
                             .align(Alignment.TopEnd)
                             .padding(end = frameWidth * 0.02f)
+                    } else {
+                        Modifier.align(Alignment.TopCenter)
                     }
                 )
             }

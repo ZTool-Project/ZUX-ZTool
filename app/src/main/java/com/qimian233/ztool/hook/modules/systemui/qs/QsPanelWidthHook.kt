@@ -37,6 +37,14 @@ class QsPanelWidthHook : AppHookModule() {
 
     @SuppressLint("DiscouragedPrivateApi")
     override fun handleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
+        if (remotePreferences.getBoolean(
+                PreferenceKeys.PORTRAIT_SPLIT_SHADE.name,
+                PreferenceKeys.PORTRAIT_SPLIT_SHADE.default
+            )
+        ) {
+            logger.warn("QsPanelWidthHook: skipped because portrait_split_shade is enabled")
+            return
+        }
         logger.info("QsPanelWidthTestHook: loading")
 
         val widthPercent = remotePreferences.getInt(PreferenceKeys.QS_PANEL_WIDTH_PERCENT.name, DEFAULT_WIDTH_PERCENT)

@@ -1513,6 +1513,11 @@
     <string name="system_framework_allow_relative_app_launch_title">Always allow relative app launching</string>
     <string name="system_ui_control_center_expand_qs_panel_portrait_title">Expand Portrait Control Center</string>
     <string name="system_ui_control_center_panel_width_percent_title">Control center width</string>
+    <string name="system_ui_control_center_portrait_split_shade_title">Portrait split-shade Control Center</string>
+    <string name="system_ui_control_center_portrait_split_shade_summary">Place notifications on the left and Quick Settings tiles on the right in portrait, matching landscape; mutually exclusive with \"Expand Portrait Control Center\"</string>
+    <string name="system_ui_control_center_portrait_split_shade_custom_columns_title">Customize portrait tile columns</string>
+    <string name="system_ui_control_center_portrait_split_shade_custom_columns_summary">Adjust the portrait split-shade tile column count to avoid crowding or fit more tiles</string>
+    <string name="system_ui_control_center_portrait_split_shade_tile_columns_title">Portrait split-shade tile columns</string>
     <string name="system_ui_control_center_customize_slider_style_title">Customize Slider Style</string>
     <string name="system_ui_control_center_swap_sliders_title">Swap brightness and volume sliders</string>
     <string name="system_ui_control_center_swap_sliders_summary">Swap the positions of the brightness and volume sliders in Control Center (top/bottom in horizontal mode, left/right in vertical mode)</string>
