@@ -48,6 +48,21 @@ class LauncherIconSettingsViewModel(
         }
     }
 
+    fun setLauncherNoLabelMode(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(noLabelMode = enabled)
+        repository.saveLauncherNoLabelMode(enabled)
+    }
+
+    fun setLauncherDrawerNoLabelMode(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(drawerNoLabelMode = enabled)
+        repository.saveLauncherDrawerNoLabelMode(enabled)
+    }
+
+    fun setLauncherHideBluePoint(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(hideBluePoint = enabled)
+        repository.saveLauncherHideBluePoint(enabled)
+    }
+
     fun setIconScaleOverride(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(iconScaleOverride = enabled)
         repository.saveIconScaleOverride(enabled)
@@ -141,6 +156,9 @@ class LauncherIconSettingsViewModel(
 }
 
 data class LauncherIconSettingsUiState(
+    val noLabelMode: Boolean = false,
+    val drawerNoLabelMode: Boolean = false,
+    val hideBluePoint: Boolean = false,
     val iconScaleOverride: Boolean = false,
     val iconScaleValue: Float = 1.0f,
     val appIconUnmask: Boolean = false,

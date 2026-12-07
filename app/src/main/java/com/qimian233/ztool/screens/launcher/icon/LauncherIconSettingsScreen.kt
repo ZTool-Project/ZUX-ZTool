@@ -81,6 +81,9 @@ fun LauncherIconSettingsRoute(
             state = uiState,
             onBack = onBack,
             onRestart = { viewModel.showRestartScopeDialog(restartScopes) },
+            onLauncherNoLabelModeChanged = viewModel::setLauncherNoLabelMode,
+            onLauncherDrawerNoLabelModeChanged = viewModel::setLauncherDrawerNoLabelMode,
+            onLauncherHideBluePointChanged = viewModel::setLauncherHideBluePoint,
             onIconScaleOverrideChanged = viewModel::setIconScaleOverride,
             onIconScaleValueChanged = viewModel::setIconScaleValue,
             onAppIconUnmaskChanged = viewModel::setAppIconUnmask,
@@ -121,6 +124,9 @@ private fun LauncherIconSettingsScreen(
     state: LauncherIconSettingsUiState,
     onBack: () -> Unit,
     onRestart: () -> Unit,
+    onLauncherNoLabelModeChanged: (Boolean) -> Unit,
+    onLauncherDrawerNoLabelModeChanged: (Boolean) -> Unit,
+    onLauncherHideBluePointChanged: (Boolean) -> Unit,
     onIconScaleOverrideChanged: (Boolean) -> Unit,
     onIconScaleValueChanged: (Float) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
@@ -168,6 +174,9 @@ private fun LauncherIconSettingsScreen(
                 ZToolSettingsList(
                     sections = launcherIconSettingsSections(
                         state = state,
+                        onLauncherNoLabelModeChanged = onLauncherNoLabelModeChanged,
+                        onLauncherDrawerNoLabelModeChanged = onLauncherDrawerNoLabelModeChanged,
+                        onLauncherHideBluePointChanged = onLauncherHideBluePointChanged,
                         onIconScaleOverrideChanged = onIconScaleOverrideChanged,
                         onIconScaleValueChanged = onIconScaleValueChanged,
                         onAppIconUnmaskChanged = onAppIconUnmaskChanged,
@@ -186,6 +195,9 @@ private fun LauncherIconSettingsScreen(
 @Composable
 private fun launcherIconSettingsSections(
     state: LauncherIconSettingsUiState,
+    onLauncherNoLabelModeChanged: (Boolean) -> Unit,
+    onLauncherDrawerNoLabelModeChanged: (Boolean) -> Unit,
+    onLauncherHideBluePointChanged: (Boolean) -> Unit,
     onIconScaleOverrideChanged: (Boolean) -> Unit,
     onIconScaleValueChanged: (Float) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
@@ -193,7 +205,28 @@ private fun launcherIconSettingsSections(
     onIconPackEnabledChanged: (Boolean) -> Unit,
     onIconPackPackageChanged: (String) -> Unit,
 ): List<SettingSection> {
-    val items = buildList {
+    val labelAndBadgeItems = listOf(
+        SettingItem.Switch(
+            title = stringResource(R.string.launcher_launcher_no_label_mode_title),
+            checked = state.noLabelMode,
+            onCheckedChange = onLauncherNoLabelModeChanged,
+            key = "launcher_no_label_mode"
+        ),
+        SettingItem.Switch(
+            title = stringResource(R.string.launcher_launcher_drawer_no_label_mode_title),
+            checked = state.drawerNoLabelMode,
+            onCheckedChange = onLauncherDrawerNoLabelModeChanged,
+            key = "launcher_drawer_no_label_mode"
+        ),
+        SettingItem.Switch(
+            title = stringResource(R.string.launcher_launcher_hide_blue_point_title),
+            checked = state.hideBluePoint,
+            onCheckedChange = onLauncherHideBluePointChanged,
+            key = "launcher_hide_blue_point"
+        ),
+    )
+
+    val iconItems = buildList {
         add(
             SettingItem.Switch(
                 title = stringResource(R.string.launcher_icon_scale_override_title),
@@ -264,7 +297,10 @@ private fun launcherIconSettingsSections(
             )
         }
     }
-    return listOf(SettingSection(items = items))
+    return listOf(
+        SettingSection(items = labelAndBadgeItems),
+        SettingSection(items = iconItems),
+    )
 }
 
 @Composable

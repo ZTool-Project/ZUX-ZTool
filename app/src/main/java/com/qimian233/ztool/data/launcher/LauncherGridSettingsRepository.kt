@@ -17,9 +17,6 @@ class LauncherGridSettingsRepository(
 
     fun loadState(): LauncherGridSettingsUiState {
         return LauncherGridSettingsUiState(
-            noLabelMode = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_NO_LABEL_MODE, false),
-            drawerNoLabelMode = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_DRAWER_NO_LABEL_MODE, false),
-            hideBluePoint = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_HIDE_BLUE_POINT, false),
             customGridSize = prefsUtils.loadBooleanSetting(KEY_CUSTOM_GRID_SIZE, false),
             customGridRow = prefsUtils.loadIntegerSetting(KEY_CUSTOM_LAUNCHER_ROW, DEFAULT_ROW)
                 .coerceIn(GRID_MIN, GRID_MAX),
@@ -30,18 +27,6 @@ class LauncherGridSettingsRepository(
             wideGridSideInset = prefsUtils.loadIntegerSetting(KEY_LAUNCHER_WIDE_GRID_SIDE_INSET, WIDE_GRID_INSET_DEFAULT)
                 .coerceIn(WIDE_GRID_INSET_MIN, WIDE_GRID_INSET_MAX),
         )
-    }
-
-    fun saveLauncherNoLabelMode(enabled: Boolean) {
-        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_NO_LABEL_MODE, enabled)
-    }
-
-    fun saveLauncherDrawerNoLabelMode(enabled: Boolean) {
-        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_DRAWER_NO_LABEL_MODE, enabled)
-    }
-
-    fun saveLauncherHideBluePoint(enabled: Boolean) {
-        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_HIDE_BLUE_POINT, enabled)
     }
 
     fun saveCustomGridSize(enabled: Boolean) {
@@ -101,9 +86,6 @@ class LauncherGridSettingsRepository(
         private const val DEFAULT_ROW = 4
         private const val DEFAULT_COLUMN = 6
 
-        private val KEY_LAUNCHER_NO_LABEL_MODE = PreferenceKeys.LAUNCHER_NO_LABEL_MODE.name
-        private val KEY_LAUNCHER_DRAWER_NO_LABEL_MODE = PreferenceKeys.LAUNCHER_DRAWER_NO_LABEL_MODE.name
-        private val KEY_LAUNCHER_HIDE_BLUE_POINT = PreferenceKeys.LAUNCHER_HIDE_BLUE_POINT.name
         private val KEY_CUSTOM_GRID_SIZE = PreferenceKeys.CUSTOM_GRID_SIZE.name
         private val KEY_CUSTOM_LAUNCHER_ROW = PreferenceKeys.CUSTOM_LAUNCHER_ROW.name
         private val KEY_CUSTOM_LAUNCHER_COLUMN = PreferenceKeys.CUSTOM_LAUNCHER_COLUMN.name

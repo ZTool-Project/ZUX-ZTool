@@ -28,21 +28,6 @@ class LauncherGridSettingsViewModel(
         }
     }
 
-    fun setLauncherNoLabelMode(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(noLabelMode = enabled)
-        repository.saveLauncherNoLabelMode(enabled)
-    }
-
-    fun setLauncherDrawerNoLabelMode(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(drawerNoLabelMode = enabled)
-        repository.saveLauncherDrawerNoLabelMode(enabled)
-    }
-
-    fun setLauncherHideBluePoint(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(hideBluePoint = enabled)
-        repository.saveLauncherHideBluePoint(enabled)
-    }
-
     fun setCustomGridSize(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(customGridSize = enabled)
         repository.saveCustomGridSize(enabled)
@@ -155,9 +140,6 @@ class LauncherGridSettingsViewModel(
 }
 
 data class LauncherGridSettingsUiState(
-    val noLabelMode: Boolean = false,
-    val drawerNoLabelMode: Boolean = false,
-    val hideBluePoint: Boolean = false,
     val customGridSize: Boolean = false,
     val customGridRow: Int = 4,
     val customGridColumn: Int = 6,

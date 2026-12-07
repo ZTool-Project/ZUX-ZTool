@@ -17,6 +17,9 @@ class LauncherIconSettingsRepository(
 
     fun loadState(): LauncherIconSettingsUiState {
         return LauncherIconSettingsUiState(
+            noLabelMode = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_NO_LABEL_MODE, false),
+            drawerNoLabelMode = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_DRAWER_NO_LABEL_MODE, false),
+            hideBluePoint = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_HIDE_BLUE_POINT, false),
             iconScaleOverride = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_ICON_SCALE_OVERRIDE, false),
             iconScaleValue = prefsUtils.loadFloatSetting(KEY_LAUNCHER_ICON_SCALE_VALUE, ICON_SCALE_DEFAULT)
                 .coerceIn(ICON_SCALE_MIN, ICON_SCALE_MAX),
@@ -25,6 +28,18 @@ class LauncherIconSettingsRepository(
             iconPackEnabled = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_ICON_PACK, false),
             iconPackPackage = prefsUtils.loadStringSetting(KEY_LAUNCHER_ICON_PACK_PACKAGE, ""),
         )
+    }
+
+    fun saveLauncherNoLabelMode(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_NO_LABEL_MODE, enabled)
+    }
+
+    fun saveLauncherDrawerNoLabelMode(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_DRAWER_NO_LABEL_MODE, enabled)
+    }
+
+    fun saveLauncherHideBluePoint(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_HIDE_BLUE_POINT, enabled)
     }
 
     fun saveIconScaleOverride(enabled: Boolean) {
@@ -89,6 +104,9 @@ class LauncherIconSettingsRepository(
         const val ICON_SCALE_MAX = 3.0f
         private const val ICON_SCALE_DEFAULT = 1.0f
 
+        private val KEY_LAUNCHER_NO_LABEL_MODE = PreferenceKeys.LAUNCHER_NO_LABEL_MODE.name
+        private val KEY_LAUNCHER_DRAWER_NO_LABEL_MODE = PreferenceKeys.LAUNCHER_DRAWER_NO_LABEL_MODE.name
+        private val KEY_LAUNCHER_HIDE_BLUE_POINT = PreferenceKeys.LAUNCHER_HIDE_BLUE_POINT.name
         private val KEY_LAUNCHER_ICON_SCALE_OVERRIDE = PreferenceKeys.LAUNCHER_ICON_SCALE_OVERRIDE.name
         private val KEY_LAUNCHER_ICON_SCALE_VALUE = PreferenceKeys.LAUNCHER_ICON_SCALE_VALUE.name
         private val KEY_LAUNCHER_APP_ICON_UNMASK = PreferenceKeys.LAUNCHER_APP_ICON_UNMASK.name

@@ -79,9 +79,6 @@ fun LauncherGridSettingsRoute(
             state = uiState,
             onBack = onBack,
             onRestart = { viewModel.showRestartScopeDialog(restartScopes) },
-            onLauncherNoLabelModeChanged = viewModel::setLauncherNoLabelMode,
-            onLauncherDrawerNoLabelModeChanged = viewModel::setLauncherDrawerNoLabelMode,
-            onLauncherHideBluePointChanged = viewModel::setLauncherHideBluePoint,
             onCustomGridSizeChanged = viewModel::setCustomGridSize,
             onCustomGridRowChanged = viewModel::setCustomGridRow,
             onCustomGridColumnChanged = viewModel::setCustomGridColumn,
@@ -123,9 +120,6 @@ private fun LauncherGridSettingsScreen(
     state: LauncherGridSettingsUiState,
     onBack: () -> Unit,
     onRestart: () -> Unit,
-    onLauncherNoLabelModeChanged: (Boolean) -> Unit,
-    onLauncherDrawerNoLabelModeChanged: (Boolean) -> Unit,
-    onLauncherHideBluePointChanged: (Boolean) -> Unit,
     onCustomGridSizeChanged: (Boolean) -> Unit,
     onCustomGridRowChanged: (Int) -> Unit,
     onCustomGridColumnChanged: (Int) -> Unit,
@@ -174,9 +168,6 @@ private fun LauncherGridSettingsScreen(
                 ZToolSettingsList(
                     sections = launcherGridSettingsSections(
                         state = state,
-                        onLauncherNoLabelModeChanged = onLauncherNoLabelModeChanged,
-                        onLauncherDrawerNoLabelModeChanged = onLauncherDrawerNoLabelModeChanged,
-                        onLauncherHideBluePointChanged = onLauncherHideBluePointChanged,
                         onCustomGridSizeChanged = onCustomGridSizeChanged,
                         onCustomGridRowChanged = onCustomGridRowChanged,
                         onCustomGridColumnChanged = onCustomGridColumnChanged,
@@ -196,9 +187,6 @@ private fun LauncherGridSettingsScreen(
 @Composable
 private fun launcherGridSettingsSections(
     state: LauncherGridSettingsUiState,
-    onLauncherNoLabelModeChanged: (Boolean) -> Unit,
-    onLauncherDrawerNoLabelModeChanged: (Boolean) -> Unit,
-    onLauncherHideBluePointChanged: (Boolean) -> Unit,
     onCustomGridSizeChanged: (Boolean) -> Unit,
     onCustomGridRowChanged: (Int) -> Unit,
     onCustomGridColumnChanged: (Int) -> Unit,
@@ -207,27 +195,6 @@ private fun launcherGridSettingsSections(
     onWideGridSideInsetChanged: (Int) -> Unit,
     onWideGridParityPreset: () -> Unit,
 ): List<SettingSection> {
-    val labelAndBadgeItems = listOf(
-        SettingItem.Switch(
-            title = stringResource(R.string.launcher_launcher_no_label_mode_title),
-            checked = state.noLabelMode,
-            onCheckedChange = onLauncherNoLabelModeChanged,
-            key = "launcher_no_label_mode"
-        ),
-        SettingItem.Switch(
-            title = stringResource(R.string.launcher_launcher_drawer_no_label_mode_title),
-            checked = state.drawerNoLabelMode,
-            onCheckedChange = onLauncherDrawerNoLabelModeChanged,
-            key = "launcher_drawer_no_label_mode"
-        ),
-        SettingItem.Switch(
-            title = stringResource(R.string.launcher_launcher_hide_blue_point_title),
-            checked = state.hideBluePoint,
-            onCheckedChange = onLauncherHideBluePointChanged,
-            key = "launcher_hide_blue_point"
-        ),
-    )
-
     val customGridItems = buildList {
         add(
             SettingItem.Switch(
@@ -317,7 +284,6 @@ private fun launcherGridSettingsSections(
     }
 
     return listOf(
-        SettingSection(items = labelAndBadgeItems),
         SettingSection(items = customGridItems),
         SettingSection(items = wideGridItems),
     )

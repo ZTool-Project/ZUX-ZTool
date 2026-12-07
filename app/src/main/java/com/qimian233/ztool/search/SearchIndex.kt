@@ -1958,18 +1958,6 @@ object SearchIndex {
         ),
 
         launcherGrid.item(
-            id = "launcher_no_label_mode",
-            titleRes = R.string.launcher_launcher_no_label_mode_title
-        ),
-        launcherGrid.item(
-            id = "launcher_drawer_no_label_mode",
-            titleRes = R.string.launcher_launcher_drawer_no_label_mode_title
-        ),
-        launcherGrid.item(
-            id = "launcher_hide_blue_point",
-            titleRes = R.string.launcher_launcher_hide_blue_point_title
-        ),
-        launcherGrid.item(
             id = "launcher_custom_grid",
             titleRes = R.string.launcher_custom_grid_title,
             summaryRes = R.string.launcher_custom_grid_summary
@@ -2013,6 +2001,18 @@ object SearchIndex {
             parentKey = "launcher_wide_grid"
         ),
 
+        launcherIcon.item(
+            id = "launcher_no_label_mode",
+            titleRes = R.string.launcher_launcher_no_label_mode_title
+        ),
+        launcherIcon.item(
+            id = "launcher_drawer_no_label_mode",
+            titleRes = R.string.launcher_launcher_drawer_no_label_mode_title
+        ),
+        launcherIcon.item(
+            id = "launcher_hide_blue_point",
+            titleRes = R.string.launcher_launcher_hide_blue_point_title
+        ),
         launcherIcon.item(
             id = "launcher_icon_scale_override",
             titleRes = R.string.launcher_icon_scale_override_title,
