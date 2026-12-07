@@ -172,6 +172,7 @@ fun ControlCenterSettingsRoute(
             onPortraitSplitShadeChanged = viewModel::setPortraitSplitShade,
             onPortraitSplitShadeCustomColumnsChanged = viewModel::setPortraitSplitShadeCustomColumns,
             onPortraitSplitShadeTileColumnsChanged = viewModel::setPortraitSplitShadeTileColumns,
+            onSplitShadeAlignNotificationsChanged = viewModel::setSplitShadeAlignNotifications,
             onCustomizeSliderStyleChanged = viewModel::setCustomizeSliderStyle,
             onSliderStyleValueChanged = viewModel::setSliderStyleValue,
             onSwapSlidersPositionChanged = viewModel::setSwapSlidersPosition,
@@ -282,6 +283,7 @@ private fun ControlCenterSettingsScreen(
     onPortraitSplitShadeChanged: (Boolean) -> Unit,
     onPortraitSplitShadeCustomColumnsChanged: (Boolean) -> Unit,
     onPortraitSplitShadeTileColumnsChanged: (Int) -> Unit,
+    onSplitShadeAlignNotificationsChanged: (Boolean) -> Unit,
     onCustomizeSliderStyleChanged: (Boolean) -> Unit,
     onSliderStyleValueChanged: (Boolean) -> Unit,
     onSwapSlidersPositionChanged: (Boolean) -> Unit,
@@ -373,6 +375,7 @@ private fun ControlCenterSettingsScreen(
                         onPortraitSplitShadeChanged = onPortraitSplitShadeChanged,
                         onPortraitSplitShadeCustomColumnsChanged = onPortraitSplitShadeCustomColumnsChanged,
                         onPortraitSplitShadeTileColumnsChanged = onPortraitSplitShadeTileColumnsChanged,
+                        onSplitShadeAlignNotificationsChanged = onSplitShadeAlignNotificationsChanged,
                         onCustomizeSliderStyleChanged = onCustomizeSliderStyleChanged,
                         onSliderStyleValueChanged = onSliderStyleValueChanged,
                         onSwapSlidersPositionChanged = onSwapSlidersPositionChanged,
@@ -430,6 +433,7 @@ private fun controlCenterSettingsSections(
     onPortraitSplitShadeChanged: (Boolean) -> Unit,
     onPortraitSplitShadeCustomColumnsChanged: (Boolean) -> Unit,
     onPortraitSplitShadeTileColumnsChanged: (Int) -> Unit,
+    onSplitShadeAlignNotificationsChanged: (Boolean) -> Unit,
     onCustomizeSliderStyleChanged: (Boolean) -> Unit,
     onSliderStyleValueChanged: (Boolean) -> Unit,
     onSwapSlidersPositionChanged: (Boolean) -> Unit,
@@ -571,6 +575,15 @@ private fun controlCenterSettingsSections(
                         )
                     }
                 }
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_control_center_split_shade_align_notifications_title),
+                        summary = stringResource(R.string.system_ui_control_center_split_shade_align_notifications_summary),
+                        checked = state.splitShadeAlignNotifications,
+                        onCheckedChange = onSplitShadeAlignNotificationsChanged,
+                        key = "control_center_split_shade_align_notifications"
+                    )
+                )
                 add(
                     SettingItem.Switch(
                         title = stringResource(R.string.system_ui_control_center_custom_control_center_tile_radius),

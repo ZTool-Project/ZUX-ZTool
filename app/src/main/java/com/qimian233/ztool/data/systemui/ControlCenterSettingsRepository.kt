@@ -73,6 +73,10 @@ class ControlCenterSettingsRepository(
                 KEY_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
                 DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS
             ).coerceIn(PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MIN, PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MAX),
+            splitShadeAlignNotifications = prefsUtils.loadBooleanSetting(
+                KEY_SPLIT_SHADE_ALIGN_NOTIFICATIONS,
+                false
+            ),
             customizeSliderStyle = prefsUtils.loadBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE, false),
             sliderStyleIsVertical = prefsUtils.loadBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE_VALUE, false),
             swapSlidersPosition = prefsUtils.loadBooleanSetting(KEY_SWAP_SLIDERS_POSITION, false),
@@ -275,6 +279,10 @@ class ControlCenterSettingsRepository(
         )
     }
 
+    fun saveSplitShadeAlignNotifications(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SPLIT_SHADE_ALIGN_NOTIFICATIONS, enabled)
+    }
+
     fun saveCustomizeSliderStyle(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE, enabled)
     }
@@ -363,6 +371,7 @@ class ControlCenterSettingsRepository(
         private val KEY_PORTRAIT_SPLIT_SHADE = PreferenceKeys.PORTRAIT_SPLIT_SHADE.name
         private val KEY_PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS = PreferenceKeys.PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS.name
         private val KEY_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS = PreferenceKeys.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS.name
+        private val KEY_SPLIT_SHADE_ALIGN_NOTIFICATIONS = PreferenceKeys.SPLIT_SHADE_ALIGN_NOTIFICATIONS.name
         private val KEY_CUSTOMIZE_SLIDER_STYLE = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE.name
         private val KEY_CUSTOMIZE_SLIDER_STYLE_VALUE = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_VALUE.name
         private val KEY_SWAP_SLIDERS_POSITION = PreferenceKeys.SWAP_SLIDERS_POSITION.name

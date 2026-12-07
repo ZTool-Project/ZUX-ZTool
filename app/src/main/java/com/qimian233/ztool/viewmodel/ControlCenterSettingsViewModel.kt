@@ -244,6 +244,11 @@ class ControlCenterSettingsViewModel(
         repository.savePortraitSplitShadeTileColumns(coerced)
     }
 
+    fun setSplitShadeAlignNotifications(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(splitShadeAlignNotifications = enabled)
+        repository.saveSplitShadeAlignNotifications(enabled)
+    }
+
     fun setCustomizeSliderStyle(enabled: Boolean) {
         val current = _uiState.value
         if (current.sliderStyleForcedByQsPanel) return
@@ -436,6 +441,7 @@ data class ControlCenterSettingsUiState(
     val portraitSplitShade: Boolean = false,
     val portraitSplitShadeCustomColumns: Boolean = false,
     val portraitSplitShadeTileColumns: Int = ControlCenterSettingsRepository.DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
+    val splitShadeAlignNotifications: Boolean = false,
     val customizeSliderStyle: Boolean = false,
     val sliderStyleIsVertical: Boolean = false,
     val swapSlidersPosition: Boolean = false,
@@ -484,6 +490,7 @@ data class ControlCenterPreviewConfig(
     val portraitSplitShade: Boolean = false,
     val portraitSplitShadeCustomColumns: Boolean = false,
     val portraitSplitShadeTileColumns: Int = ControlCenterSettingsRepository.DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
+    val splitShadeAlignNotifications: Boolean = false,
     val sliderStyleEnabled: Boolean,
     val sliderStyleVertical: Boolean,
     val swapSlidersPosition: Boolean,

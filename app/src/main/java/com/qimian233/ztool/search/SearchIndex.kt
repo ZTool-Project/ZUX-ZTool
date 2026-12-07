@@ -1052,6 +1052,11 @@ object SearchIndex {
             parentTitleRes = R.string.system_ui_control_center_portrait_split_shade_custom_columns_title,
             parentKey = "control_center_portrait_split_shade_custom_columns"
         ),
+        systemUiControlCenter.item(
+            id = "control_center_split_shade_align_notifications",
+            titleRes = R.string.system_ui_control_center_split_shade_align_notifications_title,
+            summaryRes = R.string.system_ui_control_center_split_shade_align_notifications_summary,
+        ),
         systemUiAnimationWallpaper.item(
             id = "animation_no_charging_animation",
             titleRes = R.string.system_ui_animation_no_charging_animation_enable_title,

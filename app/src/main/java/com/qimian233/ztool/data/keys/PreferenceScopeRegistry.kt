@@ -283,6 +283,7 @@ object PreferenceScopeRegistry {
             PreferenceKeys.EXPAND_QS_PANEL_PORTRAIT,
             PreferenceKeys.PORTRAIT_SPLIT_SHADE,
             PreferenceKeys.PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS,
+            PreferenceKeys.SPLIT_SHADE_ALIGN_NOTIFICATIONS,
             PreferenceKeys.CUSTOMIZE_SLIDER_STYLE,
             PreferenceKeys.SWAP_SLIDERS_POSITION,
             PreferenceKeys.CUSTOM_CHARGE_ANIMATION,
