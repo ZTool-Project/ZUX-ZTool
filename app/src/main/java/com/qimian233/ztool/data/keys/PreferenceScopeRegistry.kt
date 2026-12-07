@@ -632,10 +632,11 @@ object PreferenceScopeRegistry {
             PreferenceKeys.ZUI_SWITCH_MARK
         )
 
+        register(ScopeRule.UserManaged, PreferenceKeys.TEST_HOOK)
+
         // ── App-Local / Internal Bookkeeping (No Restart Needed) ────
         register(
             ScopeRule.None,
-            PreferenceKeys.TEST_HOOK,
             PreferenceKeys.FIX_NIGHT_MODE_OVERRIDE,
             PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_PREVIOUS,
             PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_PREVIOUS_VALUE,

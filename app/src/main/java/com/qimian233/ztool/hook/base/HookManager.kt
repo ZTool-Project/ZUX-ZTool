@@ -149,6 +149,7 @@ import com.qimian233.ztool.hook.modules.systemui.qs.MediaOutputDialogCenterHook
 import com.qimian233.ztool.hook.modules.systemui.qs.MediaOutputDialogColorHook
 import com.qimian233.ztool.hook.modules.systemui.qs.CustomQsColor
 import com.qimian233.ztool.hook.modules.systemui.qs.CustomQsRoundCorner
+import com.qimian233.ztool.hook.modules.systemui.qs.PortraitSplitShadeHook
 import com.qimian233.ztool.hook.modules.systemui.qs.QsPanelWidthHook
 import com.qimian233.ztool.hook.modules.systemui.qs.ControlCenterLongPressHook
 import com.qimian233.ztool.hook.modules.systemui.qs.HideDetailIndicatorHook
@@ -303,6 +304,7 @@ object HookManager {
         registerHookModule(CustomQsColor())
         registerHookModule(NotificationCenterTransparency())
         registerHookModule(GuestModeController())
+        registerHookModule(PortraitSplitShadeHook())
         registerHookModule(QsPanelWidthHook())
         registerHookModule(SliderStyleHook())
         registerHookModule(SwapSlidersHook())
