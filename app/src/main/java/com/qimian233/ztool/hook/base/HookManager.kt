@@ -145,6 +145,7 @@ import com.qimian233.ztool.hook.modules.systemui.misc.NoChargeAnimation
 import com.qimian233.ztool.hook.modules.systemui.misc.NotificationCenterTransparency
 import com.qimian233.ztool.hook.modules.systemui.misc.ScreenshotCropMinSizeHook
 import com.qimian233.ztool.hook.modules.systemui.misc.ShadeReboundFix
+import com.qimian233.ztool.hook.modules.systemui.misc.ZuiPhonePowerMenuTestHook
 import com.qimian233.ztool.hook.modules.systemui.misc.ZuiScreenRecordEnhanceHook
 import com.qimian233.ztool.hook.modules.systemui.qs.BrightnessSliderPercentageHook
 import com.qimian233.ztool.hook.modules.systemui.qs.ControlCenterNoTileLabelsHook
@@ -293,6 +294,7 @@ object HookManager {
         registerHookModule(ScreenshotCropMinSizeHook())
         registerHookModule(AospPowerMenuHook())
         registerHookModule(AospPowerMenuActionsHook())
+        registerHookModule(ZuiPhonePowerMenuTestHook())
         registerHookModule(AospScreenRecordHook())
         registerHookModule(ZuiScreenRecordEnhanceHook())
         registerHookModule(ChargeAnimationDurationHook())
