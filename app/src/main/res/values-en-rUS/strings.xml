@@ -1934,4 +1934,6 @@
     <string name="ztool_screen_record_bitrate_title" tools:ignore="UnusedResources">Bitrate</string>
     <string name="ztool_screen_record_default_label" tools:ignore="UnusedResources">Default</string>
     <string name="ztool_screen_record_recording_busy_message" tools:ignore="UnusedResources">Cannot change settings while recording</string>
+    <string name="launcher_liquid_glass_title">Enable Liquid Glass</string>
+    <string name="launcher_liquid_glass_summary">Modifies related feature flags to enable Liquid Glass. This feature does not represent the final Liquid Glass design of ZUXOS and may be removed at any time.</string>
 </resources>

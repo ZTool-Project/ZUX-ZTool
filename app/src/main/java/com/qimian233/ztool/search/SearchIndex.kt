@@ -2292,6 +2292,11 @@ object SearchIndex {
             id = "launcher_batch_uninstall",
             titleRes = R.string.launcher_launcher_batch_uninstall
         ),
+        launcherMisc.item(
+            id = "launcher_liquid_glass",
+            titleRes = R.string.launcher_liquid_glass_title,
+            summaryRes = R.string.launcher_liquid_glass_summary
+        ),
 
         mobileDesktop.item(
             id = "mobile_desktop_skip_nearby_exposure_warn",

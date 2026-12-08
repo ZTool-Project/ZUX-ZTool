@@ -114,6 +114,7 @@ fun LauncherMiscSettingsRoute(
             onRemoveHotWordViewChanged = viewModel::setRemoveHotWordView,
             onCloudFolderDismissChanged = viewModel::setCloudFolderAutoDismiss,
             onLauncherBatchUninstallChanged = viewModel::setLauncherBatchUninstall,
+            onLauncherLiquidGlassChanged = viewModel::setLauncherLiquidGlass,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -155,6 +156,7 @@ private fun LauncherMiscSettingsScreen(
     onRemoveHotWordViewChanged: (Boolean) -> Unit,
     onCloudFolderDismissChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
+    onLauncherLiquidGlassChanged: (Boolean) -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry,
 ) {
@@ -203,6 +205,7 @@ private fun LauncherMiscSettingsScreen(
                         onRemoveHotWordViewChanged = onRemoveHotWordViewChanged,
                         onCloudFolderDismissChanged = onCloudFolderDismissChanged,
                         onLauncherBatchUninstallChanged = onLauncherBatchUninstallChanged,
+                        onLauncherLiquidGlassChanged = onLauncherLiquidGlassChanged,
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -222,6 +225,7 @@ private fun launcherMiscSettingsSections(
     onRemoveHotWordViewChanged: (Boolean) -> Unit,
     onCloudFolderDismissChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
+    onLauncherLiquidGlassChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
     val items = buildList {
         add(
@@ -288,6 +292,15 @@ private fun launcherMiscSettingsSections(
                 checked = state.launcherBatchUninstall,
                 onCheckedChange = onLauncherBatchUninstallChanged,
                 key = "launcher_batch_uninstall"
+            )
+        )
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_liquid_glass_title),
+                summary = stringResource(R.string.launcher_liquid_glass_summary),
+                checked = state.launcherLiquidGlass,
+                onCheckedChange = onLauncherLiquidGlassChanged,
+                key = "launcher_liquid_glass"
             )
         )
     }

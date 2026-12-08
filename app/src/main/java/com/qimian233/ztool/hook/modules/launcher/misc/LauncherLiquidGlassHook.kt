@@ -7,10 +7,10 @@ import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
-/** Test hook that forces ZUI Launcher Liquid Glass feature and material setting on. */
-class LauncherLiquidGlassTestHook : AppHookModule() {
+/** Forces ZUI Launcher Liquid Glass feature flag and material setting on. */
+class LauncherLiquidGlassHook : AppHookModule() {
 
-    override fun getModuleName(): String = PreferenceKeys.TEST_HOOK.name
+    override fun getModuleName(): String = PreferenceKeys.LAUNCHER_LIQUID_GLASS.name
 
     override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.LAUNCHER.packageName)
 

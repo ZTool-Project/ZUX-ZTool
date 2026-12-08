@@ -1989,4 +1989,6 @@
     <string name="ztool_screen_record_bitrate_title" tools:ignore="UnusedResources">码率</string>
     <string name="ztool_screen_record_default_label" tools:ignore="UnusedResources">默认</string>
     <string name="ztool_screen_record_recording_busy_message" tools:ignore="UnusedResources">正在录屏，无法修改设置</string>
+    <string name="launcher_liquid_glass_title">启用液态玻璃</string>
+    <string name="launcher_liquid_glass_summary">修改相关特性标志位打开液态玻璃。本功能不代表 ZUXOS 最终完成的液态玻璃形态，随时可能移除</string>
 </resources>

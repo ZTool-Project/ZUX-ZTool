@@ -70,6 +70,11 @@ class LauncherMiscSettingsViewModel(
         repository.saveLauncherBatchUninstall(enabled)
     }
 
+    fun setLauncherLiquidGlass(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(launcherLiquidGlass = enabled)
+        repository.saveLauncherLiquidGlass(enabled)
+    }
+
     fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
         _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
@@ -146,6 +151,7 @@ data class LauncherMiscSettingsUiState(
     val removeSearchRecommend: Boolean = false,
     val cloudFolderDismiss: Boolean = false,
     val launcherBatchUninstall: Boolean = false,
+    val launcherLiquidGlass: Boolean = false,
     val restartState: ScopeRestartUiState = ScopeRestartUiState(),
 ) {
     val forceStopWhitelistCount: Int

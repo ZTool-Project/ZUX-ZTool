@@ -423,6 +423,7 @@ object PreferenceScopeRegistry {
             PreferenceKeys.LAUNCHER_SHARE_APP_RENAME,
             PreferenceKeys.LAUNCHER_SHARE_APP_APKS,
             PreferenceKeys.LAUNCHER_POPUP_SHORTCUT_COLUMNS,
+            PreferenceKeys.LAUNCHER_LIQUID_GLASS,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_ALIGN,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_SQUARE_STYLE,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_STRIP_STYLE,

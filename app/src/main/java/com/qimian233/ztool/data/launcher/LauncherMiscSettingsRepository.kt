@@ -32,6 +32,10 @@ class LauncherMiscSettingsRepository(
             removeHotWordView = prefsUtils.loadBooleanSetting(KEY_REMOVE_HOT_WORD_VIEW, false),
             cloudFolderDismiss = prefsUtils.loadBooleanSetting(KEY_CLOUD_FOLDER_DISMISS, false),
             launcherBatchUninstall = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_BATCH_UNINSTALL, false),
+            launcherLiquidGlass = prefsUtils.loadBooleanSetting(
+                KEY_LAUNCHER_LIQUID_GLASS,
+                PreferenceKeys.LAUNCHER_LIQUID_GLASS.default
+            ),
         )
     }
 
@@ -79,6 +83,10 @@ class LauncherMiscSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_BATCH_UNINSTALL, enabled)
     }
 
+    fun saveLauncherLiquidGlass(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_LIQUID_GLASS, enabled)
+    }
+
     fun loadUserInstalledPackageNames(): List<String> {
         val packageManager = context.packageManager
         return packageManager.getInstalledPackages(0)
@@ -114,5 +122,6 @@ class LauncherMiscSettingsRepository(
         val KEY_REMOVE_HOT_WORD_VIEW = PreferenceKeys.REMOVE_HOT_WORD_VIEW.name
         val KEY_CLOUD_FOLDER_DISMISS = PreferenceKeys.DISMISS_CLOUD_FOLDER_CONFIRMATION.name
         val KEY_LAUNCHER_BATCH_UNINSTALL = PreferenceKeys.LAUNCHER_BATCH_UNINSTALL.name
+        val KEY_LAUNCHER_LIQUID_GLASS = PreferenceKeys.LAUNCHER_LIQUID_GLASS.name
     }
 }

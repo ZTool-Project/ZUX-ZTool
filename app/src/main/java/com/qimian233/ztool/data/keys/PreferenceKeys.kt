@@ -289,6 +289,7 @@ object PreferenceKeys {
     val LAUNCHER_SHARE_APP_RENAME = BoolKey("launcher_share_app_rename", false)
     val LAUNCHER_SHARE_APP_APKS = BoolKey("launcher_share_app_apks", false)
     val LAUNCHER_POPUP_SHORTCUT_COLUMNS = BoolKey("launcher_popup_shortcut_columns", false)
+    val LAUNCHER_LIQUID_GLASS = BoolKey("launcher_liquid_glass", false)
     val LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM = BoolKey("launcher_quickstep_wallpaper_zoom", false)
     val LAUNCHER_BIG_FOLDER_ALIGN = BoolKey("big_folder_align", false)
     val LAUNCHER_BIG_FOLDER_SQUARE_STYLE = BoolKey("launcher_big_folder_square_style", false)
@@ -645,6 +646,7 @@ object PreferenceKeys {
         LAUNCHER_SHARE_APP_RENAME,
         LAUNCHER_SHARE_APP_APKS,
         LAUNCHER_POPUP_SHORTCUT_COLUMNS,
+        LAUNCHER_LIQUID_GLASS,
         LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM,
         LAUNCHER_WIDE_GRID, LAUNCHER_WIDE_GRID_SQUARE, LAUNCHER_ICON_SCALE_OVERRIDE,
         LAUNCHER_APP_ICON_UNMASK, LAUNCHER_APP_ICON_UNMASK_DYNAMIC, LAUNCHER_ICON_PACK,
