@@ -35,6 +35,9 @@ class AospPowerMenuActionsHook : AppHookModule() {
             remotePreferences.getBoolean(
                 PreferenceKeys.AOSP_POWER_MENU.name,
                 PreferenceKeys.AOSP_POWER_MENU.default
+            ) && !remotePreferences.getBoolean(
+                PreferenceKeys.ZUI_PHONE_POWER_MENU.name,
+                PreferenceKeys.ZUI_PHONE_POWER_MENU.default
             )
         } catch (_: Throwable) {
             false

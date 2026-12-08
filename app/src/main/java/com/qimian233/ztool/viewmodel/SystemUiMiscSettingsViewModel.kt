@@ -62,13 +62,32 @@ class SystemUiMiscSettingsViewModel(
     }
 
     fun setAospPowerMenu(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(aospPowerMenu = enabled)
+        val disablingZui = enabled && _uiState.value.zuiPhonePowerMenu
+        _uiState.value = _uiState.value.copy(
+            aospPowerMenu = enabled,
+            zuiPhonePowerMenu = if (enabled) false else _uiState.value.zuiPhonePowerMenu
+        )
         repository.saveAospPowerMenu(enabled)
+        if (disablingZui) {
+            repository.saveZuiPhonePowerMenu(false)
+        }
     }
 
     fun setAospPowerMenuCompleteActions(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(aospPowerMenuCompleteActions = enabled)
         repository.saveAospPowerMenuCompleteActions(enabled)
+    }
+
+    fun setZuiPhonePowerMenu(enabled: Boolean) {
+        val disablingAosp = enabled && _uiState.value.aospPowerMenu
+        _uiState.value = _uiState.value.copy(
+            zuiPhonePowerMenu = enabled,
+            aospPowerMenu = if (enabled) false else _uiState.value.aospPowerMenu
+        )
+        repository.saveZuiPhonePowerMenu(enabled)
+        if (disablingAosp) {
+            repository.saveAospPowerMenu(false)
+        }
     }
 
     fun setZuiScreenRecordLiveChip(enabled: Boolean) {

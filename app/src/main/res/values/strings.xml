@@ -754,6 +754,7 @@
     <string name="system_ui_misc_aosp_power_menu_title">原生关机菜单</string>
     <string name="system_ui_misc_aosp_power_menu_complete_actions_title">补全菜单选项</string>
     <string name="system_ui_misc_aosp_power_menu_complete_actions_summary">补全紧急通话和锁定设备选项，分别需要支持电话功能和设置锁屏密码方可显示</string>
+    <string name="system_ui_misc_zui_phone_power_menu_title">ZUI 关机界面</string>
     <!--系统界面 状态栏时钟页资源值-->
     <string name="system_ui_status_bar_clock_settings_title">状态栏时钟</string>
     <string name="system_ui_status_bar_display_seconds_title">显示秒数</string>

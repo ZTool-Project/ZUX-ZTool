@@ -88,6 +88,7 @@ fun SystemUiMiscSettingsRoute(
             onAospScreenRecordChanged = viewModel::setAospScreenRecord,
             onAospPowerMenuChanged = viewModel::setAospPowerMenu,
             onAospPowerMenuCompleteActionsChanged = viewModel::setAospPowerMenuCompleteActions,
+            onZuiPhonePowerMenuChanged = viewModel::setZuiPhonePowerMenu,
             onZuiScreenRecordLiveChipChanged = viewModel::setZuiScreenRecordLiveChip,
             onZuiScreenRecordEnhanceChanged = viewModel::setZuiScreenRecordEnhance,
             onRestartScope = viewModel::showRestartDialog,
@@ -138,6 +139,7 @@ private fun SystemUiMiscSettingsScreen(
     onAospScreenRecordChanged: (Boolean) -> Unit,
     onAospPowerMenuChanged: (Boolean) -> Unit,
     onAospPowerMenuCompleteActionsChanged: (Boolean) -> Unit,
+    onZuiPhonePowerMenuChanged: (Boolean) -> Unit,
     onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
     onZuiScreenRecordEnhanceChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit,
@@ -190,6 +192,7 @@ private fun SystemUiMiscSettingsScreen(
                         onAospScreenRecordChanged = onAospScreenRecordChanged,
                         onAospPowerMenuChanged = onAospPowerMenuChanged,
                         onAospPowerMenuCompleteActionsChanged = onAospPowerMenuCompleteActionsChanged,
+                        onZuiPhonePowerMenuChanged = onZuiPhonePowerMenuChanged,
                         onZuiScreenRecordLiveChipChanged = onZuiScreenRecordLiveChipChanged,
                         onZuiScreenRecordEnhanceChanged = onZuiScreenRecordEnhanceChanged,
                     ),
@@ -212,6 +215,7 @@ private fun systemUiMiscSettingsSections(
     onAospScreenRecordChanged: (Boolean) -> Unit,
     onAospPowerMenuChanged: (Boolean) -> Unit,
     onAospPowerMenuCompleteActionsChanged: (Boolean) -> Unit,
+    onZuiPhonePowerMenuChanged: (Boolean) -> Unit,
     onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
     onZuiScreenRecordEnhanceChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
@@ -317,6 +321,14 @@ private fun systemUiMiscSettingsSections(
                         )
                     )
                 }
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_misc_zui_phone_power_menu_title),
+                        checked = state.zuiPhonePowerMenu,
+                        onCheckedChange = onZuiPhonePowerMenuChanged,
+                        key = "system_ui_misc_zui_phone_power_menu"
+                    )
+                )
             }
         )
     )

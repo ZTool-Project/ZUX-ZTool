@@ -10,26 +10,35 @@ import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
 /**
- * Test hook overriding Configuration.smallestScreenWidthDp during ZuiGlobalActionsDialog.handleShow
- * to inflate the phone swipe power menu on tablets.
+ * Overrides Configuration.smallestScreenWidthDp during ZuiGlobalActionsDialog.handleShow
+ * to inflate the phone swipe power menu on tablets. Mutually exclusive with AospPowerMenuHook.
  */
 @SuppressLint("PrivateApi")
-class ZuiPhonePowerMenuTestHook : AppHookModule() {
+class ZuiPhonePowerMenuHook : AppHookModule() {
 
     companion object {
         private const val ZUI_GLOBAL_ACTIONS_DIALOG_CLASS =
             "com.android.systemui.globalactions.ZuiGlobalActionsDialog"
-        private const val ID_HANDLE_SHOW = "zui_phone_power_menu_test_handle_show"
-        private const val ID_LAYOUT_INFLATER_FROM = "zui_phone_power_menu_test_layout_inflater_from"
+        private const val ID_HANDLE_SHOW = "zui_phone_power_menu_handle_show"
+        private const val ID_LAYOUT_INFLATER_FROM = "zui_phone_power_menu_layout_inflater_from"
         private const val PAD_SW_THRESHOLD_DP = 480
         private const val PHONE_SMALLEST_SCREEN_WIDTH_DP = 360
     }
 
     private val inZuiHandleShow = ThreadLocal.withInitial { false }
 
-    override fun getModuleName(): String = PreferenceKeys.TEST_HOOK.name
+    override fun getModuleName(): String = PreferenceKeys.ZUI_PHONE_POWER_MENU.name
 
     override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
+
+    override fun isEnabled(): Boolean = super.isEnabled() && !isAospPowerMenuEnabled()
+
+    private fun isAospPowerMenuEnabled(): Boolean = runCatching {
+        remotePreferences.getBoolean(
+            PreferenceKeys.AOSP_POWER_MENU.name,
+            PreferenceKeys.AOSP_POWER_MENU.default
+        )
+    }.getOrDefault(false)
 
     override fun handleLoadPackage(param: PackageLoadedParam) {
         if (param.packageName != ScopeKeys.SYSTEM_UI.packageName) return
@@ -55,7 +64,7 @@ class ZuiPhonePowerMenuTestHook : AppHookModule() {
                 val rootViewClass = runCatching {
                     rootViewField?.get(chain.thisObject)?.javaClass?.name
                 }.getOrNull()
-                logger.debug("ZuiPhonePowerMenuTestHook: handleShow inflated mRootView=$rootViewClass")
+                logger.debug("ZuiPhonePowerMenuHook: handleShow inflated mRootView=$rootViewClass")
                 result
             }
 
@@ -78,18 +87,18 @@ class ZuiPhonePowerMenuTestHook : AppHookModule() {
                     }
                     val phoneContext = baseContext.createConfigurationContext(phoneConfig)
                     logger.debug(
-                        "ZuiPhonePowerMenuTestHook: overriding smallestScreenWidthDp $origSw -> $PHONE_SMALLEST_SCREEN_WIDTH_DP"
+                        "ZuiPhonePowerMenuHook: overriding smallestScreenWidthDp $origSw -> $PHONE_SMALLEST_SCREEN_WIDTH_DP"
                     )
                     chain.proceed(arrayOf(phoneContext))
                 } catch (t: Throwable) {
-                    logger.error("ZuiPhonePowerMenuTestHook: createConfigurationContext failed", t)
+                    logger.error("ZuiPhonePowerMenuHook: createConfigurationContext failed", t)
                     chain.proceed()
                 }
             }
 
-            logger.info("ZuiPhonePowerMenuTestHook installed")
+            logger.info("ZuiPhonePowerMenuHook installed")
         } catch (t: Throwable) {
-            logger.error("ZuiPhonePowerMenuTestHook: hook installation failed", t)
+            logger.error("ZuiPhonePowerMenuHook: hook installation failed", t)
         }
     }
 }

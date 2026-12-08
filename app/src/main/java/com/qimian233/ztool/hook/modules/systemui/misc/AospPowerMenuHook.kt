@@ -42,6 +42,15 @@ class AospPowerMenuHook : AppHookModule() {
 
     override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
 
+    override fun isEnabled(): Boolean = super.isEnabled() && !isZuiPhonePowerMenuEnabled()
+
+    private fun isZuiPhonePowerMenuEnabled(): Boolean = runCatching {
+        remotePreferences.getBoolean(
+            PreferenceKeys.ZUI_PHONE_POWER_MENU.name,
+            PreferenceKeys.ZUI_PHONE_POWER_MENU.default
+        )
+    }.getOrDefault(false)
+
     override fun handleLoadPackage(param: PackageLoadedParam) {
         if (param.packageName != ScopeKeys.SYSTEM_UI.packageName) return
 

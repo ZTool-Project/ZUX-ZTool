@@ -14,6 +14,10 @@ class SystemUiMiscSettingsRepository(context: Context) {
             KEY_SYSTEM_UI_FREEFORM_NO_FOREHEAD,
             false
         )
+        val aospPowerMenu = prefsUtils.loadBooleanSetting(
+            KEY_AOSP_POWER_MENU,
+            PreferenceKeys.AOSP_POWER_MENU.default
+        )
         return SystemUiMiscSettingsUiState(
             guestModeController = prefsUtils.loadBooleanSetting(KEY_GUEST_MODE_CONTROLLER, false),
             bypassFaceAuthTimeout = prefsUtils.loadBooleanSetting(KEY_BYPASS_FACE_AUTH_TIMEOUT, false),
@@ -27,13 +31,14 @@ class SystemUiMiscSettingsRepository(context: Context) {
                 KEY_AOSP_SCREEN_RECORD,
                 PreferenceKeys.AOSP_SCREEN_RECORD.default
             ),
-            aospPowerMenu = prefsUtils.loadBooleanSetting(
-                KEY_AOSP_POWER_MENU,
-                PreferenceKeys.AOSP_POWER_MENU.default
-            ),
+            aospPowerMenu = aospPowerMenu,
             aospPowerMenuCompleteActions = prefsUtils.loadBooleanSetting(
                 KEY_AOSP_POWER_MENU_COMPLETE_ACTIONS,
                 PreferenceKeys.AOSP_POWER_MENU_COMPLETE_ACTIONS.default
+            ),
+            zuiPhonePowerMenu = !aospPowerMenu && prefsUtils.loadBooleanSetting(
+                KEY_ZUI_PHONE_POWER_MENU,
+                PreferenceKeys.ZUI_PHONE_POWER_MENU.default
             ),
             zuiScreenRecordLiveChip = prefsUtils.loadBooleanSetting(
                 KEY_ZUI_SCREEN_RECORD_LIVE_CHIP,
@@ -119,6 +124,8 @@ class SystemUiMiscSettingsRepository(context: Context) {
         prefsUtils.saveBooleanSetting(KEY_AOSP_POWER_MENU, enabled)
     fun saveAospPowerMenuCompleteActions(enabled: Boolean) =
         prefsUtils.saveBooleanSetting(KEY_AOSP_POWER_MENU_COMPLETE_ACTIONS, enabled)
+    fun saveZuiPhonePowerMenu(enabled: Boolean) =
+        prefsUtils.saveBooleanSetting(KEY_ZUI_PHONE_POWER_MENU, enabled)
     fun saveZuiScreenRecordLiveChip(enabled: Boolean) =
         prefsUtils.saveBooleanSetting(KEY_ZUI_SCREEN_RECORD_LIVE_CHIP, enabled)
     fun saveZuiScreenRecordEnhance(enabled: Boolean) =
@@ -212,6 +219,8 @@ class SystemUiMiscSettingsRepository(context: Context) {
             PreferenceKeys.AOSP_POWER_MENU.name
         private val KEY_AOSP_POWER_MENU_COMPLETE_ACTIONS =
             PreferenceKeys.AOSP_POWER_MENU_COMPLETE_ACTIONS.name
+        private val KEY_ZUI_PHONE_POWER_MENU =
+            PreferenceKeys.ZUI_PHONE_POWER_MENU.name
         private val KEY_ZUI_SCREEN_RECORD_LIVE_CHIP =
             PreferenceKeys.ZUI_SCREEN_RECORD_LIVE_CHIP.name
         private val KEY_ZUI_SCREEN_RECORD_ENHANCE =
@@ -271,6 +280,7 @@ data class SystemUiMiscSettingsUiState(
     val aospScreenRecord: Boolean = false,
     val aospPowerMenu: Boolean = false,
     val aospPowerMenuCompleteActions: Boolean = false,
+    val zuiPhonePowerMenu: Boolean = false,
     val zuiScreenRecordLiveChip: Boolean = false,
     val zuiScreenRecordEnhance: Boolean = false,
     val freeformFullscreenThreshold: Boolean = false,
