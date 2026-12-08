@@ -5,6 +5,7 @@ import com.qimian233.ztool.data.keys.PreferenceKeys
 /** Constants for the offline DexKit index. */
 object DexIndexConstants {
 
+    // v17 adds LauncherLiquidGlassHook device blacklist method keys.
     // v16 adds FolderProfile.childTextSizePx and AllAppsProfile keys to LauncherGridMetrics.
     // v15 updates LauncherDexIndexer for ZUX Launcher 18.6.0 (Android 17) and adds WallpaperZoom keys.
     // v14 adds FreeformSidebarDexIndexer for SidebarDisableAutoHideHook.
@@ -17,7 +18,7 @@ object DexIndexConstants {
     // v7 adds LauncherFreeformEntryHook keys for R8-obfuscated A17 ZUI Launcher.
     // v6 rebuilds existing SystemUI indexes for ordered paths and typed callback matching.
     // See docs/research/systemui_charging_animation_android17.md for earlier versions.
-    const val SCHEMA_VERSION = 16
+    const val SCHEMA_VERSION = 17
 
     const val JSON_SCHEMA_VERSION = "schemaVersion"
     const val JSON_GENERATED_AT = "generatedAt"
@@ -55,6 +56,7 @@ object DexIndexConstants {
         val LAUNCHER_APP_ICON_UNMASK = PreferenceKeys.LAUNCHER_APP_ICON_UNMASK.name
         val LAUNCHER_ICON_PACK = PreferenceKeys.LAUNCHER_ICON_PACK.name
         val LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM = PreferenceKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM.name
+        val LAUNCHER_LIQUID_GLASS = PreferenceKeys.LAUNCHER_LIQUID_GLASS.name
         val NO_CHARGE_ANIMATION = PreferenceKeys.NO_CHARGE_ANIMATION.name
         val SYSTEMUI_NETWORK_SPEED_DOUBLELAYER = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_DOUBLELAYER.name
         val BYPASS_SHARE_WARNING = PreferenceKeys.BYPASS_SHARE_WARNING.name
@@ -293,6 +295,9 @@ object DexIndexConstants {
         const val WALLPAPER_ZOOM_HOME_STARTED_FIELD = "wallpaperZoomHomeStartedField"
         const val WALLPAPER_ZOOM_DEPTH_SET_METHOD = "wallpaperZoomDepthSetMethod"
         const val WALLPAPER_ZOOM_DEPTH_FIELD = "wallpaperZoomDepthField"
+        // LauncherLiquidGlassHook
+        const val LIQUID_GLASS_BLACKLIST_CLASS = "liquidGlassBlacklistClass"
+        const val LIQUID_GLASS_BLACKLIST_METHOD = "liquidGlassBlacklistMethod"
         // NoChargeAnimation
         const val HANDLER_FIELD_NAME = "handlerFieldName"
         const val TARGET_CLASS = "targetClass"

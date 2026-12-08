@@ -61,6 +61,10 @@ class LauncherDexIndexer : DexIndexer {
             DexIndexConstants.ModuleKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM,
             indexLauncherQuickstepWallpaperZoom(bridge)
         )
+        modules.add(
+            DexIndexConstants.ModuleKeys.LAUNCHER_LIQUID_GLASS,
+            indexLauncherLiquidGlass(bridge)
+        )
         return modules
     }
 
@@ -3265,6 +3269,76 @@ class LauncherDexIndexer : DexIndexer {
         return out
     }
 
+    private fun indexLauncherLiquidGlass(bridge: DexKitBridge): JsonObject {
+        val out = JsonObject()
+        val blacklistMethod = try {
+            bridge.findMethod {
+                matcher {
+                    modifiers = Modifier.STATIC
+                    returnType = "boolean"
+                    paramTypes()
+                    usingStrings(
+                        "ro.build.product",
+                        "ro.product.model",
+                        *LIQUID_GLASS_BLACKLIST_MODELS
+                    )
+                    addInvoke {
+                        declaredClass = "android.os.SystemProperties"
+                        name = "get"
+                        paramTypes("java.lang.String", "java.lang.String")
+                    }
+                }
+            }.singleOrNull { isNormalMethod(it) } ?: run {
+                val invokedByEnable = bridge.findMethod {
+                    matcher {
+                        declaredClass = LAUNCHER_CLASS
+                        name = "isZuiLiquidGlassEnable"
+                        modifiers = Modifier.STATIC
+                        returnType = "boolean"
+                        paramTypes()
+                    }
+                }.singleOrNull()?.invokes?.map { "${it.className}#${it.name}" }?.toSet().orEmpty()
+                if (invokedByEnable.isEmpty()) {
+                    null
+                } else {
+                    bridge.findMethod {
+                        matcher {
+                            modifiers = Modifier.STATIC
+                            returnType = "boolean"
+                            paramTypes()
+                            usingStrings("ro.build.product", "ro.product.model")
+                            addInvoke {
+                                declaredClass = "android.os.SystemProperties"
+                                name = "get"
+                                paramTypes("java.lang.String", "java.lang.String")
+                            }
+                        }
+                    }.singleOrNull { md ->
+                        isNormalMethod(md) && "${md.className}#${md.name}" in invokedByEnable
+                    }
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "LauncherLiquidGlass: blacklist query failed", t)
+            null
+        }
+        if (blacklistMethod != null) {
+            out.addProperty(
+                DexIndexConstants.Keys.LIQUID_GLASS_BLACKLIST_CLASS,
+                blacklistMethod.className
+            )
+            out.addProperty(
+                DexIndexConstants.Keys.LIQUID_GLASS_BLACKLIST_METHOD,
+                blacklistMethod.name
+            )
+            Log.i(
+                TAG,
+                "LauncherLiquidGlass: blacklist = ${blacklistMethod.className}#${blacklistMethod.name}"
+            )
+        }
+        return out
+    }
+
     private fun findClassByName(bridge: DexKitBridge, name: String): ClassData? =
         bridge.findClass { matcher { className(name) } }.singleOrNull()
 
@@ -3387,5 +3461,18 @@ class LauncherDexIndexer : DexIndexer {
             "int",
             "int"
         ).sorted()
+        val LIQUID_GLASS_BLACKLIST_MODELS = arrayOf(
+            "TB336ZU",
+            "TB336FU",
+            "TB336ZA",
+            "TB335FC",
+            "TB335ZC",
+            "TBA20",
+            "TBF2",
+            "TB838",
+            "LAVIETab11QHD3",
+            "XT2575-3",
+            "XT2575-1"
+        )
     }
 }

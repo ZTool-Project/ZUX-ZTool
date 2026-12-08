@@ -4,8 +4,11 @@ import android.content.ContentResolver
 import android.provider.Settings
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.dexindex.base.DexIndexConstants
 import com.qimian233.ztool.hook.base.AppHookModule
+import com.qimian233.ztool.hook.base.DexIndexStore
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
+import java.lang.reflect.Modifier
 
 /** Forces ZUI Launcher Liquid Glass feature flag and material setting on. */
 class LauncherLiquidGlassHook : AppHookModule() {
@@ -18,6 +21,7 @@ class LauncherLiquidGlassHook : AppHookModule() {
         val classLoader = param.defaultClassLoader
         hookLgsiFeature(classLoader)
         hookMaterialSetting()
+        hookDeviceBlacklist(classLoader)
         clearMaterialCache(classLoader)
     }
 
@@ -64,6 +68,48 @@ class LauncherLiquidGlassHook : AppHookModule() {
             logger.info("Hooked Settings.System.getInt for $SETTING_ZUI_INTERFACE_MATERIAL")
         } catch (t: Throwable) {
             logger.error("Failed to hook Settings.System.getInt", t)
+        }
+    }
+
+    private fun hookDeviceBlacklist(classLoader: ClassLoader) {
+        val module = DexIndexStore.lookup(xposed, ScopeKeys.LAUNCHER.packageName)
+            ?.getAsJsonObject(DexIndexConstants.JSON_MODULES)
+            ?.getAsJsonObject(DexIndexConstants.ModuleKeys.LAUNCHER_LIQUID_GLASS)
+        if (module == null) {
+            logger.warn("DexIndex unavailable for Liquid Glass device blacklist bypass")
+            return
+        }
+        val blacklistClass = module.get(DexIndexConstants.Keys.LIQUID_GLASS_BLACKLIST_CLASS)
+            ?.takeIf { !it.isJsonNull }
+            ?.asString
+            ?.takeIf { it.isNotBlank() }
+        val blacklistMethod = module.get(DexIndexConstants.Keys.LIQUID_GLASS_BLACKLIST_METHOD)
+            ?.takeIf { !it.isJsonNull }
+            ?.asString
+            ?.takeIf { it.isNotBlank() }
+        if (blacklistClass == null || blacklistMethod == null) {
+            logger.debug("Liquid Glass device blacklist method absent in DexIndex, skipping bypass")
+            return
+        }
+        try {
+            val targetClass = classLoader.loadClass(blacklistClass)
+            val method = findMethod(targetClass, blacklistMethod)
+            if (!Modifier.isStatic(method.modifiers) ||
+                method.returnType != Boolean::class.javaPrimitiveType
+            ) {
+                logger.warn(
+                    "Unexpected signature on Liquid Glass device blacklist: " +
+                        "$blacklistClass#$blacklistMethod"
+                )
+                return
+            }
+            hookWithId(method, "launcher_liquid_glass_device_blacklist") { false }
+            logger.info("Hooked Liquid Glass device blacklist: $blacklistClass#$blacklistMethod")
+        } catch (t: Throwable) {
+            logger.error(
+                "Failed to hook Liquid Glass device blacklist $blacklistClass#$blacklistMethod",
+                t
+            )
         }
     }
 
