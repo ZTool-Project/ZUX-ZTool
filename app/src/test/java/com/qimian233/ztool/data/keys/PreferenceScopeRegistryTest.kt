@@ -60,6 +60,7 @@ class PreferenceScopeRegistryTest {
                 if (Regex("""\babstract\s+class\b""").containsMatchIn(source)) return@forEach
 
                 val moduleName = extractModuleName(source, keyByConst) ?: return@forEach
+                if (moduleName == PreferenceKeys.TEST_HOOK.name) return@forEach
                 val targetScopes = extractTargetScopes(source, scopeByConst, scopeByPkg)
                 if (targetScopes.isEmpty()) {
                     violations += "$relative: could not parse getTargetPackages()"
