@@ -61,6 +61,11 @@ class SystemUiMiscSettingsViewModel(
         repository.saveAospScreenRecord(enabled)
     }
 
+    fun setAospPowerMenu(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(aospPowerMenu = enabled)
+        repository.saveAospPowerMenu(enabled)
+    }
+
     fun setZuiScreenRecordLiveChip(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(zuiScreenRecordLiveChip = enabled)
         repository.saveZuiScreenRecordLiveChip(enabled)

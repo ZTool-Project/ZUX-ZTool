@@ -27,6 +27,10 @@ class SystemUiMiscSettingsRepository(context: Context) {
                 KEY_AOSP_SCREEN_RECORD,
                 PreferenceKeys.AOSP_SCREEN_RECORD.default
             ),
+            aospPowerMenu = prefsUtils.loadBooleanSetting(
+                KEY_AOSP_POWER_MENU,
+                PreferenceKeys.AOSP_POWER_MENU.default
+            ),
             zuiScreenRecordLiveChip = prefsUtils.loadBooleanSetting(
                 KEY_ZUI_SCREEN_RECORD_LIVE_CHIP,
                 PreferenceKeys.ZUI_SCREEN_RECORD_LIVE_CHIP.default
@@ -107,6 +111,8 @@ class SystemUiMiscSettingsRepository(context: Context) {
         prefsUtils.saveBooleanSetting(KEY_SCREENSHOT_REMOVE_MIN_CROP_SIZE, enabled)
     fun saveAospScreenRecord(enabled: Boolean) =
         prefsUtils.saveBooleanSetting(KEY_AOSP_SCREEN_RECORD, enabled)
+    fun saveAospPowerMenu(enabled: Boolean) =
+        prefsUtils.saveBooleanSetting(KEY_AOSP_POWER_MENU, enabled)
     fun saveZuiScreenRecordLiveChip(enabled: Boolean) =
         prefsUtils.saveBooleanSetting(KEY_ZUI_SCREEN_RECORD_LIVE_CHIP, enabled)
     fun saveZuiScreenRecordEnhance(enabled: Boolean) =
@@ -196,6 +202,8 @@ class SystemUiMiscSettingsRepository(context: Context) {
             PreferenceKeys.SCREENSHOT_REMOVE_MIN_CROP_SIZE.name
         private val KEY_AOSP_SCREEN_RECORD =
             PreferenceKeys.AOSP_SCREEN_RECORD.name
+        private val KEY_AOSP_POWER_MENU =
+            PreferenceKeys.AOSP_POWER_MENU.name
         private val KEY_ZUI_SCREEN_RECORD_LIVE_CHIP =
             PreferenceKeys.ZUI_SCREEN_RECORD_LIVE_CHIP.name
         private val KEY_ZUI_SCREEN_RECORD_ENHANCE =
@@ -253,6 +261,7 @@ data class SystemUiMiscSettingsUiState(
     val shadeReboundFix: Boolean = false,
     val screenshotRemoveMinCropSize: Boolean = false,
     val aospScreenRecord: Boolean = false,
+    val aospPowerMenu: Boolean = false,
     val zuiScreenRecordLiveChip: Boolean = false,
     val zuiScreenRecordEnhance: Boolean = false,
     val freeformFullscreenThreshold: Boolean = false,

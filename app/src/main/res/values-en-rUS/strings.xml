@@ -660,6 +660,7 @@
     <string name="system_ui_misc_zui_screen_record_live_chip_title">ZUXOS screen recording live notification</string>
     <string name="system_ui_misc_zui_screen_record_enhance_title">Enhance ZUXOS screen recording settings</string>
     <string name="system_ui_misc_zui_screen_record_enhance_summary">Show actual pixel dimensions, add screen resolution tier, and allow custom frame rate and bitrate in screen recording settings and floating panel</string>
+    <string name="system_ui_misc_aosp_power_menu_title">Native power menu</string>
     <string name="system_ui_status_bar_clock_settings_title">Status bar clock</string>
     <string name="system_ui_status_bar_display_seconds_title">Show seconds</string>
     <string name="system_ui_status_bar_display_seconds_long_press_title">Long press clock to toggle seconds</string>

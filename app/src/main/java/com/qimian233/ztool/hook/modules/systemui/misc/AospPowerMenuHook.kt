@@ -10,10 +10,10 @@ import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
 /**
- * Test hook redirecting SystemUI power menu entries to AOSP GlobalActionsDialogLite.
+ * Redirects SystemUI power menu entries to AOSP GlobalActionsDialogLite.
  */
 @SuppressLint("PrivateApi")
-class AospPowerMenuTestHook : AppHookModule() {
+class AospPowerMenuHook : AppHookModule() {
 
     companion object {
         private const val GLOBAL_ACTIONS_IMPL_CLASS =
@@ -33,12 +33,12 @@ class AospPowerMenuTestHook : AppHookModule() {
             $$"com.android.systemui.animation.Expandable$Companion"
         private const val FUNCTION1_CLASS = "kotlin.jvm.functions.Function1"
         private const val ID_SHOW_ZUI_GLOBAL_ACTIONS =
-            "aosp_power_menu_test_show_zui_global_actions"
+            "aosp_power_menu_show_zui_global_actions"
         private const val ID_FOOTER_BIND_BUTTON =
-            "aosp_power_menu_test_footer_bind_button"
+            "aosp_power_menu_footer_bind_button"
     }
 
-    override fun getModuleName(): String = PreferenceKeys.TEST_HOOK.name
+    override fun getModuleName(): String = PreferenceKeys.AOSP_POWER_MENU.name
 
     override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
 
@@ -64,16 +64,16 @@ class AospPowerMenuTestHook : AppHookModule() {
                 }
                 try {
                     redirectMethod.invoke(chain.thisObject, chain.args[0])
-                    logger.debug("AospPowerMenuTestHook: redirected showZuiGlobalActions to AOSP GlobalActionsDialogLite")
+                    logger.debug("AospPowerMenuHook: redirected showZuiGlobalActions to AOSP GlobalActionsDialogLite")
                     null
                 } catch (t: Throwable) {
-                    logger.error("AospPowerMenuTestHook: redirect showZuiGlobalActions failed", t)
+                    logger.error("AospPowerMenuHook: redirect showZuiGlobalActions failed", t)
                     chain.proceed()
                 }
             }
-            logger.info("AospPowerMenuTestHook installed for GlobalActionsImpl.showZuiGlobalActions")
+            logger.info("AospPowerMenuHook installed for GlobalActionsImpl.showZuiGlobalActions")
         } catch (t: Throwable) {
-            logger.error("AospPowerMenuTestHook: hook GlobalActionsImpl.showZuiGlobalActions failed", t)
+            logger.error("AospPowerMenuHook: hook GlobalActionsImpl.showZuiGlobalActions failed", t)
         }
 
         try {
@@ -103,7 +103,7 @@ class AospPowerMenuTestHook : AppHookModule() {
                 }
             } catch (t: Throwable) {
                 logger.warn(
-                    "AospPowerMenuTestHook: Expandable.Companion.fromView unavailable: ${t.message}"
+                    "AospPowerMenuHook: Expandable.Companion.fromView unavailable: ${t.message}"
                 )
             }
 
@@ -125,7 +125,7 @@ class AospPowerMenuTestHook : AppHookModule() {
                         fromViewMethod?.invoke(fromViewReceiver, clickedView)
                     } catch (t: Throwable) {
                         logger.warn(
-                            "AospPowerMenuTestHook: Expandable.fromView failed: ${t.message}"
+                            "AospPowerMenuHook: Expandable.fromView failed: ${t.message}"
                         )
                         null
                     }
@@ -133,17 +133,17 @@ class AospPowerMenuTestHook : AppHookModule() {
                         function1InvokeMethod.invoke(onClickFn, expandable)
                     } catch (t: Throwable) {
                         logger.error(
-                            "AospPowerMenuTestHook: footer power onClick invoke failed",
+                            "AospPowerMenuHook: footer power onClick invoke failed",
                             t
                         )
                     }
                 }
-                logger.debug("AospPowerMenuTestHook: rebound QS footer power button to AOSP GlobalActionsDialogLite")
+                logger.debug("AospPowerMenuHook: rebound QS footer power button to AOSP GlobalActionsDialogLite")
                 result
             }
-            logger.info("AospPowerMenuTestHook installed for CustomFooterActionsViewBinder.bindButton")
+            logger.info("AospPowerMenuHook installed for CustomFooterActionsViewBinder.bindButton")
         } catch (t: Throwable) {
-            logger.error("AospPowerMenuTestHook: hook CustomFooterActionsViewBinder.bindButton failed", t)
+            logger.error("AospPowerMenuHook: hook CustomFooterActionsViewBinder.bindButton failed", t)
         }
     }
 }

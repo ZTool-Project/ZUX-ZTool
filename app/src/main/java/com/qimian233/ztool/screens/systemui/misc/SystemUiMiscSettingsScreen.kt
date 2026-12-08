@@ -86,6 +86,7 @@ fun SystemUiMiscSettingsRoute(
             onShadeReboundFixChanged = viewModel::setShadeReboundFix,
             onScreenshotRemoveMinCropSizeChanged = viewModel::setScreenshotRemoveMinCropSize,
             onAospScreenRecordChanged = viewModel::setAospScreenRecord,
+            onAospPowerMenuChanged = viewModel::setAospPowerMenu,
             onZuiScreenRecordLiveChipChanged = viewModel::setZuiScreenRecordLiveChip,
             onZuiScreenRecordEnhanceChanged = viewModel::setZuiScreenRecordEnhance,
             onRestartScope = viewModel::showRestartDialog,
@@ -134,6 +135,7 @@ private fun SystemUiMiscSettingsScreen(
     onShadeReboundFixChanged: (Boolean) -> Unit,
     onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
     onAospScreenRecordChanged: (Boolean) -> Unit,
+    onAospPowerMenuChanged: (Boolean) -> Unit,
     onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
     onZuiScreenRecordEnhanceChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit,
@@ -184,6 +186,7 @@ private fun SystemUiMiscSettingsScreen(
                         onShadeReboundFixChanged = onShadeReboundFixChanged,
                         onScreenshotRemoveMinCropSizeChanged = onScreenshotRemoveMinCropSizeChanged,
                         onAospScreenRecordChanged = onAospScreenRecordChanged,
+                        onAospPowerMenuChanged = onAospPowerMenuChanged,
                         onZuiScreenRecordLiveChipChanged = onZuiScreenRecordLiveChipChanged,
                         onZuiScreenRecordEnhanceChanged = onZuiScreenRecordEnhanceChanged,
                     ),
@@ -204,6 +207,7 @@ private fun systemUiMiscSettingsSections(
     onShadeReboundFixChanged: (Boolean) -> Unit,
     onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
     onAospScreenRecordChanged: (Boolean) -> Unit,
+    onAospPowerMenuChanged: (Boolean) -> Unit,
     onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
     onZuiScreenRecordEnhanceChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
@@ -288,6 +292,14 @@ private fun systemUiMiscSettingsSections(
                         checked = state.zuiScreenRecordEnhance,
                         onCheckedChange = onZuiScreenRecordEnhanceChanged,
                         key = "system_ui_misc_zui_screen_record_enhance"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_misc_aosp_power_menu_title),
+                        checked = state.aospPowerMenu,
+                        onCheckedChange = onAospPowerMenuChanged,
+                        key = "system_ui_misc_aosp_power_menu"
                     )
                 )
             }

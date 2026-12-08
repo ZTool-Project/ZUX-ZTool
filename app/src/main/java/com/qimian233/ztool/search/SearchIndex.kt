@@ -1166,6 +1166,11 @@ object SearchIndex {
             summaryRes = R.string.system_ui_misc_zui_screen_record_enhance_summary,
             keywords = listOf("录屏", "屏幕录制", "分辨率", "屏幕分辨率", "原生", "帧率", "码率", "FPS", "Mbps", "ZUXOS", "screen", "record", "resolution", "fps", "bitrate")
         ),
+        systemUiMisc.item(
+            id = "system_ui_misc_aosp_power_menu",
+            titleRes = R.string.system_ui_misc_aosp_power_menu_title,
+            keywords = listOf("关机", "重启", "电源", "菜单", "原生", "Material", "AOSP", "power", "menu", "shutdown", "reboot")
+        ),
         freeformHub.item(
             id = "system_ui_misc_freeform_fullscreen_threshold",
             titleRes = R.string.system_ui_misc_freeform_fullscreen_threshold_title,
