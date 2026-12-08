@@ -134,6 +134,10 @@ object PreferenceScopeRegistry {
         register(quickstepWallpaperZoomRule, PreferenceKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM_MODE)
 
         // ── Multi-Scope Fixed ───────────────────────────────────────
+        val launcherAndSystemUi = ScopeRule.Fixed(ScopeKeys.LAUNCHER, ScopeKeys.SYSTEM_UI)
+        register(launcherAndSystemUi, PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS)
+        register(launcherAndSystemUi, PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS_DP)
+
         val systemServerAndSystemUi = ScopeRule.Fixed(ScopeKeys.SYSTEM_SERVER, ScopeKeys.SYSTEM_UI)
         register(
             systemServerAndSystemUi,

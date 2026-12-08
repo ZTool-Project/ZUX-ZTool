@@ -1680,6 +1680,11 @@
     <string name="system_ui_animation_wallpaper_zoom_title">Wallpaper Zoom</string>
     <string name="system_ui_animation_shade_wallpaper_zoom_title">Wallpaper Zoom Follows Shade</string>
     <string name="system_ui_animation_shade_wallpaper_zoom_summary">Customize wallpaper scaling when pulling down the control center and notification shade. Continuous zoom modes require enabling the System Framework scope and rebooting the device to take effect.</string>
+    <string name="system_ui_animation_window_corner_section_title">Window animations</string>
+    <string name="system_ui_animation_window_corner_radius_title">Window transition corner radius</string>
+    <string name="system_ui_animation_window_corner_radius_summary">Override the window transition corner radius in SystemUI and Launcher (app launch/close, recents, and WM Shell transitions). Requires both SystemUI and Launcher scopes.</string>
+    <string name="system_ui_animation_window_corner_radius_slider_title">Corner radius</string>
+    <string name="system_ui_animation_window_corner_radius_label">%1$d dp</string>
     <string name="common_wallpaper_zoom_mode_title">Zoom mode</string>
     <string name="common_wallpaper_zoom_mode_continuous">Continuous zoom (no overshoot)</string>
     <string name="common_wallpaper_zoom_mode_continuous_bounce">Continuous zoom with overshoot</string>

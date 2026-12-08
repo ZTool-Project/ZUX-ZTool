@@ -68,6 +68,7 @@ fun SystemUiSettingsRoute(
     val restartScopes = remember {
         listOf(
             ScopeKeys.SYSTEM_UI,
+            ScopeKeys.LAUNCHER,
             ScopeKeys.WALLPAPER_SETTINGS,
             ScopeKeys.SYSTEM_SERVER
         )

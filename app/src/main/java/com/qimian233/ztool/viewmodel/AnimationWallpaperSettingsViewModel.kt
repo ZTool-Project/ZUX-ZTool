@@ -82,6 +82,20 @@ class AnimationWallpaperSettingsViewModel(
         repository.saveShadeWallpaperZoomMode(normalized)
     }
 
+    fun setWindowAnimCornerRadiusEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(windowAnimCornerRadiusEnabled = enabled)
+        repository.saveWindowAnimCornerRadiusEnabled(enabled)
+    }
+
+    fun setWindowAnimCornerRadiusDp(radiusDp: Int) {
+        val clamped = radiusDp.coerceIn(
+            AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MIN_DP,
+            AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MAX_DP
+        )
+        _uiState.value = _uiState.value.copy(windowAnimCornerRadiusDp = clamped)
+        repository.saveWindowAnimCornerRadiusDp(clamped)
+    }
+
     fun saveCustomChargeVideo(uri: Uri, fileName: String): Boolean =
         repository.saveVideo(uri, fileName)
 

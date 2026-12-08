@@ -39,6 +39,11 @@ class AnimationWallpaperSettingsRepository(
                     PreferenceKeys.SHADE_WALLPAPER_ZOOM_MODE.default
                 )
             ),
+            windowAnimCornerRadiusEnabled = prefsUtils.loadBooleanSetting(KEY_WINDOW_ANIM_CORNER_RADIUS, false),
+            windowAnimCornerRadiusDp = prefsUtils.loadIntegerSetting(
+                KEY_WINDOW_ANIM_CORNER_RADIUS_DP,
+                PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS_DP.default
+            ).coerceIn(WINDOW_CORNER_RADIUS_MIN_DP, WINDOW_CORNER_RADIUS_MAX_DP),
         )
     }
 
@@ -59,6 +64,15 @@ class AnimationWallpaperSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_SHADE_WALLPAPER_ZOOM_FOLLOW, enabled)
     fun saveShadeWallpaperZoomMode(mode: String) =
         prefsUtils.saveStringSetting(KEY_SHADE_WALLPAPER_ZOOM_MODE, WallpaperZoomModes.normalize(mode))
+
+    fun saveWindowAnimCornerRadiusEnabled(enabled: Boolean) =
+        prefsUtils.saveBooleanSetting(KEY_WINDOW_ANIM_CORNER_RADIUS, enabled)
+
+    fun saveWindowAnimCornerRadiusDp(radiusDp: Int) =
+        prefsUtils.saveIntegerSetting(
+            KEY_WINDOW_ANIM_CORNER_RADIUS_DP,
+            radiusDp.coerceIn(WINDOW_CORNER_RADIUS_MIN_DP, WINDOW_CORNER_RADIUS_MAX_DP)
+        )
 
     fun saveVideo(uri: Uri, fileName: String): Boolean {
         try {
@@ -104,6 +118,11 @@ class AnimationWallpaperSettingsRepository(
         private val KEY_WP_SCALE_MODE = PreferenceKeys.DESKTOP_LIVE_WALLPAPER_SCALE_MODE.name
         private val KEY_SHADE_WALLPAPER_ZOOM_FOLLOW = PreferenceKeys.SHADE_WALLPAPER_ZOOM_FOLLOW.name
         private val KEY_SHADE_WALLPAPER_ZOOM_MODE = PreferenceKeys.SHADE_WALLPAPER_ZOOM_MODE.name
+        private val KEY_WINDOW_ANIM_CORNER_RADIUS = PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS.name
+        private val KEY_WINDOW_ANIM_CORNER_RADIUS_DP = PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS_DP.name
+
+        const val WINDOW_CORNER_RADIUS_MIN_DP = 1
+        const val WINDOW_CORNER_RADIUS_MAX_DP = 48
     }
 }
 
@@ -117,5 +136,7 @@ data class AnimationWallpaperSettingsUiState(
     val wallpaperScaleMode: String = "fit",
     val shadeWallpaperZoomFollow: Boolean = false,
     val shadeWallpaperZoomMode: String = WallpaperZoomModes.CONTINUOUS,
+    val windowAnimCornerRadiusEnabled: Boolean = false,
+    val windowAnimCornerRadiusDp: Int = PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS_DP.default,
     val restartState: ScopeRestartUiState = ScopeRestartUiState()
 )

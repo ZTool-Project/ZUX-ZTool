@@ -145,6 +145,7 @@ import com.qimian233.ztool.hook.modules.systemui.misc.NoChargeAnimation
 import com.qimian233.ztool.hook.modules.systemui.misc.NotificationCenterTransparency
 import com.qimian233.ztool.hook.modules.systemui.misc.ScreenshotCropMinSizeHook
 import com.qimian233.ztool.hook.modules.systemui.misc.ShadeReboundFix
+import com.qimian233.ztool.hook.modules.systemui.misc.WindowCornerRadiusHook
 import com.qimian233.ztool.hook.modules.systemui.misc.ZuiPhonePowerMenuHook
 import com.qimian233.ztool.hook.modules.systemui.misc.ZuiScreenRecordEnhanceHook
 import com.qimian233.ztool.hook.modules.systemui.qs.BrightnessSliderPercentageHook
@@ -323,6 +324,8 @@ object HookManager {
         registerHookModule(MediaOutputDialogColorHook())
         registerHookModule(DesktopLiveWallpaperHook())
         registerHookModule(ShadeWallpaperZoomFollowHook())
+        // Also targets ScopeKeys.LAUNCHER
+        registerHookModule(WindowCornerRadiusHook())
 
         // Freeform window chrome
         registerHookModule(FreeformFullscreenThresholdHook())

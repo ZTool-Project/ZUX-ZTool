@@ -1124,6 +1124,17 @@ object SearchIndex {
             parentTitleRes = R.string.system_ui_animation_shade_wallpaper_zoom_title,
             parentKey = "animation_shade_wallpaper_zoom"
         ),
+        systemUiAnimationWallpaper.item(
+            id = "animation_window_corner_radius",
+            titleRes = R.string.system_ui_animation_window_corner_radius_title,
+            summaryRes = R.string.system_ui_animation_window_corner_radius_summary
+        ),
+        systemUiAnimationWallpaper.item(
+            id = "animation_window_corner_radius_slider",
+            titleRes = R.string.system_ui_animation_window_corner_radius_slider_title,
+            parentTitleRes = R.string.system_ui_animation_window_corner_radius_title,
+            parentKey = "animation_window_corner_radius"
+        ),
 
         systemUiMisc.item(
             id = "system_ui_misc_disable_guest_user",

@@ -210,6 +210,7 @@ object PreferenceKeys {
     val ZUI_SCREEN_RECORD_LIVE_CHIP = BoolKey("zui_screen_record_live_chip", false)
     val ZUI_SCREEN_RECORD_ENHANCE = BoolKey("zui_screen_record_enhance", false)
     val SHADE_WALLPAPER_ZOOM_FOLLOW = BoolKey("shade_wallpaper_zoom_follow", false)
+    val WINDOW_ANIMATION_CORNER_RADIUS = BoolKey("window_animation_corner_radius", false)
 
     // SystemUI sub-feature switches
     val CUSTOM_STATUSBAR_CLOCK_TEXT_SIZE_ENABLED = BoolKey("Custom_StatusBarClockTextSizeEnabled", false)
@@ -420,6 +421,7 @@ object PreferenceKeys {
     val QS_TILE_COLUMNS = IntKey("qs_tile_columns", 7)
     val PORTRAIT_SPLIT_SHADE_TILE_COLUMNS = IntKey("portrait_split_shade_tile_columns", 4)
     val CHARGE_ANIMATION_DURATION_MS = IntKey("charge_animation_duration_ms", 3500)
+    val WINDOW_ANIMATION_CORNER_RADIUS_DP = IntKey("window_animation_corner_radius_dp", 17)
     val LOCK_SCREEN_CLOCK_COLOR_VALUE = IntKey("lock_screen_clock_color_value", 0xFFFFFFFF.toInt())
     // Side inset (dp) kept between workspace grid and the left/right screen edges
     // when LAUNCHER_WIDE_GRID is on; 0 = flush to the edges. The hook converts dp to
@@ -616,6 +618,7 @@ object PreferenceKeys {
         FORCE_NATIVE_AOD, LOCK_SCREEN_CLOCK_COLOR_CUSTOM,
         BYPASS_FACE_AUTH_TIMEOUT,
         FORCE_LONG_SCREENSHOT_AOSP, SHADE_REBOUND_FIX, SCREENSHOT_REMOVE_MIN_CROP_SIZE, AOSP_SCREEN_RECORD, AOSP_POWER_MENU, AOSP_POWER_MENU_COMPLETE_ACTIONS, ZUI_PHONE_POWER_MENU, ZUI_SCREEN_RECORD_LIVE_CHIP, ZUI_SCREEN_RECORD_ENHANCE, SHADE_WALLPAPER_ZOOM_FOLLOW,
+        WINDOW_ANIMATION_CORNER_RADIUS,
         CUSTOM_STATUSBAR_CLOCK_TEXT_SIZE_ENABLED, CUSTOM_STATUSBAR_CLOCK_LETTER_SPACING_ENABLED,
         CUSTOM_STATUSBAR_CLOCK_TEXT_COLOR_ENABLED, CUSTOM_STATUSBAR_CLOCK_TEXT_BOLD,
         CUSTOM_CONTROL_CENTER_DATE_TEXT_SIZE_ENABLED, CUSTOM_CONTROL_CENTER_DATE_LETTER_SPACING_ENABLED,
@@ -703,6 +706,7 @@ object PreferenceKeys {
         SCREEN_ON_OFF_ANIMATION_MS,
         QS_PANEL_WIDTH_PERCENT, QS_TILE_COLUMNS, PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
         CHARGE_ANIMATION_DURATION_MS, LOCK_SCREEN_CLOCK_COLOR_VALUE,
+        WINDOW_ANIMATION_CORNER_RADIUS_DP,
         LAUNCHER_WIDE_GRID_SIDE_INSET,
         SIDEBAR_DRAWER_SLOTS, SIDEBAR_DRAWER_RECENT_SLOTS,
         LAUNCHER_FREEFORM_FULLSCREEN_WIDTH_PERCENT, LAUNCHER_FREEFORM_FULLSCREEN_HEIGHT_PERCENT,

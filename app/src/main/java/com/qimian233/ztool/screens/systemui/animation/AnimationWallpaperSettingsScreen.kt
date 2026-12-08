@@ -44,6 +44,7 @@ import com.qimian233.ztool.ui.components.wallpaperZoomModeDropdown
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.data.systemui.AnimationWallpaperSettingsUiState
 import com.qimian233.ztool.viewmodel.AnimationWallpaperSettingsViewModel
+import kotlin.math.roundToInt
 
 @Composable
 fun AnimationWallpaperSettingsRoute(
@@ -146,6 +147,7 @@ fun AnimationWallpaperSettingsRoute(
     val restartScopes = remember {
         listOf(
             ScopeKeys.SYSTEM_UI,
+            ScopeKeys.LAUNCHER,
             ScopeKeys.WALLPAPER_SETTINGS,
             ScopeKeys.SYSTEM_SERVER
         )
@@ -170,6 +172,8 @@ fun AnimationWallpaperSettingsRoute(
             onWallpaperScaleModeChanged = viewModel::setWallpaperScaleMode,
             onShadeWallpaperZoomFollowChanged = viewModel::setShadeWallpaperZoomFollow,
             onShadeWallpaperZoomModeChanged = viewModel::setShadeWallpaperZoomMode,
+            onWindowAnimCornerRadiusEnabledChanged = viewModel::setWindowAnimCornerRadiusEnabled,
+            onWindowAnimCornerRadiusDpChanged = viewModel::setWindowAnimCornerRadiusDp,
             onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
             onSelectPortraitVideo = { portraitVideoLauncher.launch(arrayOf("video/*")) },
             onSelectLandVideo = { landVideoLauncher.launch(arrayOf("video/*")) },
@@ -217,6 +221,8 @@ private fun AnimationWallpaperSettingsScreen(
     onWallpaperScaleModeChanged: (String) -> Unit,
     onShadeWallpaperZoomFollowChanged: (Boolean) -> Unit,
     onShadeWallpaperZoomModeChanged: (String) -> Unit,
+    onWindowAnimCornerRadiusEnabledChanged: (Boolean) -> Unit,
+    onWindowAnimCornerRadiusDpChanged: (Int) -> Unit,
     onRestartScope: () -> Unit,
     onSelectPortraitVideo: () -> Unit,
     onSelectLandVideo: () -> Unit,
@@ -272,6 +278,8 @@ private fun AnimationWallpaperSettingsScreen(
                         onWallpaperScaleModeChanged = onWallpaperScaleModeChanged,
                         onShadeWallpaperZoomFollowChanged = onShadeWallpaperZoomFollowChanged,
                         onShadeWallpaperZoomModeChanged = onShadeWallpaperZoomModeChanged,
+                        onWindowAnimCornerRadiusEnabledChanged = onWindowAnimCornerRadiusEnabledChanged,
+                        onWindowAnimCornerRadiusDpChanged = onWindowAnimCornerRadiusDpChanged,
                         onSelectPortraitVideo = onSelectPortraitVideo,
                         onSelectLandVideo = onSelectLandVideo,
                         onSelectWpPortraitVideo = onSelectWpPortraitVideo,
@@ -297,6 +305,8 @@ private fun animationWallpaperSettingsSections(
     onWallpaperScaleModeChanged: (String) -> Unit,
     onShadeWallpaperZoomFollowChanged: (Boolean) -> Unit,
     onShadeWallpaperZoomModeChanged: (String) -> Unit,
+    onWindowAnimCornerRadiusEnabledChanged: (Boolean) -> Unit,
+    onWindowAnimCornerRadiusDpChanged: (Int) -> Unit,
     onSelectPortraitVideo: () -> Unit,
     onSelectLandVideo: () -> Unit,
     onSelectWpPortraitVideo: () -> Unit,
@@ -466,6 +476,36 @@ private fun animationWallpaperSettingsSections(
         }
     }
 
+    val windowCornerItems = buildList {
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.system_ui_animation_window_corner_radius_title),
+                summary = stringResource(R.string.system_ui_animation_window_corner_radius_summary),
+                checked = state.windowAnimCornerRadiusEnabled,
+                onCheckedChange = onWindowAnimCornerRadiusEnabledChanged,
+                key = "animation_window_corner_radius"
+            )
+        )
+        if (state.windowAnimCornerRadiusEnabled) {
+            add(
+                SettingItem.Slider(
+                    title = stringResource(R.string.system_ui_animation_window_corner_radius_slider_title),
+                    value = state.windowAnimCornerRadiusDp.toFloat(),
+                    valueText = stringResource(
+                        R.string.system_ui_animation_window_corner_radius_label,
+                        state.windowAnimCornerRadiusDp
+                    ),
+                    valueRange = AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MIN_DP.toFloat()..
+                        AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MAX_DP.toFloat(),
+                    steps = AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MAX_DP -
+                        AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MIN_DP - 1,
+                    onValueChange = { onWindowAnimCornerRadiusDpChanged(it.roundToInt()) },
+                    key = "animation_window_corner_radius_slider"
+                )
+            )
+        }
+    }
+
     return listOf(
         SettingSection(
             title = stringResource(R.string.system_ui_animation_no_charging_animation_title),
@@ -478,6 +518,10 @@ private fun animationWallpaperSettingsSections(
         SettingSection(
             title = stringResource(R.string.system_ui_animation_wallpaper_zoom_title),
             items = wallpaperZoomItems
+        ),
+        SettingSection(
+            title = stringResource(R.string.system_ui_animation_window_corner_section_title),
+            items = windowCornerItems
         )
     )
 }
