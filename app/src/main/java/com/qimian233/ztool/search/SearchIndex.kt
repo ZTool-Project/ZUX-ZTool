@@ -1171,6 +1171,14 @@ object SearchIndex {
             titleRes = R.string.system_ui_misc_aosp_power_menu_title,
             keywords = listOf("关机", "重启", "电源", "菜单", "原生", "Material", "AOSP", "power", "menu", "shutdown", "reboot")
         ),
+        systemUiMisc.item(
+            id = "system_ui_misc_aosp_power_menu_complete_actions",
+            titleRes = R.string.system_ui_misc_aosp_power_menu_complete_actions_title,
+            summaryRes = R.string.system_ui_misc_aosp_power_menu_complete_actions_summary,
+            parentTitleRes = R.string.system_ui_misc_aosp_power_menu_title,
+            parentKey = "system_ui_misc_aosp_power_menu",
+            keywords = listOf("关机", "电源", "菜单", "紧急通话", "紧急呼叫", "锁定", "锁定设备", "emergency", "lockdown", "power", "menu")
+        ),
         freeformHub.item(
             id = "system_ui_misc_freeform_fullscreen_threshold",
             titleRes = R.string.system_ui_misc_freeform_fullscreen_threshold_title,

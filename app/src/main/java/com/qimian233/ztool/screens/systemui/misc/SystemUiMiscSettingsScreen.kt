@@ -87,6 +87,7 @@ fun SystemUiMiscSettingsRoute(
             onScreenshotRemoveMinCropSizeChanged = viewModel::setScreenshotRemoveMinCropSize,
             onAospScreenRecordChanged = viewModel::setAospScreenRecord,
             onAospPowerMenuChanged = viewModel::setAospPowerMenu,
+            onAospPowerMenuCompleteActionsChanged = viewModel::setAospPowerMenuCompleteActions,
             onZuiScreenRecordLiveChipChanged = viewModel::setZuiScreenRecordLiveChip,
             onZuiScreenRecordEnhanceChanged = viewModel::setZuiScreenRecordEnhance,
             onRestartScope = viewModel::showRestartDialog,
@@ -136,6 +137,7 @@ private fun SystemUiMiscSettingsScreen(
     onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
     onAospScreenRecordChanged: (Boolean) -> Unit,
     onAospPowerMenuChanged: (Boolean) -> Unit,
+    onAospPowerMenuCompleteActionsChanged: (Boolean) -> Unit,
     onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
     onZuiScreenRecordEnhanceChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit,
@@ -187,6 +189,7 @@ private fun SystemUiMiscSettingsScreen(
                         onScreenshotRemoveMinCropSizeChanged = onScreenshotRemoveMinCropSizeChanged,
                         onAospScreenRecordChanged = onAospScreenRecordChanged,
                         onAospPowerMenuChanged = onAospPowerMenuChanged,
+                        onAospPowerMenuCompleteActionsChanged = onAospPowerMenuCompleteActionsChanged,
                         onZuiScreenRecordLiveChipChanged = onZuiScreenRecordLiveChipChanged,
                         onZuiScreenRecordEnhanceChanged = onZuiScreenRecordEnhanceChanged,
                     ),
@@ -208,6 +211,7 @@ private fun systemUiMiscSettingsSections(
     onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
     onAospScreenRecordChanged: (Boolean) -> Unit,
     onAospPowerMenuChanged: (Boolean) -> Unit,
+    onAospPowerMenuCompleteActionsChanged: (Boolean) -> Unit,
     onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
     onZuiScreenRecordEnhanceChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
@@ -302,6 +306,17 @@ private fun systemUiMiscSettingsSections(
                         key = "system_ui_misc_aosp_power_menu"
                     )
                 )
+                if (state.aospPowerMenu) {
+                    add(
+                        SettingItem.Switch(
+                            title = stringResource(R.string.system_ui_misc_aosp_power_menu_complete_actions_title),
+                            summary = stringResource(R.string.system_ui_misc_aosp_power_menu_complete_actions_summary),
+                            checked = state.aospPowerMenuCompleteActions,
+                            onCheckedChange = onAospPowerMenuCompleteActionsChanged,
+                            key = "system_ui_misc_aosp_power_menu_complete_actions"
+                        )
+                    )
+                }
             }
         )
     )

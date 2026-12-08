@@ -131,7 +131,7 @@ import com.qimian233.ztool.hook.modules.systemui.keyguard.ForceNativeAod
 import com.qimian233.ztool.hook.modules.systemui.keyguard.SystemUIChargeWattsHook
 import com.qimian233.ztool.hook.modules.systemui.keyguard.OwnerInfoSystemUiHook
 import com.qimian233.ztool.hook.modules.systemui.keyguard.SystemUIRealWatts
-import com.qimian233.ztool.hook.modules.systemui.misc.AospPowerMenuActionsTestHook
+import com.qimian233.ztool.hook.modules.systemui.misc.AospPowerMenuActionsHook
 import com.qimian233.ztool.hook.modules.systemui.misc.AospPowerMenuHook
 import com.qimian233.ztool.hook.modules.systemui.misc.AospScreenRecordHook
 import com.qimian233.ztool.hook.modules.systemui.misc.AospScrollCaptureHook
@@ -292,7 +292,7 @@ object HookManager {
         registerHookModule(ShadeReboundFix())
         registerHookModule(ScreenshotCropMinSizeHook())
         registerHookModule(AospPowerMenuHook())
-        registerHookModule(AospPowerMenuActionsTestHook())
+        registerHookModule(AospPowerMenuActionsHook())
         registerHookModule(AospScreenRecordHook())
         registerHookModule(ZuiScreenRecordEnhanceHook())
         registerHookModule(ChargeAnimationDurationHook())

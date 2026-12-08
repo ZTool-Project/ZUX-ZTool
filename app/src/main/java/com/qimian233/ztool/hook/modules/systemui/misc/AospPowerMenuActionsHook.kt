@@ -7,10 +7,10 @@ import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
 /**
- * Test hook adding emergency and lockdown entries to GlobalActionsDialogLite when AOSP power menu is enabled.
+ * Adds emergency and lockdown entries to GlobalActionsDialogLite when enabled.
  */
 @SuppressLint("PrivateApi")
-class AospPowerMenuActionsTestHook : AppHookModule() {
+class AospPowerMenuActionsHook : AppHookModule() {
 
     companion object {
         private const val GLOBAL_ACTIONS_DIALOG_LITE_CLASS =
@@ -22,10 +22,10 @@ class AospPowerMenuActionsTestHook : AppHookModule() {
         private const val GLOBAL_ACTION_TYPE_CLASS =
             "com.android.systemui.globalactions.shared.model.GlobalActionType"
         private const val ID_CREATE_ACTION_ITEMS =
-            "aosp_power_menu_actions_test_create_action_items"
+            "aosp_power_menu_actions_create_action_items"
     }
 
-    override fun getModuleName(): String = PreferenceKeys.TEST_HOOK.name
+    override fun getModuleName(): String = PreferenceKeys.AOSP_POWER_MENU_COMPLETE_ACTIONS.name
 
     override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
 
@@ -88,20 +88,20 @@ class AospPowerMenuActionsTestHook : AppHookModule() {
                                 hasTelephonyField?.getBoolean(dialog)
                             }.getOrNull()
                             logger.debug(
-                                "AospPowerMenuActionsTestHook: addedEmergency=$addedEmergency, " +
+                                "AospPowerMenuActionsHook: addedEmergency=$addedEmergency, " +
                                     "addedLockdown=$addedLockdown, hasTelephonyCalling=$hasTelephony, " +
                                     "totalActions=${possibleActions.size}"
                             )
                         }
                     }
                 } catch (t: Throwable) {
-                    logger.error("AospPowerMenuActionsTestHook: patch possibleGlobalActions failed", t)
+                    logger.error("AospPowerMenuActionsHook: patch possibleGlobalActions failed", t)
                 }
                 chain.proceed()
             }
-            logger.info("AospPowerMenuActionsTestHook installed for GlobalActionsDialogLite.createActionItems")
+            logger.info("AospPowerMenuActionsHook installed for GlobalActionsDialogLite.createActionItems")
         } catch (t: Throwable) {
-            logger.error("AospPowerMenuActionsTestHook: hook GlobalActionsDialogLite.createActionItems failed", t)
+            logger.error("AospPowerMenuActionsHook: hook GlobalActionsDialogLite.createActionItems failed", t)
         }
     }
 }

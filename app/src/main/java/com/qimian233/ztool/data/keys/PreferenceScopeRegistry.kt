@@ -296,6 +296,7 @@ object PreferenceScopeRegistry {
             PreferenceKeys.SCREENSHOT_REMOVE_MIN_CROP_SIZE,
             PreferenceKeys.AOSP_SCREEN_RECORD,
             PreferenceKeys.AOSP_POWER_MENU,
+            PreferenceKeys.AOSP_POWER_MENU_COMPLETE_ACTIONS,
             PreferenceKeys.ZUI_SCREEN_RECORD_LIVE_CHIP,
             PreferenceKeys.ZUI_SCREEN_RECORD_ENHANCE,
             PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_SIZE_ENABLED,
