@@ -150,6 +150,7 @@ import com.qimian233.ztool.hook.modules.systemui.misc.ZuiPhonePowerMenuHook
 import com.qimian233.ztool.hook.modules.systemui.misc.ZuiScreenRecordEnhanceHook
 import com.qimian233.ztool.hook.modules.systemui.qs.BrightnessSliderPercentageHook
 import com.qimian233.ztool.hook.modules.systemui.qs.ControlCenterNoTileLabelsHook
+import com.qimian233.ztool.hook.modules.systemui.qs.CustomHeadUpTilesHook
 import com.qimian233.ztool.hook.modules.systemui.qs.MediaOutputDialogCenterHook
 import com.qimian233.ztool.hook.modules.systemui.qs.MediaOutputDialogColorHook
 import com.qimian233.ztool.hook.modules.systemui.qs.CustomQsColor
@@ -285,6 +286,7 @@ object HookManager {
         registerHookModule(ZuiScreenRecordLiveChipHook())
         registerHookModule(CustomControlCenterDate())
         registerHookModule(ControlCenterNoTileLabelsHook())
+        registerHookModule(CustomHeadUpTilesHook())
         registerHookModule(NoChargeAnimation())
         registerHookModule(NativeNotificationIcon())
         registerHookModule(SystemUINetworkSpeedHook())

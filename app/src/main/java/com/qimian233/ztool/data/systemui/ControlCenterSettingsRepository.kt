@@ -64,6 +64,9 @@ class ControlCenterSettingsRepository(
             controlCenterLongPressEnabled = prefsUtils.loadBooleanSetting(KEY_CONTROL_CENTER_LONG_PRESS, false),
             volumeDetailPanelEnabled = prefsUtils.loadBooleanSetting(KEY_VOLUME_DETAIL_PANEL, false),
             hideDetailIndicatorEnabled = prefsUtils.loadBooleanSetting(KEY_HIDE_DETAIL_INDICATOR, false),
+            customHeadUpTiles = prefsUtils.loadBooleanSetting(KEY_CUSTOM_HEAD_UP_TILES, false),
+            headUpTileSlot1 = prefsUtils.loadStringSetting(KEY_HEAD_UP_TILE_SLOT_1, ""),
+            headUpTileSlot2 = prefsUtils.loadStringSetting(KEY_HEAD_UP_TILE_SLOT_2, ""),
             expandQsPanelPortrait = prefsUtils.loadBooleanSetting(KEY_EXPAND_QS_PANEL_PORTRAIT, false),
             qsPanelWidthPercent = prefsUtils.loadIntegerSetting(KEY_QS_PANEL_WIDTH_PERCENT, DEFAULT_QS_PANEL_WIDTH_PERCENT),
             qsTileColumns = prefsUtils.loadIntegerSetting(KEY_QS_TILE_COLUMNS, DEFAULT_QS_TILE_COLUMNS),
@@ -291,6 +294,21 @@ class ControlCenterSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_HIDE_DETAIL_INDICATOR, enabled)
     }
 
+    fun saveCustomHeadUpTiles(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_CUSTOM_HEAD_UP_TILES, enabled)
+    }
+
+    fun saveHeadUpTileSlot(slot: Int, spec: String) {
+        val key = if (slot == 1) KEY_HEAD_UP_TILE_SLOT_1 else KEY_HEAD_UP_TILE_SLOT_2
+        prefsUtils.saveStringSetting(key, spec)
+    }
+
+    fun loadAvailableHeadUpTiles(): List<HeadUpTileOption> =
+        HeadUpTileCatalog.loadAvailableSystemTiles(context)
+
+    fun resolveHeadUpTileLabel(spec: String, options: List<HeadUpTileOption>): String =
+        HeadUpTileCatalog.resolveDisplayLabel(context, spec, options)
+
     fun saveBrightnessSliderPercentageEnabled(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_BRIGHTNESS_SLIDER_PERCENTAGE, enabled)
     }
@@ -461,6 +479,9 @@ class ControlCenterSettingsRepository(
         private val KEY_CONTROL_CENTER_LONG_PRESS = PreferenceKeys.CONTROL_CENTER_LONG_PRESS.name
         private val KEY_VOLUME_DETAIL_PANEL = PreferenceKeys.VOLUME_DETAIL_PANEL.name
         private val KEY_HIDE_DETAIL_INDICATOR = PreferenceKeys.HIDE_DETAIL_INDICATOR.name
+        private val KEY_CUSTOM_HEAD_UP_TILES = PreferenceKeys.CUSTOM_HEAD_UP_TILES.name
+        private val KEY_HEAD_UP_TILE_SLOT_1 = PreferenceKeys.HEAD_UP_TILE_SLOT_1.name
+        private val KEY_HEAD_UP_TILE_SLOT_2 = PreferenceKeys.HEAD_UP_TILE_SLOT_2.name
         private val KEY_EXPAND_QS_PANEL_PORTRAIT = PreferenceKeys.EXPAND_QS_PANEL_PORTRAIT.name
         private val KEY_QS_PANEL_WIDTH_PERCENT = PreferenceKeys.QS_PANEL_WIDTH_PERCENT.name
         private val KEY_QS_TILE_COLUMNS = PreferenceKeys.QS_TILE_COLUMNS.name

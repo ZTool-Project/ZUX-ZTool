@@ -920,6 +920,23 @@ object SearchIndex {
             titleRes = R.string.system_ui_control_center_hide_detail_indicator_title
         ),
         systemUiControlCenter.item(
+            id = "control_center_custom_head_up_tiles",
+            titleRes = R.string.system_ui_control_center_custom_head_up_tiles_title,
+            summaryRes = R.string.system_ui_control_center_custom_head_up_tiles_summary
+        ),
+        systemUiControlCenter.item(
+            id = "control_center_head_up_tile_slot_1",
+            titleRes = R.string.system_ui_control_center_head_up_tile_slot_1_title,
+            parentTitleRes = R.string.system_ui_control_center_custom_head_up_tiles_title,
+            parentKey = "control_center_custom_head_up_tiles"
+        ),
+        systemUiControlCenter.item(
+            id = "control_center_head_up_tile_slot_2",
+            titleRes = R.string.system_ui_control_center_head_up_tile_slot_2_title,
+            parentTitleRes = R.string.system_ui_control_center_custom_head_up_tiles_title,
+            parentKey = "control_center_custom_head_up_tiles"
+        ),
+        systemUiControlCenter.item(
             id = "control_center_customize_slider_style",
             titleRes = R.string.system_ui_control_center_customize_slider_style_title,
         ),

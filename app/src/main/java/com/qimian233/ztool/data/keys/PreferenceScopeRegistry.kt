@@ -323,6 +323,7 @@ object PreferenceScopeRegistry {
             PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_BG_COLOR,
             PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR,
             PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR,
+            PreferenceKeys.CUSTOM_HEAD_UP_TILES,
             PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_VALUE,
             PreferenceKeys.SYSTEMUI_REALWATTS_SHOW_VOLTAGE,
             PreferenceKeys.SYSTEMUI_REALWATTS_SHOW_CURRENT,
@@ -385,7 +386,9 @@ object PreferenceScopeRegistry {
             PreferenceKeys.SYSTEMUI_REALWATTS_CUSTOM_FORMAT,
             PreferenceKeys.DESKTOP_LIVE_WALLPAPER_SCALE_MODE,
             PreferenceKeys.SYSTEMUI_BATTERY_INDICATOR_STYLE,
-            PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE
+            PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE,
+            PreferenceKeys.HEAD_UP_TILE_SLOT_1,
+            PreferenceKeys.HEAD_UP_TILE_SLOT_2
         )
 
         // ── SETTINGS ────────────────────────────────────────────────

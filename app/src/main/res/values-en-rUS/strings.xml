@@ -1332,6 +1332,15 @@
     <string name="system_ui_control_center_long_press_title">Control center long-press effect</string>
     <string name="system_ui_volume_detail_panel_title">Volume detail panel</string>
     <string name="system_ui_control_center_hide_detail_indicator_title">Hide tile detail indicator buttons</string>
+    <string name="system_ui_control_center_custom_head_up_tiles_title">Replace head-up tiles</string>
+    <string name="system_ui_control_center_custom_head_up_tiles_summary">Replace the head-up Wi-Fi, Bluetooth, or Cellular tiles with installed system tiles and restore displaced tiles to the regular grid; automatically falls back to defaults if unavailable</string>
+    <string name="system_ui_control_center_head_up_tile_slot_1_title">Head-up tile 1</string>
+    <string name="system_ui_control_center_head_up_tile_slot_2_title">Head-up tile 2</string>
+    <string name="system_ui_control_center_head_up_tile_default_label">System default</string>
+    <string name="system_ui_control_center_head_up_tile_picker_title">Select head-up tile %1$d</string>
+    <string name="system_ui_control_center_head_up_tile_used_by_other_slot">Already assigned to the other slot</string>
+    <string name="system_ui_control_center_head_up_tile_loading">Loading available system tiles…</string>
+    <string name="system_ui_control_center_head_up_tile_empty">No available system tiles found</string>
     <string name="page_settings_about_developers_title">Developers</string>
     <string name="page_settings_about_acknowledgements_title">Credits &amp; Open Source</string>
     <string name="page_settings_about_app_update_latest_summary">You are using the latest version</string>

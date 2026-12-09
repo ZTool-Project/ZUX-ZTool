@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.systemui.ControlCenterSettingsRepository
+import com.qimian233.ztool.data.systemui.HeadUpTileOption
 import com.qimian233.ztool.ui.components.normalizeArgbColorTextOrNull
 import com.qimian233.ztool.ui.components.sanitizeArgbColorText
 import kotlinx.coroutines.Dispatchers
@@ -20,12 +21,26 @@ class ControlCenterSettingsViewModel(
     val uiState: StateFlow<ControlCenterSettingsUiState> = _uiState.asStateFlow()
 
     fun loadSettings() {
-        _uiState.value = loadInitialState()
+        val loaded = loadInitialState()
+        _uiState.value = loaded
+        if (loaded.customHeadUpTiles && loaded.availableHeadUpTiles.isEmpty()) {
+            loadAvailableHeadUpTiles()
+        }
     }
 
     private fun loadInitialState(): ControlCenterSettingsUiState {
         try {
-            return repository.loadState().withColorText()
+            val loaded = repository.loadState().withColorText()
+            return loaded.copy(
+                headUpTileSlot1Label = repository.resolveHeadUpTileLabel(
+                    loaded.headUpTileSlot1,
+                    loaded.availableHeadUpTiles
+                ),
+                headUpTileSlot2Label = repository.resolveHeadUpTileLabel(
+                    loaded.headUpTileSlot2,
+                    loaded.availableHeadUpTiles
+                )
+            )
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load control center settings", e)
         }
@@ -312,6 +327,70 @@ class ControlCenterSettingsViewModel(
         repository.saveHideDetailIndicatorEnabled(enabled)
     }
 
+    fun setCustomHeadUpTiles(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(customHeadUpTiles = enabled)
+        repository.saveCustomHeadUpTiles(enabled)
+        if (enabled && _uiState.value.availableHeadUpTiles.isEmpty()) {
+            loadAvailableHeadUpTiles()
+        }
+    }
+
+    fun loadAvailableHeadUpTiles() {
+        if (_uiState.value.isLoadingHeadUpTiles) return
+        _uiState.value = _uiState.value.copy(isLoadingHeadUpTiles = true)
+        viewModelScope.launch(Dispatchers.IO) {
+            val options = runCatching { repository.loadAvailableHeadUpTiles() }
+                .getOrDefault(emptyList())
+            withContext(Dispatchers.Main) {
+                val current = _uiState.value
+                _uiState.value = current.copy(
+                    availableHeadUpTiles = options,
+                    headUpTileSlot1Label = repository.resolveHeadUpTileLabel(
+                        current.headUpTileSlot1,
+                        options
+                    ),
+                    headUpTileSlot2Label = repository.resolveHeadUpTileLabel(
+                        current.headUpTileSlot2,
+                        options
+                    ),
+                    isLoadingHeadUpTiles = false
+                )
+            }
+        }
+    }
+
+    fun openHeadUpSlotPicker(slot: Int) {
+        _uiState.value = _uiState.value.copy(activeHeadUpSlotPicker = slot)
+        loadAvailableHeadUpTiles()
+    }
+
+    fun dismissHeadUpSlotPicker() {
+        _uiState.value = _uiState.value.copy(activeHeadUpSlotPicker = null)
+    }
+
+    fun selectHeadUpTile(slot: Int, spec: String) {
+        val current = _uiState.value
+        val otherSpec = if (slot == 1) current.headUpTileSlot2 else current.headUpTileSlot1
+        if (spec.isNotBlank() && spec == otherSpec) {
+            return
+        }
+        repository.saveHeadUpTileSlot(slot, spec)
+        val label = repository.resolveHeadUpTileLabel(spec, current.availableHeadUpTiles)
+        _uiState.value = if (slot == 1) {
+            current.copy(
+                headUpTileSlot1 = spec,
+                headUpTileSlot1Label = label,
+                activeHeadUpSlotPicker = null
+            )
+        } else {
+            current.copy(
+                headUpTileSlot2 = spec,
+                headUpTileSlot2Label = label,
+                activeHeadUpSlotPicker = null
+            )
+        }
+    }
+
     fun setExpandQsPanelPortrait(enabled: Boolean) {
         repository.saveExpandQsPanelPortrait(enabled)
         // Reload the state to reflect coupled fields such as sliderStyleForcedByQsPanel
@@ -553,6 +632,14 @@ data class ControlCenterSettingsUiState(
     val controlCenterLongPressEnabled: Boolean = false,
     val volumeDetailPanelEnabled: Boolean = false,
     val hideDetailIndicatorEnabled: Boolean = false,
+    val customHeadUpTiles: Boolean = false,
+    val headUpTileSlot1: String = "",
+    val headUpTileSlot2: String = "",
+    val headUpTileSlot1Label: String = "",
+    val headUpTileSlot2Label: String = "",
+    val availableHeadUpTiles: List<HeadUpTileOption> = emptyList(),
+    val isLoadingHeadUpTiles: Boolean = false,
+    val activeHeadUpSlotPicker: Int? = null,
     val brightnessSliderPercentageEnabled: Boolean = false,
     val expandQsPanelPortrait: Boolean = false,
     val qsPanelWidthPercent: Int = ControlCenterSettingsRepository.DEFAULT_QS_PANEL_WIDTH_PERCENT,

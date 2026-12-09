@@ -232,6 +232,7 @@ object PreferenceKeys {
     val CUSTOM_HEAD_UP_TILE_2_BG_COLOR = BoolKey("custom_head_up_tile_2_bg_color", false)
     val CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR = BoolKey("custom_head_up_tile_2_label_color", false)
     val CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR = BoolKey("custom_head_up_tile_2_second_label_color", false)
+    val CUSTOM_HEAD_UP_TILES = BoolKey("custom_head_up_tiles", false)
     val CUSTOMIZE_SLIDER_STYLE_VALUE = BoolKey("customize_slider_style_value", false)
 
     // SystemUI internal backup keys
@@ -561,6 +562,10 @@ object PreferenceKeys {
     val RESOLVER_DIRECT_SHARE_BLOCKED = StringKey("resolver_direct_share_blocked", "")
     val RESOLVER_DIRECT_SHARE_PINNED = StringKey("resolver_direct_share_pinned", "")
 
+    // Control Center Head-Up tile slot replacements (empty = system default)
+    val HEAD_UP_TILE_SLOT_1 = StringKey("head_up_tile_slot_1", "")
+    val HEAD_UP_TILE_SLOT_2 = StringKey("head_up_tile_slot_2", "")
+
     // Lists grouped by type — used by ModulePreferencesUtils backup/restore
     // and by hook-side loop matching
 
@@ -642,6 +647,7 @@ object PreferenceKeys {
         CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR, CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR,
         CUSTOM_HEAD_UP_TILE_2_COLOR, CUSTOM_HEAD_UP_TILE_2_BG_COLOR,
         CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR, CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR,
+        CUSTOM_HEAD_UP_TILES,
         CUSTOMIZE_SLIDER_STYLE_VALUE, CUSTOMIZE_SLIDER_STYLE_PREVIOUS,
         CUSTOMIZE_SLIDER_STYLE_PREVIOUS_VALUE,
         REMOVE_BLACKLIST, ALLOW_DISPLAY_DOLBY, PERMISSION_CONTROLLER_HOOK,
@@ -780,7 +786,9 @@ object PreferenceKeys {
         RESOLVER_SHARE_PINNED,
         RESOLVER_DIRECT_SHARE_BLOCKED,
         RESOLVER_DIRECT_SHARE_PINNED,
-        LAUNCHER_ICON_PACK_PACKAGE
+        LAUNCHER_ICON_PACK_PACKAGE,
+        HEAD_UP_TILE_SLOT_1,
+        HEAD_UP_TILE_SLOT_2
     )
 
     private val defaultValuesByName: Map<String, Any> by lazy {

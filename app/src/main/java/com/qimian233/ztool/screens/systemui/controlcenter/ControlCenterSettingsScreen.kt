@@ -8,17 +8,25 @@ import android.content.Context
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +49,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemui.ControlCenterSettingsRepository
+import com.qimian233.ztool.data.systemui.HeadUpTileOption
 import com.qimian233.ztool.ui.components.QuickHelpExample
 import com.qimian233.ztool.ui.components.QuickHelpItem
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
@@ -194,6 +203,8 @@ fun ControlCenterSettingsRoute(
             onControlCenterLongPressChanged = viewModel::setControlCenterLongPressEnabled,
             onVolumeDetailPanelChanged = viewModel::setVolumeDetailPanelEnabled,
             onHideDetailIndicatorChanged = viewModel::setHideDetailIndicatorEnabled,
+            onCustomHeadUpTilesChanged = viewModel::setCustomHeadUpTiles,
+            onOpenHeadUpSlotPicker = viewModel::openHeadUpSlotPicker,
             onExpandQsPanelPortraitChanged = viewModel::setExpandQsPanelPortrait,
             onQsPanelWidthPercentChanged = viewModel::setQsPanelWidthPercent,
             onQsTileColumnsChanged = viewModel::setQsTileColumns,
@@ -248,6 +259,20 @@ fun ControlCenterSettingsRoute(
                 }
             },
             onDismiss = viewModel::dismissRestartDialog
+        )
+    }
+
+    uiState.activeHeadUpSlotPicker?.let { slot ->
+        val selectedSpec = if (slot == 1) uiState.headUpTileSlot1 else uiState.headUpTileSlot2
+        val otherSlotSpec = if (slot == 1) uiState.headUpTileSlot2 else uiState.headUpTileSlot1
+        HeadUpTilePickerDialog(
+            slot = slot,
+            selectedSpec = selectedSpec,
+            otherSlotSpec = otherSlotSpec,
+            options = uiState.availableHeadUpTiles,
+            isLoading = uiState.isLoadingHeadUpTiles,
+            onSelect = { spec -> viewModel.selectHeadUpTile(slot, spec) },
+            onDismiss = viewModel::dismissHeadUpSlotPicker
         )
     }
 }
@@ -306,6 +331,8 @@ private fun ControlCenterSettingsScreen(
     onControlCenterLongPressChanged: (Boolean) -> Unit,
     onVolumeDetailPanelChanged: (Boolean) -> Unit,
     onHideDetailIndicatorChanged: (Boolean) -> Unit,
+    onCustomHeadUpTilesChanged: (Boolean) -> Unit,
+    onOpenHeadUpSlotPicker: (Int) -> Unit,
     onExpandQsPanelPortraitChanged: (Boolean) -> Unit,
     onQsPanelWidthPercentChanged: (Int) -> Unit,
     onQsTileColumnsChanged: (Int) -> Unit,
@@ -399,6 +426,8 @@ private fun ControlCenterSettingsScreen(
                         onControlCenterLongPressChanged = onControlCenterLongPressChanged,
                         onVolumeDetailPanelChanged = onVolumeDetailPanelChanged,
                         onHideDetailIndicatorChanged = onHideDetailIndicatorChanged,
+                        onCustomHeadUpTilesChanged = onCustomHeadUpTilesChanged,
+                        onOpenHeadUpSlotPicker = onOpenHeadUpSlotPicker,
                         onExpandQsPanelPortraitChanged = onExpandQsPanelPortraitChanged,
                         onQsPanelWidthPercentChanged = onQsPanelWidthPercentChanged,
                         onQsTileColumnsChanged = onQsTileColumnsChanged,
@@ -458,6 +487,8 @@ private fun controlCenterSettingsSections(
     onControlCenterLongPressChanged: (Boolean) -> Unit,
     onVolumeDetailPanelChanged: (Boolean) -> Unit,
     onHideDetailIndicatorChanged: (Boolean) -> Unit,
+    onCustomHeadUpTilesChanged: (Boolean) -> Unit,
+    onOpenHeadUpSlotPicker: (Int) -> Unit,
     onExpandQsPanelPortraitChanged: (Boolean) -> Unit,
     onQsPanelWidthPercentChanged: (Int) -> Unit,
     onQsTileColumnsChanged: (Int) -> Unit,
@@ -510,6 +541,43 @@ private fun controlCenterSettingsSections(
                         key = "control_center_hide_detail_indicator"
                     )
                 )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_control_center_custom_head_up_tiles_title),
+                        summary = stringResource(R.string.system_ui_control_center_custom_head_up_tiles_summary),
+                        checked = state.customHeadUpTiles,
+                        onCheckedChange = onCustomHeadUpTilesChanged,
+                        key = "control_center_custom_head_up_tiles"
+                    )
+                )
+                if (state.customHeadUpTiles) {
+                    add(
+                        SettingItem.Action(
+                            title = stringResource(R.string.system_ui_control_center_head_up_tile_slot_1_title),
+                            summary = state.headUpTileSlot1Label.ifBlank {
+                                stringResource(R.string.system_ui_control_center_head_up_tile_default_label)
+                            },
+                            trailingContent = {
+                                Icon(ZToolIcons.ArrowForward, contentDescription = null)
+                            },
+                            onClick = { onOpenHeadUpSlotPicker(1) },
+                            key = "control_center_head_up_tile_slot_1"
+                        )
+                    )
+                    add(
+                        SettingItem.Action(
+                            title = stringResource(R.string.system_ui_control_center_head_up_tile_slot_2_title),
+                            summary = state.headUpTileSlot2Label.ifBlank {
+                                stringResource(R.string.system_ui_control_center_head_up_tile_default_label)
+                            },
+                            trailingContent = {
+                                Icon(ZToolIcons.ArrowForward, contentDescription = null)
+                            },
+                            onClick = { onOpenHeadUpSlotPicker(2) },
+                            key = "control_center_head_up_tile_slot_2"
+                        )
+                    )
+                }
                 add(
                     SettingItem.Switch(
                         title = stringResource(R.string.system_ui_control_center_long_press_title),
@@ -1243,6 +1311,134 @@ private fun FormatHelpDialog(
         copyButtonText = stringResource(R.string.system_ui_common_copy_example_button),
         confirmButtonText = stringResource(R.string.common_confirm)
     )
+}
+
+@Composable
+private fun HeadUpTilePickerDialog(
+    slot: Int,
+    selectedSpec: String,
+    otherSlotSpec: String,
+    options: List<HeadUpTileOption>,
+    isLoading: Boolean,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalZToolColorScheme.current
+    val scrollState = rememberScrollState()
+    ZToolDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(stringResource(R.string.system_ui_control_center_head_up_tile_picker_title, slot))
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(scrollState)
+            ) {
+                HeadUpTilePickerOptionRow(
+                    title = stringResource(R.string.system_ui_control_center_head_up_tile_default_label),
+                    subtitle = null,
+                    selected = selectedSpec.isBlank(),
+                    enabled = true,
+                    onClick = { onSelect("") }
+                )
+                when {
+                    isLoading && options.isEmpty() -> {
+                        Text(
+                            text = stringResource(R.string.system_ui_control_center_head_up_tile_loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp)
+                        )
+                    }
+                    options.isEmpty() -> {
+                        Text(
+                            text = stringResource(R.string.system_ui_control_center_head_up_tile_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp)
+                        )
+                    }
+                    else -> {
+                        options.forEach { option ->
+                            val usedByOther = option.spec == otherSlotSpec
+                            val subtitle = if (usedByOther) {
+                                stringResource(
+                                    R.string.system_ui_control_center_head_up_tile_used_by_other_slot
+                                )
+                            } else {
+                                option.spec
+                            }
+                            HeadUpTilePickerOptionRow(
+                                title = option.label,
+                                subtitle = subtitle,
+                                selected = selectedSpec == option.spec,
+                                enabled = !usedByOther,
+                                onClick = { onSelect(option.spec) }
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            ZToolTextButton(
+                onClick = onDismiss,
+                text = stringResource(R.string.common_cancel),
+                isPrimary = false
+            )
+        }
+    )
+}
+
+@Composable
+private fun HeadUpTilePickerOptionRow(
+    title: String,
+    subtitle: String?,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalZToolColorScheme.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.45f)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (selected) colors.primary else colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (selected) {
+            Icon(
+                imageVector = ZToolIcons.Check,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
 }
 
 @Composable
