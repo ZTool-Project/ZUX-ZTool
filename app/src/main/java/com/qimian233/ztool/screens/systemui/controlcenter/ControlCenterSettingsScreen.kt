@@ -80,6 +80,19 @@ private fun snapToAccuratePercent(value: Float): Int {
     return ((value / 5f).roundToInt() * 5).coerceIn(0, 100)
 }
 
+private class HeadUpTileColorCallbacks(
+    val onEnabledChanged: (Int, Boolean) -> Unit,
+    val onBgEnabledChanged: (Int, Boolean) -> Unit,
+    val onBgColorTextChanged: (Int, String) -> Unit,
+    val onBgColorEditingFinished: (Int) -> Unit,
+    val onLabelEnabledChanged: (Int, Boolean) -> Unit,
+    val onLabelColorTextChanged: (Int, String) -> Unit,
+    val onLabelColorEditingFinished: (Int) -> Unit,
+    val onSecondLabelEnabledChanged: (Int, Boolean) -> Unit,
+    val onSecondLabelColorTextChanged: (Int, String) -> Unit,
+    val onSecondLabelColorEditingFinished: (Int) -> Unit
+)
+
 @Composable
 fun ControlCenterSettingsRoute(
     title: String,
@@ -116,6 +129,20 @@ fun ControlCenterSettingsRoute(
     }
 
     val uiState by viewModel.uiState.collectAsState()
+    val headUpTileColorCallbacks = remember(viewModel) {
+        HeadUpTileColorCallbacks(
+            onEnabledChanged = viewModel::setHeadUpTileColorEnabled,
+            onBgEnabledChanged = viewModel::setHeadUpTileBgColorEnabled,
+            onBgColorTextChanged = viewModel::setHeadUpTileBgColorText,
+            onBgColorEditingFinished = viewModel::finishHeadUpTileBgColorEditing,
+            onLabelEnabledChanged = viewModel::setHeadUpTileLabelColorEnabled,
+            onLabelColorTextChanged = viewModel::setHeadUpTileLabelColorText,
+            onLabelColorEditingFinished = viewModel::finishHeadUpTileLabelColorEditing,
+            onSecondLabelEnabledChanged = viewModel::setHeadUpTileSecondLabelColorEnabled,
+            onSecondLabelColorTextChanged = viewModel::setHeadUpTileSecondLabelColorText,
+            onSecondLabelColorEditingFinished = viewModel::finishHeadUpTileSecondLabelColorEditing
+        )
+    }
 
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
@@ -154,6 +181,7 @@ fun ControlCenterSettingsRoute(
             onCustomSecondLabelColorChanged = viewModel::setCustomSecondLabelColor,
             onCustomSecondLabelActiveColorTextChanged = viewModel::setCustomSecondLabelActiveColorText,
             onCustomSecondLabelActiveColorEditingFinished = viewModel::finishCustomSecondLabelActiveColorEditing,
+            headUpTileColorCallbacks = headUpTileColorCallbacks,
             onNoTileLabelsChanged = viewModel::setNoTileLabels,
             onMediaOutputDialogCenterChanged = viewModel::setMediaOutputDialogCenter,
             onMediaOutputDialogColorChanged = viewModel::setMediaOutputDialogColor,
@@ -263,6 +291,7 @@ private fun ControlCenterSettingsScreen(
     onCustomSecondLabelColorChanged: (Boolean) -> Unit,
     onCustomSecondLabelActiveColorTextChanged: (String) -> Unit,
     onCustomSecondLabelActiveColorEditingFinished: () -> Unit,
+    headUpTileColorCallbacks: HeadUpTileColorCallbacks,
     onNoTileLabelsChanged: (Boolean) -> Unit,
     onMediaOutputDialogCenterChanged: (Boolean) -> Unit,
     onMediaOutputDialogColorChanged: (Boolean) -> Unit,
@@ -355,6 +384,7 @@ private fun ControlCenterSettingsScreen(
                         onCustomSecondLabelColorChanged = onCustomSecondLabelColorChanged,
                         onCustomSecondLabelActiveColorTextChanged = onCustomSecondLabelActiveColorTextChanged,
                         onCustomSecondLabelActiveColorEditingFinished = onCustomSecondLabelActiveColorEditingFinished,
+                        headUpTileColorCallbacks = headUpTileColorCallbacks,
                         onNoTileLabelsChanged = onNoTileLabelsChanged,
                         onMediaOutputDialogCenterChanged = onMediaOutputDialogCenterChanged,
                         onMediaOutputDialogColorChanged = onMediaOutputDialogColorChanged,
@@ -415,6 +445,7 @@ private fun controlCenterSettingsSections(
     onCustomSecondLabelColorChanged: (Boolean) -> Unit,
     onCustomSecondLabelActiveColorTextChanged: (String) -> Unit,
     onCustomSecondLabelActiveColorEditingFinished: () -> Unit,
+    headUpTileColorCallbacks: HeadUpTileColorCallbacks,
     onNoTileLabelsChanged: (Boolean) -> Unit,
     onMediaOutputDialogCenterChanged: (Boolean) -> Unit,
     onMediaOutputDialogColorChanged: (Boolean) -> Unit,
@@ -691,6 +722,130 @@ private fun controlCenterSettingsSections(
                                 key = "control_center_custom_second_label_active_color"
                             )
                         )
+                    }
+                    add(
+                        SettingItem.Switch(
+                            title = stringResource(R.string.system_ui_control_center_custom_head_up_1_color_title),
+                            summary = stringResource(R.string.system_ui_control_center_custom_head_up_1_color_summary),
+                            checked = state.headUpTile1Color.enabled,
+                            onCheckedChange = { headUpTileColorCallbacks.onEnabledChanged(1, it) },
+                            key = "control_center_custom_head_up_1_color"
+                        )
+                    )
+                    if (state.headUpTile1Color.enabled) {
+                        addHeadUpColorChannelSwitch(
+                            titleRes = R.string.system_ui_control_center_custom_head_up_1_bg_color_title,
+                            checked = state.headUpTile1Color.bgEnabled,
+                            onCheckedChange = { headUpTileColorCallbacks.onBgEnabledChanged(1, it) },
+                            key = "control_center_custom_head_up_1_bg_color"
+                        )
+                        if (state.headUpTile1Color.bgEnabled) {
+                            addHeadUpColorChannelInput(
+                                labelRes = R.string.system_ui_control_center_custom_head_up_1_bg_active_color_title,
+                                summaryRes = R.string.system_ui_common_custom_qs_active_color_summary,
+                                value = state.headUpTile1Color.bgColorText,
+                                defaultText = "BFADD8E6",
+                                onValueChange = { headUpTileColorCallbacks.onBgColorTextChanged(1, it) },
+                                onEditingFinished = { headUpTileColorCallbacks.onBgColorEditingFinished(1) },
+                                key = "control_center_custom_head_up_1_bg_active_color"
+                            )
+                        }
+                        addHeadUpColorChannelSwitch(
+                            titleRes = R.string.system_ui_control_center_custom_head_up_1_label_color_title,
+                            checked = state.headUpTile1Color.labelEnabled,
+                            onCheckedChange = { headUpTileColorCallbacks.onLabelEnabledChanged(1, it) },
+                            key = "control_center_custom_head_up_1_label_color"
+                        )
+                        if (state.headUpTile1Color.labelEnabled) {
+                            addHeadUpColorChannelInput(
+                                labelRes = R.string.system_ui_control_center_custom_head_up_1_label_active_color_title,
+                                summaryRes = R.string.system_ui_control_center_custom_label_active_color_summary,
+                                value = state.headUpTile1Color.labelColorText,
+                                defaultText = "FFFFFFFF",
+                                onValueChange = { headUpTileColorCallbacks.onLabelColorTextChanged(1, it) },
+                                onEditingFinished = { headUpTileColorCallbacks.onLabelColorEditingFinished(1) },
+                                key = "control_center_custom_head_up_1_label_active_color"
+                            )
+                        }
+                        addHeadUpColorChannelSwitch(
+                            titleRes = R.string.system_ui_control_center_custom_head_up_1_second_label_color_title,
+                            checked = state.headUpTile1Color.secondLabelEnabled,
+                            onCheckedChange = { headUpTileColorCallbacks.onSecondLabelEnabledChanged(1, it) },
+                            key = "control_center_custom_head_up_1_second_label_color"
+                        )
+                        if (state.headUpTile1Color.secondLabelEnabled) {
+                            addHeadUpColorChannelInput(
+                                labelRes = R.string.system_ui_control_center_custom_head_up_1_second_label_active_color_title,
+                                summaryRes = R.string.system_ui_control_center_custom_second_label_active_color_summary,
+                                value = state.headUpTile1Color.secondLabelColorText,
+                                defaultText = "BFFFFFFF",
+                                onValueChange = { headUpTileColorCallbacks.onSecondLabelColorTextChanged(1, it) },
+                                onEditingFinished = { headUpTileColorCallbacks.onSecondLabelColorEditingFinished(1) },
+                                key = "control_center_custom_head_up_1_second_label_active_color"
+                            )
+                        }
+                    }
+                    add(
+                        SettingItem.Switch(
+                            title = stringResource(R.string.system_ui_control_center_custom_head_up_2_color_title),
+                            summary = stringResource(R.string.system_ui_control_center_custom_head_up_2_color_summary),
+                            checked = state.headUpTile2Color.enabled,
+                            onCheckedChange = { headUpTileColorCallbacks.onEnabledChanged(2, it) },
+                            key = "control_center_custom_head_up_2_color"
+                        )
+                    )
+                    if (state.headUpTile2Color.enabled) {
+                        addHeadUpColorChannelSwitch(
+                            titleRes = R.string.system_ui_control_center_custom_head_up_2_bg_color_title,
+                            checked = state.headUpTile2Color.bgEnabled,
+                            onCheckedChange = { headUpTileColorCallbacks.onBgEnabledChanged(2, it) },
+                            key = "control_center_custom_head_up_2_bg_color"
+                        )
+                        if (state.headUpTile2Color.bgEnabled) {
+                            addHeadUpColorChannelInput(
+                                labelRes = R.string.system_ui_control_center_custom_head_up_2_bg_active_color_title,
+                                summaryRes = R.string.system_ui_common_custom_qs_active_color_summary,
+                                value = state.headUpTile2Color.bgColorText,
+                                defaultText = "BFADD8E6",
+                                onValueChange = { headUpTileColorCallbacks.onBgColorTextChanged(2, it) },
+                                onEditingFinished = { headUpTileColorCallbacks.onBgColorEditingFinished(2) },
+                                key = "control_center_custom_head_up_2_bg_active_color"
+                            )
+                        }
+                        addHeadUpColorChannelSwitch(
+                            titleRes = R.string.system_ui_control_center_custom_head_up_2_label_color_title,
+                            checked = state.headUpTile2Color.labelEnabled,
+                            onCheckedChange = { headUpTileColorCallbacks.onLabelEnabledChanged(2, it) },
+                            key = "control_center_custom_head_up_2_label_color"
+                        )
+                        if (state.headUpTile2Color.labelEnabled) {
+                            addHeadUpColorChannelInput(
+                                labelRes = R.string.system_ui_control_center_custom_head_up_2_label_active_color_title,
+                                summaryRes = R.string.system_ui_control_center_custom_label_active_color_summary,
+                                value = state.headUpTile2Color.labelColorText,
+                                defaultText = "FFFFFFFF",
+                                onValueChange = { headUpTileColorCallbacks.onLabelColorTextChanged(2, it) },
+                                onEditingFinished = { headUpTileColorCallbacks.onLabelColorEditingFinished(2) },
+                                key = "control_center_custom_head_up_2_label_active_color"
+                            )
+                        }
+                        addHeadUpColorChannelSwitch(
+                            titleRes = R.string.system_ui_control_center_custom_head_up_2_second_label_color_title,
+                            checked = state.headUpTile2Color.secondLabelEnabled,
+                            onCheckedChange = { headUpTileColorCallbacks.onSecondLabelEnabledChanged(2, it) },
+                            key = "control_center_custom_head_up_2_second_label_color"
+                        )
+                        if (state.headUpTile2Color.secondLabelEnabled) {
+                            addHeadUpColorChannelInput(
+                                labelRes = R.string.system_ui_control_center_custom_head_up_2_second_label_active_color_title,
+                                summaryRes = R.string.system_ui_control_center_custom_second_label_active_color_summary,
+                                value = state.headUpTile2Color.secondLabelColorText,
+                                defaultText = "BFFFFFFF",
+                                onValueChange = { headUpTileColorCallbacks.onSecondLabelColorTextChanged(2, it) },
+                                onEditingFinished = { headUpTileColorCallbacks.onSecondLabelColorEditingFinished(2) },
+                                key = "control_center_custom_head_up_2_second_label_active_color"
+                            )
+                        }
                     }
                     add(
                         SettingItem.Switch(
@@ -1112,5 +1267,50 @@ private fun RestartScopeDialog(
         dismissButton = {
             ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
         }
+    )
+}
+
+@Composable
+private fun MutableList<SettingItem>.addHeadUpColorChannelSwitch(
+    titleRes: Int,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    key: String
+) {
+    add(
+        SettingItem.Switch(
+            title = stringResource(titleRes),
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            key = key
+        )
+    )
+}
+
+@Composable
+private fun MutableList<SettingItem>.addHeadUpColorChannelInput(
+    labelRes: Int,
+    summaryRes: Int,
+    value: String,
+    defaultText: String,
+    onValueChange: (String) -> Unit,
+    onEditingFinished: () -> Unit,
+    key: String
+) {
+    add(
+        SettingItem.Custom(
+            content = {
+                ZToolArgbColorTextFieldRow(
+                    label = stringResource(labelRes),
+                    value = value,
+                    onValueChange = onValueChange,
+                    defaultText = defaultText,
+                    summary = stringResource(summaryRes),
+                    errorText = stringResource(R.string.system_ui_common_argb_color_input_error),
+                    onEditingFinished = onEditingFinished
+                )
+            },
+            key = key
+        )
     )
 }

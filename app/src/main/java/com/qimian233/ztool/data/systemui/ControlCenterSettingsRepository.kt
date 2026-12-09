@@ -10,6 +10,7 @@ import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.modules.systemui.misc.CustomDateFormatter
 import com.qimian233.ztool.viewmodel.ControlCenterSettingsUiState
+import com.qimian233.ztool.viewmodel.HeadUpTileColorUiState
 import java.util.Date
 
 class ControlCenterSettingsRepository(
@@ -49,6 +50,8 @@ class ControlCenterSettingsRepository(
                 KEY_CUSTOM_SECOND_LABEL_ACTIVE_COLOR_VAL,
                 DEFAULT_SECOND_LABEL_ACTIVE_COLOR
             ),
+            headUpTile1Color = loadHeadUpTileColor(1),
+            headUpTile2Color = loadHeadUpTileColor(2),
             customQsColorGeneralSwitch = prefsUtils.loadBooleanSetting(KEY_CUSTOM_QS_COLOR_GENERAL_SWITCH, false),
             notificationCenterBlurEnabled = prefsUtils.loadBooleanSetting(KEY_NOTIFICATION_CENTER_BLUR_ENABLED, false),
             notificationCenterBlurPercent = prefsUtils.loadIntegerSetting(
@@ -199,6 +202,63 @@ class ControlCenterSettingsRepository(
     fun saveCustomQsColorSwitch(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_CUSTOM_QS_COLOR_GENERAL_SWITCH, enabled)
     }
+
+    fun saveHeadUpTileColorEnabled(slot: Int, enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(keysForSlot(slot).enabled, enabled)
+    }
+
+    fun saveHeadUpTileBgColorEnabled(slot: Int, enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(keysForSlot(slot).bgEnabled, enabled)
+    }
+
+    fun saveHeadUpTileBgColor(slot: Int, color: Int) {
+        prefsUtils.saveIntegerSetting(keysForSlot(slot).bgColor, color)
+    }
+
+    fun saveHeadUpTileLabelColorEnabled(slot: Int, enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(keysForSlot(slot).labelEnabled, enabled)
+    }
+
+    fun saveHeadUpTileLabelColor(slot: Int, color: Int) {
+        prefsUtils.saveIntegerSetting(keysForSlot(slot).labelColor, color)
+    }
+
+    fun saveHeadUpTileSecondLabelColorEnabled(slot: Int, enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(keysForSlot(slot).secondLabelEnabled, enabled)
+    }
+
+    fun saveHeadUpTileSecondLabelColor(slot: Int, color: Int) {
+        prefsUtils.saveIntegerSetting(keysForSlot(slot).secondLabelColor, color)
+    }
+
+    private fun loadHeadUpTileColor(slot: Int): HeadUpTileColorUiState {
+        val keys = keysForSlot(slot)
+        return HeadUpTileColorUiState(
+            enabled = prefsUtils.loadBooleanSetting(keys.enabled, false),
+            bgEnabled = prefsUtils.loadBooleanSetting(keys.bgEnabled, false),
+            bgColor = prefsUtils.loadIntegerSetting(keys.bgColor, DEFAULT_QS_ACTIVE_COLOR),
+            labelEnabled = prefsUtils.loadBooleanSetting(keys.labelEnabled, false),
+            labelColor = prefsUtils.loadIntegerSetting(keys.labelColor, DEFAULT_LABEL_ACTIVE_COLOR),
+            secondLabelEnabled = prefsUtils.loadBooleanSetting(keys.secondLabelEnabled, false),
+            secondLabelColor = prefsUtils.loadIntegerSetting(
+                keys.secondLabelColor,
+                DEFAULT_SECOND_LABEL_ACTIVE_COLOR
+            )
+        )
+    }
+
+    private fun keysForSlot(slot: Int): HeadUpColorKeys =
+        if (slot == 1) HEAD_UP_SLOT_1_KEYS else HEAD_UP_SLOT_2_KEYS
+
+    private data class HeadUpColorKeys(
+        val enabled: String,
+        val bgEnabled: String,
+        val bgColor: String,
+        val labelEnabled: String,
+        val labelColor: String,
+        val secondLabelEnabled: String,
+        val secondLabelColor: String
+    )
 
     fun saveNotificationCenterBlurEnabled(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_NOTIFICATION_CENTER_BLUR_ENABLED, enabled)
@@ -356,6 +416,42 @@ class ControlCenterSettingsRepository(
         private val KEY_CUSTOM_QS_ACTIVE_COLOR_VAL = PreferenceKeys.CUSTOM_QS_ACTIVE_COLOR_VAL.name
         private val KEY_CUSTOM_LABEL_ACTIVE_COLOR_VAL = PreferenceKeys.CUSTOM_LABEL_ACTIVE_COLOR_VAL.name
         private val KEY_CUSTOM_SECOND_LABEL_ACTIVE_COLOR_VAL = PreferenceKeys.CUSTOM_SECOND_LABEL_ACTIVE_COLOR_VAL.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_1_COLOR = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_COLOR.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_1_BG_COLOR = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_BG_COLOR.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_1_BG_COLOR_VAL = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_BG_COLOR_VAL.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR_VAL = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR_VAL.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR =
+            PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR_VAL =
+            PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR_VAL.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_2_COLOR = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_COLOR.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_2_BG_COLOR = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_BG_COLOR.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_2_BG_COLOR_VAL = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_BG_COLOR_VAL.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR_VAL = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR_VAL.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR =
+            PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR.name
+        private val KEY_CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR_VAL =
+            PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR_VAL.name
+        private val HEAD_UP_SLOT_1_KEYS = HeadUpColorKeys(
+            enabled = KEY_CUSTOM_HEAD_UP_TILE_1_COLOR,
+            bgEnabled = KEY_CUSTOM_HEAD_UP_TILE_1_BG_COLOR,
+            bgColor = KEY_CUSTOM_HEAD_UP_TILE_1_BG_COLOR_VAL,
+            labelEnabled = KEY_CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR,
+            labelColor = KEY_CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR_VAL,
+            secondLabelEnabled = KEY_CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR,
+            secondLabelColor = KEY_CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR_VAL
+        )
+        private val HEAD_UP_SLOT_2_KEYS = HeadUpColorKeys(
+            enabled = KEY_CUSTOM_HEAD_UP_TILE_2_COLOR,
+            bgEnabled = KEY_CUSTOM_HEAD_UP_TILE_2_BG_COLOR,
+            bgColor = KEY_CUSTOM_HEAD_UP_TILE_2_BG_COLOR_VAL,
+            labelEnabled = KEY_CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR,
+            labelColor = KEY_CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR_VAL,
+            secondLabelEnabled = KEY_CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR,
+            secondLabelColor = KEY_CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR_VAL
+        )
         private val KEY_CUSTOM_QS_COLOR_GENERAL_SWITCH = PreferenceKeys.QS_COLOR.name
         private val KEY_NOTIFICATION_CENTER_BLUR_ENABLED = PreferenceKeys.NOTIFICATION_CENTER_BLUR.name
         private val KEY_NOTIFICATION_CENTER_BLUR_PERCENT = PreferenceKeys.NOTIFICATION_CENTER_BLUR_PERCENT.name

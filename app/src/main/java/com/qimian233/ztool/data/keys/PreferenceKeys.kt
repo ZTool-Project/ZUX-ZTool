@@ -224,6 +224,14 @@ object PreferenceKeys {
     val CUSTOM_QS_COLOR = BoolKey("custom_qs_color", false)
     val CUSTOM_LABEL_COLOR = BoolKey("custom_label_color", false)
     val CUSTOM_SECOND_LABEL_COLOR = BoolKey("custom_second_label_color", false)
+    val CUSTOM_HEAD_UP_TILE_1_COLOR = BoolKey("custom_head_up_tile_1_color", false)
+    val CUSTOM_HEAD_UP_TILE_1_BG_COLOR = BoolKey("custom_head_up_tile_1_bg_color", false)
+    val CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR = BoolKey("custom_head_up_tile_1_label_color", false)
+    val CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR = BoolKey("custom_head_up_tile_1_second_label_color", false)
+    val CUSTOM_HEAD_UP_TILE_2_COLOR = BoolKey("custom_head_up_tile_2_color", false)
+    val CUSTOM_HEAD_UP_TILE_2_BG_COLOR = BoolKey("custom_head_up_tile_2_bg_color", false)
+    val CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR = BoolKey("custom_head_up_tile_2_label_color", false)
+    val CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR = BoolKey("custom_head_up_tile_2_second_label_color", false)
     val CUSTOMIZE_SLIDER_STYLE_VALUE = BoolKey("customize_slider_style_value", false)
 
     // SystemUI internal backup keys
@@ -415,6 +423,12 @@ object PreferenceKeys {
     val CUSTOM_QS_ACTIVE_COLOR_VAL = IntKey("custom_qs_active_color_val", 0xbfadd8e6.toInt())
     val CUSTOM_LABEL_ACTIVE_COLOR_VAL = IntKey("custom_label_active_color_val", 0xFFFFFFFF.toInt())
     val CUSTOM_SECOND_LABEL_ACTIVE_COLOR_VAL = IntKey("custom_second_label_active_color_val", 0xbfffffff.toInt())
+    val CUSTOM_HEAD_UP_TILE_1_BG_COLOR_VAL = IntKey("custom_head_up_tile_1_bg_color_val", 0xbfadd8e6.toInt())
+    val CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR_VAL = IntKey("custom_head_up_tile_1_label_color_val", 0xFFFFFFFF.toInt())
+    val CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR_VAL = IntKey("custom_head_up_tile_1_second_label_color_val", 0xbfffffff.toInt())
+    val CUSTOM_HEAD_UP_TILE_2_BG_COLOR_VAL = IntKey("custom_head_up_tile_2_bg_color_val", 0xbfadd8e6.toInt())
+    val CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR_VAL = IntKey("custom_head_up_tile_2_label_color_val", 0xFFFFFFFF.toInt())
+    val CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR_VAL = IntKey("custom_head_up_tile_2_second_label_color_val", 0xbfffffff.toInt())
     val NOTIFICATION_CENTER_BLUR_PERCENT = IntKey("notification_center_blur_percent", 0)
     val SCREEN_ON_OFF_ANIMATION_MS = IntKey("screen_on_off_animation_ms", 400)
     val QS_PANEL_WIDTH_PERCENT = IntKey("qs_panel_width_percent", 80)
@@ -624,6 +638,10 @@ object PreferenceKeys {
         CUSTOM_CONTROL_CENTER_DATE_TEXT_SIZE_ENABLED, CUSTOM_CONTROL_CENTER_DATE_LETTER_SPACING_ENABLED,
         CUSTOM_CONTROL_CENTER_DATE_TEXT_COLOR_ENABLED, CUSTOM_CONTROL_CENTER_DATE_TEXT_BOLD,
         CUSTOM_QS_COLOR, CUSTOM_LABEL_COLOR, CUSTOM_SECOND_LABEL_COLOR,
+        CUSTOM_HEAD_UP_TILE_1_COLOR, CUSTOM_HEAD_UP_TILE_1_BG_COLOR,
+        CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR, CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR,
+        CUSTOM_HEAD_UP_TILE_2_COLOR, CUSTOM_HEAD_UP_TILE_2_BG_COLOR,
+        CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR, CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR,
         CUSTOMIZE_SLIDER_STYLE_VALUE, CUSTOMIZE_SLIDER_STYLE_PREVIOUS,
         CUSTOMIZE_SLIDER_STYLE_PREVIOUS_VALUE,
         REMOVE_BLACKLIST, ALLOW_DISPLAY_DOLBY, PERMISSION_CONTROLLER_HOOK,
@@ -702,6 +720,10 @@ object PreferenceKeys {
         TILE_ROUND_CORNER_RADIUS, HEAD_UP_ROUND_CORNER_RADIUS,
         CUSTOM_QS_ACTIVE_COLOR_VAL, CUSTOM_LABEL_ACTIVE_COLOR_VAL,
         CUSTOM_SECOND_LABEL_ACTIVE_COLOR_VAL,
+        CUSTOM_HEAD_UP_TILE_1_BG_COLOR_VAL, CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR_VAL,
+        CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR_VAL,
+        CUSTOM_HEAD_UP_TILE_2_BG_COLOR_VAL, CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR_VAL,
+        CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR_VAL,
         NOTIFICATION_CENTER_BLUR_PERCENT,
         SCREEN_ON_OFF_ANIMATION_MS,
         QS_PANEL_WIDTH_PERCENT, QS_TILE_COLUMNS, PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,

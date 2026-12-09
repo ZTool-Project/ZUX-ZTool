@@ -178,6 +178,100 @@ class ControlCenterSettingsViewModel(
         _uiState.value = _uiState.value.copy(customSecondLabelActiveColorText = value.sanitizeArgbColorText())
     }
 
+    fun setHeadUpTileColorEnabled(slot: Int, enabled: Boolean) {
+        updateHeadUpTileColor(slot) { it.copy(enabled = enabled) }
+        repository.saveHeadUpTileColorEnabled(slot, enabled)
+    }
+
+    fun setHeadUpTileBgColorEnabled(slot: Int, enabled: Boolean) {
+        val currentColor = slotState(slot).bgColor
+        updateHeadUpTileColor(slot) { it.copy(bgEnabled = enabled) }
+        repository.saveHeadUpTileBgColorEnabled(slot, enabled)
+        if (enabled) {
+            repository.saveHeadUpTileBgColor(slot, currentColor)
+        }
+    }
+
+    fun setHeadUpTileBgColorText(slot: Int, value: String) {
+        val sanitized = value.sanitizeArgbColorText()
+        updateHeadUpTileColor(slot) { it.copy(bgColorText = sanitized) }
+    }
+
+    fun finishHeadUpTileBgColorEditing(slot: Int) {
+        saveColorText(
+            text = slotState(slot).bgColorText,
+            fallback = ControlCenterSettingsRepository.DEFAULT_QS_ACTIVE_COLOR
+        ) { color, text ->
+            updateHeadUpTileColor(slot) { it.copy(bgColor = color, bgColorText = text) }
+            repository.saveHeadUpTileBgColor(slot, color)
+        }
+    }
+
+    fun setHeadUpTileLabelColorEnabled(slot: Int, enabled: Boolean) {
+        val currentColor = slotState(slot).labelColor
+        updateHeadUpTileColor(slot) { it.copy(labelEnabled = enabled) }
+        repository.saveHeadUpTileLabelColorEnabled(slot, enabled)
+        if (enabled) {
+            repository.saveHeadUpTileLabelColor(slot, currentColor)
+        }
+    }
+
+    fun setHeadUpTileLabelColorText(slot: Int, value: String) {
+        val sanitized = value.sanitizeArgbColorText()
+        updateHeadUpTileColor(slot) { it.copy(labelColorText = sanitized) }
+    }
+
+    fun finishHeadUpTileLabelColorEditing(slot: Int) {
+        saveColorText(
+            text = slotState(slot).labelColorText,
+            fallback = ControlCenterSettingsRepository.DEFAULT_LABEL_ACTIVE_COLOR
+        ) { color, text ->
+            updateHeadUpTileColor(slot) { it.copy(labelColor = color, labelColorText = text) }
+            repository.saveHeadUpTileLabelColor(slot, color)
+        }
+    }
+
+    fun setHeadUpTileSecondLabelColorEnabled(slot: Int, enabled: Boolean) {
+        val currentColor = slotState(slot).secondLabelColor
+        updateHeadUpTileColor(slot) { it.copy(secondLabelEnabled = enabled) }
+        repository.saveHeadUpTileSecondLabelColorEnabled(slot, enabled)
+        if (enabled) {
+            repository.saveHeadUpTileSecondLabelColor(slot, currentColor)
+        }
+    }
+
+    fun setHeadUpTileSecondLabelColorText(slot: Int, value: String) {
+        val sanitized = value.sanitizeArgbColorText()
+        updateHeadUpTileColor(slot) { it.copy(secondLabelColorText = sanitized) }
+    }
+
+    fun finishHeadUpTileSecondLabelColorEditing(slot: Int) {
+        saveColorText(
+            text = slotState(slot).secondLabelColorText,
+            fallback = ControlCenterSettingsRepository.DEFAULT_SECOND_LABEL_ACTIVE_COLOR
+        ) { color, text ->
+            updateHeadUpTileColor(slot) {
+                it.copy(secondLabelColor = color, secondLabelColorText = text)
+            }
+            repository.saveHeadUpTileSecondLabelColor(slot, color)
+        }
+    }
+
+    private fun slotState(slot: Int): HeadUpTileColorUiState =
+        if (slot == 1) _uiState.value.headUpTile1Color else _uiState.value.headUpTile2Color
+
+    private fun updateHeadUpTileColor(
+        slot: Int,
+        transform: (HeadUpTileColorUiState) -> HeadUpTileColorUiState
+    ) {
+        val current = _uiState.value
+        _uiState.value = if (slot == 1) {
+            current.copy(headUpTile1Color = transform(current.headUpTile1Color))
+        } else {
+            current.copy(headUpTile2Color = transform(current.headUpTile2Color))
+        }
+    }
+
     fun setCustomQsColorSwitch(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(customQsColorGeneralSwitch = enabled)
         repository.saveCustomQsColorSwitch(enabled)
@@ -387,13 +481,36 @@ private fun ControlCenterSettingsUiState.withColorText(): ControlCenterSettingsU
         customQsActiveColorText = customQsActiveColor.toArgbText(),
         customLabelActiveColorText = customLabelActiveColor.toArgbText(),
         customSecondLabelActiveColorText = customSecondLabelActiveColor.toArgbText(),
+        headUpTile1Color = headUpTile1Color.withColorText(),
+        headUpTile2Color = headUpTile2Color.withColorText(),
         noTileLabels = noTileLabels
+    )
+}
+
+private fun HeadUpTileColorUiState.withColorText(): HeadUpTileColorUiState {
+    return copy(
+        bgColorText = bgColor.toArgbText(),
+        labelColorText = labelColor.toArgbText(),
+        secondLabelColorText = secondLabelColor.toArgbText()
     )
 }
 
 private fun Int.toArgbText(): String {
     return "%08X".format(this)
 }
+
+data class HeadUpTileColorUiState(
+    val enabled: Boolean = false,
+    val bgEnabled: Boolean = false,
+    val bgColor: Int = ControlCenterSettingsRepository.DEFAULT_QS_ACTIVE_COLOR,
+    val bgColorText: String = "",
+    val labelEnabled: Boolean = false,
+    val labelColor: Int = ControlCenterSettingsRepository.DEFAULT_LABEL_ACTIVE_COLOR,
+    val labelColorText: String = "",
+    val secondLabelEnabled: Boolean = false,
+    val secondLabelColor: Int = ControlCenterSettingsRepository.DEFAULT_SECOND_LABEL_ACTIVE_COLOR,
+    val secondLabelColorText: String = ""
+)
 
 data class ControlCenterSettingsUiState(
     val customDate: Boolean = false,
@@ -426,6 +543,8 @@ data class ControlCenterSettingsUiState(
     val customQsActiveColorText: String = "",
     val customLabelActiveColorText: String = "",
     val customSecondLabelActiveColorText: String = "",
+    val headUpTile1Color: HeadUpTileColorUiState = HeadUpTileColorUiState(),
+    val headUpTile2Color: HeadUpTileColorUiState = HeadUpTileColorUiState(),
     val customQsColorGeneralSwitch: Boolean = false,
     val notificationCenterBlurEnabled: Boolean = false,
     val notificationCenterBlurPercent: Int = ControlCenterSettingsRepository.DEFAULT_NOTIFICATION_CENTER_BLUR_PERCENT,
