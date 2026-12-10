@@ -126,6 +126,7 @@ class StatusBarSettingsRepository(
             ),
             clockFormat = loadedClockFormat,
             clockPreview = buildClockPreview(loadedClockFormat),
+            clockPreviewFormatted = buildFormattedClockPreview(loadedClockFormat),
             textSize = prefsUtils.loadFloatSetting(KEY_CLOCK_TEXT_SIZE, 16.0f),
             textSizeEnabled = prefsUtils.loadBooleanSetting(KEY_CLOCK_TEXT_SIZE_ENABLED, false),
             letterSpacing = prefsUtils.loadFloatSetting(KEY_CLOCK_LETTER_SPACING, 0.1f),
@@ -153,6 +154,16 @@ class StatusBarSettingsRepository(
             chipsHideShareToApp = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_SHARE_TO_APP),
             chipsHideCastToOtherDevice = loadBool(PreferenceKeys.STATUSBAR_CHIPS_HIDE_CAST_TO_OTHER_DEVICE)
         )
+    }
+
+    fun buildFormattedClockPreview(format: String): String? {
+        if (format.isEmpty()) return null
+        return try {
+            CustomDateFormatter.format(format, Date(), context.resources)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error formatting date: $format", e)
+            null
+        }
     }
 
     fun buildClockPreview(format: String): String {

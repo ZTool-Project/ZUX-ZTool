@@ -215,11 +215,15 @@ fun ZToolIconToggleButton(
         else -> colorScheme.onSurfaceVariant
     }
     val containerColor by animateColorAsState(
-        targetValue = if (enabled) targetContainerColor else targetContainerColor.copy(alpha = 0.38f),
+        targetValue = when {
+            enabled -> targetContainerColor
+            checked -> colorScheme.onSurface.copy(alpha = 0.12f)
+            else -> targetContainerColor.copy(alpha = 0.38f)
+        },
         label = "iconToggleContainer"
     )
     val contentColor by animateColorAsState(
-        targetValue = if (enabled) targetContentColor else targetContentColor.copy(alpha = 0.38f),
+        targetValue = if (enabled) targetContentColor else colorScheme.onSurface.copy(alpha = 0.38f),
         label = "iconToggleContent"
     )
     val effectiveContainerColor = LocalSettingHighlightTint.current.compositeOver(containerColor)
@@ -231,7 +235,11 @@ fun ZToolIconToggleButton(
             .background(effectiveContainerColor)
             .then(
                 if (!checked) {
-                    Modifier.border(1.dp, colorScheme.outlineVariant, shape)
+                    Modifier.border(
+                        width = 1.dp,
+                        color = colorScheme.outlineVariant.copy(alpha = if (enabled) 1f else 0.38f),
+                        shape = shape
+                    )
                 } else {
                     Modifier
                 }

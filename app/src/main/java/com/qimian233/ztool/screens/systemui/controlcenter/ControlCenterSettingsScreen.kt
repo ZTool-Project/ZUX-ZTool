@@ -7,19 +7,15 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,15 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -49,17 +39,14 @@ import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemui.ControlCenterSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
-import com.qimian233.ztool.ui.components.HighlightableSettingRow
 import com.qimian233.ztool.ui.components.QuickHelpExample
 import com.qimian233.ztool.ui.components.QuickHelpItem
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
-import com.qimian233.ztool.ui.components.ZToolArgbColorTextFieldRow
-import com.qimian233.ztool.ui.components.ZToolButton
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
-import com.qimian233.ztool.ui.components.ZToolIconToggleButton
-import com.qimian233.ztool.ui.components.ZToolOutlinedTextField
+import com.qimian233.ztool.ui.components.ZToolFormatStyleEditor
+import com.qimian233.ztool.ui.components.ZToolFormatStyleToggle
 import com.qimian233.ztool.ui.components.ZToolPopupMenuSettingRow
 import com.qimian233.ztool.ui.components.ZToolQuickHelpDialog
 import com.qimian233.ztool.ui.components.ZToolScaffold
@@ -67,14 +54,11 @@ import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolSwitchRow
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
-import com.qimian233.ztool.ui.components.parseArgbColorOrNull
+import com.qimian233.ztool.ui.components.customFormatStyleDetailItems
 import com.qimian233.ztool.ui.icons.ZToolIcons
-import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
-import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.viewmodel.ControlCenterSettingsUiState
 import com.qimian233.ztool.viewmodel.ControlCenterSettingsViewModel
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val SLIDER_ROUND_CORNER_MIN_RADIUS = 0
@@ -560,63 +544,24 @@ private fun controlCenterSettingsSections(
                         key = "control_center_custom_date_setting"
                     )
                 )
-                if (state.customDate) {
-                    if (state.letterSpacingEnabled) {
-                        add(
-                            SettingItem.Slider(
-                                title = stringResource(
-                                    R.string.system_ui_control_center_date_letter_spacing_label
-                                ),
-                                value = state.letterSpacing,
-                                valueText = "%.1f".format(state.letterSpacing),
-                                valueRange = 0f..2f,
-                                steps = 19,
-                                onValueChange = onLetterSpacingChanged,
-                                key = "dyn_control_center_clock_letter_spacing_slider"
-                            )
-                        )
-                    }
-                    if (state.controlCenterTextColorEnabled) {
-                        add(
-                            SettingItem.Custom(
-                                key = "control_center_custom_clock_text_color_picker",
-                                content = {
-                                    ZToolArgbColorTextFieldRow(
-                                        label = stringResource(R.string.system_ui_common_select_font_color_title),
-                                        value = state.controlCenterTextColorText,
-                                        onValueChange = onControlCenterClockColorChange,
-                                        defaultText = "FFFFFFFF",
-                                        summary = stringResource(
-                                            R.string.system_ui_common_custom_qs_active_color_summary
-                                        ),
-                                        errorText = stringResource(
-                                            R.string.system_ui_common_argb_color_input_error
-                                        ),
-                                        onEditingFinished = onFinishControlCenterClockTextColorEditing
-                                    )
-                                }
-                            )
-                        )
-                    }
-                    if (state.textSizeEnabled) {
-                        add(
-                            SettingItem.Slider(
-                                title = stringResource(
-                                    R.string.system_ui_control_center_date_text_size_label
-                                ),
-                                value = state.textSize,
-                                valueText = stringResource(
-                                    R.string.system_ui_common_sp_unit,
-                                    state.textSize
-                                ),
-                                valueRange = 10f..30f,
-                                steps = 39,
-                                onValueChange = onTextSizeChanged,
-                                key = "dyn_control_center_clock_text_size_slider"
-                            )
-                        )
-                    }
-                }
+                addAll(
+                    customFormatStyleDetailItems(
+                        enabled = state.customDate,
+                        letterSpacingActive = state.letterSpacingEnabled,
+                        letterSpacing = state.letterSpacing,
+                        onLetterSpacingChanged = onLetterSpacingChanged,
+                        letterSpacingSliderKey = "dyn_control_center_clock_letter_spacing_slider",
+                        textColorActive = state.controlCenterTextColorEnabled,
+                        textColorText = state.controlCenterTextColorText,
+                        onTextColorTextChanged = onControlCenterClockColorChange,
+                        onTextColorEditingFinished = onFinishControlCenterClockTextColorEditing,
+                        textColorPickerKey = "dyn_control_center_clock_text_color_picker",
+                        textSizeActive = state.textSizeEnabled,
+                        textSize = state.textSize,
+                        onTextSizeChanged = onTextSizeChanged,
+                        textSizeSliderKey = "dyn_control_center_clock_text_size_slider"
+                    )
+                )
             }
         )
     )
@@ -687,186 +632,51 @@ private fun CustomDateSettingsContent(
         onCheckedChange = onCustomDateChanged
     )
     if (state.customDate) {
-        CustomDateConfig(
-            state = state,
+        ZToolFormatStyleEditor(
+            format = state.dateFormat,
+            onFormatChanged = onDateFormatChanged,
+            formatLabel = stringResource(R.string.system_ui_control_center_controller_date_format),
+            onSaveFormat = onSaveDateFormat,
             onShowFormatHelp = onShowFormatHelp,
-            onDateFormatChanged = onDateFormatChanged,
-            onSaveDateFormat = onSaveDateFormat,
-            onTextBoldChanged = onTextBoldChanged,
-            onLetterSpacingEnabledChanged = onLetterSpacingEnabledChanged,
-            onTextColorEnabledChanged = onTextColorEnabledChanged,
-            onTextSizeEnabledChanged = onTextSizeEnabledChanged
+            previewFallbackText = state.datePreview,
+            previewFormattedText = state.datePreviewFormatted,
+            bold = ZToolFormatStyleToggle(
+                checked = state.textBold,
+                onCheckedChange = onTextBoldChanged,
+                contentDescription = stringResource(
+                    R.string.system_ui_control_center_custom_clock_text_bold_title
+                ),
+                highlightKey = "control_center_custom_clock_text_bold"
+            ),
+            letterSpacing = ZToolFormatStyleToggle(
+                checked = state.letterSpacingEnabled,
+                onCheckedChange = onLetterSpacingEnabledChanged,
+                contentDescription = stringResource(
+                    R.string.system_ui_control_center_custom_clock_letter_spacing_title
+                ),
+                highlightKey = "control_center_custom_clock_letter_spacing"
+            ),
+            textColor = ZToolFormatStyleToggle(
+                checked = state.controlCenterTextColorEnabled,
+                onCheckedChange = onTextColorEnabledChanged,
+                contentDescription = stringResource(
+                    R.string.system_ui_control_center_custom_clock_text_color_title
+                ),
+                highlightKey = "control_center_custom_clock_text_color"
+            ),
+            textSize = ZToolFormatStyleToggle(
+                checked = state.textSizeEnabled,
+                onCheckedChange = onTextSizeEnabledChanged,
+                contentDescription = stringResource(
+                    R.string.system_ui_control_center_custom_clock_text_size_title
+                ),
+                highlightKey = "control_center_custom_clock_text_size"
+            ),
+            letterSpacingValue = state.letterSpacing,
+            textColorValue = state.controlCenterTextColor,
+            textColorText = state.controlCenterTextColorText,
+            textSizeValue = state.textSize
         )
-    }
-}
-
-@Composable
-private fun CustomDateConfig(
-    state: ControlCenterSettingsUiState,
-    onShowFormatHelp: () -> Unit,
-    onDateFormatChanged: (String) -> Unit,
-    onSaveDateFormat: () -> Unit,
-    onTextBoldChanged: (Boolean) -> Unit,
-    onLetterSpacingEnabledChanged: (Boolean) -> Unit,
-    onTextColorEnabledChanged: (Boolean) -> Unit,
-    onTextSizeEnabledChanged: (Boolean) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ZToolOutlinedTextField(
-                value = state.dateFormat,
-                onValueChange = onDateFormatChanged,
-                modifier = Modifier.weight(1f),
-                label = stringResource(R.string.system_ui_control_center_controller_date_format),
-                singleLine = true
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            ZToolButton(onClick = onSaveDateFormat) {
-                Text(stringResource(R.string.system_ui_common_save))
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            ZToolButton(
-                onClick = onShowFormatHelp,
-                isPrimary = false
-            ) {
-                Text(stringResource(R.string.system_ui_common_tooltip_content_description))
-            }
-        }
-        val formattedPreview = state.datePreviewFormatted
-        if (formattedPreview != null) {
-            val previewColor = if (state.controlCenterTextColorEnabled) {
-                state.controlCenterTextColorText.parseArgbColorOrNull()
-                    ?: Color(state.controlCenterTextColor)
-            } else {
-                LocalZToolColorScheme.current.onSurface
-            }
-            val surfaceColor = if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
-                LocalZToolColorScheme.current.surfaceContainer
-            } else {
-                LocalZToolColorScheme.current.surfaceContainerHigh
-            }
-            val needsBackdrop = state.controlCenterTextColorEnabled &&
-                abs(previewColor.luminance() - surfaceColor.luminance()) < 0.25f
-
-            Row(
-                modifier = Modifier.padding(top = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.system_ui_preview_display, ""),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocalZToolColorScheme.current.onSurfaceVariant
-                )
-                Box(
-                    modifier = if (needsBackdrop) {
-                        Modifier
-                            .background(
-                                color = if (previewColor.luminance() > 0.5f) {
-                                    Color(0xCC1E1E1E)
-                                } else {
-                                    Color(0xCCF2F2F2)
-                                },
-                                shape = RoundedCornerShape(6.dp)
-                            )
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    } else {
-                        Modifier
-                    }
-                ) {
-                    Text(
-                        text = formattedPreview,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = if (state.textBold) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = if (state.textSizeEnabled) {
-                                state.textSize.sp
-                            } else {
-                                MaterialTheme.typography.bodyMedium.fontSize
-                            },
-                            letterSpacing = if (state.letterSpacingEnabled) {
-                                (state.letterSpacing * 0.1f).em
-                            } else {
-                                TextUnit.Unspecified
-                            },
-                            color = previewColor
-                        )
-                    )
-                }
-            }
-        } else {
-            Text(
-                text = state.datePreview,
-                style = MaterialTheme.typography.bodyMedium,
-                color = LocalZToolColorScheme.current.onSurfaceVariant,
-                modifier = Modifier.padding(top = 12.dp)
-            )
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            HighlightableSettingRow(
-                highlightKey = "control_center_custom_clock_text_bold",
-                fillMaxWidth = false,
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                ZToolIconToggleButton(
-                    checked = state.textBold,
-                    onCheckedChange = onTextBoldChanged,
-                    icon = ZToolIcons.FormatBold,
-                    contentDescription = stringResource(
-                        R.string.system_ui_control_center_custom_clock_text_bold_title
-                    )
-                )
-            }
-            HighlightableSettingRow(
-                highlightKey = "control_center_custom_clock_letter_spacing",
-                fillMaxWidth = false,
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                ZToolIconToggleButton(
-                    checked = state.letterSpacingEnabled,
-                    onCheckedChange = onLetterSpacingEnabledChanged,
-                    icon = ZToolIcons.FormatLetterSpacing,
-                    contentDescription = stringResource(
-                        R.string.system_ui_control_center_custom_clock_letter_spacing_title
-                    )
-                )
-            }
-            HighlightableSettingRow(
-                highlightKey = "control_center_custom_clock_text_color",
-                fillMaxWidth = false,
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                ZToolIconToggleButton(
-                    checked = state.controlCenterTextColorEnabled,
-                    onCheckedChange = onTextColorEnabledChanged,
-                    icon = ZToolIcons.Colorize,
-                    contentDescription = stringResource(
-                        R.string.system_ui_control_center_custom_clock_text_color_title
-                    )
-                )
-            }
-            HighlightableSettingRow(
-                highlightKey = "control_center_custom_clock_text_size",
-                fillMaxWidth = false,
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                ZToolIconToggleButton(
-                    checked = state.textSizeEnabled,
-                    onCheckedChange = onTextSizeEnabledChanged,
-                    icon = ZToolIcons.FormatSize,
-                    contentDescription = stringResource(
-                        R.string.system_ui_control_center_custom_clock_text_size_title
-                    )
-                )
-            }
-        }
     }
 }
 

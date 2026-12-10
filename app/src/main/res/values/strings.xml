@@ -937,8 +937,8 @@
     <string name="system_ui_control_center_custom_clock_letter_spacing_title">修改字间距</string>
     <string name="system_ui_control_center_custom_clock_text_color_title">修改字体颜色</string>
     <string name="system_ui_control_center_custom_clock_text_bold_title">启用粗体显示</string>
-    <string name="system_ui_control_center_date_letter_spacing_label">字间距</string>
-    <string name="system_ui_control_center_date_text_size_label">字体大小</string>
+    <string name="system_ui_common_letter_spacing_label">字间距</string>
+    <string name="system_ui_common_text_size_label">字体大小</string>
     <string name="system_ui_control_center_controller_date_format">输入时间格式</string>
     <string name="system_ui_control_center_page_title">控制中心</string>
     <string name="system_ui_control_center_title_suffix">\ - 控制中心设置</string>

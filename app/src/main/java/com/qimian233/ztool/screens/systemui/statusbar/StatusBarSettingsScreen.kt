@@ -64,17 +64,18 @@ import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolArgbColorTextFieldRow
-import com.qimian233.ztool.ui.components.ZToolButton
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolFormatStyleEditor
+import com.qimian233.ztool.ui.components.ZToolFormatStyleToggle
 import com.qimian233.ztool.ui.components.ZToolQuickHelpDialog
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolSliderRow
 import com.qimian233.ztool.ui.components.ZToolSwitchRow
 import com.qimian233.ztool.ui.components.ZToolTextButton
-import com.qimian233.ztool.ui.components.ZToolTextInputRow
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.components.customFormatStyleDetailItems
 import com.qimian233.ztool.viewmodel.BatteryColorSlot
 import com.qimian233.ztool.viewmodel.StatusBarSettingsUiState
 import com.qimian233.ztool.viewmodel.StatusBarSettingsViewModel
@@ -492,115 +493,82 @@ private fun statusBarSettingsSections(
                                 onCheckedChange = onCustomClockChanged
                             )
                             if (state.customClock) {
-                                CustomClockConfig(
-                                    clockFormat = state.clockFormat,
-                                    clockPreview = state.clockPreview,
+                                ZToolFormatStyleEditor(
+                                    format = state.clockFormat,
+                                    onFormatChanged = onClockFormatChanged,
+                                    formatLabel = stringResource(R.string.system_ui_status_bar_clock_format_hint),
+                                    onSaveFormat = onSaveClockFormat,
                                     onShowFormatHelp = onShowFormatHelp,
-                                    onClockFormatChanged = onClockFormatChanged,
-                                    onSaveClockFormat = onSaveClockFormat
+                                    previewFallbackText = state.clockPreview,
+                                    previewFormattedText = state.clockPreviewFormatted,
+                                    bold = ZToolFormatStyleToggle(
+                                        checked = state.textBold,
+                                        onCheckedChange = onTextBoldChanged,
+                                        contentDescription = stringResource(
+                                            R.string.system_ui_status_bar_text_bold_title
+                                        ),
+                                        highlightKey = "status_bar_clock_text_bold"
+                                    ),
+                                    letterSpacing = ZToolFormatStyleToggle(
+                                        checked = state.letterSpacingEnabled,
+                                        onCheckedChange = onLetterSpacingEnabledChanged,
+                                        contentDescription = stringResource(
+                                            R.string.system_ui_status_bar_letter_spacing_title
+                                        ),
+                                        highlightKey = "status_bar_clock_letter_spacing"
+                                    ),
+                                    textColor = ZToolFormatStyleToggle(
+                                        checked = state.textColorEnabled,
+                                        onCheckedChange = onTextColorEnabledChanged,
+                                        contentDescription = stringResource(
+                                            R.string.system_ui_status_bar_text_color_title
+                                        ),
+                                        highlightKey = "status_bar_clock_text_color",
+                                        enabled = !state.clockRedOneHour
+                                    ),
+                                    textSize = ZToolFormatStyleToggle(
+                                        checked = state.textSizeEnabled,
+                                        onCheckedChange = onTextSizeEnabledChanged,
+                                        contentDescription = stringResource(
+                                            R.string.system_ui_status_bar_text_size_title
+                                        ),
+                                        highlightKey = "status_bar_clock_text_size"
+                                    ),
+                                    letterSpacingValue = state.letterSpacing,
+                                    textColorValue = state.textColor,
+                                    textColorText = state.textColorText,
+                                    textSizeValue = state.textSize,
+                                    styleNotice = if (state.clockRedOneHour) {
+                                        stringResource(
+                                            R.string.system_ui_status_bar_text_color_disabled_by_red_one_summary
+                                        )
+                                    } else {
+                                        null
+                                    }
                                 )
                             }
                         },
                         key = "status_bar_custom_clock"
                     )
                 )
-                if (state.customClock) {
-                    add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_status_bar_text_size_title),
-                            checked = state.textSizeEnabled,
-                            onCheckedChange = onTextSizeEnabledChanged,
-                            key = "status_bar_clock_text_size"
-                        )
+                addAll(
+                    customFormatStyleDetailItems(
+                        enabled = state.customClock,
+                        letterSpacingActive = state.letterSpacingEnabled,
+                        letterSpacing = state.letterSpacing,
+                        onLetterSpacingChanged = onLetterSpacingChanged,
+                        letterSpacingSliderKey = "dyn_status_bar_clock_letter_spacing_slider",
+                        textColorActive = state.textColorEnabled && !state.clockRedOneHour,
+                        textColorText = state.textColorText,
+                        onTextColorTextChanged = onClockTextColorChanged,
+                        onTextColorEditingFinished = onClockTextColorEditingFinished,
+                        textColorPickerKey = "dyn_status_bar_clock_text_color_picker",
+                        textSizeActive = state.textSizeEnabled,
+                        textSize = state.textSize,
+                        onTextSizeChanged = onTextSizeChanged,
+                        textSizeSliderKey = "dyn_status_bar_clock_text_size_slider"
                     )
-                }
-                if (state.textSizeEnabled) {
-                    add(
-                        SettingItem.Custom(
-                            key = "dyn_status_bar_clock_text_size_slider",
-                            content = {
-                                ClockFormatSlider(
-                                    value = state.textSize,
-                                    valueText = stringResource(R.string.system_ui_common_sp_unit, state.textSize),
-                                    valueRange = 10f..30f,
-                                    steps = 39,
-                                    onValueChanged = onTextSizeChanged
-                                )
-                            }
-                        )
-                    )
-                }
-                if (state.customClock) {
-                    add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_status_bar_letter_spacing_title),
-                            checked = state.letterSpacingEnabled,
-                            onCheckedChange = onLetterSpacingEnabledChanged,
-                            key = "status_bar_clock_letter_spacing"
-                        )
-                    )
-                }
-                if (state.letterSpacingEnabled) {
-                    add(
-                        SettingItem.Custom(
-                            key = "dyn_status_bar_clock_letter_spacing_slider",
-                            content = {
-                                ClockFormatSlider(
-                                    value = state.letterSpacing,
-                                    valueText = "%.1f".format(state.letterSpacing),
-                                    valueRange = 0f..2f,
-                                    steps = 19,
-                                    onValueChanged = onLetterSpacingChanged
-                                )
-                            }
-                        )
-                    )
-                }
-                if (state.customClock) {
-                    add(
-                        SettingItem.Custom(
-                            key = "status_bar_clock_text_bold",
-                            content = {
-                                ZToolSwitchRow(
-                                    title = stringResource(R.string.system_ui_status_bar_text_bold_title),
-                                    summary = null,
-                                    checked = state.textBold,
-                                    onCheckedChange = onTextBoldChanged
-                                )
-                            }
-                        )
-                    )
-                    add(
-                        SettingItem.Custom(
-                            key = "status_bar_clock_text_color",
-                            content = {
-                                ZToolSwitchRow(
-                                    title = stringResource(R.string.system_ui_status_bar_text_color_title),
-                                    summary = if (state.clockRedOneHour) {
-                                        stringResource(R.string.system_ui_status_bar_text_color_disabled_by_red_one_summary)
-                                    } else {
-                                        "#%08X".format(state.textColor)
-                                    },
-                                    checked = state.textColorEnabled,
-                                    onCheckedChange = onTextColorEnabledChanged,
-                                    enabled = !state.clockRedOneHour
-                                )
-                                if (state.textColorEnabled) {
-                                    ZToolArgbColorTextFieldRow(
-                                        label = stringResource(R.string.system_ui_common_select_font_color_title),
-                                        value = state.textColorText,
-                                        onValueChange = onClockTextColorChanged,
-                                        defaultText = "FFFFFFFF",
-                                        summary = stringResource(R.string.system_ui_common_custom_qs_active_color_summary),
-                                        errorText = stringResource(R.string.system_ui_common_argb_color_input_error),
-                                        enabled = !state.clockRedOneHour,
-                                        onEditingFinished = onClockTextColorEditingFinished
-                                    )
-                                }
-                            }
-                        )
-                    )
-                }
+                )
             }
         ),
         SettingSection(
@@ -1200,69 +1168,6 @@ private fun BatteryStylePreviewIcon(
 
 private const val BATTERY_STYLE_PREVIEW_LEVEL = 72
 private const val PREVIEW_GLYPH_HEIGHT_FILL = 0.90f
-@Composable
-private fun CustomClockConfig(
-    clockFormat: String,
-    clockPreview: String,
-    onShowFormatHelp: () -> Unit,
-    onClockFormatChanged: (String) -> Unit,
-    onSaveClockFormat: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ZToolTextInputRow(
-                value = clockFormat,
-                onValueChange = onClockFormatChanged,
-                modifier = Modifier.weight(1f),
-                label = stringResource(R.string.system_ui_status_bar_clock_format_hint),
-                singleLine = true,
-                horizontalPadding = 0.dp
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            ZToolButton(onClick = onSaveClockFormat) {
-                Text(stringResource(R.string.system_ui_common_save))
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            ZToolButton(
-                onClick = onShowFormatHelp,
-                isPrimary = false
-            ) {
-                Text(stringResource(R.string.system_ui_common_tooltip_content_description))
-            }
-        }
-        Text(
-            text = clockPreview,
-            style = MaterialTheme.typography.bodyMedium,
-            color = LocalZToolColorScheme.current.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-    }
-}
-
-@Composable
-/**
- * Slider-only body for the clock format sub-rows; the enabling switch is a separate
- * SettingItem.Switch so the row heights stay under the shared funnel's control.
- */
-private fun ClockFormatSlider(
-    value: Float,
-    valueText: String,
-    valueRange: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    onValueChanged: (Float) -> Unit
-) {
-    ZToolSliderRow(
-        value = value,
-        valueText = valueText,
-        onValueChange = onValueChanged,
-        valueRange = valueRange,
-        steps = steps
-    )
-}
 
 @Composable
 private fun FormatHelpDialog(

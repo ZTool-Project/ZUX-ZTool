@@ -63,7 +63,8 @@ class StatusBarSettingsViewModel(
         val current = _uiState.value
         _uiState.value = current.copy(
             customClock = enabled,
-            clockPreview = if (enabled) repository.buildClockPreview(current.clockFormat) else current.clockPreview
+            clockPreview = if (enabled) repository.buildClockPreview(current.clockFormat) else current.clockPreview,
+            clockPreviewFormatted = if (enabled) repository.buildFormattedClockPreview(current.clockFormat) else current.clockPreviewFormatted
         )
         repository.saveCustomClock(enabled)
     }
@@ -71,7 +72,8 @@ class StatusBarSettingsViewModel(
     fun setClockFormat(format: String) {
         _uiState.value = _uiState.value.copy(
             clockFormat = format,
-            clockPreview = repository.buildClockPreview(format)
+            clockPreview = repository.buildClockPreview(format),
+            clockPreviewFormatted = repository.buildFormattedClockPreview(format)
         )
     }
 
@@ -445,6 +447,7 @@ data class StatusBarSettingsUiState(
     val customClock: Boolean = false,
     val clockFormat: String = "",
     val clockPreview: String = "",
+    val clockPreviewFormatted: String? = null,
     val textSizeEnabled: Boolean = false,
     val textSize: Float = 16.0f,
     val letterSpacingEnabled: Boolean = false,
