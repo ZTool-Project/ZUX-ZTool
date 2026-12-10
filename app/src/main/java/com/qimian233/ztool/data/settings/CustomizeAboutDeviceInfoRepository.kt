@@ -27,7 +27,6 @@ class CustomizeAboutDeviceInfoRepository(
 
     fun loadState(): CustomizeAboutDeviceInfoState {
         return CustomizeAboutDeviceInfoState(
-            enabled = prefsUtils.loadBooleanSetting(KEY_ENABLED, false),
             modelEnabled = prefsUtils.loadBooleanSetting(KEY_MODEL_ENABLED, false),
             cpuEnabled = prefsUtils.loadBooleanSetting(KEY_CPU_ENABLED, false),
             ramEnabled = prefsUtils.loadBooleanSetting(KEY_RAM_ENABLED, false),
@@ -53,7 +52,6 @@ class CustomizeAboutDeviceInfoRepository(
         )
     }
 
-    fun setEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_ENABLED, enabled)
     fun setModelEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_MODEL_ENABLED, enabled)
     fun setCpuEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_CPU_ENABLED, enabled)
     fun setRamEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_RAM_ENABLED, enabled)
@@ -268,7 +266,6 @@ class CustomizeAboutDeviceInfoRepository(
             Environment.getExternalStorageDirectory().path + "/Download/ZTool"
         private val TARGET_JPG_IMAGE_PATH = "$TARGET_DIR_PATH/device_info.jpg"
         private val TARGET_PNG_IMAGE_PATH = "$TARGET_DIR_PATH/device_info.png"
-        private val KEY_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO.name
         private val KEY_MODEL_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_MODEL_ENABLED.name
         private val KEY_CPU_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_CPU_ENABLED.name
         private val KEY_RAM_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_RAM_ENABLED.name
@@ -292,7 +289,6 @@ class CustomizeAboutDeviceInfoRepository(
 }
 
 data class CustomizeAboutDeviceInfoState(
-    val enabled: Boolean = false,
     val modelEnabled: Boolean = false,
     val cpuEnabled: Boolean = false,
     val ramEnabled: Boolean = false,

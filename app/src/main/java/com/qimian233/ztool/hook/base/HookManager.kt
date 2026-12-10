@@ -81,7 +81,13 @@ import com.qimian233.ztool.hook.modules.tbengine.DisableTbEnginePush
 import com.qimian233.ztool.hook.modules.tbengine.DisableTbEngineReporting
 import com.qimian233.ztool.hook.modules.tbengine.SignTbEngineLocalOta
 import com.qimian233.ztool.hook.modules.setting.AppInfoHeaderDetailsHook
-import com.qimian233.ztool.hook.modules.setting.CustomizeAboutDeviceInfo
+import com.qimian233.ztool.hook.modules.setting.aboutdevice.AboutDeviceAndroidVersionHook
+import com.qimian233.ztool.hook.modules.setting.aboutdevice.AboutDeviceCpuHook
+import com.qimian233.ztool.hook.modules.setting.aboutdevice.AboutDeviceHeaderImageHook
+import com.qimian233.ztool.hook.modules.setting.aboutdevice.AboutDeviceModelHook
+import com.qimian233.ztool.hook.modules.setting.aboutdevice.AboutDeviceRamHook
+import com.qimian233.ztool.hook.modules.setting.aboutdevice.AboutDeviceRomHook
+import com.qimian233.ztool.hook.modules.setting.aboutdevice.AboutDeviceSoftwareHook
 import com.qimian233.ztool.hook.modules.setting.HideOtaUpdateHint
 import com.qimian233.ztool.hook.modules.setting.LocaleListEditorHook
 import com.qimian233.ztool.hook.modules.setting.OneVisionCompletion
@@ -346,7 +352,13 @@ object HookManager {
         registerHookModule(AllowDisplayDolbyHook())
         registerHookModule(SettingSplitScreenMandatory())
         registerHookModule(AppInfoHeaderDetailsHook())
-        registerHookModule(CustomizeAboutDeviceInfo())
+        registerHookModule(AboutDeviceCpuHook())
+        registerHookModule(AboutDeviceRamHook())
+        registerHookModule(AboutDeviceRomHook())
+        registerHookModule(AboutDeviceModelHook())
+        registerHookModule(AboutDeviceSoftwareHook())
+        registerHookModule(AboutDeviceAndroidVersionHook())
+        registerHookModule(AboutDeviceHeaderImageHook())
         registerHookModule(ZToolSettingsEntryHook())
         registerHookModule(HideOtaUpdateHint())
         registerHookModule(LocaleListEditorHook())

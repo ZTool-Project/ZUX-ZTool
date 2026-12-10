@@ -257,7 +257,6 @@ object PreferenceKeys {
     val SPLIT_SCREEN_MANDATORY = BoolKey("Split_Screen_mandatory", false)
     val APP_DETAILS = BoolKey("app_details", false)
     val SETTINGS_APP_ICON_UNMASK = BoolKey("settings_app_icon_unmask", false)
-    val ABOUT_DEVICE_INFO = BoolKey("about_device_info", false)
     val ZTOOL_SETTINGS_ENTRY = BoolKey("ztool_settings_entry", false)
     val ZTOOL_SETTINGS_SHOW_ALL_APPS = BoolKey("ztool_settings_show_all_apps", false)
     val HIDE_OTA_UPDATE_HINT = BoolKey("hide_ota_update_hint", false)
@@ -658,7 +657,7 @@ object PreferenceKeys {
         CUSTOMIZE_SLIDER_STYLE_PREVIOUS_VALUE,
         REMOVE_BLACKLIST, ALLOW_DISPLAY_DOLBY, PERMISSION_CONTROLLER_HOOK,
         AUTO_OWNER_INFO, OWNER_INFO_OVERRIDE_DEVICE, SPLIT_SCREEN_MANDATORY, APP_DETAILS,
-        ABOUT_DEVICE_INFO, ZTOOL_SETTINGS_ENTRY, ZTOOL_SETTINGS_SHOW_ALL_APPS, HIDE_OTA_UPDATE_HINT, ALLOW_ADD_LANGUAGE,
+        ZTOOL_SETTINGS_ENTRY, ZTOOL_SETTINGS_SHOW_ALL_APPS, HIDE_OTA_UPDATE_HINT, ALLOW_ADD_LANGUAGE,
         SETTINGS_APP_ICON_UNMASK,
         ABOUT_DEVICE_INFO_MODEL_ENABLED, ABOUT_DEVICE_INFO_CPU_ENABLED,
         ABOUT_DEVICE_INFO_RAM_ENABLED, ABOUT_DEVICE_INFO_ROM_ENABLED,

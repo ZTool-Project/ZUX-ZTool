@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +44,7 @@ import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.icons.ZToolIcons
+import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.viewmodel.AboutDeviceInfoUiState
 import com.qimian233.ztool.viewmodel.AboutDeviceInfoViewModel
 
@@ -97,7 +99,6 @@ fun AboutDeviceInfoRoute(
             scrollState = scrollState,
             highlightRegistry = highlightRegistry,
             onBack = onBack,
-            onEnabledChanged = viewModel::setEnabled,
             onOpenDialog = { dialog ->
                 if (dialog == AboutDeviceInfoDialog.HEADER) {
                     pendingHeaderImageUri = null
@@ -259,7 +260,6 @@ private fun AboutDeviceInfoScreen(
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry,
     onBack: () -> Unit,
-    onEnabledChanged: (Boolean) -> Unit,
     onOpenDialog: (AboutDeviceInfoDialog) -> Unit,
     onRestartScope: () -> Unit
 ) {
@@ -304,36 +304,29 @@ private fun AboutDeviceInfoScreen(
                     .padding(horizontal = 24.dp, vertical = 24.dp)
                     .padding(bottom = 88.dp)
             ) {
+                Text(
+                    text = stringResource(R.string.settings_about_device_info_tap_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalZToolColorScheme.current.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 12.dp)
+                )
                 ZToolSettingsList(
                     highlightRegistry = highlightRegistry,
                     sections = listOf(
                         SettingSection(
-                            items = buildList {
-                                add(
-                                    SettingItem.Switch(
-                                        key = "settings_detail_about_device_info_master",
-                                        title = stringResource(R.string.settings_about_device_info_master),
-                                        summary = stringResource(R.string.settings_about_device_info_master_summary),
-                                        checked = state.aboutDeviceInfoState.enabled,
-                                        onCheckedChange = onEnabledChanged
-                                    )
-                                )
-                                if (state.aboutDeviceInfoState.enabled) {
-                                    add(
-                                        SettingItem.Custom(
-                                            key = "deco_about_device_info_preview_card",
-                                            content = {
-                                                AboutDeviceInfoCard(
-                                                    state = state.aboutDeviceInfoState,
-                                                    realInfo = state.aboutDeviceRealInfo,
-                                                    headerPreviewBitmap = state.headerPreview,
-                                                    onOpenDialog = onOpenDialog
-                                                )
-                                            }
+                            items = listOf(
+                                SettingItem.Custom(
+                                    key = "deco_about_device_info_preview_card",
+                                    content = {
+                                        AboutDeviceInfoCard(
+                                            state = state.aboutDeviceInfoState,
+                                            realInfo = state.aboutDeviceRealInfo,
+                                            headerPreviewBitmap = state.headerPreview,
+                                            onOpenDialog = onOpenDialog
                                         )
-                                    )
-                                }
-                            }
+                                    }
+                                )
+                            )
                         )
                     )
                 )

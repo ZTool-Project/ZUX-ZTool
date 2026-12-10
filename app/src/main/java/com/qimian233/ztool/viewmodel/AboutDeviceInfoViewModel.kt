@@ -48,24 +48,6 @@ class AboutDeviceInfoViewModel(
         }
     }
 
-    fun setEnabled(enabled: Boolean) {
-        repository.setEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(enabled = enabled)
-        )
-        if (enabled && _uiState.value.headerPreview == null) {
-            val headerEnabled = _uiState.value.aboutDeviceInfoState.headerEnabled
-            viewModelScope.launch(Dispatchers.IO) {
-                val preview = repository.loadHeaderPreviewBitmap(headerEnabled)
-                if (preview != null) {
-                    withContext(Dispatchers.Main) {
-                        _uiState.value = _uiState.value.copy(headerPreview = preview)
-                    }
-                }
-            }
-        }
-    }
-
     fun setModelEnabled(enabled: Boolean) {
         repository.setModelEnabled(enabled)
         _uiState.value = _uiState.value.copy(

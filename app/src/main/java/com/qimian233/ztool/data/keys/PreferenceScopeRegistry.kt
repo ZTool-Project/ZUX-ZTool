@@ -401,7 +401,6 @@ object PreferenceScopeRegistry {
             PreferenceKeys.REMOVE_BLACKLIST,
             PreferenceKeys.APP_DETAILS,
             PreferenceKeys.SETTINGS_APP_ICON_UNMASK,
-            PreferenceKeys.ABOUT_DEVICE_INFO,
             PreferenceKeys.ZTOOL_SETTINGS_ENTRY,
             PreferenceKeys.HIDE_OTA_UPDATE_HINT,
             PreferenceKeys.ALLOW_ADD_LANGUAGE,

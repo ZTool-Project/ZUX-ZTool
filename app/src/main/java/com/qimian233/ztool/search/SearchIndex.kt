@@ -1695,57 +1695,38 @@ object SearchIndex {
             keywords = listOf("关于本机", "关于平板", "设备信息", "about device", "device info")
         ),
         settingsAboutDeviceInfo.item(
-            id = "settings_detail_about_device_info_master",
-            titleRes = R.string.settings_about_device_info_master,
-            summaryRes = R.string.settings_about_device_info_master_summary
-        ),
-        settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_model",
             titleRes = R.string.settings_about_device_info_model_title,
-            parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master",
             keywords = listOf("型号和硬件", "设备型号", "model", "hardware")
         ),
         settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_cpu",
             titleRes = R.string.settings_about_device_info_cpu_title,
-            parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master",
             keywords = listOf("处理器", "CPU", "processor")
         ),
         settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_ram",
             titleRes = R.string.settings_about_device_info_ram_title,
-            parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master",
             keywords = listOf("运行内存", "内存", "RAM", "memory")
         ),
         settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_rom",
             titleRes = R.string.settings_about_device_info_rom_title,
-            parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master",
             keywords = listOf("机身存储", "存储", "ROM", "storage")
         ),
         settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_software",
             titleRes = R.string.settings_about_device_info_software_title,
-            parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master",
             keywords = listOf("系统更新", "软件版本", "software", "update")
         ),
         settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_android_version",
             titleRes = R.string.settings_about_device_info_android_version_title,
-            parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master",
             keywords = listOf("Android 版本", "安卓版本", "系统版本", "android version", "firmware")
         ),
         settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_header",
             titleRes = R.string.settings_about_device_info_header_title,
-            parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master",
             keywords = listOf(
                 "头图",
                 "选择图片",

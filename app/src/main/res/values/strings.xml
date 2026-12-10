@@ -1344,6 +1344,7 @@
     <string name="settings_about_device_info_memory_label">运行内存</string>
     <string name="settings_about_device_info_android_version_label">Android 版本</string>
     <string name="settings_about_device_info_header_selected_hint">已选择新图片，点击确认保存</string>
+    <string name="settings_about_device_info_tap_hint">点按控件查看可用的更改</string>
     <string name="system_framework_force_on_off_animation">启用亮灭屏渐变动画</string>
     <string name="system_framework_force_on_off_animation_summary">获取更加优雅的亮灭屏效果</string>
     <string name="system_framework_screen_on_off_animation_duration">设置亮灭屏动画时长</string>
