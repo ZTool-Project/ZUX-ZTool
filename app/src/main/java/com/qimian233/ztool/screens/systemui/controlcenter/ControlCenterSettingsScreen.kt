@@ -112,7 +112,11 @@ fun ControlCenterSettingsRoute(
             dateFormatSample
         )
         clipboard.setPrimaryClip(clip)
-        Toast.makeText(context, R.string.system_ui_common_example_copied_message, Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            context,
+            R.string.system_ui_common_example_copied_message,
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     val uiState by viewModel.uiState.collectAsState()
@@ -191,9 +195,11 @@ fun ControlCenterSettingsRoute(
             onConfirm = {
                 viewModel.forceStopScope { success, error ->
                     if (success) {
-                        Toast.makeText(context, R.string.common_restart_success, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, R.string.common_restart_success, Toast.LENGTH_SHORT)
+                            .show()
                     } else {
-                        Toast.makeText(context, restartFailString + error, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, restartFailString + error, Toast.LENGTH_SHORT)
+                            .show()
                     }
                 }
             },
@@ -378,7 +384,11 @@ private fun controlCenterSettingsSections(
                             ),
                             valueRange = 0f..100f,
                             steps = 19,
-                            onValueChange = { onNotificationCenterBlurPercentChanged(snapToAccuratePercent(it)) },
+                            onValueChange = {
+                                onNotificationCenterBlurPercentChanged(
+                                    snapToAccuratePercent(it)
+                                )
+                            },
                             key = "control_center_notification_blur_strength"
                         )
                     )
@@ -506,7 +516,13 @@ private fun controlCenterSettingsSections(
                             valueText = "${state.sliderRoundCornerRadius}dp",
                             valueRange = SLIDER_ROUND_CORNER_MIN_RADIUS.toFloat()..SLIDER_ROUND_CORNER_MAX_RADIUS.toFloat(),
                             steps = SLIDER_ROUND_CORNER_STEPS,
-                            onValueChange = { onSliderRoundCornerRadiusChanged(snapToAccurateRadius(it)) },
+                            onValueChange = {
+                                onSliderRoundCornerRadiusChanged(
+                                    snapToAccurateRadius(
+                                        it
+                                    )
+                                )
+                            },
                             key = "control_center_slider_corner_radius"
                         )
                     )
@@ -547,7 +563,10 @@ private fun controlCenterSettingsSections(
                             content = {
                                 ClockFormatSlider(
                                     value = state.textSize,
-                                    valueText = stringResource(R.string.system_ui_common_sp_unit, state.textSize),
+                                    valueText = stringResource(
+                                        R.string.system_ui_common_sp_unit,
+                                        state.textSize
+                                    ),
                                     valueRange = 10f..30f,
                                     steps = 39,
                                     onValueChanged = onTextSizeChanged
@@ -720,17 +739,6 @@ private fun CustomDateConfig(
             .padding(horizontal = 24.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(
-                onClick = onShowFormatHelp,
-                modifier = Modifier.padding(start = 12.dp)
-            ) {
-                Icon(
-                    imageVector = ZToolIcons.Info,
-                    contentDescription = stringResource(R.string.system_ui_common_tooltip_content_description),
-                    tint = LocalZToolColorScheme.current.onSurfaceVariant
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
             ZToolTextInputRow(
                 value = dateFormat,
                 onValueChange = onDateFormatChanged,
@@ -742,6 +750,13 @@ private fun CustomDateConfig(
             Spacer(modifier = Modifier.width(12.dp))
             ZToolButton(onClick = onSaveDateFormat) {
                 Text(stringResource(R.string.system_ui_common_save))
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            ZToolButton(
+                onClick = onShowFormatHelp,
+                isPrimary = false
+            ) {
+                Text(stringResource(R.string.system_ui_common_tooltip_content_description))
             }
         }
         Text(
@@ -785,12 +800,21 @@ private fun FormatHelpDialog(
         quickLabel = stringResource(R.string.common_quick_help_lookup_title),
         examplesLabel = stringResource(R.string.common_quick_help_examples_title),
         items = listOf(
-            QuickHelpItem("yyyy", stringResource(R.string.system_ui_control_center_format_help_year)),
-            QuickHelpItem("MM", stringResource(R.string.system_ui_control_center_format_help_month)),
+            QuickHelpItem(
+                "yyyy",
+                stringResource(R.string.system_ui_control_center_format_help_year)
+            ),
+            QuickHelpItem(
+                "MM",
+                stringResource(R.string.system_ui_control_center_format_help_month)
+            ),
             QuickHelpItem("dd", stringResource(R.string.system_ui_control_center_format_help_day)),
             QuickHelpItem("E", stringResource(R.string.system_ui_common_format_help_weekday)),
             QuickHelpItem("N", stringResource(R.string.system_ui_common_format_help_lunar_date)),
-            QuickHelpItem("J", stringResource(R.string.system_ui_control_center_format_help_solar_term))
+            QuickHelpItem(
+                "J",
+                stringResource(R.string.system_ui_control_center_format_help_solar_term)
+            )
         ),
         examples = listOf(
             QuickHelpExample(
@@ -826,15 +850,19 @@ private fun RestartScopeDialog(
         text = {
             Text(
                 stringResource(R.string.common_restart_xp_message_header) +
-                    packageName +
-                    stringResource(R.string.common_restart_xp_message)
+                        packageName +
+                        stringResource(R.string.common_restart_xp_message)
             )
         },
         confirmButton = {
             ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_restart_yes))
         },
         dismissButton = {
-            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
+            ZToolTextButton(
+                onClick = onDismiss,
+                text = stringResource(R.string.common_restart_no),
+                isPrimary = false
+            )
         }
     )
 }
