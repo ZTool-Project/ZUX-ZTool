@@ -192,7 +192,6 @@ object PreferenceKeys {
     val EXPAND_QS_PANEL_PORTRAIT = BoolKey("expand_qs_panel_portrait", false)
     val PORTRAIT_SPLIT_SHADE = BoolKey("portrait_split_shade", false)
     val PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS = BoolKey("portrait_split_shade_custom_columns", false)
-    val SPLIT_SHADE_ALIGN_NOTIFICATIONS = BoolKey("split_shade_align_notifications", false)
     val CUSTOMIZE_SLIDER_STYLE = BoolKey("customize_slider_style", false)
     val SWAP_SLIDERS_POSITION = BoolKey("swap_sliders_position", false)
     val CUSTOM_CHARGE_ANIMATION = BoolKey("custom_charge_animation", false)
@@ -632,7 +631,6 @@ object PreferenceKeys {
         CONTROL_CENTER_LONG_PRESS, VOLUME_DETAIL_PANEL, HIDE_DETAIL_INDICATOR, QS_COLOR,
         NOTIFICATION_CENTER_BLUR, GUEST_MODE_CONTROLLER, EXPAND_QS_PANEL_PORTRAIT,
         PORTRAIT_SPLIT_SHADE, PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS,
-        SPLIT_SHADE_ALIGN_NOTIFICATIONS,
         CUSTOMIZE_SLIDER_STYLE, SWAP_SLIDERS_POSITION, CUSTOM_CHARGE_ANIMATION, CHARGE_ANIMATION_DURATION,
         FORCE_NATIVE_AOD, LOCK_SCREEN_CLOCK_COLOR_CUSTOM,
         BYPASS_FACE_AUTH_TIMEOUT,

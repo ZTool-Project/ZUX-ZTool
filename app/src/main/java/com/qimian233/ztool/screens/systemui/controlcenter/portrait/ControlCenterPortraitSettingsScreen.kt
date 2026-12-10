@@ -88,7 +88,6 @@ fun ControlCenterPortraitSettingsRoute(
             onPortraitSplitShadeChanged = viewModel::setPortraitSplitShade,
             onPortraitSplitShadeCustomColumnsChanged = viewModel::setPortraitSplitShadeCustomColumns,
             onPortraitSplitShadeTileColumnsChanged = viewModel::setPortraitSplitShadeTileColumns,
-            onSplitShadeAlignNotificationsChanged = viewModel::setSplitShadeAlignNotifications,
             onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -127,7 +126,6 @@ private fun ControlCenterPortraitSettingsScreen(
     onPortraitSplitShadeChanged: (Boolean) -> Unit,
     onPortraitSplitShadeCustomColumnsChanged: (Boolean) -> Unit,
     onPortraitSplitShadeTileColumnsChanged: (Int) -> Unit,
-    onSplitShadeAlignNotificationsChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -175,8 +173,7 @@ private fun ControlCenterPortraitSettingsScreen(
                         onQsTileColumnsChanged = onQsTileColumnsChanged,
                         onPortraitSplitShadeChanged = onPortraitSplitShadeChanged,
                         onPortraitSplitShadeCustomColumnsChanged = onPortraitSplitShadeCustomColumnsChanged,
-                        onPortraitSplitShadeTileColumnsChanged = onPortraitSplitShadeTileColumnsChanged,
-                        onSplitShadeAlignNotificationsChanged = onSplitShadeAlignNotificationsChanged
+                        onPortraitSplitShadeTileColumnsChanged = onPortraitSplitShadeTileColumnsChanged
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -194,8 +191,7 @@ private fun controlCenterPortraitSettingsSections(
     onQsTileColumnsChanged: (Int) -> Unit,
     onPortraitSplitShadeChanged: (Boolean) -> Unit,
     onPortraitSplitShadeCustomColumnsChanged: (Boolean) -> Unit,
-    onPortraitSplitShadeTileColumnsChanged: (Int) -> Unit,
-    onSplitShadeAlignNotificationsChanged: (Boolean) -> Unit
+    onPortraitSplitShadeTileColumnsChanged: (Int) -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -284,19 +280,6 @@ private fun controlCenterPortraitSettingsSections(
                         )
                     }
                 }
-                add(
-                    SettingItem.Switch(
-                        title = stringResource(
-                            R.string.system_ui_control_center_split_shade_align_notifications_title
-                        ),
-                        summary = stringResource(
-                            R.string.system_ui_control_center_split_shade_align_notifications_summary
-                        ),
-                        checked = state.splitShadeAlignNotifications,
-                        onCheckedChange = onSplitShadeAlignNotificationsChanged,
-                        key = "control_center_split_shade_align_notifications"
-                    )
-                )
             }
         )
     )

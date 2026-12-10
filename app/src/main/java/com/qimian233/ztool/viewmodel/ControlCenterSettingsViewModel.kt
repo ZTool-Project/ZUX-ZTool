@@ -283,7 +283,6 @@ data class ControlCenterPreviewConfig(
     val portraitSplitShadeCustomColumns: Boolean = false,
     val portraitSplitShadeTileColumns: Int =
         ControlCenterPortraitSettingsRepository.DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
-    val splitShadeAlignNotifications: Boolean = false,
     val sliderStyleEnabled: Boolean,
     val sliderStyleVertical: Boolean,
     val swapSlidersPosition: Boolean,

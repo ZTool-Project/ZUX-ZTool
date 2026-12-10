@@ -1358,8 +1358,6 @@
     <string name="system_ui_control_center_portrait_split_shade_custom_columns_title">自定义竖屏磁贴列数</string>
     <string name="system_ui_control_center_portrait_split_shade_custom_columns_summary">按机型调整竖屏双栏下的小磁贴列数，避免过挤或容纳更多磁贴</string>
     <string name="system_ui_control_center_portrait_split_shade_tile_columns_title">竖屏双栏磁贴列数</string>
-    <string name="system_ui_control_center_split_shade_align_notifications_title">双栏通知顶部对齐磁贴</string>
-    <string name="system_ui_control_center_split_shade_align_notifications_summary">在双栏控制中心下将通知列表顶部下移，与右侧首个快捷磁贴（如 WLAN）齐平，横屏与竖屏双栏均生效</string>
     <string name="system_ui_control_center_customize_slider_style_title">修改控制中心滑动条样式</string>
     <string name="system_ui_control_center_swap_sliders_title">对调亮度与音量滑动条位置</string>
     <string name="system_ui_control_center_swap_sliders_summary">将控制中心的亮度与音量滑动条互换位置（横向为上下对调，纵向为左右对调）</string>

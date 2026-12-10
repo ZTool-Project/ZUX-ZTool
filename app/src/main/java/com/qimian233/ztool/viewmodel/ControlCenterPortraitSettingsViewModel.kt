@@ -75,11 +75,6 @@ class ControlCenterPortraitSettingsViewModel(
         repository.savePortraitSplitShadeTileColumns(coerced)
     }
 
-    fun setSplitShadeAlignNotifications(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(splitShadeAlignNotifications = enabled)
-        repository.saveSplitShadeAlignNotifications(enabled)
-    }
-
     fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
         _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
@@ -132,6 +127,5 @@ data class ControlCenterPortraitSettingsUiState(
     val portraitSplitShadeCustomColumns: Boolean = false,
     val portraitSplitShadeTileColumns: Int =
         ControlCenterPortraitSettingsRepository.DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
-    val splitShadeAlignNotifications: Boolean = false,
     val restartState: ScopeRestartUiState = ScopeRestartUiState()
 )
