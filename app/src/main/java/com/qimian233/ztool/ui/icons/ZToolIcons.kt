@@ -39,7 +39,9 @@ import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FormatBold
 import androidx.compose.material.icons.rounded.FormatColorFill
+import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.HideSource
 import androidx.compose.material.icons.rounded.History
@@ -80,7 +82,13 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -391,4 +399,45 @@ object ZToolIcons {
 
     val Share: ImageVector
         get() = Icons.Rounded.Share
+
+    val FormatBold: ImageVector
+        get() = Icons.Rounded.FormatBold
+
+    val FormatSize: ImageVector
+        get() = Icons.Rounded.FormatSize
+
+    private var _formatLetterSpacing: ImageVector? = null
+
+    val FormatLetterSpacing: ImageVector
+        get() {
+            val cached = _formatLetterSpacing
+            if (cached != null) return cached
+            return ImageVector.Builder(
+                name = "FormatLetterSpacing",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 24f,
+                viewportHeight = 24f
+            ).apply {
+                path(
+                    stroke = SolidColor(Color.Black),
+                    strokeLineWidth = 2f,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round
+                ) {
+                    moveTo(4f, 5f)
+                    verticalLineTo(19f)
+                    moveTo(20f, 5f)
+                    verticalLineTo(19f)
+                    moveTo(7.5f, 12f)
+                    horizontalLineTo(16.5f)
+                    moveTo(10.5f, 9f)
+                    lineTo(7.5f, 12f)
+                    lineTo(10.5f, 15f)
+                    moveTo(13.5f, 9f)
+                    lineTo(16.5f, 12f)
+                    lineTo(13.5f, 15f)
+                }
+            }.build().also { _formatLetterSpacing = it }
+        }
 }

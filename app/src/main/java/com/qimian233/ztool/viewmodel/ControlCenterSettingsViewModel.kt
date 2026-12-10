@@ -44,14 +44,16 @@ class ControlCenterSettingsViewModel(
         _uiState.value = current.copy(
             customDate = enabled,
             dateFormat = nextDateFormat,
-            datePreview = repository.buildDatePreview(nextDateFormat)
+            datePreview = repository.buildDatePreview(nextDateFormat),
+            datePreviewFormatted = repository.buildFormattedDatePreview(nextDateFormat)
         )
     }
 
     fun setDateFormat(format: String) {
         _uiState.value = _uiState.value.copy(
             dateFormat = format,
-            datePreview = repository.buildDatePreview(format)
+            datePreview = repository.buildDatePreview(format),
+            datePreviewFormatted = repository.buildFormattedDatePreview(format)
         )
     }
 
@@ -217,6 +219,7 @@ data class ControlCenterSettingsUiState(
     val customDate: Boolean = false,
     val dateFormat: String = "",
     val datePreview: String = "",
+    val datePreviewFormatted: String? = null,
     val textSizeEnabled: Boolean = false,
     val textSize: Float = 16.0f,
     val letterSpacingEnabled: Boolean = false,

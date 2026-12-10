@@ -11,6 +11,7 @@ import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.ControlCenterSettingsUiState
 import java.util.Date
+import java.util.Locale
 
 class ControlCenterSettingsRepository(
     private val context: Context
@@ -22,15 +23,21 @@ class ControlCenterSettingsRepository(
             KEY_DATE_FORMAT,
             context.getString(R.string.system_ui_default_date_format)
         )
+        val loadedTextColor = prefsUtils.loadIntegerSetting(
+            KEY_TEXT_COLOR,
+            DEFAULT_CONTROL_CENTER_DATE_COLOR
+        )
         return ControlCenterSettingsUiState(
             customDate = prefsUtils.loadBooleanSetting(KEY_CUSTOM_DATE, false),
             dateFormat = loadedDateFormat,
             datePreview = buildDatePreview(loadedDateFormat),
+            datePreviewFormatted = buildFormattedDatePreview(loadedDateFormat),
             textSize = prefsUtils.loadFloatSetting(KEY_TEXT_SIZE, 16.0f),
             textSizeEnabled = prefsUtils.loadBooleanSetting(KEY_TEXT_SIZE_ENABLED, false),
             letterSpacing = prefsUtils.loadFloatSetting(KEY_LETTER_SPACING, 0.1f),
             letterSpacingEnabled = prefsUtils.loadBooleanSetting(KEY_LETTER_SPACING_ENABLED, false),
-            controlCenterTextColor = prefsUtils.loadIntegerSetting(KEY_TEXT_COLOR, 0xFFFFFFFF.toInt()),
+            controlCenterTextColor = loadedTextColor,
+            controlCenterTextColorText = String.format(Locale.US, "%08X", loadedTextColor),
             controlCenterTextColorEnabled = prefsUtils.loadBooleanSetting(KEY_TEXT_COLOR_ENABLED, false),
             textBold = prefsUtils.loadBooleanSetting(KEY_TEXT_BOLD, false),
             sliderRoundCorner = loadSliderRoundCorner(),
@@ -54,6 +61,16 @@ class ControlCenterSettingsRepository(
 
     fun getDefaultDateFormat(): String {
         return context.getString(R.string.system_ui_default_date_format)
+    }
+
+    fun buildFormattedDatePreview(format: String): String? {
+        if (format.isEmpty()) return null
+        return try {
+            CustomDateFormatter.format(format, Date(), context.resources)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error formatting date: $format", e)
+            null
+        }
     }
 
     fun buildDatePreview(format: String): String {

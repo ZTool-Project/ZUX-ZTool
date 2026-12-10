@@ -1,20 +1,35 @@
 package com.qimian233.ztool.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.ui.theme.FrontendStyle
+import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import top.yukonga.miuix.kmp.basic.Button as MiuixButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
@@ -174,4 +189,66 @@ fun ZToolFloatingActionButton(
         modifier = modifier,
         content = content
     )
+}
+
+@Composable
+fun ZToolIconToggleButton(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    icon: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val colorScheme = LocalZToolColorScheme.current
+    val style = LocalZToolThemeSpec.current.style
+    val shape = RoundedCornerShape(12.dp)
+
+    val targetContainerColor = when {
+        checked -> colorScheme.primary
+        style == FrontendStyle.Miuix -> colorScheme.surfaceContainerHighest
+        else -> colorScheme.surfaceContainerLowest
+    }
+    val targetContentColor = when {
+        checked -> colorScheme.onPrimary
+        style == FrontendStyle.Miuix -> colorScheme.onSurface
+        else -> colorScheme.onSurfaceVariant
+    }
+    val containerColor by animateColorAsState(
+        targetValue = if (enabled) targetContainerColor else targetContainerColor.copy(alpha = 0.38f),
+        label = "iconToggleContainer"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (enabled) targetContentColor else targetContentColor.copy(alpha = 0.38f),
+        label = "iconToggleContent"
+    )
+    val effectiveContainerColor = LocalSettingHighlightTint.current.compositeOver(containerColor)
+
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .clip(shape)
+            .background(effectiveContainerColor)
+            .then(
+                if (!checked) {
+                    Modifier.border(1.dp, colorScheme.outlineVariant, shape)
+                } else {
+                    Modifier
+                }
+            )
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = contentColor,
+            modifier = Modifier.size(24.dp)
+        )
+    }
 }

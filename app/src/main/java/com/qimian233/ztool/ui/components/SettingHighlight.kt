@@ -224,6 +224,7 @@ fun HighlightableSettingRow(
     highlightKey: String?,
     modifier: Modifier = Modifier,
     shape: Shape? = null,
+    fillMaxWidth: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val registry = LocalHighlightRegistry.current
@@ -261,7 +262,7 @@ fun HighlightableSettingRow(
 
     androidx.compose.foundation.layout.Box(
         modifier = modifier
-            .fillMaxWidth()
+            .let { if (fillMaxWidth) it.fillMaxWidth() else it }
             .onGloballyPositioned { coords ->
                 if (highlightKey != null && registry != null) {
                     registry.reportRow(highlightKey, coords)
