@@ -1337,6 +1337,7 @@
     <string name="settings_about_device_info_image_save_failed">设备头图保存失败</string>
     <string name="settings_about_device_info_default_label">默认值</string>
     <string name="settings_about_device_info_device_name_label">本机名称</string>
+    <string name="settings_about_device_info_device_name_message">请在系统设置 APP 更改设备名称</string>
     <string name="settings_about_device_info_system_update_label">系统更新</string>
     <string name="settings_about_device_info_model_hardware_label">型号和硬件</string>
     <string name="settings_about_device_info_processor_label">处理器</string>

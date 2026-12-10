@@ -1283,6 +1283,7 @@
     <string name="settings_about_device_info_rom_title">Modify ROM info</string>
     <string name="settings_about_device_info_default_label">Default</string>
     <string name="settings_about_device_info_device_name_label">Device name</string>
+    <string name="settings_about_device_info_device_name_message">Please change the device name in the Settings app</string>
     <string name="settings_about_device_info_system_update_label">System update</string>
     <string name="settings_about_device_info_model_hardware_label">Model &amp; hardware</string>
     <string name="settings_about_device_info_processor_label">Processor</string>

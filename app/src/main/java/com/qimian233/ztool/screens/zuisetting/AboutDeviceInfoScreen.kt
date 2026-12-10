@@ -21,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,8 @@ fun AboutDeviceInfoRoute(
     }
     val imageSavedText = stringResource(R.string.settings_about_device_info_image_saved)
     val imageSaveFailedText = stringResource(R.string.settings_about_device_info_image_save_failed)
+    val deviceNameMessageText = stringResource(R.string.settings_about_device_info_device_name_message)
+    var isDeviceNameEnabled by rememberSaveable { mutableStateOf(true) }
     var activeDialog by remember { mutableStateOf<AboutDeviceInfoDialog?>(null) }
     var pendingHeaderImageUri by remember { mutableStateOf<Uri?>(null) }
     val imageLauncher = rememberLauncherForActivityResult(
@@ -98,6 +101,13 @@ fun AboutDeviceInfoRoute(
             state = uiState,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry,
+            deviceNameEnabled = isDeviceNameEnabled,
+            onDeviceNameClick = {
+                if (isDeviceNameEnabled) {
+                    isDeviceNameEnabled = false
+                    Toast.makeText(context, deviceNameMessageText, Toast.LENGTH_SHORT).show()
+                }
+            },
             onBack = onBack,
             onOpenDialog = { dialog ->
                 if (dialog == AboutDeviceInfoDialog.HEADER) {
@@ -259,6 +269,8 @@ private fun AboutDeviceInfoScreen(
     state: AboutDeviceInfoUiState,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry,
+    deviceNameEnabled: Boolean,
+    onDeviceNameClick: () -> Unit,
     onBack: () -> Unit,
     onOpenDialog: (AboutDeviceInfoDialog) -> Unit,
     onRestartScope: () -> Unit
@@ -322,6 +334,8 @@ private fun AboutDeviceInfoScreen(
                                             state = state.aboutDeviceInfoState,
                                             realInfo = state.aboutDeviceRealInfo,
                                             headerPreviewBitmap = state.headerPreview,
+                                            deviceNameEnabled = deviceNameEnabled,
+                                            onDeviceNameClick = onDeviceNameClick,
                                             onOpenDialog = onOpenDialog
                                         )
                                     }

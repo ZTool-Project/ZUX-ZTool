@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -80,6 +81,8 @@ internal fun AboutDeviceInfoCard(
     state: CustomizeAboutDeviceInfoState,
     realInfo: AboutDeviceRealInfo,
     headerPreviewBitmap: Bitmap?,
+    deviceNameEnabled: Boolean,
+    onDeviceNameClick: () -> Unit,
     onOpenDialog: (AboutDeviceInfoDialog) -> Unit
 ) {
     val colorScheme = LocalZToolColorScheme.current
@@ -150,7 +153,8 @@ internal fun AboutDeviceInfoCard(
                 title = stringResource(R.string.settings_about_device_info_device_name_label),
                 value = deviceNameDisplay,
                 isModified = false,
-                onClick = null
+                enabled = deviceNameEnabled,
+                onClick = onDeviceNameClick
             )
             AboutDeviceInlineRow(
                 icon = ZToolIcons.AboutDeviceSystemUpdate,
@@ -288,15 +292,18 @@ private fun AboutDeviceInlineRow(
     title: String,
     value: String,
     isModified: Boolean,
+    enabled: Boolean = true,
     onClick: (() -> Unit)?
 ) {
     val colorScheme = LocalZToolColorScheme.current
     val baseModifier = Modifier
         .fillMaxWidth()
         .heightIn(min = AboutDeviceInlineRowMinHeight)
-    val rowModifier = if (onClick != null) baseModifier.clickable(onClick = onClick) else baseModifier
+    val rowModifier = if (onClick != null) baseModifier.clickable(enabled = enabled, onClick = onClick) else baseModifier
     Row(
-        modifier = rowModifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = rowModifier
+            .alpha(if (enabled) 1f else 0.38f)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
