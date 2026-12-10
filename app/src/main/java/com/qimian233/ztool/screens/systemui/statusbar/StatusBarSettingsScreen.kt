@@ -492,19 +492,10 @@ private fun statusBarSettingsSections(
                                 onCheckedChange = onCustomClockChanged
                             )
                             if (state.customClock) {
-                                IconButton(
-                                    onClick = onShowFormatHelp,
-                                    modifier = Modifier.padding(start = 12.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = ZToolIcons.Info,
-                                        contentDescription = null,
-                                        tint = LocalZToolColorScheme.current.onSurfaceVariant
-                                    )
-                                }
                                 CustomClockConfig(
                                     clockFormat = state.clockFormat,
                                     clockPreview = state.clockPreview,
+                                    onShowFormatHelp = onShowFormatHelp,
                                     onClockFormatChanged = onClockFormatChanged,
                                     onSaveClockFormat = onSaveClockFormat
                                 )
@@ -1213,6 +1204,7 @@ private const val PREVIEW_GLYPH_HEIGHT_FILL = 0.90f
 private fun CustomClockConfig(
     clockFormat: String,
     clockPreview: String,
+    onShowFormatHelp: () -> Unit,
     onClockFormatChanged: (String) -> Unit,
     onSaveClockFormat: () -> Unit
 ) {
@@ -1233,6 +1225,13 @@ private fun CustomClockConfig(
             Spacer(modifier = Modifier.width(16.dp))
             ZToolButton(onClick = onSaveClockFormat) {
                 Text(stringResource(R.string.system_ui_common_save))
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            ZToolButton(
+                onClick = onShowFormatHelp,
+                isPrimary = false
+            ) {
+                Text(stringResource(R.string.system_ui_common_tooltip_content_description))
             }
         }
         Text(
