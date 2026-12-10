@@ -217,9 +217,7 @@ private fun AboutDeviceHeaderPreview(
     val colorScheme = LocalZToolColorScheme.current
     Box(
         modifier = Modifier
-            .widthIn(max = 220.dp)
-            .fillMaxWidth(0.72f)
-            .height(132.dp)
+            .size(width = 250.dp, height = 150.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
