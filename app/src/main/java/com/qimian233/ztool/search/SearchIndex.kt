@@ -1690,64 +1690,53 @@ object SearchIndex {
             id = "settings_detail_about_device_info_model",
             titleRes = R.string.settings_about_device_info_model_title,
             parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master"
+            parentKey = "settings_detail_about_device_info_master",
+            keywords = listOf("型号和硬件", "设备型号", "model", "hardware")
         ),
         settingsDetail.item(
             id = "settings_detail_about_device_info_cpu",
             titleRes = R.string.settings_about_device_info_cpu_title,
             parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master"
+            parentKey = "settings_detail_about_device_info_master",
+            keywords = listOf("处理器", "CPU", "processor")
         ),
         settingsDetail.item(
             id = "settings_detail_about_device_info_ram",
             titleRes = R.string.settings_about_device_info_ram_title,
             parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master"
+            parentKey = "settings_detail_about_device_info_master",
+            keywords = listOf("运行内存", "内存", "RAM", "memory")
         ),
         settingsDetail.item(
             id = "settings_detail_about_device_info_rom",
             titleRes = R.string.settings_about_device_info_rom_title,
             parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master"
+            parentKey = "settings_detail_about_device_info_master",
+            keywords = listOf("机身存储", "存储", "ROM", "storage")
         ),
         settingsDetail.item(
             id = "settings_detail_about_device_info_software",
             titleRes = R.string.settings_about_device_info_software_title,
             parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master"
+            parentKey = "settings_detail_about_device_info_master",
+            keywords = listOf("系统更新", "软件版本", "software", "update")
         ),
         settingsDetail.item(
             id = "settings_detail_about_device_info_header",
             titleRes = R.string.settings_about_device_info_header_title,
             parentTitleRes = R.string.settings_about_device_info_master,
-            parentKey = "settings_detail_about_device_info_master"
-        ),
-        settingsDetail.item(
-            id = "settings_detail_about_device_info_header_action",
-            titleRes = R.string.settings_about_device_info_header_action,
-            summaryRes = R.string.settings_about_device_info_header_action_summary,
-            parentTitleRes = R.string.settings_about_device_info_header_title,
-            parentKey = "settings_detail_about_device_info_header"
-        ),
-        settingsDetail.item(
-            id = "settings_detail_about_device_info_header_auto_frame",
-            titleRes = R.string.settings_about_device_info_header_auto_frame_title,
-            summaryRes = R.string.settings_about_device_info_header_auto_frame_summary,
-            parentTitleRes = R.string.settings_about_device_info_header_title,
-            parentKey = "settings_detail_about_device_info_header"
-        ),
-        settingsDetail.item(
-            id = "settings_detail_about_device_info_header_frame_fit_mode",
-            titleRes = R.string.settings_about_device_info_header_frame_fit_mode_title,
-            parentTitleRes = R.string.settings_about_device_info_header_auto_frame_title,
-            parentKey = "settings_detail_about_device_info_header_auto_frame"
-        ),
-        settingsDetail.item(
-            id = "settings_detail_about_device_info_header_extract_device_frame",
-            titleRes = R.string.settings_about_device_info_header_extract_device_frame_title,
-            summaryRes = R.string.settings_about_device_info_header_extract_device_frame_summary,
-            parentTitleRes = R.string.settings_about_device_info_header_auto_frame_title,
-            parentKey = "settings_detail_about_device_info_header_auto_frame"
+            parentKey = "settings_detail_about_device_info_master",
+            keywords = listOf(
+                "头图",
+                "选择图片",
+                "自动加框",
+                "加框选项",
+                "提取设备头图边框",
+                "边框",
+                "header",
+                "auto frame",
+                "bezel"
+            )
         ),
         settingsDetail.item(
             id = "settings_detail_native_permission_controller",

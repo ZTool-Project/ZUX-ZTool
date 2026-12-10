@@ -1,5 +1,6 @@
 package com.qimian233.ztool.screens.zuisetting
 
+import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -19,7 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -31,7 +34,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
-import com.qimian233.ztool.data.settings.HeaderFrameFitMode
+import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
@@ -68,17 +71,13 @@ fun SettingsDetailRoute(
     }
     val aboutDeviceInfoImageSavedText = stringResource(R.string.settings_about_device_info_image_saved)
     val aboutDeviceInfoImageSaveFailedText = stringResource(R.string.settings_about_device_info_image_save_failed)
+    var activeAboutDialog by remember { mutableStateOf<AboutDeviceInfoDialog?>(null) }
+    var pendingHeaderImageUri by remember { mutableStateOf<Uri?>(null) }
     val aboutDeviceInfoImageLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            viewModel.saveAboutDeviceInfoHeaderImage(uri) { saved ->
-                Toast.makeText(
-                    context,
-                    if (saved) aboutDeviceInfoImageSavedText else aboutDeviceInfoImageSaveFailedText,
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
+            pendingHeaderImageUri = uri
         }
     }
 
@@ -112,30 +111,132 @@ fun SettingsDetailRoute(
             scrollState = scrollState,
             highlightRegistry = highlightRegistry,
             onOpenFontManager = onOpenFontManager,
-        onAllowNativePermissionControllerChanged = viewModel::setAllowNativePermissionController,
-        onAllowDisableDolbyChanged = viewModel::setAllowDisableDolby,
-        onAppDetailsChanged = viewModel::setAppDetails,
-        onAppIconUnmaskChanged = viewModel::setAppIconUnmask,
-        aboutDeviceInfoState = uiState.aboutDeviceInfoState,
-        onAboutDeviceInfoEnabledChanged = viewModel::setAboutDeviceInfoEnabled,
-        onAboutDeviceInfoModelEnabledChanged = viewModel::setAboutDeviceInfoModelEnabled,
-        onAboutDeviceInfoCpuEnabledChanged = viewModel::setAboutDeviceInfoCpuEnabled,
-        onAboutDeviceInfoRamEnabledChanged = viewModel::setAboutDeviceInfoRamEnabled,
-        onAboutDeviceInfoRomEnabledChanged = viewModel::setAboutDeviceInfoRomEnabled,
-        onAboutDeviceInfoSoftwareEnabledChanged = viewModel::setAboutDeviceInfoSoftwareEnabled,
-        onAboutDeviceInfoHeaderEnabledChanged = viewModel::setAboutDeviceInfoHeaderEnabled,
-        onAboutDeviceInfoHeaderAutoFrameEnabledChanged = viewModel::setAboutDeviceInfoHeaderAutoFrameEnabled,
-        onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged = viewModel::setAboutDeviceInfoHeaderExtractDeviceFrameEnabled,
-        onAboutDeviceInfoHeaderFrameFitModeChanged = viewModel::setAboutDeviceInfoHeaderFrameFitMode,
-        onAboutDeviceInfoModelChanged = viewModel::setAboutDeviceInfoModel,
-        onAboutDeviceInfoCpuChanged = viewModel::setAboutDeviceInfoCpu,
-        onAboutDeviceInfoRamChanged = viewModel::setAboutDeviceInfoRam,
-        onAboutDeviceInfoRomChanged = viewModel::setAboutDeviceInfoRom,
-        onAboutDeviceInfoSoftwareChanged = viewModel::setAboutDeviceInfoSoftware,
-        onAboutDeviceInfoHeaderSelected = { aboutDeviceInfoImageLauncher.launch(arrayOf("image/*")) },
-        onAllowAddingLanguageChanged = viewModel::setAllowAddingLanguage,
-        onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
+            onAllowNativePermissionControllerChanged = viewModel::setAllowNativePermissionController,
+            onAllowDisableDolbyChanged = viewModel::setAllowDisableDolby,
+            onAppDetailsChanged = viewModel::setAppDetails,
+            onAppIconUnmaskChanged = viewModel::setAppIconUnmask,
+            aboutDeviceInfoState = uiState.aboutDeviceInfoState,
+            aboutDeviceInfoHeaderPreview = uiState.aboutDeviceInfoHeaderPreview,
+            onAboutDeviceInfoEnabledChanged = viewModel::setAboutDeviceInfoEnabled,
+            onOpenAboutDeviceInfoDialog = { dialog ->
+                if (dialog == AboutDeviceInfoDialog.HEADER) {
+                    pendingHeaderImageUri = null
+                }
+                activeAboutDialog = dialog
+            },
+            onAllowAddingLanguageChanged = viewModel::setAllowAddingLanguage,
+            onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
         )
+    }
+
+    val aboutState = uiState.aboutDeviceInfoState
+    when (activeAboutDialog) {
+        AboutDeviceInfoDialog.HEADER -> {
+            AboutDeviceInfoHeaderEditDialog(
+                state = aboutState,
+                pendingImageUri = pendingHeaderImageUri,
+                onPickImage = { aboutDeviceInfoImageLauncher.launch(arrayOf("image/*")) },
+                onDismiss = {
+                    pendingHeaderImageUri = null
+                    activeAboutDialog = null
+                },
+                onConfirm = { enabled, autoFrame, extractFrame, fitMode ->
+                    val imageUri = pendingHeaderImageUri
+                    viewModel.commitAboutDeviceInfoHeaderSettings(
+                        enabled = enabled,
+                        autoFrameEnabled = autoFrame,
+                        extractDeviceFrameEnabled = extractFrame,
+                        frameFitMode = fitMode,
+                        pendingImageUri = imageUri,
+                        onImageSaveResult = { saved ->
+                            Toast.makeText(
+                                context,
+                                if (saved) aboutDeviceInfoImageSavedText else aboutDeviceInfoImageSaveFailedText,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    )
+                    pendingHeaderImageUri = null
+                    activeAboutDialog = null
+                }
+            )
+        }
+        AboutDeviceInfoDialog.MODEL -> {
+            AboutDeviceInfoTextEditDialog(
+                title = stringResource(R.string.settings_about_device_info_model_title),
+                switchTitle = stringResource(R.string.settings_about_device_info_model_title),
+                inputLabel = stringResource(R.string.settings_about_device_info_model_label),
+                initialEnabled = aboutState.modelEnabled,
+                initialValue = aboutState.model,
+                onDismiss = { activeAboutDialog = null },
+                onConfirm = { enabled, value ->
+                    if (enabled != aboutState.modelEnabled) viewModel.setAboutDeviceInfoModelEnabled(enabled)
+                    if (value != aboutState.model) viewModel.setAboutDeviceInfoModel(value)
+                    activeAboutDialog = null
+                }
+            )
+        }
+        AboutDeviceInfoDialog.CPU -> {
+            AboutDeviceInfoTextEditDialog(
+                title = stringResource(R.string.settings_about_device_info_cpu_title),
+                switchTitle = stringResource(R.string.settings_about_device_info_cpu_title),
+                inputLabel = stringResource(R.string.settings_about_device_info_cpu_label),
+                initialEnabled = aboutState.cpuEnabled,
+                initialValue = aboutState.cpu,
+                onDismiss = { activeAboutDialog = null },
+                onConfirm = { enabled, value ->
+                    if (enabled != aboutState.cpuEnabled) viewModel.setAboutDeviceInfoCpuEnabled(enabled)
+                    if (value != aboutState.cpu) viewModel.setAboutDeviceInfoCpu(value)
+                    activeAboutDialog = null
+                }
+            )
+        }
+        AboutDeviceInfoDialog.RAM -> {
+            AboutDeviceInfoTextEditDialog(
+                title = stringResource(R.string.settings_about_device_info_ram_title),
+                switchTitle = stringResource(R.string.settings_about_device_info_ram_title),
+                inputLabel = stringResource(R.string.settings_about_device_info_ram_label),
+                initialEnabled = aboutState.ramEnabled,
+                initialValue = aboutState.ram,
+                onDismiss = { activeAboutDialog = null },
+                onConfirm = { enabled, value ->
+                    if (enabled != aboutState.ramEnabled) viewModel.setAboutDeviceInfoRamEnabled(enabled)
+                    if (value != aboutState.ram) viewModel.setAboutDeviceInfoRam(value)
+                    activeAboutDialog = null
+                }
+            )
+        }
+        AboutDeviceInfoDialog.ROM -> {
+            AboutDeviceInfoTextEditDialog(
+                title = stringResource(R.string.settings_about_device_info_rom_title),
+                switchTitle = stringResource(R.string.settings_about_device_info_rom_title),
+                inputLabel = stringResource(R.string.settings_about_device_info_rom_label),
+                initialEnabled = aboutState.romEnabled,
+                initialValue = aboutState.rom,
+                onDismiss = { activeAboutDialog = null },
+                onConfirm = { enabled, value ->
+                    if (enabled != aboutState.romEnabled) viewModel.setAboutDeviceInfoRomEnabled(enabled)
+                    if (value != aboutState.rom) viewModel.setAboutDeviceInfoRom(value)
+                    activeAboutDialog = null
+                }
+            )
+        }
+        AboutDeviceInfoDialog.SOFTWARE -> {
+            AboutDeviceInfoTextEditDialog(
+                title = stringResource(R.string.settings_about_device_info_software_title),
+                switchTitle = stringResource(R.string.settings_about_device_info_software_title),
+                inputLabel = stringResource(R.string.settings_about_device_info_software_label),
+                initialEnabled = aboutState.softwareEnabled,
+                initialValue = aboutState.software,
+                onDismiss = { activeAboutDialog = null },
+                onConfirm = { enabled, value ->
+                    if (enabled != aboutState.softwareEnabled) viewModel.setAboutDeviceInfoSoftwareEnabled(enabled)
+                    if (value != aboutState.software) viewModel.setAboutDeviceInfoSoftware(value)
+                    activeAboutDialog = null
+                }
+            )
+        }
+        null -> Unit
     }
 
     ZToolRestartScopeDialogs(
@@ -172,24 +273,11 @@ private fun SettingsDetailScreen(
     onAllowDisableDolbyChanged: (Boolean) -> Unit,
     onAppDetailsChanged: (Boolean) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
-    aboutDeviceInfoState: com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState,
+    aboutDeviceInfoState: CustomizeAboutDeviceInfoState,
+    aboutDeviceInfoHeaderPreview: Bitmap?,
     onAboutDeviceInfoEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoModelEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoCpuEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoRamEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoRomEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoSoftwareEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoHeaderEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoHeaderAutoFrameEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoHeaderFrameFitModeChanged: (HeaderFrameFitMode) -> Unit,
+    onOpenAboutDeviceInfoDialog: (AboutDeviceInfoDialog) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoModelChanged: (String) -> Unit,
-    onAboutDeviceInfoCpuChanged: (String) -> Unit,
-    onAboutDeviceInfoRamChanged: (String) -> Unit,
-    onAboutDeviceInfoRomChanged: (String) -> Unit,
-    onAboutDeviceInfoSoftwareChanged: (String) -> Unit,
-    onAboutDeviceInfoHeaderSelected: (Uri) -> Unit,
     onRestartScope: () -> Unit
 ) {
     ZToolScaffold(
@@ -243,22 +331,9 @@ private fun SettingsDetailScreen(
                         onAppDetailsChanged = onAppDetailsChanged,
                         onAppIconUnmaskChanged = onAppIconUnmaskChanged,
                         aboutDeviceInfoState = aboutDeviceInfoState,
+                        aboutDeviceInfoHeaderPreview = aboutDeviceInfoHeaderPreview,
                         onAboutDeviceInfoEnabledChanged = onAboutDeviceInfoEnabledChanged,
-                        onAboutDeviceInfoModelEnabledChanged = onAboutDeviceInfoModelEnabledChanged,
-                        onAboutDeviceInfoCpuEnabledChanged = onAboutDeviceInfoCpuEnabledChanged,
-                        onAboutDeviceInfoRamEnabledChanged = onAboutDeviceInfoRamEnabledChanged,
-                        onAboutDeviceInfoRomEnabledChanged = onAboutDeviceInfoRomEnabledChanged,
-                        onAboutDeviceInfoSoftwareEnabledChanged = onAboutDeviceInfoSoftwareEnabledChanged,
-                        onAboutDeviceInfoHeaderEnabledChanged = onAboutDeviceInfoHeaderEnabledChanged,
-                        onAboutDeviceInfoHeaderAutoFrameEnabledChanged = onAboutDeviceInfoHeaderAutoFrameEnabledChanged,
-                        onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged = onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged,
-                        onAboutDeviceInfoHeaderFrameFitModeChanged = onAboutDeviceInfoHeaderFrameFitModeChanged,
-                        onAboutDeviceInfoModelChanged = onAboutDeviceInfoModelChanged,
-                        onAboutDeviceInfoCpuChanged = onAboutDeviceInfoCpuChanged,
-                        onAboutDeviceInfoRamChanged = onAboutDeviceInfoRamChanged,
-                        onAboutDeviceInfoRomChanged = onAboutDeviceInfoRomChanged,
-                        onAboutDeviceInfoSoftwareChanged = onAboutDeviceInfoSoftwareChanged,
-                        onAboutDeviceInfoHeaderSelected = onAboutDeviceInfoHeaderSelected,
+                        onOpenAboutDeviceInfoDialog = onOpenAboutDeviceInfoDialog,
                         onAllowAddingLanguageChanged = onAllowAddingLanguageChanged,
                     )
                 )
@@ -275,24 +350,11 @@ private fun settingsDetailSections(
     onAllowDisableDolbyChanged: (Boolean) -> Unit,
     onAppDetailsChanged: (Boolean) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
-    aboutDeviceInfoState: com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState,
+    aboutDeviceInfoState: CustomizeAboutDeviceInfoState,
+    aboutDeviceInfoHeaderPreview: Bitmap?,
     onAboutDeviceInfoEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoModelEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoCpuEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoRamEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoRomEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoSoftwareEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoHeaderEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoHeaderAutoFrameEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoHeaderFrameFitModeChanged: (HeaderFrameFitMode) -> Unit,
+    onOpenAboutDeviceInfoDialog: (AboutDeviceInfoDialog) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoModelChanged: (String) -> Unit,
-    onAboutDeviceInfoCpuChanged: (String) -> Unit,
-    onAboutDeviceInfoRamChanged: (String) -> Unit,
-    onAboutDeviceInfoRomChanged: (String) -> Unit,
-    onAboutDeviceInfoSoftwareChanged: (String) -> Unit,
-    onAboutDeviceInfoHeaderSelected: (Uri) -> Unit,
 ): List<SettingSection> {
     return buildList {
         add(
@@ -324,147 +386,17 @@ private fun settingsDetailSections(
                     )
                     if (aboutDeviceInfoState.enabled) {
                         add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_model",
-                                title = stringResource(R.string.settings_about_device_info_model_title),
-                                checked = aboutDeviceInfoState.modelEnabled,
-                                onCheckedChange = onAboutDeviceInfoModelEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.modelEnabled) {
-                            add(SettingItem.TextInput(
-                                key = "settings_detail_about_device_info_model_input",
-                                label = stringResource(R.string.settings_about_device_info_model_label),
-                                value = aboutDeviceInfoState.model,
-                                onValueChange = onAboutDeviceInfoModelChanged
-                            ))
-                        }
-                        add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_cpu",
-                                title = stringResource(R.string.settings_about_device_info_cpu_title),
-                                checked = aboutDeviceInfoState.cpuEnabled,
-                                onCheckedChange = onAboutDeviceInfoCpuEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.cpuEnabled) {
-                            add(SettingItem.TextInput(
-                                key = "settings_detail_about_device_info_cpu_input",
-                                label = stringResource(R.string.settings_about_device_info_cpu_label),
-                                value = aboutDeviceInfoState.cpu,
-                                onValueChange = onAboutDeviceInfoCpuChanged
-                            ))
-                        }
-                        add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_ram",
-                                title = stringResource(R.string.settings_about_device_info_ram_title),
-                                checked = aboutDeviceInfoState.ramEnabled,
-                                onCheckedChange = onAboutDeviceInfoRamEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.ramEnabled) {
-                            add(SettingItem.TextInput(
-                                key = "settings_detail_about_device_info_ram_input",
-                                label = stringResource(R.string.settings_about_device_info_ram_label),
-                                value = aboutDeviceInfoState.ram,
-                                onValueChange = onAboutDeviceInfoRamChanged
-                            ))
-                        }
-                        add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_rom",
-                                title = stringResource(R.string.settings_about_device_info_rom_title),
-                                checked = aboutDeviceInfoState.romEnabled,
-                                onCheckedChange = onAboutDeviceInfoRomEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.romEnabled) {
-                            add(SettingItem.TextInput(
-                                key = "settings_detail_about_device_info_rom_input",
-                                label = stringResource(R.string.settings_about_device_info_rom_label),
-                                value = aboutDeviceInfoState.rom,
-                                onValueChange = onAboutDeviceInfoRomChanged
-                            ))
-                        }
-                        add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_software",
-                                title = stringResource(R.string.settings_about_device_info_software_title),
-                                checked = aboutDeviceInfoState.softwareEnabled,
-                                onCheckedChange = onAboutDeviceInfoSoftwareEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.softwareEnabled) {
-                            add(SettingItem.TextInput(
-                                key = "settings_detail_about_device_info_software_input",
-                                label = stringResource(R.string.settings_about_device_info_software_label),
-                                value = aboutDeviceInfoState.software,
-                                onValueChange = onAboutDeviceInfoSoftwareChanged
-                            ))
-                        }
-                        add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_header",
-                                title = stringResource(R.string.settings_about_device_info_header_title),
-                                checked = aboutDeviceInfoState.headerEnabled,
-                                onCheckedChange = onAboutDeviceInfoHeaderEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.headerEnabled) {
-                            add(
-                                settingsDetailActionItem(
-                                    key = "settings_detail_about_device_info_header_action",
-                                    title = stringResource(R.string.settings_about_device_info_header_action),
-                                    summary = stringResource(R.string.settings_about_device_info_header_action_summary),
-                                    onClick = { onAboutDeviceInfoHeaderSelected(Uri.EMPTY) }
-                                )
-                            )
-                            add(
-                                SettingItem.Switch(
-                                    key = "settings_detail_about_device_info_header_auto_frame",
-                                    title = stringResource(R.string.settings_about_device_info_header_auto_frame_title),
-                                    summary = stringResource(R.string.settings_about_device_info_header_auto_frame_summary),
-                                    checked = aboutDeviceInfoState.headerAutoFrameEnabled,
-                                    onCheckedChange = onAboutDeviceInfoHeaderAutoFrameEnabledChanged
-                                )
-                            )
-                            if (aboutDeviceInfoState.headerAutoFrameEnabled) {
-                                val fitModeLabels = mapOf(
-                                    HeaderFrameFitMode.STRETCH to stringResource(
-                                        R.string.settings_about_device_info_header_frame_fit_stretch_label
-                                    ),
-                                    HeaderFrameFitMode.PROPORTIONAL to stringResource(
-                                        R.string.settings_about_device_info_header_frame_fit_proportional_label
+                            SettingItem.Custom(
+                                key = "deco_about_device_info_preview_card",
+                                content = {
+                                    AboutDeviceInfoCard(
+                                        state = aboutDeviceInfoState,
+                                        headerPreviewBitmap = aboutDeviceInfoHeaderPreview,
+                                        onOpenDialog = onOpenAboutDeviceInfoDialog
                                     )
-                                )
-                                add(
-                                    SettingItem.Dropdown(
-                                        key = "settings_detail_about_device_info_header_frame_fit_mode",
-                                        label = stringResource(
-                                            R.string.settings_about_device_info_header_frame_fit_mode_title
-                                        ),
-                                        value = fitModeLabels.getValue(aboutDeviceInfoState.headerFrameFitMode),
-                                        options = HeaderFrameFitMode.entries,
-                                        optionLabel = { fitModeLabels.getValue(it) },
-                                        onOptionSelected = onAboutDeviceInfoHeaderFrameFitModeChanged
-                                    )
-                                )
-                                add(
-                                    SettingItem.Switch(
-                                        key = "settings_detail_about_device_info_header_extract_device_frame",
-                                        title = stringResource(
-                                            R.string.settings_about_device_info_header_extract_device_frame_title
-                                        ),
-                                        summary = stringResource(
-                                            R.string.settings_about_device_info_header_extract_device_frame_summary
-                                        ),
-                                        checked = aboutDeviceInfoState.headerExtractDeviceFrameEnabled,
-                                        onCheckedChange = onAboutDeviceInfoHeaderExtractDeviceFrameEnabledChanged
-                                    )
-                                )
-                            }
-                        }
+                                }
+                            )
+                        )
                     }
                 }
             )

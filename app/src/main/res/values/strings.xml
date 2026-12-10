@@ -1332,6 +1332,15 @@
     <string name="settings_about_device_info_header_extract_device_frame_summary">从 /etc/deviceinfo 查找并提取设备边框图像</string>
     <string name="settings_about_device_info_image_saved">设备头图已保存</string>
     <string name="settings_about_device_info_image_save_failed">设备头图保存失败</string>
+    <string name="settings_about_device_info_default_label">默认值</string>
+    <string name="settings_about_device_info_device_name_label">本机名称</string>
+    <string name="settings_about_device_info_system_update_label">系统更新</string>
+    <string name="settings_about_device_info_model_hardware_label">型号和硬件</string>
+    <string name="settings_about_device_info_processor_label">处理器</string>
+    <string name="settings_about_device_info_storage_label">机身存储</string>
+    <string name="settings_about_device_info_memory_label">运行内存</string>
+    <string name="settings_about_device_info_android_version_label">Android 版本</string>
+    <string name="settings_about_device_info_header_selected_hint">已选择新图片，点击确认保存</string>
     <string name="system_framework_force_on_off_animation">启用亮灭屏渐变动画</string>
     <string name="system_framework_force_on_off_animation_summary">获取更加优雅的亮灭屏效果</string>
     <string name="system_framework_screen_on_off_animation_duration">设置亮灭屏动画时长</string>

@@ -126,6 +126,67 @@ class CustomizeAboutDeviceInfoRepository(
         }
     }
 
+    fun loadHeaderPreviewBitmap(context: Context, headerEnabled: Boolean): Bitmap? {
+        if (headerEnabled) {
+            decodeImageWithRootFallback(
+                context = context,
+                paths = listOf(TARGET_PNG_IMAGE_PATH, TARGET_JPG_IMAGE_PATH)
+            )?.let { return it }
+        }
+        return decodeImageWithRootFallback(
+            context = context,
+            paths = listOf(DEFAULT_DEVICE_IMAGE_PATH)
+        )
+    }
+
+    private fun decodeImageWithRootFallback(context: Context, paths: List<String>): Bitmap? {
+        if (paths.isEmpty()) return null
+        for (path in paths) {
+            val file = File(path)
+            if (file.isFile && file.canRead()) {
+                decodeBoundedFile(file, MAX_PREVIEW_DIM)?.let { return it }
+            }
+        }
+        val cacheDir = File(context.cacheDir, "device_info")
+        if (!cacheDir.exists() && !cacheDir.mkdirs()) return null
+        val tmpFile = File(cacheDir, "header_preview_tmp")
+        val tmpPath = tmpFile.absolutePath
+        val checks = paths.mapIndexed { index, path ->
+            val keyword = if (index == 0) "if" else "elif"
+            """$keyword [ -f "$path" ]; then cp "$path" "$tmpPath" && chmod 644 "$tmpPath""""
+        }.joinToString("; ")
+        val command = """$checks; else rm -f "$tmpPath"; exit 1; fi"""
+        return try {
+            val result = shellExecutor.executeRootCommand(command, 10)
+            if (result.isSuccess && tmpFile.isFile) {
+                decodeBoundedFile(tmpFile, MAX_PREVIEW_DIM)
+            } else {
+                null
+            }
+        } finally {
+            tmpFile.delete()
+        }
+    }
+
+    private fun decodeBoundedFile(file: File, maxTargetDim: Int): Bitmap? {
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            val maxDim = max(bounds.outWidth, bounds.outHeight)
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = if (maxDim > maxTargetDim) {
+                    computeSampleSize(maxDim, maxTargetDim)
+                } else {
+                    1
+                }
+            }
+            BitmapFactory.decodeFile(file.absolutePath, options)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     private fun decodeUserBitmap(context: Context, uri: Uri, downsample: Boolean): Bitmap? {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -173,6 +234,8 @@ class CustomizeAboutDeviceInfoRepository(
 
     companion object {
         private const val MAX_FRAMED_SOURCE_DIM = 2048
+        private const val MAX_PREVIEW_DIM = 960
+        private const val DEFAULT_DEVICE_IMAGE_PATH = "/etc/deviceinfo/device_image.png"
         private val TARGET_DIR_PATH =
             Environment.getExternalStorageDirectory().path + "/Download/ZTool"
         private val TARGET_JPG_IMAGE_PATH = "$TARGET_DIR_PATH/device_info.jpg"

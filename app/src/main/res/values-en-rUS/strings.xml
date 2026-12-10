@@ -1278,6 +1278,15 @@
     <string name="settings_about_device_info_ram_title">Modify RAM info</string>
     <string name="settings_about_device_info_rom_label">ROM info</string>
     <string name="settings_about_device_info_rom_title">Modify ROM info</string>
+    <string name="settings_about_device_info_default_label">Default</string>
+    <string name="settings_about_device_info_device_name_label">Device name</string>
+    <string name="settings_about_device_info_system_update_label">System update</string>
+    <string name="settings_about_device_info_model_hardware_label">Model &amp; hardware</string>
+    <string name="settings_about_device_info_processor_label">Processor</string>
+    <string name="settings_about_device_info_storage_label">Storage</string>
+    <string name="settings_about_device_info_memory_label">RAM</string>
+    <string name="settings_about_device_info_android_version_label">Android version</string>
+    <string name="settings_about_device_info_header_selected_hint">New image selected, tap Confirm to save</string>
     <string name="system_framework_allow_untrusted_touch">Allow untrusted touch</string>
     <string name="system_framework_allow_all_restricted_settings_title">Allow all restricted settings</string>
     <string name="system_framework_allow_all_restricted_settings_summary">Lifts the restricted-settings limit (usage access, display over other apps, notification access, accessibility, ...) for every app, so granting “Allow restricted settings” in app details is no longer needed</string>

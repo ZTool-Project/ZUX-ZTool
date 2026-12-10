@@ -1,5 +1,6 @@
 package com.qimian233.ztool.viewmodel
 
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.ViewModel
@@ -30,9 +31,15 @@ class SettingsDetailViewModel(
     fun loadSettings() {
         viewModelScope.launch(Dispatchers.IO) {
             val state = repository.loadState()
+            val aboutState = aboutDeviceInfoRepository.loadState()
+            val headerPreview = aboutDeviceInfoRepository.loadHeaderPreviewBitmap(
+                repository.context,
+                aboutState.headerEnabled
+            )
             withContext(Dispatchers.Main) {
                 _uiState.value = state.copy(
-                    aboutDeviceInfoState = aboutDeviceInfoRepository.loadState(),
+                    aboutDeviceInfoState = aboutState,
+                    aboutDeviceInfoHeaderPreview = headerPreview,
                     restartState = _uiState.value.restartState
                 )
             }
@@ -109,6 +116,20 @@ class SettingsDetailViewModel(
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(enabled = enabled)
         )
+        if (enabled && _uiState.value.aboutDeviceInfoHeaderPreview == null) {
+            val headerEnabled = _uiState.value.aboutDeviceInfoState.headerEnabled
+            viewModelScope.launch(Dispatchers.IO) {
+                val preview = aboutDeviceInfoRepository.loadHeaderPreviewBitmap(
+                    repository.context,
+                    headerEnabled
+                )
+                if (preview != null) {
+                    withContext(Dispatchers.Main) {
+                        _uiState.value = _uiState.value.copy(aboutDeviceInfoHeaderPreview = preview)
+                    }
+                }
+            }
+        }
     }
 
     fun setAboutDeviceInfoModelEnabled(enabled: Boolean) {
@@ -221,6 +242,54 @@ class SettingsDetailViewModel(
             val saved = aboutDeviceInfoRepository.saveDeviceHeaderImage(repository.context, uri)
             withContext(Dispatchers.Main) {
                 onResult(saved)
+            }
+        }
+    }
+
+    fun commitAboutDeviceInfoHeaderSettings(
+        enabled: Boolean,
+        autoFrameEnabled: Boolean,
+        extractDeviceFrameEnabled: Boolean,
+        frameFitMode: HeaderFrameFitMode,
+        pendingImageUri: Uri?,
+        onImageSaveResult: ((Boolean) -> Unit)? = null
+    ) {
+        val current = _uiState.value.aboutDeviceInfoState
+        if (enabled != current.headerEnabled) {
+            aboutDeviceInfoRepository.setHeaderEnabled(enabled)
+        }
+        if (autoFrameEnabled != current.headerAutoFrameEnabled) {
+            aboutDeviceInfoRepository.setHeaderAutoFrameEnabled(autoFrameEnabled)
+        }
+        if (extractDeviceFrameEnabled != current.headerExtractDeviceFrameEnabled) {
+            aboutDeviceInfoRepository.setHeaderExtractDeviceFrameEnabled(extractDeviceFrameEnabled)
+        }
+        if (frameFitMode != current.headerFrameFitMode) {
+            aboutDeviceInfoRepository.setHeaderFrameFitMode(frameFitMode)
+        }
+        _uiState.value = _uiState.value.copy(
+            aboutDeviceInfoState = current.copy(
+                headerEnabled = enabled,
+                headerAutoFrameEnabled = autoFrameEnabled,
+                headerExtractDeviceFrameEnabled = extractDeviceFrameEnabled,
+                headerFrameFitMode = frameFitMode
+            )
+        )
+        viewModelScope.launch(Dispatchers.IO) {
+            val saveResult = if (enabled && pendingImageUri != null) {
+                aboutDeviceInfoRepository.saveDeviceHeaderImage(repository.context, pendingImageUri)
+            } else {
+                null
+            }
+            val preview = aboutDeviceInfoRepository.loadHeaderPreviewBitmap(
+                repository.context,
+                enabled
+            )
+            withContext(Dispatchers.Main) {
+                _uiState.value = _uiState.value.copy(aboutDeviceInfoHeaderPreview = preview)
+                if (saveResult != null) {
+                    onImageSaveResult?.invoke(saveResult)
+                }
             }
         }
     }
@@ -378,5 +447,6 @@ data class SettingsDetailUiState(
     val appIconUnmask: Boolean = false,
     val allowAddingLanguages: Boolean = false,
     val aboutDeviceInfoState: com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState = com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState(),
+    val aboutDeviceInfoHeaderPreview: Bitmap? = null,
     val restartState: ScopeRestartUiState = ScopeRestartUiState(),
 )
