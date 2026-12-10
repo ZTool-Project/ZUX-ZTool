@@ -230,7 +230,7 @@ private fun settingsDetailSections(
                     settingsDetailActionItem(
                         key = "settings_detail_about_device_info",
                         title = stringResource(R.string.settings_about_device_info_title),
-                        summary = stringResource(R.string.settings_about_device_info_summary),
+                        summary = stringResource(R.string.settings_about_device_info_master_summary),
                         onClick = onOpenAboutDeviceInfo
                     )
                 )

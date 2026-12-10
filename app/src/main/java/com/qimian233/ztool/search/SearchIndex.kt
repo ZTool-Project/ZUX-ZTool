@@ -1691,7 +1691,7 @@ object SearchIndex {
         settingsDetail.item(
             id = "settings_detail_about_device_info",
             titleRes = R.string.settings_about_device_info_title,
-            summaryRes = R.string.settings_about_device_info_summary,
+            summaryRes = R.string.settings_about_device_info_master_summary,
             keywords = listOf("关于本机", "关于平板", "设备信息", "about device", "device info")
         ),
         settingsAboutDeviceInfo.item(

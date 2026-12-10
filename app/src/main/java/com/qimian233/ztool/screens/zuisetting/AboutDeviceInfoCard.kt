@@ -385,7 +385,6 @@ private fun AboutDeviceStackedRow(
 @Composable
 internal fun AboutDeviceInfoTextEditDialog(
     title: String,
-    switchTitle: String,
     inputLabel: String,
     initialEnabled: Boolean,
     initialValue: String,
@@ -405,7 +404,7 @@ internal fun AboutDeviceInfoTextEditDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 ZToolSwitchRow(
-                    title = switchTitle,
+                    title = stringResource(R.string.settings_about_device_info_master),
                     checked = draftEnabled,
                     onCheckedChange = { draftEnabled = it },
                     padding = 16.dp,
@@ -479,7 +478,7 @@ internal fun AboutDeviceInfoHeaderEditDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ZToolSwitchRow(
-                    title = stringResource(R.string.settings_about_device_info_header_title),
+                    title = stringResource(R.string.settings_about_device_info_master),
                     checked = draftEnabled,
                     onCheckedChange = { draftEnabled = it },
                     padding = 16.dp,

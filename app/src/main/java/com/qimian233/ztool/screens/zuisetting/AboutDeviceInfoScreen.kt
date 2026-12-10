@@ -143,7 +143,6 @@ fun AboutDeviceInfoRoute(
         AboutDeviceInfoDialog.MODEL -> {
             AboutDeviceInfoTextEditDialog(
                 title = stringResource(R.string.settings_about_device_info_model_title),
-                switchTitle = stringResource(R.string.settings_about_device_info_model_title),
                 inputLabel = stringResource(R.string.settings_about_device_info_model_label),
                 initialEnabled = aboutState.modelEnabled,
                 initialValue = aboutState.model,
@@ -158,7 +157,6 @@ fun AboutDeviceInfoRoute(
         AboutDeviceInfoDialog.CPU -> {
             AboutDeviceInfoTextEditDialog(
                 title = stringResource(R.string.settings_about_device_info_cpu_title),
-                switchTitle = stringResource(R.string.settings_about_device_info_cpu_title),
                 inputLabel = stringResource(R.string.settings_about_device_info_cpu_label),
                 initialEnabled = aboutState.cpuEnabled,
                 initialValue = aboutState.cpu,
@@ -173,7 +171,6 @@ fun AboutDeviceInfoRoute(
         AboutDeviceInfoDialog.RAM -> {
             AboutDeviceInfoTextEditDialog(
                 title = stringResource(R.string.settings_about_device_info_ram_title),
-                switchTitle = stringResource(R.string.settings_about_device_info_ram_title),
                 inputLabel = stringResource(R.string.settings_about_device_info_ram_label),
                 initialEnabled = aboutState.ramEnabled,
                 initialValue = aboutState.ram,
@@ -188,7 +185,6 @@ fun AboutDeviceInfoRoute(
         AboutDeviceInfoDialog.ROM -> {
             AboutDeviceInfoTextEditDialog(
                 title = stringResource(R.string.settings_about_device_info_rom_title),
-                switchTitle = stringResource(R.string.settings_about_device_info_rom_title),
                 inputLabel = stringResource(R.string.settings_about_device_info_rom_label),
                 initialEnabled = aboutState.romEnabled,
                 initialValue = aboutState.rom,
@@ -203,7 +199,6 @@ fun AboutDeviceInfoRoute(
         AboutDeviceInfoDialog.SOFTWARE -> {
             AboutDeviceInfoTextEditDialog(
                 title = stringResource(R.string.settings_about_device_info_software_title),
-                switchTitle = stringResource(R.string.settings_about_device_info_software_title),
                 inputLabel = stringResource(R.string.settings_about_device_info_software_label),
                 initialEnabled = aboutState.softwareEnabled,
                 initialValue = aboutState.software,
