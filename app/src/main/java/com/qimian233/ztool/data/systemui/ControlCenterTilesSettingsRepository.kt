@@ -18,7 +18,8 @@ class ControlCenterTilesSettingsRepository(
 
     fun loadState(): ControlCenterTilesSettingsUiState {
         return ControlCenterTilesSettingsUiState(
-            qsRoundCorner = prefsUtils.loadBooleanSetting(KEY_QS_ROUND_CORNER, false),
+            qsHeadUpRoundCorner = loadRoundCornerSwitch(KEY_HEAD_UP_ROUND_CORNER),
+            qsTileRoundCorner = loadRoundCornerSwitch(KEY_TILE_ROUND_CORNER),
             qsTileRoundCornerRadius = prefsUtils.loadIntegerSetting(KEY_TILE_QS_ROUND_CORNER_RADIUS, 96),
             qsHeadUpRoundCornerRadius = prefsUtils.loadIntegerSetting(KEY_HEAD_UP_QS_ROUND_CORNER_RADIUS, 32),
             customQsColor = prefsUtils.loadBooleanSetting(KEY_CUSTOM_QS_COLOR, false),
@@ -47,16 +48,46 @@ class ControlCenterTilesSettingsRepository(
         )
     }
 
-    fun saveQsRoundCorner(enabled: Boolean) {
-        prefsUtils.saveBooleanSetting(KEY_QS_ROUND_CORNER, enabled)
+    fun saveQsHeadUpRoundCorner(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_HEAD_UP_ROUND_CORNER, enabled)
+    }
+
+    fun saveQsTileRoundCorner(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_TILE_ROUND_CORNER, enabled)
     }
 
     fun saveQsHeadUpRoundCornerRadius(value: Int) {
-        prefsUtils.saveIntegerSetting(KEY_HEAD_UP_QS_ROUND_CORNER_RADIUS, value)
+        if (!prefsUtils.containsSetting(KEY_SLIDER_ROUND_CORNER_RADIUS) &&
+            prefsUtils.loadBooleanSetting(KEY_QS_ROUND_CORNER, false)
+        ) {
+            val legacySliderRadius = prefsUtils.loadIntegerSetting(
+                KEY_HEAD_UP_QS_ROUND_CORNER_RADIUS,
+                PreferenceKeys.HEAD_UP_ROUND_CORNER_RADIUS.default
+            )
+            prefsUtils.saveIntegerSetting(
+                KEY_SLIDER_ROUND_CORNER_RADIUS,
+                legacySliderRadius.coerceIn(ROUND_CORNER_MIN_RADIUS, ROUND_CORNER_MAX_RADIUS)
+            )
+        }
+        prefsUtils.saveIntegerSetting(
+            KEY_HEAD_UP_QS_ROUND_CORNER_RADIUS,
+            value.coerceIn(ROUND_CORNER_MIN_RADIUS, ROUND_CORNER_MAX_RADIUS)
+        )
     }
 
     fun saveQsTileRoundCornerRadius(value: Int) {
-        prefsUtils.saveIntegerSetting(KEY_TILE_QS_ROUND_CORNER_RADIUS, value)
+        prefsUtils.saveIntegerSetting(
+            KEY_TILE_QS_ROUND_CORNER_RADIUS,
+            value.coerceIn(ROUND_CORNER_MIN_RADIUS, ROUND_CORNER_MAX_RADIUS)
+        )
+    }
+
+    private fun loadRoundCornerSwitch(key: String): Boolean {
+        return if (prefsUtils.containsSetting(key)) {
+            prefsUtils.loadBooleanSetting(key, false)
+        } else {
+            prefsUtils.loadBooleanSetting(KEY_QS_ROUND_CORNER, false)
+        }
     }
 
     fun saveCustomQsColor(enabled: Boolean) {
@@ -183,13 +214,19 @@ class ControlCenterTilesSettingsRepository(
     )
 
     companion object {
+        const val ROUND_CORNER_MIN_RADIUS = 0
+        const val ROUND_CORNER_MAX_RADIUS = 96
+
         val DEFAULT_QS_ACTIVE_COLOR: Int = Color.argb(0xbf, 0xad, 0xd8, 0xe6)
         val DEFAULT_LABEL_ACTIVE_COLOR: Int = Color.argb(0xff, 0xff, 0xff, 0xff)
         val DEFAULT_SECOND_LABEL_ACTIVE_COLOR: Int = Color.argb(0xbf, 0xff, 0xff, 0xff)
 
         private val KEY_QS_ROUND_CORNER = PreferenceKeys.QS_ROUND_CORNER.name
+        private val KEY_HEAD_UP_ROUND_CORNER = PreferenceKeys.HEAD_UP_ROUND_CORNER.name
+        private val KEY_TILE_ROUND_CORNER = PreferenceKeys.TILE_ROUND_CORNER.name
         private val KEY_HEAD_UP_QS_ROUND_CORNER_RADIUS = PreferenceKeys.HEAD_UP_ROUND_CORNER_RADIUS.name
         private val KEY_TILE_QS_ROUND_CORNER_RADIUS = PreferenceKeys.TILE_ROUND_CORNER_RADIUS.name
+        private val KEY_SLIDER_ROUND_CORNER_RADIUS = PreferenceKeys.SLIDER_ROUND_CORNER_RADIUS.name
         private val KEY_CUSTOM_QS_COLOR = PreferenceKeys.CUSTOM_QS_COLOR.name
         private val KEY_CUSTOM_LABEL_COLOR = PreferenceKeys.CUSTOM_LABEL_COLOR.name
         private val KEY_CUSTOM_SECOND_LABEL_COLOR = PreferenceKeys.CUSTOM_SECOND_LABEL_COLOR.name

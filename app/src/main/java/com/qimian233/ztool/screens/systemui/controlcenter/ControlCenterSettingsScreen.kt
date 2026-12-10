@@ -63,8 +63,19 @@ import com.qimian233.ztool.viewmodel.ControlCenterSettingsUiState
 import com.qimian233.ztool.viewmodel.ControlCenterSettingsViewModel
 import kotlin.math.roundToInt
 
+private const val SLIDER_ROUND_CORNER_MIN_RADIUS = 0
+private const val SLIDER_ROUND_CORNER_MAX_RADIUS = 96
+private const val SLIDER_ROUND_CORNER_STEP_INCREMENTAL = 8
+private const val SLIDER_ROUND_CORNER_STEPS =
+    (SLIDER_ROUND_CORNER_MAX_RADIUS - SLIDER_ROUND_CORNER_MIN_RADIUS) / SLIDER_ROUND_CORNER_STEP_INCREMENTAL - 1
+
 private fun snapToAccuratePercent(value: Float): Int {
     return ((value / 5f).roundToInt() * 5).coerceIn(0, 100)
+}
+
+private fun snapToAccurateRadius(value: Float): Int {
+    return ((value / SLIDER_ROUND_CORNER_STEP_INCREMENTAL).roundToInt() * SLIDER_ROUND_CORNER_STEP_INCREMENTAL)
+        .coerceIn(SLIDER_ROUND_CORNER_MIN_RADIUS, SLIDER_ROUND_CORNER_MAX_RADIUS)
 }
 
 @Composable
@@ -141,6 +152,8 @@ fun ControlCenterSettingsRoute(
             onCustomizeSliderStyleChanged = viewModel::setCustomizeSliderStyle,
             onSliderStyleValueChanged = viewModel::setSliderStyleValue,
             onSwapSlidersPositionChanged = viewModel::setSwapSlidersPosition,
+            onSliderRoundCornerChanged = viewModel::setSliderRoundCorner,
+            onSliderRoundCornerRadiusChanged = viewModel::setSliderRoundCornerRadius,
             onRestartScope = viewModel::showRestartDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -229,6 +242,8 @@ private fun ControlCenterSettingsScreen(
     onCustomizeSliderStyleChanged: (Boolean) -> Unit,
     onSliderStyleValueChanged: (Boolean) -> Unit,
     onSwapSlidersPositionChanged: (Boolean) -> Unit,
+    onSliderRoundCornerChanged: (Boolean) -> Unit,
+    onSliderRoundCornerRadiusChanged: (Int) -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -297,7 +312,9 @@ private fun ControlCenterSettingsScreen(
                         onVolumeDetailPanelChanged = onVolumeDetailPanelChanged,
                         onCustomizeSliderStyleChanged = onCustomizeSliderStyleChanged,
                         onSliderStyleValueChanged = onSliderStyleValueChanged,
-                        onSwapSlidersPositionChanged = onSwapSlidersPositionChanged
+                        onSwapSlidersPositionChanged = onSwapSlidersPositionChanged,
+                        onSliderRoundCornerChanged = onSliderRoundCornerChanged,
+                        onSliderRoundCornerRadiusChanged = onSliderRoundCornerRadiusChanged
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -332,7 +349,9 @@ private fun controlCenterSettingsSections(
     onVolumeDetailPanelChanged: (Boolean) -> Unit,
     onCustomizeSliderStyleChanged: (Boolean) -> Unit,
     onSliderStyleValueChanged: (Boolean) -> Unit,
-    onSwapSlidersPositionChanged: (Boolean) -> Unit
+    onSwapSlidersPositionChanged: (Boolean) -> Unit,
+    onSliderRoundCornerChanged: (Boolean) -> Unit,
+    onSliderRoundCornerRadiusChanged: (Int) -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -468,6 +487,30 @@ private fun controlCenterSettingsSections(
                         key = "control_center_swap_sliders"
                     )
                 )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_control_center_custom_slider_radius_title),
+                        summary = stringResource(
+                            R.string.system_ui_control_center_custom_control_center_tile_radius_summary
+                        ),
+                        checked = state.sliderRoundCorner,
+                        onCheckedChange = onSliderRoundCornerChanged,
+                        key = "control_center_custom_slider_radius"
+                    )
+                )
+                if (state.sliderRoundCorner) {
+                    add(
+                        SettingItem.Slider(
+                            title = stringResource(R.string.system_ui_control_center_slider_corner_radius_title),
+                            value = state.sliderRoundCornerRadius.toFloat(),
+                            valueText = "${state.sliderRoundCornerRadius}dp",
+                            valueRange = SLIDER_ROUND_CORNER_MIN_RADIUS.toFloat()..SLIDER_ROUND_CORNER_MAX_RADIUS.toFloat(),
+                            steps = SLIDER_ROUND_CORNER_STEPS,
+                            onValueChange = { onSliderRoundCornerRadiusChanged(snapToAccurateRadius(it)) },
+                            key = "control_center_slider_corner_radius"
+                        )
+                    )
+                }
             }
         ),
         SettingSection(
@@ -653,19 +696,10 @@ private fun CustomDateSettingsContent(
         onCheckedChange = onCustomDateChanged
     )
     if (state.customDate) {
-        IconButton(
-            onClick = onShowFormatHelp,
-            modifier = Modifier.padding(start = 12.dp)
-        ) {
-            Icon(
-                imageVector = ZToolIcons.Info,
-                contentDescription = stringResource(R.string.system_ui_common_tooltip_content_description),
-                tint = LocalZToolColorScheme.current.onSurfaceVariant
-            )
-        }
         CustomDateConfig(
             dateFormat = state.dateFormat,
             datePreview = state.datePreview,
+            onShowFormatHelp = onShowFormatHelp,
             onDateFormatChanged = onDateFormatChanged,
             onSaveDateFormat = onSaveDateFormat
         )
@@ -676,6 +710,7 @@ private fun CustomDateSettingsContent(
 private fun CustomDateConfig(
     dateFormat: String,
     datePreview: String,
+    onShowFormatHelp: () -> Unit,
     onDateFormatChanged: (String) -> Unit,
     onSaveDateFormat: () -> Unit
 ) {
@@ -685,6 +720,17 @@ private fun CustomDateConfig(
             .padding(horizontal = 24.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = onShowFormatHelp,
+                modifier = Modifier.padding(start = 12.dp)
+            ) {
+                Icon(
+                    imageVector = ZToolIcons.Info,
+                    contentDescription = stringResource(R.string.system_ui_common_tooltip_content_description),
+                    tint = LocalZToolColorScheme.current.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
             ZToolTextInputRow(
                 value = dateFormat,
                 onValueChange = onDateFormatChanged,

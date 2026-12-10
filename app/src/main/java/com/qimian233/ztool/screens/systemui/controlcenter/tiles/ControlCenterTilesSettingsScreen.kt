@@ -135,7 +135,8 @@ fun ControlCenterTilesSettingsRoute(
             title = title,
             state = uiState,
             onBack = onBack,
-            onQsRoundCornerChanged = viewModel::setQsRoundCorner,
+            onQsHeadUpRoundCornerChanged = viewModel::setQsHeadUpRoundCorner,
+            onQsTileRoundCornerChanged = viewModel::setQsTileRoundCorner,
             onQsHeadUpRoundCornerRadiusChanged = viewModel::setQsHeadUpRoundCornerRadius,
             onQsTileRoundCornerRadiusChanged = viewModel::setQsTileRoundCornerRadius,
             onCustomQsColorSwitchChanged = viewModel::setCustomQsColorSwitch,
@@ -202,7 +203,8 @@ private fun ControlCenterTilesSettingsScreen(
     title: String,
     state: ControlCenterTilesSettingsUiState,
     onBack: () -> Unit,
-    onQsRoundCornerChanged: (Boolean) -> Unit,
+    onQsHeadUpRoundCornerChanged: (Boolean) -> Unit,
+    onQsTileRoundCornerChanged: (Boolean) -> Unit,
     onQsHeadUpRoundCornerRadiusChanged: (Int) -> Unit,
     onQsTileRoundCornerRadiusChanged: (Int) -> Unit,
     onCustomQsColorSwitchChanged: (Boolean) -> Unit,
@@ -265,7 +267,8 @@ private fun ControlCenterTilesSettingsScreen(
                 ZToolSettingsList(
                     sections = controlCenterTilesSettingsSections(
                         state = state,
-                        onQsRoundCornerChanged = onQsRoundCornerChanged,
+                        onQsHeadUpRoundCornerChanged = onQsHeadUpRoundCornerChanged,
+                        onQsTileRoundCornerChanged = onQsTileRoundCornerChanged,
                         onQsHeadUpRoundCornerRadiusChanged = onQsHeadUpRoundCornerRadiusChanged,
                         onQsTileRoundCornerRadiusChanged = onQsTileRoundCornerRadiusChanged,
                         onCustomQsColorSwitchChanged = onCustomQsColorSwitchChanged,
@@ -299,7 +302,8 @@ private fun ControlCenterTilesSettingsScreen(
 @Composable
 private fun controlCenterTilesSettingsSections(
     state: ControlCenterTilesSettingsUiState,
-    onQsRoundCornerChanged: (Boolean) -> Unit,
+    onQsHeadUpRoundCornerChanged: (Boolean) -> Unit,
+    onQsTileRoundCornerChanged: (Boolean) -> Unit,
     onQsHeadUpRoundCornerRadiusChanged: (Int) -> Unit,
     onQsTileRoundCornerRadiusChanged: (Int) -> Unit,
     onCustomQsColorSwitchChanged: (Boolean) -> Unit,
@@ -496,6 +500,30 @@ private fun controlCenterTilesSettingsSections(
                         key = "control_center_hide_detail_indicator"
                     )
                 )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_ui_control_center_custom_head_up_radius_title),
+                        summary = stringResource(
+                            R.string.system_ui_control_center_custom_control_center_tile_radius_summary
+                        ),
+                        checked = state.qsHeadUpRoundCorner,
+                        onCheckedChange = onQsHeadUpRoundCornerChanged,
+                        key = "control_center_custom_head_up_radius"
+                    )
+                )
+                if (state.qsHeadUpRoundCorner) {
+                    add(
+                        SettingItem.Slider(
+                            title = stringResource(R.string.system_ui_control_center_head_up_corner_radius),
+                            value = state.qsHeadUpRoundCornerRadius.toFloat(),
+                            valueText = "${state.qsHeadUpRoundCornerRadius}dp",
+                            valueRange = QS_ROUND_CORNER_MIN_RADIUS.toFloat()..QS_ROUND_CORNER_MAX_RADIUS.toFloat(),
+                            steps = QS_ROUND_CORNER_STEPS,
+                            onValueChange = { onQsHeadUpRoundCornerRadiusChanged(snapToAccurateRadius(it)) },
+                            key = "control_center_head_up_corner_radius"
+                        )
+                    )
+                }
             }
         ),
         SettingSection(
@@ -617,34 +645,18 @@ private fun controlCenterTilesSettingsSections(
                         key = "control_center_no_tile_labels"
                     )
                 )
-            }
-        ),
-        SettingSection(
-            title = stringResource(R.string.system_ui_common_misc),
-            items = buildList {
                 add(
                     SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_custom_control_center_tile_radius),
+                        title = stringResource(R.string.system_ui_control_center_custom_normal_tile_radius_title),
                         summary = stringResource(
                             R.string.system_ui_control_center_custom_control_center_tile_radius_summary
                         ),
-                        checked = state.qsRoundCorner,
-                        onCheckedChange = onQsRoundCornerChanged,
-                        key = "control_center_custom_tile_radius"
+                        checked = state.qsTileRoundCorner,
+                        onCheckedChange = onQsTileRoundCornerChanged,
+                        key = "control_center_custom_normal_tile_radius"
                     )
                 )
-                if (state.qsRoundCorner) {
-                    add(
-                        SettingItem.Slider(
-                            title = stringResource(R.string.system_ui_control_center_head_up_corner_radius),
-                            value = state.qsHeadUpRoundCornerRadius.toFloat(),
-                            valueText = "${state.qsHeadUpRoundCornerRadius}dp",
-                            valueRange = QS_ROUND_CORNER_MIN_RADIUS.toFloat()..QS_ROUND_CORNER_MAX_RADIUS.toFloat(),
-                            steps = QS_ROUND_CORNER_STEPS,
-                            onValueChange = { onQsHeadUpRoundCornerRadiusChanged(snapToAccurateRadius(it)) },
-                            key = "control_center_head_up_corner_radius"
-                        )
-                    )
+                if (state.qsTileRoundCorner) {
                     add(
                         SettingItem.Slider(
                             title = stringResource(R.string.system_ui_control_center_normal_tile_corner_radius),
@@ -657,6 +669,11 @@ private fun controlCenterTilesSettingsSections(
                         )
                     )
                 }
+            }
+        ),
+        SettingSection(
+            title = stringResource(R.string.system_ui_common_misc),
+            items = buildList {
                 add(
                     SettingItem.Switch(
                         title = stringResource(R.string.system_ui_control_center_long_press_title),

@@ -256,13 +256,19 @@ private fun PreviewAnnotations(
             stringResource(
                 R.string.system_ui_control_center_preview_tile_radius_label,
                 config.tileCornerRadiusPx
-            ) to config.cornerRadiusEnabled
+            ) to config.tileCornerRadiusEnabled
         )
         add(
             stringResource(
                 R.string.system_ui_control_center_preview_head_up_radius_label,
                 config.headUpCornerRadiusPx
-            ) to config.cornerRadiusEnabled
+            ) to config.headUpCornerRadiusEnabled
+        )
+        add(
+            stringResource(
+                R.string.system_ui_control_center_preview_slider_radius_label,
+                config.sliderCornerRadiusPx
+            ) to config.sliderCornerRadiusEnabled
         )
         if (portrait) {
             add(
@@ -543,6 +549,7 @@ private fun PanelBody(
 ) {
     val tileShape = RoundedCornerShape(panel.pxToMock * config.tileCornerRadiusPx.toFloat())
     val headUpShape = RoundedCornerShape(panel.pxToMock * config.headUpCornerRadiusPx.toFloat())
+    val sliderShape = RoundedCornerShape(panel.pxToMock * config.sliderCornerRadiusPx.toFloat())
 
     Column(
         modifier = modifier
@@ -557,7 +564,8 @@ private fun PanelBody(
             config = config,
             layout = layout,
             panel = panel,
-            shape = headUpShape,
+            headUpShape = headUpShape,
+            sliderShape = sliderShape,
             colors = colors
         )
         TileGrid(
@@ -599,14 +607,16 @@ private fun HeadUpBlock(
     config: ControlCenterPreviewConfig,
     layout: MockLayout,
     panel: MockPanel,
-    shape: RoundedCornerShape,
+    headUpShape: RoundedCornerShape,
+    sliderShape: RoundedCornerShape,
     colors: ColorScheme
 ) {
     if (layout.verticalSlider) {
         VerticalHeadUpBlock(
             config = config,
             panel = panel,
-            shape = shape,
+            headUpShape = headUpShape,
+            sliderShape = sliderShape,
             colors = colors,
             showIndicator = layout.detailIndicatorVisible
         )
@@ -614,7 +624,8 @@ private fun HeadUpBlock(
         HorizontalHeadUpBlock(
             config = config,
             panel = panel,
-            shape = shape,
+            headUpShape = headUpShape,
+            sliderShape = sliderShape,
             colors = colors,
             showIndicator = layout.detailIndicatorVisible
         )
@@ -625,7 +636,8 @@ private fun HeadUpBlock(
 private fun HorizontalHeadUpBlock(
     config: ControlCenterPreviewConfig,
     panel: MockPanel,
-    shape: RoundedCornerShape,
+    headUpShape: RoundedCornerShape,
+    sliderShape: RoundedCornerShape,
     colors: ColorScheme,
     showIndicator: Boolean
 ) {
@@ -644,7 +656,7 @@ private fun HorizontalHeadUpBlock(
             HeadUpTile(
                 tileWidth = panel.headUpWidth,
                 tileHeight = panel.headUpHeight,
-                shape = shape,
+                shape = headUpShape,
                 active = true,
                 colors = colors,
                 showIndicator = showIndicator
@@ -652,7 +664,7 @@ private fun HorizontalHeadUpBlock(
             HeadUpTile(
                 tileWidth = panel.headUpWidth,
                 tileHeight = panel.headUpHeight,
-                shape = shape,
+                shape = sliderShape,
                 active = false,
                 colors = colors,
                 showIndicator = showIndicator,
@@ -664,7 +676,7 @@ private fun HorizontalHeadUpBlock(
             HeadUpTile(
                 tileWidth = panel.headUpWidth,
                 tileHeight = panel.headUpHeight,
-                shape = shape,
+                shape = headUpShape,
                 active = true,
                 colors = colors,
                 showIndicator = showIndicator
@@ -672,7 +684,7 @@ private fun HorizontalHeadUpBlock(
             HeadUpTile(
                 tileWidth = panel.headUpWidth,
                 tileHeight = panel.headUpHeight,
-                shape = shape,
+                shape = sliderShape,
                 active = false,
                 colors = colors,
                 showIndicator = showIndicator,
@@ -687,7 +699,8 @@ private fun HorizontalHeadUpBlock(
 private fun VerticalHeadUpBlock(
     config: ControlCenterPreviewConfig,
     panel: MockPanel,
-    shape: RoundedCornerShape,
+    headUpShape: RoundedCornerShape,
+    sliderShape: RoundedCornerShape,
     colors: ColorScheme,
     showIndicator: Boolean
 ) {
@@ -722,7 +735,7 @@ private fun VerticalHeadUpBlock(
             HeadUpTile(
                 tileWidth = tileWidth,
                 tileHeight = tileHeight,
-                shape = shape,
+                shape = headUpShape,
                 active = true,
                 colors = colors,
                 showIndicator = showIndicator
@@ -730,7 +743,7 @@ private fun VerticalHeadUpBlock(
             HeadUpTile(
                 tileWidth = tileWidth,
                 tileHeight = tileHeight,
-                shape = shape,
+                shape = headUpShape,
                 active = false,
                 colors = colors,
                 showIndicator = showIndicator
@@ -739,7 +752,7 @@ private fun VerticalHeadUpBlock(
         VerticalSliderPill(
             pillWidth = pillWidth,
             pillHeight = blockHeight,
-            shape = shape,
+            shape = sliderShape,
             showLabel = firstSlider.first,
             fillPercent = firstSlider.second,
             showIndicator = showIndicator,
@@ -748,7 +761,7 @@ private fun VerticalHeadUpBlock(
         VerticalSliderPill(
             pillWidth = pillWidth,
             pillHeight = blockHeight,
-            shape = shape,
+            shape = sliderShape,
             showLabel = secondSlider.first,
             fillPercent = secondSlider.second,
             showIndicator = showIndicator,
@@ -815,7 +828,7 @@ private fun HeadUpTile(
 }
 
 /**
- * Small-screen slider: a tall rounded rectangle sharing the head-up tile radius, its filled part
+ * Small-screen slider: a tall rounded rectangle using the slider corner radius, its filled part
  * growing from the bottom edge, with the glyph block sitting in the lower part of it.
  */
 @Composable

@@ -57,19 +57,32 @@ class ControlCenterTilesSettingsViewModel(
         return ControlCenterTilesSettingsUiState()
     }
 
-    fun setQsRoundCorner(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(qsRoundCorner = enabled)
-        repository.saveQsRoundCorner(enabled)
+    fun setQsHeadUpRoundCorner(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(qsHeadUpRoundCorner = enabled)
+        repository.saveQsHeadUpRoundCorner(enabled)
+    }
+
+    fun setQsTileRoundCorner(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(qsTileRoundCorner = enabled)
+        repository.saveQsTileRoundCorner(enabled)
     }
 
     fun setQsHeadUpRoundCornerRadius(value: Int) {
-        _uiState.value = _uiState.value.copy(qsHeadUpRoundCornerRadius = value)
-        repository.saveQsHeadUpRoundCornerRadius(value)
+        val coercedValue = value.coerceIn(
+            ControlCenterTilesSettingsRepository.ROUND_CORNER_MIN_RADIUS,
+            ControlCenterTilesSettingsRepository.ROUND_CORNER_MAX_RADIUS
+        )
+        _uiState.value = _uiState.value.copy(qsHeadUpRoundCornerRadius = coercedValue)
+        repository.saveQsHeadUpRoundCornerRadius(coercedValue)
     }
 
     fun setQsTileRoundCornerRadius(value: Int) {
-        _uiState.value = _uiState.value.copy(qsTileRoundCornerRadius = value)
-        repository.saveQsTileRoundCornerRadius(value)
+        val coercedValue = value.coerceIn(
+            ControlCenterTilesSettingsRepository.ROUND_CORNER_MIN_RADIUS,
+            ControlCenterTilesSettingsRepository.ROUND_CORNER_MAX_RADIUS
+        )
+        _uiState.value = _uiState.value.copy(qsTileRoundCornerRadius = coercedValue)
+        repository.saveQsTileRoundCornerRadius(coercedValue)
     }
 
     fun setCustomQsColor(enabled: Boolean) {
@@ -425,7 +438,8 @@ data class HeadUpTileColorUiState(
 )
 
 data class ControlCenterTilesSettingsUiState(
-    val qsRoundCorner: Boolean = false,
+    val qsHeadUpRoundCorner: Boolean = false,
+    val qsTileRoundCorner: Boolean = false,
     val qsHeadUpRoundCornerRadius: Int = 32,
     val qsTileRoundCornerRadius: Int = 96,
     val customQsColor: Boolean = false,

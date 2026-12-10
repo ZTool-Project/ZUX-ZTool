@@ -181,6 +181,9 @@ object PreferenceKeys {
     val FORCE_IMMERSIVE_MODE = BoolKey("force_immersive_mode", false)
     val FORCE_LENOVO_AOD = BoolKey("ForceLenovoAOD", false)
     val QS_ROUND_CORNER = BoolKey("qs_round_corner", false)
+    val HEAD_UP_ROUND_CORNER = BoolKey("head_up_round_corner", false)
+    val TILE_ROUND_CORNER = BoolKey("tile_round_corner", false)
+    val SLIDER_ROUND_CORNER = BoolKey("slider_round_corner", false)
     val BRIGHTNESS_SLIDER_PERCENTAGE = BoolKey("brightness_slider_percentage", false)
     val VOLUME_SLIDER_PERCENTAGE = BoolKey("volume_slider_percentage", false)
     val CONTROL_CENTER_LONG_PRESS = BoolKey("control_center_long_press", false)
@@ -420,6 +423,7 @@ object PreferenceKeys {
     val CUSTOM_CONTROL_CENTER_DATE_TEXT_COLOR = IntKey("Custom_ControlCenterDateTextColor", 0xFFFFFFFF.toInt())
     val TILE_ROUND_CORNER_RADIUS = IntKey("tile_round_corner_radius", 96)
     val HEAD_UP_ROUND_CORNER_RADIUS = IntKey("head_up_round_corner_radius", 32)
+    val SLIDER_ROUND_CORNER_RADIUS = IntKey("slider_round_corner_radius", 32)
     val CUSTOM_QS_ACTIVE_COLOR_VAL = IntKey("custom_qs_active_color_val", 0xbfadd8e6.toInt())
     val CUSTOM_LABEL_ACTIVE_COLOR_VAL = IntKey("custom_label_active_color_val", 0xFFFFFFFF.toInt())
     val CUSTOM_SECOND_LABEL_ACTIVE_COLOR_VAL = IntKey("custom_second_label_active_color_val", 0xbfffffff.toInt())
@@ -627,6 +631,7 @@ object PreferenceKeys {
         SYSTEMUI_BATTERY_LOW_COLOR, SYSTEMUI_BATTERY_POWER_SAVE_COLOR,
         SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR,
         FORCE_IMMERSIVE_MODE, FORCE_LENOVO_AOD, QS_ROUND_CORNER,
+        HEAD_UP_ROUND_CORNER, TILE_ROUND_CORNER, SLIDER_ROUND_CORNER,
         BRIGHTNESS_SLIDER_PERCENTAGE, VOLUME_SLIDER_PERCENTAGE,
         CONTROL_CENTER_LONG_PRESS, VOLUME_DETAIL_PANEL, HIDE_DETAIL_INDICATOR, QS_COLOR,
         NOTIFICATION_CENTER_BLUR, GUEST_MODE_CONTROLLER, EXPAND_QS_PANEL_PORTRAIT,
@@ -721,7 +726,7 @@ object PreferenceKeys {
         ZUI_LOADING_INDICATOR_COLOR,
         ZUI_SWITCH_TRACK_COLOR,
         CUSTOM_CONTROL_CENTER_DATE_TEXT_COLOR,
-        TILE_ROUND_CORNER_RADIUS, HEAD_UP_ROUND_CORNER_RADIUS,
+        TILE_ROUND_CORNER_RADIUS, HEAD_UP_ROUND_CORNER_RADIUS, SLIDER_ROUND_CORNER_RADIUS,
         CUSTOM_QS_ACTIVE_COLOR_VAL, CUSTOM_LABEL_ACTIVE_COLOR_VAL,
         CUSTOM_SECOND_LABEL_ACTIVE_COLOR_VAL,
         CUSTOM_HEAD_UP_TILE_1_BG_COLOR_VAL, CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR_VAL,

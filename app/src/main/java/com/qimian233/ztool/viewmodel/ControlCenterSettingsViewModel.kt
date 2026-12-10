@@ -162,6 +162,20 @@ class ControlCenterSettingsViewModel(
         repository.saveSwapSlidersPosition(enabled)
     }
 
+    fun setSliderRoundCorner(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(sliderRoundCorner = enabled)
+        repository.saveSliderRoundCorner(enabled)
+    }
+
+    fun setSliderRoundCornerRadius(value: Int) {
+        val coercedValue = value.coerceIn(
+            ControlCenterSettingsRepository.SLIDER_ROUND_CORNER_MIN_RADIUS,
+            ControlCenterSettingsRepository.SLIDER_ROUND_CORNER_MAX_RADIUS
+        )
+        _uiState.value = _uiState.value.copy(sliderRoundCornerRadius = coercedValue)
+        repository.saveSliderRoundCornerRadius(coercedValue)
+    }
+
     fun showFormatHelpDialog() {
         _uiState.value = _uiState.value.copy(showFormatHelpDialog = true)
     }
@@ -217,9 +231,12 @@ data class ControlCenterSettingsUiState(
     val textBold: Boolean = false,
     val showFormatHelpDialog: Boolean = false,
     val showSaveSuccessDialog: Boolean = false,
-    val qsRoundCorner: Boolean = false,
+    val qsHeadUpRoundCorner: Boolean = false,
+    val qsTileRoundCorner: Boolean = false,
     val qsHeadUpRoundCornerRadius: Int = 32,
     val qsTileRoundCornerRadius: Int = 96,
+    val sliderRoundCorner: Boolean = false,
+    val sliderRoundCornerRadius: Int = ControlCenterSettingsRepository.DEFAULT_SLIDER_ROUND_CORNER_RADIUS,
     val notificationCenterBlurEnabled: Boolean = false,
     val notificationCenterBlurPercent: Int = ControlCenterSettingsRepository.DEFAULT_NOTIFICATION_CENTER_BLUR_PERCENT,
     val volumeSliderPercentageEnabled: Boolean = false,
@@ -246,7 +263,10 @@ data class ControlCenterSettingsUiState(
         get() = ControlCenterPreviewConfig(
             tileCornerRadiusPx = qsTileRoundCornerRadius,
             headUpCornerRadiusPx = qsHeadUpRoundCornerRadius,
-            cornerRadiusEnabled = qsRoundCorner,
+            tileCornerRadiusEnabled = qsTileRoundCorner,
+            headUpCornerRadiusEnabled = qsHeadUpRoundCorner,
+            sliderCornerRadiusPx = sliderRoundCornerRadius,
+            sliderCornerRadiusEnabled = sliderRoundCorner,
             dateSample = dateSample,
             customDate = customDate,
             brightnessPercentVisible = brightnessSliderPercentageEnabled,
@@ -271,7 +291,10 @@ data class ControlCenterSettingsUiState(
 data class ControlCenterPreviewConfig(
     val tileCornerRadiusPx: Int,
     val headUpCornerRadiusPx: Int,
-    val cornerRadiusEnabled: Boolean,
+    val tileCornerRadiusEnabled: Boolean,
+    val headUpCornerRadiusEnabled: Boolean,
+    val sliderCornerRadiusPx: Int,
+    val sliderCornerRadiusEnabled: Boolean,
     val dateSample: String,
     val customDate: Boolean,
     val brightnessPercentVisible: Boolean,

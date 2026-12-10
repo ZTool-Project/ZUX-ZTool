@@ -902,21 +902,26 @@ object SearchIndex {
             summaryRes = R.string.system_ui_control_center_portrait_entry_summary
         ),
         systemUiControlCenterTiles.item(
-            id = "control_center_custom_tile_radius",
-            titleRes = R.string.system_ui_control_center_custom_control_center_tile_radius,
+            id = "control_center_custom_head_up_radius",
+            titleRes = R.string.system_ui_control_center_custom_head_up_radius_title,
             summaryRes = R.string.system_ui_control_center_custom_control_center_tile_radius_summary
         ),
         systemUiControlCenterTiles.item(
             id = "control_center_head_up_corner_radius",
             titleRes = R.string.system_ui_control_center_head_up_corner_radius,
-            parentTitleRes = R.string.system_ui_control_center_custom_control_center_tile_radius,
-            parentKey = "control_center_custom_tile_radius"
+            parentTitleRes = R.string.system_ui_control_center_custom_head_up_radius_title,
+            parentKey = "control_center_custom_head_up_radius"
+        ),
+        systemUiControlCenterTiles.item(
+            id = "control_center_custom_normal_tile_radius",
+            titleRes = R.string.system_ui_control_center_custom_normal_tile_radius_title,
+            summaryRes = R.string.system_ui_control_center_custom_control_center_tile_radius_summary
         ),
         systemUiControlCenterTiles.item(
             id = "control_center_normal_tile_corner_radius",
             titleRes = R.string.system_ui_control_center_normal_tile_corner_radius,
-            parentTitleRes = R.string.system_ui_control_center_custom_control_center_tile_radius,
-            parentKey = "control_center_custom_tile_radius"
+            parentTitleRes = R.string.system_ui_control_center_custom_normal_tile_radius_title,
+            parentKey = "control_center_custom_normal_tile_radius"
         ),
         systemUiControlCenter.item(
             id = "control_center_brightness_slider_percentage",
@@ -974,6 +979,17 @@ object SearchIndex {
             id = "control_center_swap_sliders",
             titleRes = R.string.system_ui_control_center_swap_sliders_title,
             summaryRes = R.string.system_ui_control_center_swap_sliders_summary
+        ),
+        systemUiControlCenter.item(
+            id = "control_center_custom_slider_radius",
+            titleRes = R.string.system_ui_control_center_custom_slider_radius_title,
+            summaryRes = R.string.system_ui_control_center_custom_control_center_tile_radius_summary
+        ),
+        systemUiControlCenter.item(
+            id = "control_center_slider_corner_radius",
+            titleRes = R.string.system_ui_control_center_slider_corner_radius_title,
+            parentTitleRes = R.string.system_ui_control_center_custom_slider_radius_title,
+            parentKey = "control_center_custom_slider_radius"
         ),
         systemUiControlCenterTiles.item(
             id = "control_center_custom_qs_color_general",

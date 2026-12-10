@@ -1348,7 +1348,10 @@
     <string name="system_ui_control_center_tiles_head_up_title">大磁贴</string>
     <string name="system_ui_control_center_tiles_small_title">小磁贴</string>
     <string name="system_ui_control_center_sliders">滑条</string>
-    <string name="system_ui_control_center_custom_control_center_tile_radius">自定义控制中心磁贴圆角半径</string>
+    <string name="system_ui_control_center_custom_head_up_radius_title">自定义大磁贴圆角半径</string>
+    <string name="system_ui_control_center_custom_normal_tile_radius_title">自定义小磁贴圆角半径</string>
+    <string name="system_ui_control_center_custom_slider_radius_title">自定义滑条圆角半径</string>
+    <string name="system_ui_control_center_slider_corner_radius_title">滑条圆角半径</string>
     <string name="system_ui_control_center_custom_control_center_tile_radius_summary">最大 96 dp ，最小 0 dp ，可能造成轻微的组件显示问题</string>
     <string name="system_ui_control_center_expand_qs_panel_portrait_title">拓宽竖屏控制中心</string>
     <string name="system_ui_control_center_panel_width_percent_title">控制中心宽度</string>
@@ -1405,6 +1408,7 @@
     <string name="system_ui_control_center_preview_date_label">日期 %1$s</string>
     <string name="system_ui_control_center_preview_tile_radius_label">磁贴圆角 %1$d px</string>
     <string name="system_ui_control_center_preview_head_up_radius_label">大磁贴圆角 %1$d px</string>
+    <string name="system_ui_control_center_preview_slider_radius_label">滑条圆角 %1$d px</string>
     <string name="system_ui_control_center_preview_brightness_label">亮度百分比</string>
     <string name="system_ui_control_center_preview_volume_label">音量百分比</string>
     <string name="system_ui_control_center_preview_panel_width_label">面板宽度 %1$d%%</string>

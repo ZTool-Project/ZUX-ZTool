@@ -34,9 +34,12 @@ class ControlCenterSettingsRepository(
             controlCenterTextColor = prefsUtils.loadIntegerSetting(KEY_TEXT_COLOR, 0xFFFFFFFF.toInt()),
             controlCenterTextColorEnabled = prefsUtils.loadBooleanSetting(KEY_TEXT_COLOR_ENABLED, false),
             textBold = prefsUtils.loadBooleanSetting(KEY_TEXT_BOLD, false),
-            qsRoundCorner = prefsUtils.loadBooleanSetting(KEY_QS_ROUND_CORNER, false),
+            qsHeadUpRoundCorner = loadRoundCornerSwitch(KEY_HEAD_UP_ROUND_CORNER),
+            qsTileRoundCorner = loadRoundCornerSwitch(KEY_TILE_ROUND_CORNER),
             qsTileRoundCornerRadius = prefsUtils.loadIntegerSetting(KEY_TILE_QS_ROUND_CORNER_RADIUS, 96),
             qsHeadUpRoundCornerRadius = prefsUtils.loadIntegerSetting(KEY_HEAD_UP_QS_ROUND_CORNER_RADIUS, 32),
+            sliderRoundCorner = loadRoundCornerSwitch(KEY_SLIDER_ROUND_CORNER),
+            sliderRoundCornerRadius = loadSliderRoundCornerRadius(),
             notificationCenterBlurEnabled = prefsUtils.loadBooleanSetting(KEY_NOTIFICATION_CENTER_BLUR_ENABLED, false),
             notificationCenterBlurPercent = prefsUtils.loadIntegerSetting(
                 KEY_NOTIFICATION_CENTER_BLUR_PERCENT,
@@ -178,6 +181,41 @@ class ControlCenterSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_SWAP_SLIDERS_POSITION, enabled)
     }
 
+    fun saveSliderRoundCorner(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SLIDER_ROUND_CORNER, enabled)
+    }
+
+    fun saveSliderRoundCornerRadius(value: Int) {
+        prefsUtils.saveIntegerSetting(
+            KEY_SLIDER_ROUND_CORNER_RADIUS,
+            value.coerceIn(SLIDER_ROUND_CORNER_MIN_RADIUS, SLIDER_ROUND_CORNER_MAX_RADIUS)
+        )
+    }
+
+    private fun loadRoundCornerSwitch(key: String): Boolean {
+        return if (prefsUtils.containsSetting(key)) {
+            prefsUtils.loadBooleanSetting(key, false)
+        } else {
+            prefsUtils.loadBooleanSetting(KEY_QS_ROUND_CORNER, false)
+        }
+    }
+
+    private fun loadSliderRoundCornerRadius(): Int {
+        return when {
+            prefsUtils.containsSetting(KEY_SLIDER_ROUND_CORNER_RADIUS) ->
+                prefsUtils.loadIntegerSetting(
+                    KEY_SLIDER_ROUND_CORNER_RADIUS,
+                    DEFAULT_SLIDER_ROUND_CORNER_RADIUS
+                )
+            prefsUtils.loadBooleanSetting(KEY_QS_ROUND_CORNER, false) ->
+                prefsUtils.loadIntegerSetting(
+                    KEY_HEAD_UP_QS_ROUND_CORNER_RADIUS,
+                    PreferenceKeys.HEAD_UP_ROUND_CORNER_RADIUS.default
+                )
+            else -> DEFAULT_SLIDER_ROUND_CORNER_RADIUS
+        }.coerceIn(SLIDER_ROUND_CORNER_MIN_RADIUS, SLIDER_ROUND_CORNER_MAX_RADIUS)
+    }
+
     fun forceStopScope(): ShellActionResult {
         val scopes = listOf(ScopeKeys.SYSTEM_UI)
         return when (val result = ScopeUtils.restartScope(scopes)) {
@@ -200,6 +238,9 @@ class ControlCenterSettingsRepository(
         const val NOTIFICATION_CENTER_BLUR_MIN_PERCENT = 0
         const val NOTIFICATION_CENTER_BLUR_MAX_PERCENT = 100
         const val DEFAULT_NOTIFICATION_CENTER_BLUR_PERCENT = 0
+        const val SLIDER_ROUND_CORNER_MIN_RADIUS = 0
+        const val SLIDER_ROUND_CORNER_MAX_RADIUS = 96
+        val DEFAULT_SLIDER_ROUND_CORNER_RADIUS = PreferenceKeys.SLIDER_ROUND_CORNER_RADIUS.default
         val DEFAULT_CONTROL_CENTER_DATE_COLOR: Int = Color.argb(0xff, 0xff, 0xff, 0xff)
 
         private val KEY_CUSTOM_DATE = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE.name
@@ -212,8 +253,12 @@ class ControlCenterSettingsRepository(
         private val KEY_TEXT_COLOR_ENABLED = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_COLOR_ENABLED.name
         private val KEY_TEXT_BOLD = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_BOLD.name
         private val KEY_QS_ROUND_CORNER = PreferenceKeys.QS_ROUND_CORNER.name
+        private val KEY_HEAD_UP_ROUND_CORNER = PreferenceKeys.HEAD_UP_ROUND_CORNER.name
+        private val KEY_TILE_ROUND_CORNER = PreferenceKeys.TILE_ROUND_CORNER.name
         private val KEY_HEAD_UP_QS_ROUND_CORNER_RADIUS = PreferenceKeys.HEAD_UP_ROUND_CORNER_RADIUS.name
         private val KEY_TILE_QS_ROUND_CORNER_RADIUS = PreferenceKeys.TILE_ROUND_CORNER_RADIUS.name
+        private val KEY_SLIDER_ROUND_CORNER = PreferenceKeys.SLIDER_ROUND_CORNER.name
+        private val KEY_SLIDER_ROUND_CORNER_RADIUS = PreferenceKeys.SLIDER_ROUND_CORNER_RADIUS.name
         private val KEY_NOTIFICATION_CENTER_BLUR_ENABLED = PreferenceKeys.NOTIFICATION_CENTER_BLUR.name
         private val KEY_NOTIFICATION_CENTER_BLUR_PERCENT = PreferenceKeys.NOTIFICATION_CENTER_BLUR_PERCENT.name
         private val KEY_VOLUME_SLIDER_PERCENTAGE = PreferenceKeys.VOLUME_SLIDER_PERCENTAGE.name
