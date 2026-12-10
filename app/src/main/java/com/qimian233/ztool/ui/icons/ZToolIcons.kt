@@ -406,6 +406,30 @@ object ZToolIcons {
     val FormatSize: ImageVector
         get() = Icons.Rounded.FormatSize
 
+    val AboutDeviceName: ImageVector
+        get() = AboutDeviceZuiIcons.Name
+
+    val AboutDeviceSystemUpdate: ImageVector
+        get() = AboutDeviceZuiIcons.SystemUpdate
+
+    val AboutDeviceModel: ImageVector
+        get() = AboutDeviceZuiIcons.Model
+
+    val AboutDeviceCpu: ImageVector
+        get() = AboutDeviceZuiIcons.Cpu
+
+    val AboutDeviceRom: ImageVector
+        get() = AboutDeviceZuiIcons.Rom
+
+    val AboutDeviceRam: ImageVector
+        get() = AboutDeviceZuiIcons.Ram
+
+    val AboutDeviceSoftware: ImageVector
+        get() = AboutDeviceZuiIcons.Software
+
+    val AboutDeviceAndroid: ImageVector
+        get() = AboutDeviceZuiIcons.Android
+
     private var _formatLetterSpacing: ImageVector? = null
 
     val FormatLetterSpacing: ImageVector
