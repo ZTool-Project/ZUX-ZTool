@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -57,6 +57,10 @@ import com.qimian233.ztool.ui.components.ZToolSwitchRow
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+
+// ZuiSettings.apk dimens: list_height_one_line_zui (50dp) and list_height_two_lines_zui (60dp).
+private val AboutDeviceInlineRowMinHeight = 50.dp
+private val AboutDeviceStackedRowMinHeight = 60.dp
 
 /** Interactive section identifiers inside the About Device preview card. */
 internal enum class AboutDeviceInfoDialog {
@@ -130,7 +134,6 @@ internal fun AboutDeviceInfoCard(
                 isModified = false,
                 onClick = null
             )
-            AboutDeviceRowDivider()
             AboutDeviceInlineRow(
                 icon = ZToolIcons.Update,
                 iconTint = colorScheme.primary,
@@ -152,7 +155,6 @@ internal fun AboutDeviceInfoCard(
                     onClick = { onOpenDialog(AboutDeviceInfoDialog.MODEL) }
                 )
             }
-            AboutDeviceRowDivider()
             HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_cpu") {
                 AboutDeviceStackedRow(
                     icon = ZToolIcons.Memory,
@@ -163,7 +165,6 @@ internal fun AboutDeviceInfoCard(
                     onClick = { onOpenDialog(AboutDeviceInfoDialog.CPU) }
                 )
             }
-            AboutDeviceRowDivider()
             HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_rom") {
                 AboutDeviceStackedRow(
                     icon = ZToolIcons.Storage,
@@ -174,7 +175,6 @@ internal fun AboutDeviceInfoCard(
                     onClick = { onOpenDialog(AboutDeviceInfoDialog.ROM) }
                 )
             }
-            AboutDeviceRowDivider()
             HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_ram") {
                 AboutDeviceStackedRow(
                     icon = ZToolIcons.DataUsage,
@@ -185,7 +185,6 @@ internal fun AboutDeviceInfoCard(
                     onClick = { onOpenDialog(AboutDeviceInfoDialog.RAM) }
                 )
             }
-            AboutDeviceRowDivider()
             HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_software") {
                 AboutDeviceStackedRow(
                     icon = ZToolIcons.Layers,
@@ -196,7 +195,6 @@ internal fun AboutDeviceInfoCard(
                     onClick = { onOpenDialog(AboutDeviceInfoDialog.SOFTWARE) }
                 )
             }
-            AboutDeviceRowDivider()
             AboutDeviceStackedRow(
                 icon = ZToolIcons.Android,
                 iconTint = colorScheme.onSurfaceVariant,
@@ -272,14 +270,6 @@ private fun AboutDeviceSubCard(
 }
 
 @Composable
-private fun AboutDeviceRowDivider() {
-    HorizontalDivider(
-        color = LocalZToolColorScheme.current.outlineVariant.copy(alpha = 0.4f),
-        modifier = Modifier.padding(horizontal = 16.dp)
-    )
-}
-
-@Composable
 private fun AboutDeviceInlineRow(
     icon: ImageVector,
     iconTint: Color,
@@ -289,10 +279,12 @@ private fun AboutDeviceInlineRow(
     onClick: (() -> Unit)?
 ) {
     val colorScheme = LocalZToolColorScheme.current
-    val baseModifier = Modifier.fillMaxWidth()
+    val baseModifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = AboutDeviceInlineRowMinHeight)
     val rowModifier = if (onClick != null) baseModifier.clickable(onClick = onClick) else baseModifier
     Row(
-        modifier = rowModifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = rowModifier.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -341,10 +333,12 @@ private fun AboutDeviceStackedRow(
     onClick: (() -> Unit)?
 ) {
     val colorScheme = LocalZToolColorScheme.current
-    val baseModifier = Modifier.fillMaxWidth()
+    val baseModifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = AboutDeviceStackedRowMinHeight)
     val rowModifier = if (onClick != null) baseModifier.clickable(onClick = onClick) else baseModifier
     Row(
-        modifier = rowModifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = rowModifier.padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
