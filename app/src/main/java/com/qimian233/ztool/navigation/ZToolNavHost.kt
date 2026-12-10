@@ -56,6 +56,8 @@ import com.qimian233.ztool.screens.systemframework.FrameworkSettingsRoute
 import com.qimian233.ztool.screens.systemui.SystemUiSettingsRoute
 import com.qimian233.ztool.screens.systemui.animation.AnimationWallpaperSettingsRoute
 import com.qimian233.ztool.screens.systemui.controlcenter.ControlCenterSettingsRoute
+import com.qimian233.ztool.screens.systemui.controlcenter.portrait.ControlCenterPortraitSettingsRoute
+import com.qimian233.ztool.screens.systemui.controlcenter.tiles.ControlCenterTilesSettingsRoute
 import com.qimian233.ztool.screens.systemui.lockscreen.LockScreenSettingsRoute
 import com.qimian233.ztool.screens.systemui.misc.SystemUiMiscSettingsRoute
 import com.qimian233.ztool.screens.systemui.statusbar.StatusBarSettingsRoute
@@ -688,6 +690,56 @@ internal fun MainRouteNavHost(
                         }
                     }
                 },
+                onOpenTiles = {
+                    navController.navigate(HiddenRoute.SYSTEM_UI_CONTROL_CENTER_TILES) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenPortraitControlCenter = {
+                    navController.navigate(HiddenRoute.SYSTEM_UI_CONTROL_CENTER_PORTRAIT) {
+                        launchSingleTop = true
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.SYSTEM_UI_CONTROL_CENTER_TILES),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            ControlCenterTilesSettingsRoute(
+                title = stringResource(R.string.system_ui_control_center_tiles),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(HiddenRoute.SYSTEM_UI_CONTROL_CENTER) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.SYSTEM_UI_CONTROL_CENTER_PORTRAIT),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            ControlCenterPortraitSettingsRoute(
+                title = stringResource(R.string.system_ui_control_center_portrait_page_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(HiddenRoute.SYSTEM_UI_CONTROL_CENTER) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
                 targetId = backStackEntry.highlightTarget(),
             )
         }
@@ -1259,6 +1311,8 @@ private fun navigationRouteIndex(rawRoute: String?): Int {
         HiddenRoute.SYSTEM_UI_STATUS_BAR -> 3
         HiddenRoute.SYSTEM_UI_LOCK_SCREEN -> 3
         HiddenRoute.SYSTEM_UI_CONTROL_CENTER -> 3
+        HiddenRoute.SYSTEM_UI_CONTROL_CENTER_TILES -> 4
+        HiddenRoute.SYSTEM_UI_CONTROL_CENTER_PORTRAIT -> 4
         HiddenRoute.SYSTEM_UI_ANIMATION_WALLPAPER -> 3
         HiddenRoute.SYSTEM_UI_MISC -> 3
         HiddenRoute.SETTINGS_DETAIL_MAGIC_WINDOW_SEARCH -> 3

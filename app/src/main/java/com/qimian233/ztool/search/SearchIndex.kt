@@ -273,6 +273,20 @@ object SearchIndex {
         requiresPackage = ScopeKeys.SYSTEM_UI.packageName
     )
 
+    private val systemUiControlCenterTiles = Screen(
+        route = HiddenRoute.SYSTEM_UI_CONTROL_CENTER_TILES,
+        groupTitleRes = R.string.system_ui_app_name,
+        groupSuffixRes = R.string.system_ui_control_center_title_suffix,
+        requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+    )
+
+    private val systemUiControlCenterPortrait = Screen(
+        route = HiddenRoute.SYSTEM_UI_CONTROL_CENTER_PORTRAIT,
+        groupTitleRes = R.string.system_ui_app_name,
+        groupSuffixRes = R.string.system_ui_control_center_title_suffix,
+        requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+    )
+
     private val systemUiAnimationWallpaper = Screen(
         route = HiddenRoute.SYSTEM_UI_ANIMATION_WALLPAPER,
         groupTitleRes = R.string.system_ui_app_name,
@@ -878,17 +892,27 @@ object SearchIndex {
             parentKey = "control_center_notification_blur"
         ),
         systemUiControlCenter.item(
+            id = "control_center_hub_tiles",
+            titleRes = R.string.system_ui_control_center_tiles,
+            summaryRes = R.string.system_ui_control_center_tiles_entry_summary
+        ),
+        systemUiControlCenter.item(
+            id = "control_center_hub_portrait",
+            titleRes = R.string.system_ui_control_center_portrait_page_title,
+            summaryRes = R.string.system_ui_control_center_portrait_entry_summary
+        ),
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_tile_radius",
             titleRes = R.string.system_ui_control_center_custom_control_center_tile_radius,
             summaryRes = R.string.system_ui_control_center_custom_control_center_tile_radius_summary
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_head_up_corner_radius",
             titleRes = R.string.system_ui_control_center_head_up_corner_radius,
             parentTitleRes = R.string.system_ui_control_center_custom_control_center_tile_radius,
             parentKey = "control_center_custom_tile_radius"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_normal_tile_corner_radius",
             titleRes = R.string.system_ui_control_center_normal_tile_corner_radius,
             parentTitleRes = R.string.system_ui_control_center_custom_control_center_tile_radius,
@@ -907,7 +931,7 @@ object SearchIndex {
             titleRes = R.string.system_ui_volume_slider_fidelity_title,
             summaryRes = R.string.system_ui_volume_slider_fidelity_summary
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_long_press",
             titleRes = R.string.system_ui_control_center_long_press_title
         ),
@@ -915,22 +939,22 @@ object SearchIndex {
             id = "volume_detail_panel",
             titleRes = R.string.system_ui_volume_detail_panel_title
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_hide_detail_indicator",
             titleRes = R.string.system_ui_control_center_hide_detail_indicator_title
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_tiles",
             titleRes = R.string.system_ui_control_center_custom_head_up_tiles_title,
             summaryRes = R.string.system_ui_control_center_custom_head_up_tiles_summary
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_head_up_tile_slot_1",
             titleRes = R.string.system_ui_control_center_head_up_tile_slot_1_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_tiles_title,
             parentKey = "control_center_custom_head_up_tiles"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_head_up_tile_slot_2",
             titleRes = R.string.system_ui_control_center_head_up_tile_slot_2_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_tiles_title,
@@ -951,144 +975,138 @@ object SearchIndex {
             titleRes = R.string.system_ui_control_center_swap_sliders_title,
             summaryRes = R.string.system_ui_control_center_swap_sliders_summary
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_qs_color_general",
             titleRes = R.string.system_ui_control_center_custom_qs_color_general_switch
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_qs_color",
             titleRes = R.string.system_ui_control_center_custom_qs_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_qs_color_general_switch,
             parentKey = "control_center_custom_qs_color_general"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_qs_active_color",
             titleRes = R.string.system_ui_control_center_custom_qs_active_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_qs_color_title,
             parentKey = "control_center_custom_qs_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_label_color",
             titleRes = R.string.system_ui_control_center_custom_label_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_qs_color_general_switch,
             parentKey = "control_center_custom_qs_color_general"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_label_active_color",
             titleRes = R.string.system_ui_control_center_custom_label_active_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_label_color_title,
             parentKey = "control_center_custom_label_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_second_label_color",
             titleRes = R.string.system_ui_control_center_custom_second_label_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_qs_color_general_switch,
             parentKey = "control_center_custom_qs_color_general"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_second_label_active_color",
             titleRes = R.string.system_ui_control_center_custom_second_label_active_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_second_label_color_title,
             parentKey = "control_center_custom_second_label_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_1_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_1_color_title,
-            summaryRes = R.string.system_ui_control_center_custom_head_up_1_color_summary,
-            parentTitleRes = R.string.system_ui_control_center_custom_qs_color_general_switch,
-            parentKey = "control_center_custom_qs_color_general"
+            summaryRes = R.string.system_ui_control_center_custom_head_up_1_color_summary
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_1_bg_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_1_bg_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_1_color_title,
             parentKey = "control_center_custom_head_up_1_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_1_bg_active_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_1_bg_active_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_1_bg_color_title,
             parentKey = "control_center_custom_head_up_1_bg_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_1_label_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_1_label_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_1_color_title,
             parentKey = "control_center_custom_head_up_1_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_1_label_active_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_1_label_active_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_1_label_color_title,
             parentKey = "control_center_custom_head_up_1_label_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_1_second_label_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_1_second_label_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_1_color_title,
             parentKey = "control_center_custom_head_up_1_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_1_second_label_active_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_1_second_label_active_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_1_second_label_color_title,
             parentKey = "control_center_custom_head_up_1_second_label_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_2_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_2_color_title,
-            summaryRes = R.string.system_ui_control_center_custom_head_up_2_color_summary,
-            parentTitleRes = R.string.system_ui_control_center_custom_qs_color_general_switch,
-            parentKey = "control_center_custom_qs_color_general"
+            summaryRes = R.string.system_ui_control_center_custom_head_up_2_color_summary
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_2_bg_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_2_bg_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_2_color_title,
             parentKey = "control_center_custom_head_up_2_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_2_bg_active_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_2_bg_active_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_2_bg_color_title,
             parentKey = "control_center_custom_head_up_2_bg_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_2_label_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_2_label_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_2_color_title,
             parentKey = "control_center_custom_head_up_2_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_2_label_active_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_2_label_active_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_2_label_color_title,
             parentKey = "control_center_custom_head_up_2_label_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_2_second_label_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_2_second_label_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_2_color_title,
             parentKey = "control_center_custom_head_up_2_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_custom_head_up_2_second_label_active_color",
             titleRes = R.string.system_ui_control_center_custom_head_up_2_second_label_active_color_title,
             parentTitleRes = R.string.system_ui_control_center_custom_head_up_2_second_label_color_title,
             parentKey = "control_center_custom_head_up_2_second_label_color"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_no_tile_labels",
-            titleRes = R.string.system_ui_control_center_no_tile_labels_title,
-            parentTitleRes = R.string.system_ui_control_center_custom_qs_color_general_switch,
-            parentKey = "control_center_custom_qs_color_general"
+            titleRes = R.string.system_ui_control_center_no_tile_labels_title
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_media_output_dialog_center",
             titleRes = R.string.system_ui_media_output_dialog_center_title,
             summaryRes = R.string.system_ui_media_output_dialog_center_summary
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterTiles.item(
             id = "control_center_media_output_dialog_color",
             titleRes = R.string.system_ui_media_output_dialog_color_title,
             summaryRes = R.string.system_ui_media_output_dialog_color_summary
@@ -1121,41 +1139,41 @@ object SearchIndex {
             parentTitleRes = R.string.system_ui_control_center_custom_date_setting_title,
             parentKey = "control_center_custom_date_setting"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterPortrait.item(
             id = "control_center_expand_qs_panel_portrait",
             titleRes = R.string.system_ui_control_center_expand_qs_panel_portrait_title,
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterPortrait.item(
             id = "control_center_panel_width_percent",
             titleRes = R.string.system_ui_control_center_panel_width_percent_title,
             parentTitleRes = R.string.system_ui_control_center_expand_qs_panel_portrait_title,
             parentKey = "control_center_expand_qs_panel_portrait"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterPortrait.item(
             id = "control_center_tile_columns",
             titleRes = R.string.system_ui_control_center_tile_columns_title,
             parentTitleRes = R.string.system_ui_control_center_expand_qs_panel_portrait_title,
             parentKey = "control_center_expand_qs_panel_portrait"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterPortrait.item(
             id = "control_center_portrait_split_shade",
             titleRes = R.string.system_ui_control_center_portrait_split_shade_title,
             summaryRes = R.string.system_ui_control_center_portrait_split_shade_summary,
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterPortrait.item(
             id = "control_center_portrait_split_shade_custom_columns",
             titleRes = R.string.system_ui_control_center_portrait_split_shade_custom_columns_title,
             summaryRes = R.string.system_ui_control_center_portrait_split_shade_custom_columns_summary,
             parentTitleRes = R.string.system_ui_control_center_portrait_split_shade_title,
             parentKey = "control_center_portrait_split_shade"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterPortrait.item(
             id = "control_center_portrait_split_shade_tile_columns",
             titleRes = R.string.system_ui_control_center_portrait_split_shade_tile_columns_title,
             parentTitleRes = R.string.system_ui_control_center_portrait_split_shade_custom_columns_title,
             parentKey = "control_center_portrait_split_shade_custom_columns"
         ),
-        systemUiControlCenter.item(
+        systemUiControlCenterPortrait.item(
             id = "control_center_split_shade_align_notifications",
             titleRes = R.string.system_ui_control_center_split_shade_align_notifications_title,
             summaryRes = R.string.system_ui_control_center_split_shade_align_notifications_summary,

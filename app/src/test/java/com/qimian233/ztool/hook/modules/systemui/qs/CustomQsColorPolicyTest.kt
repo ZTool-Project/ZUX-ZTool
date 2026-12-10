@@ -1,7 +1,9 @@
 package com.qimian233.ztool.hook.modules.systemui.qs
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CustomQsColorPolicyTest {
@@ -144,5 +146,51 @@ class CustomQsColorPolicyTest {
             assertNull(config.resolveLabelColor(QS_TILE_STATE_ACTIVE, true, slot))
             assertNull(config.resolveSecondaryLabelColor(QS_TILE_STATE_ACTIVE, true, slot))
         }
+    }
+
+    @Test
+    fun `head-up tile colors still resolve when global master switch is off`() {
+        val config = QsTileColorConfig(
+            globalMasterEnabled = false,
+            globalBgEnabled = true,
+            globalBgColor = 0xFF010203.toInt(),
+            globalLabelEnabled = true,
+            globalLabelColor = 0xFF040506.toInt(),
+            globalSecondLabelEnabled = true,
+            globalSecondLabelColor = 0xFF070809.toInt(),
+            headUp1 = HeadUpTileColorConfig(
+                enabled = true,
+                bgEnabled = true,
+                bgColor = 0xFF100001.toInt(),
+                labelEnabled = false,
+                secondLabelEnabled = false
+            ),
+            headUp2 = HeadUpTileColorConfig(
+                enabled = false,
+                bgEnabled = true,
+                bgColor = 0xFF200001.toInt()
+            )
+        )
+
+        assertTrue(config.isHookEnabled)
+        assertEquals(0xFF100001.toInt(), config.resolveBackgroundColor(QS_TILE_STATE_ACTIVE, false, QS_SLOT_HEAD_UP_1))
+        assertNull(config.resolveLabelColor(QS_TILE_STATE_ACTIVE, false, QS_SLOT_HEAD_UP_1))
+        assertNull(config.resolveSecondaryLabelColor(QS_TILE_STATE_ACTIVE, false, QS_SLOT_HEAD_UP_1))
+        assertNull(config.resolveBackgroundColor(QS_TILE_STATE_ACTIVE, false, QS_SLOT_HEAD_UP_2))
+        assertNull(config.resolveBackgroundColor(QS_TILE_STATE_ACTIVE, false, QS_SLOT_NORMAL))
+        assertNull(config.resolveLabelColor(QS_TILE_STATE_ACTIVE, false, QS_SLOT_NORMAL))
+        assertNull(config.resolveSecondaryLabelColor(QS_TILE_STATE_ACTIVE, false, QS_SLOT_NORMAL))
+    }
+
+    @Test
+    fun `hook stays disabled when global master and both head-up switches are off`() {
+        val config = QsTileColorConfig(
+            globalMasterEnabled = false,
+            globalBgEnabled = true,
+            headUp1 = HeadUpTileColorConfig(enabled = false, bgEnabled = true),
+            headUp2 = HeadUpTileColorConfig(enabled = false, labelEnabled = true)
+        )
+
+        assertFalse(config.isHookEnabled)
     }
 }

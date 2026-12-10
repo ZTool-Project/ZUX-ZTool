@@ -1342,6 +1342,11 @@
     <string name="launcher_show_ram_info_summary">内存信息不能完全反映设备真实安装的物理内存量</string>
     <string name="system_update_hide_ota_update_hint">隐藏设置内的新版本提示红点</string>
     <string name="system_ui_control_center_tiles">磁贴</string>
+    <string name="system_ui_control_center_tiles_entry_summary">大磁贴与小磁贴颜色、种类、无字模式、圆角与动效</string>
+    <string name="system_ui_control_center_portrait_page_title">竖屏控制中心</string>
+    <string name="system_ui_control_center_portrait_entry_summary">竖屏拓宽、双栏控制中心与通知顶部对齐</string>
+    <string name="system_ui_control_center_tiles_head_up_title">大磁贴</string>
+    <string name="system_ui_control_center_tiles_small_title">小磁贴</string>
     <string name="system_ui_control_center_sliders">滑条</string>
     <string name="system_ui_control_center_custom_control_center_tile_radius">自定义控制中心磁贴圆角半径</string>
     <string name="system_ui_control_center_custom_control_center_tile_radius_summary">最大 96 dp ，最小 0 dp ，可能造成轻微的组件显示问题</string>

@@ -33,6 +33,8 @@ internal object HiddenRoute {
     const val SYSTEM_UI_STATUS_BAR = "feature/system-ui/status-bar"
     const val SYSTEM_UI_LOCK_SCREEN = "feature/system-ui/lock-screen"
     const val SYSTEM_UI_CONTROL_CENTER = "feature/system-ui/control-center"
+    const val SYSTEM_UI_CONTROL_CENTER_TILES = "feature/system-ui/control-center/tiles"
+    const val SYSTEM_UI_CONTROL_CENTER_PORTRAIT = "feature/system-ui/control-center/portrait"
     const val SYSTEM_UI_ANIMATION_WALLPAPER = "feature/system-ui/animation-wallpaper"
     const val SYSTEM_UI_MISC = "feature/system-ui/misc"
     const val LAUNCHER_GRID = "feature/launcher/grid"

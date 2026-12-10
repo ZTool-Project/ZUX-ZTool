@@ -33,6 +33,7 @@ internal data class HeadUpTileColorConfig(
 
 /** Combined active-state color configuration for global tiles and head-up tile slots. */
 internal data class QsTileColorConfig(
+    val globalMasterEnabled: Boolean = true,
     val globalBgEnabled: Boolean = false,
     val globalBgColor: Int = DEFAULT_QS_ACTIVE_COLOR,
     val globalLabelEnabled: Boolean = false,
@@ -42,13 +43,28 @@ internal data class QsTileColorConfig(
     val headUp1: HeadUpTileColorConfig = HeadUpTileColorConfig(),
     val headUp2: HeadUpTileColorConfig = HeadUpTileColorConfig()
 ) {
+    val isHookEnabled: Boolean
+        get() = globalMasterEnabled || headUp1.enabled || headUp2.enabled
+
     fun resolveBackgroundColor(state: Int, disabledByPolicy: Boolean, headUpSlot: Int): Int? =
-        resolveChannel(state, disabledByPolicy, headUpSlot, globalBgEnabled, globalBgColor) {
+        resolveChannel(
+            state,
+            disabledByPolicy,
+            headUpSlot,
+            globalMasterEnabled && globalBgEnabled,
+            globalBgColor
+        ) {
             if (it.bgEnabled) it.bgColor else null
         }
 
     fun resolveLabelColor(state: Int, disabledByPolicy: Boolean, headUpSlot: Int): Int? =
-        resolveChannel(state, disabledByPolicy, headUpSlot, globalLabelEnabled, globalLabelColor) {
+        resolveChannel(
+            state,
+            disabledByPolicy,
+            headUpSlot,
+            globalMasterEnabled && globalLabelEnabled,
+            globalLabelColor
+        ) {
             if (it.labelEnabled) it.labelColor else null
         }
 
@@ -57,7 +73,7 @@ internal data class QsTileColorConfig(
             state,
             disabledByPolicy,
             headUpSlot,
-            globalSecondLabelEnabled,
+            globalMasterEnabled && globalSecondLabelEnabled,
             globalSecondLabelColor
         ) {
             if (it.secondLabelEnabled) it.secondLabelColor else null
@@ -92,6 +108,11 @@ class CustomQsColor : AppHookModule() {
     override fun getModuleName(): String = PreferenceKeys.QS_COLOR.name
 
     override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
+
+    override fun isEnabled(): Boolean =
+        readBoolean(PreferenceKeys.QS_COLOR) ||
+            readBoolean(PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_COLOR) ||
+            readBoolean(PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_COLOR)
 
     override fun handleLoadPackage(param: PackageLoadedParam) {
         val classLoader = param.defaultClassLoader
@@ -164,6 +185,7 @@ class CustomQsColor : AppHookModule() {
 
     private fun updatePrefs() {
         colorConfig = QsTileColorConfig(
+            globalMasterEnabled = readBoolean(PreferenceKeys.QS_COLOR),
             globalBgEnabled = readBoolean(PreferenceKeys.CUSTOM_QS_COLOR),
             globalBgColor = readInt(PreferenceKeys.CUSTOM_QS_ACTIVE_COLOR_VAL),
             globalLabelEnabled = readBoolean(PreferenceKeys.CUSTOM_LABEL_COLOR),
