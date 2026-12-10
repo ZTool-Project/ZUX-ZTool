@@ -2,7 +2,6 @@ package com.qimian233.ztool.screens.zuisetting
 
 import android.graphics.Bitmap
 import android.net.Uri
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -404,10 +403,9 @@ internal fun AboutDeviceInfoTextEditDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
+            // Avoid animateContentSize inside WRAP_CONTENT Dialog windows to prevent per-frame relayout flicker.
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateContentSize(),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 ZToolSwitchRow(
@@ -481,8 +479,7 @@ internal fun AboutDeviceInfoHeaderEditDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .animateContentSize(),
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ZToolSwitchRow(
