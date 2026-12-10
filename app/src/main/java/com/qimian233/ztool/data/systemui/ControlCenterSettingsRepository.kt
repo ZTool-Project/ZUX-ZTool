@@ -26,7 +26,6 @@ class ControlCenterSettingsRepository(
             customDate = prefsUtils.loadBooleanSetting(KEY_CUSTOM_DATE, false),
             dateFormat = loadedDateFormat,
             datePreview = buildDatePreview(loadedDateFormat),
-            dateSample = formatDateSample(loadedDateFormat),
             textSize = prefsUtils.loadFloatSetting(KEY_TEXT_SIZE, 16.0f),
             textSizeEnabled = prefsUtils.loadBooleanSetting(KEY_TEXT_SIZE_ENABLED, false),
             letterSpacing = prefsUtils.loadFloatSetting(KEY_LETTER_SPACING, 0.1f),
@@ -34,11 +33,7 @@ class ControlCenterSettingsRepository(
             controlCenterTextColor = prefsUtils.loadIntegerSetting(KEY_TEXT_COLOR, 0xFFFFFFFF.toInt()),
             controlCenterTextColorEnabled = prefsUtils.loadBooleanSetting(KEY_TEXT_COLOR_ENABLED, false),
             textBold = prefsUtils.loadBooleanSetting(KEY_TEXT_BOLD, false),
-            qsHeadUpRoundCorner = loadRoundCornerSwitch(KEY_HEAD_UP_ROUND_CORNER),
-            qsTileRoundCorner = loadRoundCornerSwitch(KEY_TILE_ROUND_CORNER),
-            qsTileRoundCornerRadius = prefsUtils.loadIntegerSetting(KEY_TILE_QS_ROUND_CORNER_RADIUS, 96),
-            qsHeadUpRoundCornerRadius = prefsUtils.loadIntegerSetting(KEY_HEAD_UP_QS_ROUND_CORNER_RADIUS, 32),
-            sliderRoundCorner = loadRoundCornerSwitch(KEY_SLIDER_ROUND_CORNER),
+            sliderRoundCorner = loadSliderRoundCorner(),
             sliderRoundCornerRadius = loadSliderRoundCornerRadius(),
             notificationCenterBlurEnabled = prefsUtils.loadBooleanSetting(KEY_NOTIFICATION_CENTER_BLUR_ENABLED, false),
             notificationCenterBlurPercent = prefsUtils.loadIntegerSetting(
@@ -49,28 +44,6 @@ class ControlCenterSettingsRepository(
             volumeSliderPercentageEnabled = prefsUtils.loadBooleanSetting(KEY_VOLUME_SLIDER_PERCENTAGE, false),
             volumeSliderFidelityEnabled = prefsUtils.loadBooleanSetting(KEY_VOLUME_SLIDER_FIDELITY, false),
             volumeDetailPanelEnabled = prefsUtils.loadBooleanSetting(KEY_VOLUME_DETAIL_PANEL, false),
-            hideDetailIndicatorEnabled = prefsUtils.loadBooleanSetting(KEY_HIDE_DETAIL_INDICATOR, false),
-            expandQsPanelPortrait = prefsUtils.loadBooleanSetting(KEY_EXPAND_QS_PANEL_PORTRAIT, false),
-            qsPanelWidthPercent = prefsUtils.loadIntegerSetting(
-                KEY_QS_PANEL_WIDTH_PERCENT,
-                ControlCenterPortraitSettingsRepository.DEFAULT_QS_PANEL_WIDTH_PERCENT
-            ),
-            qsTileColumns = prefsUtils.loadIntegerSetting(
-                KEY_QS_TILE_COLUMNS,
-                ControlCenterPortraitSettingsRepository.DEFAULT_QS_TILE_COLUMNS
-            ),
-            portraitSplitShade = prefsUtils.loadBooleanSetting(KEY_PORTRAIT_SPLIT_SHADE, false),
-            portraitSplitShadeCustomColumns = prefsUtils.loadBooleanSetting(
-                KEY_PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS,
-                false
-            ),
-            portraitSplitShadeTileColumns = prefsUtils.loadIntegerSetting(
-                KEY_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
-                ControlCenterPortraitSettingsRepository.DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS
-            ).coerceIn(
-                ControlCenterPortraitSettingsRepository.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MIN,
-                ControlCenterPortraitSettingsRepository.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MAX
-            ),
             customizeSliderStyle = prefsUtils.loadBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE, false),
             sliderStyleIsVertical = prefsUtils.loadBooleanSetting(KEY_CUSTOMIZE_SLIDER_STYLE_VALUE, false),
             swapSlidersPosition = prefsUtils.loadBooleanSetting(KEY_SWAP_SLIDERS_POSITION, false),
@@ -101,10 +74,6 @@ class ControlCenterSettingsRepository(
             }
         }
     }
-
-    /** Formats [format] against the current time; an invalid pattern falls back to the raw text. */
-    fun formatDateSample(format: String): String =
-        runCatching { CustomDateFormatter.format(format, Date(), context.resources) }.getOrDefault(format)
 
     fun saveCustomDate(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_CUSTOM_DATE, enabled)
@@ -192,9 +161,9 @@ class ControlCenterSettingsRepository(
         )
     }
 
-    private fun loadRoundCornerSwitch(key: String): Boolean {
-        return if (prefsUtils.containsSetting(key)) {
-            prefsUtils.loadBooleanSetting(key, false)
+    private fun loadSliderRoundCorner(): Boolean {
+        return if (prefsUtils.containsSetting(KEY_SLIDER_ROUND_CORNER)) {
+            prefsUtils.loadBooleanSetting(KEY_SLIDER_ROUND_CORNER, false)
         } else {
             prefsUtils.loadBooleanSetting(KEY_QS_ROUND_CORNER, false)
         }
@@ -253,10 +222,7 @@ class ControlCenterSettingsRepository(
         private val KEY_TEXT_COLOR_ENABLED = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_COLOR_ENABLED.name
         private val KEY_TEXT_BOLD = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_BOLD.name
         private val KEY_QS_ROUND_CORNER = PreferenceKeys.QS_ROUND_CORNER.name
-        private val KEY_HEAD_UP_ROUND_CORNER = PreferenceKeys.HEAD_UP_ROUND_CORNER.name
-        private val KEY_TILE_ROUND_CORNER = PreferenceKeys.TILE_ROUND_CORNER.name
         private val KEY_HEAD_UP_QS_ROUND_CORNER_RADIUS = PreferenceKeys.HEAD_UP_ROUND_CORNER_RADIUS.name
-        private val KEY_TILE_QS_ROUND_CORNER_RADIUS = PreferenceKeys.TILE_ROUND_CORNER_RADIUS.name
         private val KEY_SLIDER_ROUND_CORNER = PreferenceKeys.SLIDER_ROUND_CORNER.name
         private val KEY_SLIDER_ROUND_CORNER_RADIUS = PreferenceKeys.SLIDER_ROUND_CORNER_RADIUS.name
         private val KEY_NOTIFICATION_CENTER_BLUR_ENABLED = PreferenceKeys.NOTIFICATION_CENTER_BLUR.name
@@ -265,15 +231,7 @@ class ControlCenterSettingsRepository(
         private val KEY_VOLUME_SLIDER_FIDELITY = PreferenceKeys.VOLUME_SLIDER_FIDELITY.name
         private val KEY_BRIGHTNESS_SLIDER_PERCENTAGE = PreferenceKeys.BRIGHTNESS_SLIDER_PERCENTAGE.name
         private val KEY_VOLUME_DETAIL_PANEL = PreferenceKeys.VOLUME_DETAIL_PANEL.name
-        private val KEY_HIDE_DETAIL_INDICATOR = PreferenceKeys.HIDE_DETAIL_INDICATOR.name
         private val KEY_EXPAND_QS_PANEL_PORTRAIT = PreferenceKeys.EXPAND_QS_PANEL_PORTRAIT.name
-        private val KEY_QS_PANEL_WIDTH_PERCENT = PreferenceKeys.QS_PANEL_WIDTH_PERCENT.name
-        private val KEY_QS_TILE_COLUMNS = PreferenceKeys.QS_TILE_COLUMNS.name
-        private val KEY_PORTRAIT_SPLIT_SHADE = PreferenceKeys.PORTRAIT_SPLIT_SHADE.name
-        private val KEY_PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS =
-            PreferenceKeys.PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS.name
-        private val KEY_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS =
-            PreferenceKeys.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS.name
         private val KEY_CUSTOMIZE_SLIDER_STYLE = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE.name
         private val KEY_CUSTOMIZE_SLIDER_STYLE_VALUE = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_VALUE.name
         private val KEY_SWAP_SLIDERS_POSITION = PreferenceKeys.SWAP_SLIDERS_POSITION.name

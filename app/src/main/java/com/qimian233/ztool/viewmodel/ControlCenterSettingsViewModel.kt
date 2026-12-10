@@ -3,7 +3,6 @@ package com.qimian233.ztool.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.qimian233.ztool.data.systemui.ControlCenterPortraitSettingsRepository
 import com.qimian233.ztool.data.systemui.ControlCenterSettingsRepository
 import com.qimian233.ztool.ui.components.normalizeArgbColorTextOrNull
 import com.qimian233.ztool.ui.components.sanitizeArgbColorText
@@ -45,16 +44,14 @@ class ControlCenterSettingsViewModel(
         _uiState.value = current.copy(
             customDate = enabled,
             dateFormat = nextDateFormat,
-            datePreview = repository.buildDatePreview(nextDateFormat),
-            dateSample = repository.formatDateSample(nextDateFormat)
+            datePreview = repository.buildDatePreview(nextDateFormat)
         )
     }
 
     fun setDateFormat(format: String) {
         _uiState.value = _uiState.value.copy(
             dateFormat = format,
-            datePreview = repository.buildDatePreview(format),
-            dateSample = repository.formatDateSample(format)
+            datePreview = repository.buildDatePreview(format)
         )
     }
 
@@ -220,7 +217,6 @@ data class ControlCenterSettingsUiState(
     val customDate: Boolean = false,
     val dateFormat: String = "",
     val datePreview: String = "",
-    val dateSample: String = "",
     val textSizeEnabled: Boolean = false,
     val textSize: Float = 16.0f,
     val letterSpacingEnabled: Boolean = false,
@@ -231,10 +227,6 @@ data class ControlCenterSettingsUiState(
     val textBold: Boolean = false,
     val showFormatHelpDialog: Boolean = false,
     val showSaveSuccessDialog: Boolean = false,
-    val qsHeadUpRoundCorner: Boolean = false,
-    val qsTileRoundCorner: Boolean = false,
-    val qsHeadUpRoundCornerRadius: Int = 32,
-    val qsTileRoundCornerRadius: Int = 96,
     val sliderRoundCorner: Boolean = false,
     val sliderRoundCornerRadius: Int = ControlCenterSettingsRepository.DEFAULT_SLIDER_ROUND_CORNER_RADIUS,
     val notificationCenterBlurEnabled: Boolean = false,
@@ -242,72 +234,11 @@ data class ControlCenterSettingsUiState(
     val volumeSliderPercentageEnabled: Boolean = false,
     val volumeSliderFidelityEnabled: Boolean = false,
     val volumeDetailPanelEnabled: Boolean = false,
-    val hideDetailIndicatorEnabled: Boolean = false,
     val brightnessSliderPercentageEnabled: Boolean = false,
-    val expandQsPanelPortrait: Boolean = false,
-    val qsPanelWidthPercent: Int = ControlCenterPortraitSettingsRepository.DEFAULT_QS_PANEL_WIDTH_PERCENT,
-    val qsTileColumns: Int = ControlCenterPortraitSettingsRepository.DEFAULT_QS_TILE_COLUMNS,
-    val portraitSplitShade: Boolean = false,
-    val portraitSplitShadeCustomColumns: Boolean = false,
-    val portraitSplitShadeTileColumns: Int =
-        ControlCenterPortraitSettingsRepository.DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
     val customizeSliderStyle: Boolean = false,
     val sliderStyleIsVertical: Boolean = false,
     val swapSlidersPosition: Boolean = false,
     val sliderStyleForcedByQsPanel: Boolean = false,
     val isRestartProcessing: Boolean = false,
     val showRestartDialog: Boolean = false
-) {
-    /** Rendering model of the control-center preview, derived from the fields above. */
-    val previewConfig: ControlCenterPreviewConfig
-        get() = ControlCenterPreviewConfig(
-            tileCornerRadiusPx = qsTileRoundCornerRadius,
-            headUpCornerRadiusPx = qsHeadUpRoundCornerRadius,
-            tileCornerRadiusEnabled = qsTileRoundCorner,
-            headUpCornerRadiusEnabled = qsHeadUpRoundCorner,
-            sliderCornerRadiusPx = sliderRoundCornerRadius,
-            sliderCornerRadiusEnabled = sliderRoundCorner,
-            dateSample = dateSample,
-            customDate = customDate,
-            brightnessPercentVisible = brightnessSliderPercentageEnabled,
-            volumePercentVisible = volumeSliderPercentageEnabled,
-            portraitWidthPercent = qsPanelWidthPercent,
-            portraitTileColumns = qsTileColumns,
-            portraitLayoutEnabled = expandQsPanelPortrait,
-            portraitSplitShade = portraitSplitShade,
-            portraitSplitShadeCustomColumns = portraitSplitShadeCustomColumns,
-            portraitSplitShadeTileColumns = portraitSplitShadeTileColumns,
-            sliderStyleEnabled = customizeSliderStyle,
-            sliderStyleVertical = sliderStyleIsVertical,
-            swapSlidersPosition = swapSlidersPosition,
-            detailIndicatorHidden = hideDetailIndicatorEnabled
-        )
-}
-
-/**
- * Everything the control-center preview draws. Radii stay in device px because the hook writes
- * them straight into the tile background drawables.
- */
-data class ControlCenterPreviewConfig(
-    val tileCornerRadiusPx: Int,
-    val headUpCornerRadiusPx: Int,
-    val tileCornerRadiusEnabled: Boolean,
-    val headUpCornerRadiusEnabled: Boolean,
-    val sliderCornerRadiusPx: Int,
-    val sliderCornerRadiusEnabled: Boolean,
-    val dateSample: String,
-    val customDate: Boolean,
-    val brightnessPercentVisible: Boolean,
-    val volumePercentVisible: Boolean,
-    val portraitWidthPercent: Int,
-    val portraitTileColumns: Int,
-    val portraitLayoutEnabled: Boolean,
-    val portraitSplitShade: Boolean = false,
-    val portraitSplitShadeCustomColumns: Boolean = false,
-    val portraitSplitShadeTileColumns: Int =
-        ControlCenterPortraitSettingsRepository.DEFAULT_PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
-    val sliderStyleEnabled: Boolean,
-    val sliderStyleVertical: Boolean,
-    val swapSlidersPosition: Boolean,
-    val detailIndicatorHidden: Boolean
 )
