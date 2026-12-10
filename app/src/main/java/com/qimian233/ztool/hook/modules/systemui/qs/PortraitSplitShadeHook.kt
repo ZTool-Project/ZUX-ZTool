@@ -13,8 +13,10 @@ import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 import java.lang.reflect.Field
+import java.util.Collections
+import java.util.WeakHashMap
 
-/** Forces SystemUI split-shade in portrait, aligns split-shade notifications, and optionally overrides portrait QS tile columns. */
+/** Forces SystemUI split-shade in portrait, aligns portrait split-shade notifications, and optionally overrides portrait QS tile columns. */
 class PortraitSplitShadeHook : AppHookModule() {
 
     companion object {
@@ -46,6 +48,7 @@ class PortraitSplitShadeHook : AppHookModule() {
 
         private const val HOOK_ID_INIT_VIEW = "portrait_split_shade_notif_align_init_view"
         private const val HOOK_ID_UPDATE_SPLIT = "portrait_split_shade_notif_align_update_split"
+        private const val HOOK_ID_CONFIG_CHANGED = "portrait_split_shade_notif_align_config_changed"
         private const val HOOK_ID_CLIP_PATH = "portrait_split_shade_notif_align_clip_path"
         private const val HOOK_ID_EMPTY_APPLY = "portrait_split_shade_notif_align_empty_apply"
         private const val HOOK_ID_EMPTY_ANIMATE = "portrait_split_shade_notif_align_empty_animate"
@@ -250,6 +253,13 @@ class PortraitSplitShadeHook : AppHookModule() {
         }
     }
 
+    private fun isPortrait(res: Resources, configOverride: Configuration? = null): Boolean {
+        val orientation = configOverride?.orientation?.takeIf {
+            it != Configuration.ORIENTATION_UNDEFINED
+        } ?: res.configuration.orientation
+        return orientation == Configuration.ORIENTATION_PORTRAIT
+    }
+
     private fun hookSplitShadeNotificationAlign(classLoader: ClassLoader) {
         runCatching {
             val nsslClass = classLoader.loadClass(NSSL_CLASS)
@@ -276,25 +286,48 @@ class PortraitSplitShadeHook : AppHookModule() {
                 "mNotificationScrimPadding"
             )
             val statusBarStateField = findField(ambientStateField.type, "mStatusBarState")
+            val alignedInstances = Collections.synchronizedSet(
+                Collections.newSetFromMap(WeakHashMap<Any, Boolean>())
+            )
 
-            fun syncTopPadding(nssl: Any) {
+            fun syncTopPadding(
+                nssl: Any,
+                configOverride: Configuration? = null,
+                resetByHost: Boolean = false
+            ) {
                 val res = (nssl as? View)?.resources ?: return
-                val isSplit = shouldUseSplitField.getBoolean(nssl)
-                val paddingPx = if (isSplit) {
-                    resolveAlignedTopPadding(res)
-                } else {
-                    resolveDefaultTopPadding(res)
-                } ?: return
+                val shouldAlign = shouldUseSplitField.getBoolean(nssl) &&
+                    isPortrait(res, configOverride)
+                if (shouldAlign) {
+                    val paddingPx = resolveAlignedTopPadding(res) ?: return
+                    scrimTopPaddingField.setInt(nssl, paddingPx)
+                    val algo = stackScrollAlgoField.get(nssl)
+                    if (algo != null) {
+                        notifScrimPaddingField.setFloat(algo, paddingPx.toFloat())
+                    }
+                    alignedInstances.add(nssl)
+                    return
+                }
 
-                scrimTopPaddingField.setInt(nssl, paddingPx)
+                if (resetByHost) {
+                    alignedInstances.remove(nssl)
+                    return
+                }
+
+                if (!alignedInstances.contains(nssl)) return
+                val defaultPaddingPx = resolveDefaultTopPadding(res) ?: return
+                scrimTopPaddingField.setInt(nssl, defaultPaddingPx)
                 val algo = stackScrollAlgoField.get(nssl)
                 if (algo != null) {
-                    notifScrimPaddingField.setFloat(algo, paddingPx.toFloat())
+                    notifScrimPaddingField.setFloat(algo, defaultPaddingPx.toFloat())
                 }
+                alignedInstances.remove(nssl)
             }
 
             fun isAlignedSplitShadeActive(nssl: Any): Boolean {
                 if (!shouldUseSplitField.getBoolean(nssl)) return false
+                val res = (nssl as? View)?.resources ?: return false
+                if (!isPortrait(res)) return false
                 val ambientState = ambientStateField.get(nssl) ?: return false
                 return statusBarStateField.getInt(ambientState) != STATUS_BAR_STATE_KEYGUARD
             }
@@ -308,7 +341,7 @@ class PortraitSplitShadeHook : AppHookModule() {
             )
             hookWithId(initViewMethod, HOOK_ID_INIT_VIEW) { chain ->
                 val result = chain.proceed()
-                syncTopPadding(chain.thisObject)
+                syncTopPadding(chain.thisObject, resetByHost = true)
                 result
             }
 
@@ -316,6 +349,20 @@ class PortraitSplitShadeHook : AppHookModule() {
             hookWithId(updateSplitMethod, HOOK_ID_UPDATE_SPLIT) { chain ->
                 val result = chain.proceed()
                 syncTopPadding(chain.thisObject)
+                result
+            }
+
+            val onConfigChangedMethod = findMethod(
+                nsslClass,
+                "onConfigurationChanged",
+                Configuration::class.java
+            )
+            hookWithId(onConfigChangedMethod, HOOK_ID_CONFIG_CHANGED) { chain ->
+                val result = chain.proceed()
+                val target = chain.thisObject
+                if (nsslClass.isInstance(target)) {
+                    syncTopPadding(target, configOverride = chain.args[0] as? Configuration)
+                }
                 result
             }
 
@@ -367,7 +414,7 @@ class PortraitSplitShadeHook : AppHookModule() {
                 isAlignedSplitShadeActive = ::isAlignedSplitShadeActive
             )
 
-            logger.info("PortraitSplitShadeHook: split-shade notification alignment installed")
+            logger.info("PortraitSplitShadeHook: portrait split-shade notification alignment installed")
         }.onFailure {
             logger.warn("PortraitSplitShadeHook: notification alignment unavailable: ${it.message}")
         }
