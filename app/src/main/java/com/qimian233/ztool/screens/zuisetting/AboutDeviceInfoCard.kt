@@ -2,6 +2,7 @@ package com.qimian233.ztool.screens.zuisetting
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,9 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -127,16 +126,14 @@ internal fun AboutDeviceInfoCard(
 
         AboutDeviceSubCard {
             AboutDeviceInlineRow(
-                icon = ZToolIcons.TabletAndroid,
-                iconTint = colorScheme.onSurfaceVariant,
+                iconRes = R.drawable.ic_about_device_name,
                 title = stringResource(R.string.settings_about_device_info_device_name_label),
                 value = defaultText,
                 isModified = false,
                 onClick = null
             )
             AboutDeviceInlineRow(
-                icon = ZToolIcons.Update,
-                iconTint = colorScheme.primary,
+                iconRes = R.drawable.ic_about_device_system_update,
                 title = stringResource(R.string.settings_about_device_info_system_update_label),
                 value = softwareDisplay.first,
                 isModified = softwareDisplay.second,
@@ -147,8 +144,7 @@ internal fun AboutDeviceInfoCard(
         AboutDeviceSubCard {
             HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_model") {
                 AboutDeviceStackedRow(
-                    icon = ZToolIcons.Info,
-                    iconTint = colorScheme.primary,
+                    iconRes = R.drawable.ic_about_device_model,
                     title = stringResource(R.string.settings_about_device_info_model_hardware_label),
                     value = modelDisplay.first,
                     isModified = modelDisplay.second,
@@ -157,8 +153,7 @@ internal fun AboutDeviceInfoCard(
             }
             HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_cpu") {
                 AboutDeviceStackedRow(
-                    icon = ZToolIcons.Memory,
-                    iconTint = colorScheme.primary,
+                    iconRes = R.drawable.ic_about_device_cpu,
                     title = stringResource(R.string.settings_about_device_info_processor_label),
                     value = cpuDisplay.first,
                     isModified = cpuDisplay.second,
@@ -167,8 +162,7 @@ internal fun AboutDeviceInfoCard(
             }
             HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_rom") {
                 AboutDeviceStackedRow(
-                    icon = ZToolIcons.Storage,
-                    iconTint = colorScheme.primary,
+                    iconRes = R.drawable.ic_about_device_rom,
                     title = stringResource(R.string.settings_about_device_info_storage_label),
                     value = romDisplay.first,
                     isModified = romDisplay.second,
@@ -177,8 +171,7 @@ internal fun AboutDeviceInfoCard(
             }
             HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_ram") {
                 AboutDeviceStackedRow(
-                    icon = ZToolIcons.DataUsage,
-                    iconTint = colorScheme.primary,
+                    iconRes = R.drawable.ic_about_device_ram,
                     title = stringResource(R.string.settings_about_device_info_memory_label),
                     value = ramDisplay.first,
                     isModified = ramDisplay.second,
@@ -187,8 +180,7 @@ internal fun AboutDeviceInfoCard(
             }
             HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_software") {
                 AboutDeviceStackedRow(
-                    icon = ZToolIcons.Layers,
-                    iconTint = colorScheme.primary,
+                    iconRes = R.drawable.ic_about_device_software,
                     title = stringResource(R.string.settings_about_device_info_software_label),
                     value = softwareDisplay.first,
                     isModified = softwareDisplay.second,
@@ -196,8 +188,7 @@ internal fun AboutDeviceInfoCard(
                 )
             }
             AboutDeviceStackedRow(
-                icon = ZToolIcons.Android,
-                iconTint = colorScheme.onSurfaceVariant,
+                iconRes = R.drawable.ic_about_device_android,
                 title = stringResource(R.string.settings_about_device_info_android_version_label),
                 value = defaultText,
                 isModified = false,
@@ -271,8 +262,7 @@ private fun AboutDeviceSubCard(
 
 @Composable
 private fun AboutDeviceInlineRow(
-    icon: ImageVector,
-    iconTint: Color,
+    @DrawableRes iconRes: Int,
     title: String,
     value: String,
     isModified: Boolean,
@@ -287,13 +277,12 @@ private fun AboutDeviceInlineRow(
         modifier = rowModifier.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
+        Image(
+            painter = painterResource(iconRes),
             contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(32.dp)
         )
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
@@ -325,8 +314,7 @@ private fun AboutDeviceInlineRow(
 
 @Composable
 private fun AboutDeviceStackedRow(
-    icon: ImageVector,
-    iconTint: Color,
+    @DrawableRes iconRes: Int,
     title: String,
     value: String,
     isModified: Boolean,
@@ -341,13 +329,12 @@ private fun AboutDeviceStackedRow(
         modifier = rowModifier.padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
+        Image(
+            painter = painterResource(iconRes),
             contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(32.dp)
         )
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,

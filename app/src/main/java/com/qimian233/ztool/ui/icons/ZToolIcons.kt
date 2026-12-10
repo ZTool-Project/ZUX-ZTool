@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DataObject
-import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.DesignServices
@@ -49,7 +48,6 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Numbers
@@ -72,12 +70,10 @@ import androidx.compose.material.icons.rounded.SettingsEthernet
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.TabletAndroid
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Verified
@@ -409,18 +405,6 @@ object ZToolIcons {
 
     val FormatSize: ImageVector
         get() = Icons.Rounded.FormatSize
-
-    val TabletAndroid: ImageVector
-        get() = Icons.Rounded.TabletAndroid
-
-    val Storage: ImageVector
-        get() = Icons.Rounded.Storage
-
-    val DataUsage: ImageVector
-        get() = Icons.Rounded.DataUsage
-
-    val Layers: ImageVector
-        get() = Icons.Rounded.Layers
 
     private var _formatLetterSpacing: ImageVector? = null
 
