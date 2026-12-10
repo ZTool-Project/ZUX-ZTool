@@ -126,6 +126,10 @@ class CustomizeAboutDeviceInfoRepository(
         }
     }
 
+    fun loadRealDeviceInfo(context: Context): AboutDeviceRealInfo {
+        return AboutDeviceRealInfoResolver.fromContext(context, shellExecutor).resolve()
+    }
+
     fun loadHeaderPreviewBitmap(context: Context, headerEnabled: Boolean): Bitmap? {
         if (headerEnabled) {
             decodeImageWithRootFallback(
@@ -133,10 +137,27 @@ class CustomizeAboutDeviceInfoRepository(
                 paths = listOf(TARGET_PNG_IMAGE_PATH, TARGET_JPG_IMAGE_PATH)
             )?.let { return it }
         }
+        val (drawableName, candidatePaths) = AboutDeviceRealInfoResolver
+            .fromContext(context, shellExecutor)
+            .resolveDefaultHeaderImageCandidates()
+        if (drawableName != null) {
+            decodeSettingsDrawable(context, drawableName)?.let { return it }
+        }
+        val orderedPaths = (candidatePaths + DEFAULT_DEVICE_IMAGE_PATH).distinct()
         return decodeImageWithRootFallback(
             context = context,
-            paths = listOf(DEFAULT_DEVICE_IMAGE_PATH)
+            paths = orderedPaths
         )
+    }
+
+    private fun decodeSettingsDrawable(context: Context, drawableName: String): Bitmap? {
+        val settingsPkg = ScopeKeys.SETTINGS.packageName
+        return runCatching {
+            val res = context.packageManager.getResourcesForApplication(settingsPkg)
+            val resId = res.getIdentifier(drawableName, "drawable", settingsPkg)
+            if (resId == 0) return@runCatching null
+            BitmapFactory.decodeResource(res, resId)
+        }.getOrNull()
     }
 
     private fun decodeImageWithRootFallback(context: Context, paths: List<String>): Bitmap? {

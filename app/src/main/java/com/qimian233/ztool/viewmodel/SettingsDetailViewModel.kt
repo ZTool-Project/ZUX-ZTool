@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.freeform.FreeformEdgeBubbleConfig
 import com.qimian233.ztool.data.keys.Scope
+import com.qimian233.ztool.data.settings.AboutDeviceRealInfo
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
 import com.qimian233.ztool.data.settings.HeaderFrameFitMode
 import com.qimian233.ztool.data.settings.OvConfigSelection
@@ -32,6 +33,7 @@ class SettingsDetailViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             val state = repository.loadState()
             val aboutState = aboutDeviceInfoRepository.loadState()
+            val realDeviceInfo = aboutDeviceInfoRepository.loadRealDeviceInfo(repository.context)
             val headerPreview = aboutDeviceInfoRepository.loadHeaderPreviewBitmap(
                 repository.context,
                 aboutState.headerEnabled
@@ -39,6 +41,7 @@ class SettingsDetailViewModel(
             withContext(Dispatchers.Main) {
                 _uiState.value = state.copy(
                     aboutDeviceInfoState = aboutState,
+                    aboutDeviceRealInfo = realDeviceInfo,
                     aboutDeviceInfoHeaderPreview = headerPreview,
                     restartState = _uiState.value.restartState
                 )
@@ -447,6 +450,7 @@ data class SettingsDetailUiState(
     val appIconUnmask: Boolean = false,
     val allowAddingLanguages: Boolean = false,
     val aboutDeviceInfoState: com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState = com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState(),
+    val aboutDeviceRealInfo: AboutDeviceRealInfo = AboutDeviceRealInfo(),
     val aboutDeviceInfoHeaderPreview: Bitmap? = null,
     val restartState: ScopeRestartUiState = ScopeRestartUiState(),
 )

@@ -33,6 +33,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.data.settings.AboutDeviceRealInfo
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
@@ -116,6 +117,7 @@ fun SettingsDetailRoute(
             onAppDetailsChanged = viewModel::setAppDetails,
             onAppIconUnmaskChanged = viewModel::setAppIconUnmask,
             aboutDeviceInfoState = uiState.aboutDeviceInfoState,
+            aboutDeviceRealInfo = uiState.aboutDeviceRealInfo,
             aboutDeviceInfoHeaderPreview = uiState.aboutDeviceInfoHeaderPreview,
             onAboutDeviceInfoEnabledChanged = viewModel::setAboutDeviceInfoEnabled,
             onOpenAboutDeviceInfoDialog = { dialog ->
@@ -274,6 +276,7 @@ private fun SettingsDetailScreen(
     onAppDetailsChanged: (Boolean) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
     aboutDeviceInfoState: CustomizeAboutDeviceInfoState,
+    aboutDeviceRealInfo: AboutDeviceRealInfo,
     aboutDeviceInfoHeaderPreview: Bitmap?,
     onAboutDeviceInfoEnabledChanged: (Boolean) -> Unit,
     onOpenAboutDeviceInfoDialog: (AboutDeviceInfoDialog) -> Unit,
@@ -331,6 +334,7 @@ private fun SettingsDetailScreen(
                         onAppDetailsChanged = onAppDetailsChanged,
                         onAppIconUnmaskChanged = onAppIconUnmaskChanged,
                         aboutDeviceInfoState = aboutDeviceInfoState,
+                        aboutDeviceRealInfo = aboutDeviceRealInfo,
                         aboutDeviceInfoHeaderPreview = aboutDeviceInfoHeaderPreview,
                         onAboutDeviceInfoEnabledChanged = onAboutDeviceInfoEnabledChanged,
                         onOpenAboutDeviceInfoDialog = onOpenAboutDeviceInfoDialog,
@@ -351,6 +355,7 @@ private fun settingsDetailSections(
     onAppDetailsChanged: (Boolean) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
     aboutDeviceInfoState: CustomizeAboutDeviceInfoState,
+    aboutDeviceRealInfo: AboutDeviceRealInfo,
     aboutDeviceInfoHeaderPreview: Bitmap?,
     onAboutDeviceInfoEnabledChanged: (Boolean) -> Unit,
     onOpenAboutDeviceInfoDialog: (AboutDeviceInfoDialog) -> Unit,
@@ -391,6 +396,7 @@ private fun settingsDetailSections(
                                 content = {
                                     AboutDeviceInfoCard(
                                         state = aboutDeviceInfoState,
+                                        realInfo = aboutDeviceRealInfo,
                                         headerPreviewBitmap = aboutDeviceInfoHeaderPreview,
                                         onOpenDialog = onOpenAboutDeviceInfoDialog
                                     )

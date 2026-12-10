@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.settings.AboutDeviceRealInfo
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState
 import com.qimian233.ztool.data.settings.HeaderFrameFitMode
 import com.qimian233.ztool.ui.components.HighlightableSettingRow
@@ -76,22 +77,35 @@ internal enum class AboutDeviceInfoDialog {
 @Composable
 internal fun AboutDeviceInfoCard(
     state: CustomizeAboutDeviceInfoState,
+    realInfo: AboutDeviceRealInfo,
     headerPreviewBitmap: Bitmap?,
     onOpenDialog: (AboutDeviceInfoDialog) -> Unit
 ) {
     val colorScheme = LocalZToolColorScheme.current
     val defaultText = stringResource(R.string.settings_about_device_info_default_label)
 
-    fun displayValue(enabled: Boolean, value: String): Pair<String, Boolean> {
-        val trimmed = value.trim()
-        return if (enabled && trimmed.isNotEmpty()) trimmed to true else defaultText to false
+    fun displayValue(enabled: Boolean, customValue: String, realValue: String): Pair<String, Boolean> {
+        val trimmedCustom = customValue.trim()
+        if (enabled && trimmedCustom.isNotEmpty()) {
+            return trimmedCustom to true
+        }
+        val trimmedReal = realValue.trim()
+        return (trimmedReal.ifEmpty { defaultText }) to false
     }
 
-    val modelDisplay = displayValue(state.modelEnabled, state.model)
-    val cpuDisplay = displayValue(state.cpuEnabled, state.cpu)
-    val romDisplay = displayValue(state.romEnabled, state.rom)
-    val ramDisplay = displayValue(state.ramEnabled, state.ram)
-    val softwareDisplay = displayValue(state.softwareEnabled, state.software)
+    val headerDisplay = displayValue(state.modelEnabled, state.model, realInfo.headerTitle)
+    val modelDisplay = displayValue(state.modelEnabled, state.model, realInfo.model)
+    val cpuDisplay = displayValue(state.cpuEnabled, state.cpu, realInfo.cpu)
+    val romDisplay = displayValue(state.romEnabled, state.rom, realInfo.rom)
+    val ramDisplay = displayValue(state.ramEnabled, state.ram, realInfo.ram)
+    val softwareDisplay = displayValue(state.softwareEnabled, state.software, realInfo.software)
+    val systemUpdateDisplay = displayValue(
+        state.softwareEnabled,
+        state.software,
+        realInfo.systemUpdate.ifBlank { realInfo.software }
+    )
+    val deviceNameDisplay = realInfo.deviceName.trim().ifEmpty { defaultText }
+    val androidVersionDisplay = realInfo.androidVersion.trim().ifEmpty { defaultText }
 
     Column(
         modifier = Modifier
@@ -112,10 +126,10 @@ internal fun AboutDeviceInfoCard(
         }
 
         Text(
-            text = modelDisplay.first,
+            text = headerDisplay.first,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Medium,
-            color = if (modelDisplay.second) colorScheme.primary else colorScheme.onSurface,
+            color = if (headerDisplay.second) colorScheme.primary else colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -129,15 +143,15 @@ internal fun AboutDeviceInfoCard(
             AboutDeviceInlineRow(
                 icon = ZToolIcons.AboutDeviceName,
                 title = stringResource(R.string.settings_about_device_info_device_name_label),
-                value = defaultText,
+                value = deviceNameDisplay,
                 isModified = false,
                 onClick = null
             )
             AboutDeviceInlineRow(
                 icon = ZToolIcons.AboutDeviceSystemUpdate,
                 title = stringResource(R.string.settings_about_device_info_system_update_label),
-                value = softwareDisplay.first,
-                isModified = softwareDisplay.second,
+                value = systemUpdateDisplay.first,
+                isModified = systemUpdateDisplay.second,
                 onClick = { onOpenDialog(AboutDeviceInfoDialog.SOFTWARE) }
             )
         }
@@ -191,7 +205,7 @@ internal fun AboutDeviceInfoCard(
             AboutDeviceStackedRow(
                 icon = ZToolIcons.AboutDeviceAndroid,
                 title = stringResource(R.string.settings_about_device_info_android_version_label),
-                value = defaultText,
+                value = androidVersionDisplay,
                 isModified = false,
                 onClick = null
             )
