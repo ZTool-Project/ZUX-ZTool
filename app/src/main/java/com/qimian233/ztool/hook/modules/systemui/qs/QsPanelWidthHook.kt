@@ -29,10 +29,12 @@ class QsPanelWidthHook : AppHookModule() {
     override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
 
     private fun isWindowPortrait(view: View): Boolean {
+        val orientation = view.resources.configuration.orientation
+        if (orientation != Configuration.ORIENTATION_UNDEFINED) {
+            return orientation == Configuration.ORIENTATION_PORTRAIT
+        }
         val root = view.rootView
-        if (root.width > 0 && root.height > 0) return root.width <= root.height
-        logger.warn("root.width = ${root.width}, root.height = ${root.height}")
-        return view.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        return root.width > 0 && root.height > 0 && root.width <= root.height
     }
 
     @SuppressLint("DiscouragedPrivateApi")
@@ -322,7 +324,7 @@ class QsPanelWidthHook : AppHookModule() {
         val controllerViewField = findField(controllerClass, "mView")
 
         fun resolveMaxTilesTarget(panel: View): Int {
-            val isPortrait = panel.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+            val isPortrait = isWindowPortrait(panel)
             val target = if (isPortrait) {
                 val rows = nativeMaxRows(panel)
                 if (rows > 0) tileColumns * rows else 0
