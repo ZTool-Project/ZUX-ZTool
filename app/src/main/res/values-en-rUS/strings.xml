@@ -1271,7 +1271,10 @@
     <string name="settings_about_device_info_header_extract_device_frame_summary">Find and extract the device bezel image from /etc/deviceinfo</string>
     <string name="settings_about_device_info_software_title">Modify software version</string>
     <string name="settings_about_device_info_header_title">Modify device illustration</string>
+    <string name="settings_about_device_info_section_title">Device info</string>
     <string name="settings_about_device_info_title">About device info</string>
+    <string name="settings_about_device_info_title_suffix">\ - About device info</string>
+    <string name="settings_about_device_info_summary">Customize device illustration, model, processor, memory, and software version</string>
     <string name="settings_about_device_info_master">Enable modification</string>
     <string name="settings_about_device_info_master_summary">Just for fun.</string>
     <string name="settings_about_device_info_ram_label">RAM info</string>

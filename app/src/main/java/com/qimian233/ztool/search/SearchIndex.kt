@@ -319,6 +319,13 @@ object SearchIndex {
         requiresPackage = ScopeKeys.SETTINGS.packageName
     )
 
+    private val settingsAboutDeviceInfo = Screen(
+        route = HiddenRoute.SETTINGS_DETAIL_ABOUT_DEVICE_INFO,
+        groupTitleRes = R.string.settings_app_name,
+        groupSuffixRes = R.string.settings_about_device_info_title_suffix,
+        requiresPackage = ScopeKeys.SETTINGS.packageName
+    )
+
     private val gameTool = Screen(
         route = FeatureDestination.GameTool.route,
         groupTitleRes = R.string.game_tool_app_name,
@@ -1682,46 +1689,52 @@ object SearchIndex {
             keywords = listOf("default", "restore", "font", "默认字体", "还原")
         ),
         settingsDetail.item(
+            id = "settings_detail_about_device_info",
+            titleRes = R.string.settings_about_device_info_title,
+            summaryRes = R.string.settings_about_device_info_summary,
+            keywords = listOf("关于本机", "关于平板", "设备信息", "about device", "device info")
+        ),
+        settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_master",
             titleRes = R.string.settings_about_device_info_master,
             summaryRes = R.string.settings_about_device_info_master_summary
         ),
-        settingsDetail.item(
+        settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_model",
             titleRes = R.string.settings_about_device_info_model_title,
             parentTitleRes = R.string.settings_about_device_info_master,
             parentKey = "settings_detail_about_device_info_master",
             keywords = listOf("型号和硬件", "设备型号", "model", "hardware")
         ),
-        settingsDetail.item(
+        settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_cpu",
             titleRes = R.string.settings_about_device_info_cpu_title,
             parentTitleRes = R.string.settings_about_device_info_master,
             parentKey = "settings_detail_about_device_info_master",
             keywords = listOf("处理器", "CPU", "processor")
         ),
-        settingsDetail.item(
+        settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_ram",
             titleRes = R.string.settings_about_device_info_ram_title,
             parentTitleRes = R.string.settings_about_device_info_master,
             parentKey = "settings_detail_about_device_info_master",
             keywords = listOf("运行内存", "内存", "RAM", "memory")
         ),
-        settingsDetail.item(
+        settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_rom",
             titleRes = R.string.settings_about_device_info_rom_title,
             parentTitleRes = R.string.settings_about_device_info_master,
             parentKey = "settings_detail_about_device_info_master",
             keywords = listOf("机身存储", "存储", "ROM", "storage")
         ),
-        settingsDetail.item(
+        settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_software",
             titleRes = R.string.settings_about_device_info_software_title,
             parentTitleRes = R.string.settings_about_device_info_master,
             parentKey = "settings_detail_about_device_info_master",
             keywords = listOf("系统更新", "软件版本", "software", "update")
         ),
-        settingsDetail.item(
+        settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_header",
             titleRes = R.string.settings_about_device_info_header_title,
             parentTitleRes = R.string.settings_about_device_info_master,

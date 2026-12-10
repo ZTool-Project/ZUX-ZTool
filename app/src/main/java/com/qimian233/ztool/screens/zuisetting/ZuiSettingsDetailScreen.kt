@@ -1,10 +1,5 @@
 package com.qimian233.ztool.screens.zuisetting
 
-import android.graphics.Bitmap
-import android.net.Uri
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,9 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,9 +26,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.keys.ScopeKeys
-import com.qimian233.ztool.data.settings.AboutDeviceRealInfo
-import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
-import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
@@ -56,6 +46,7 @@ fun SettingsDetailRoute(
     title: String,
     onBack: () -> Unit,
     onOpenFontManager: () -> Unit = {},
+    onOpenAboutDeviceInfo: () -> Unit = {},
     targetId: String? = null
 ) {
     val context = LocalContext.current
@@ -65,21 +56,9 @@ fun SettingsDetailRoute(
         ViewModelProvider(
             owner,
             SettingsDetailViewModelFactory(
-                SettingsDetailRepository(context.applicationContext),
-                CustomizeAboutDeviceInfoRepository(context.applicationContext)
+                SettingsDetailRepository(context.applicationContext)
             )
         )[SettingsDetailViewModel::class.java]
-    }
-    val aboutDeviceInfoImageSavedText = stringResource(R.string.settings_about_device_info_image_saved)
-    val aboutDeviceInfoImageSaveFailedText = stringResource(R.string.settings_about_device_info_image_save_failed)
-    var activeAboutDialog by remember { mutableStateOf<AboutDeviceInfoDialog?>(null) }
-    var pendingHeaderImageUri by remember { mutableStateOf<Uri?>(null) }
-    val aboutDeviceInfoImageLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            pendingHeaderImageUri = uri
-        }
     }
 
     LaunchedEffect(viewModel) {
@@ -112,133 +91,14 @@ fun SettingsDetailRoute(
             scrollState = scrollState,
             highlightRegistry = highlightRegistry,
             onOpenFontManager = onOpenFontManager,
+            onOpenAboutDeviceInfo = onOpenAboutDeviceInfo,
             onAllowNativePermissionControllerChanged = viewModel::setAllowNativePermissionController,
             onAllowDisableDolbyChanged = viewModel::setAllowDisableDolby,
             onAppDetailsChanged = viewModel::setAppDetails,
             onAppIconUnmaskChanged = viewModel::setAppIconUnmask,
-            aboutDeviceInfoState = uiState.aboutDeviceInfoState,
-            aboutDeviceRealInfo = uiState.aboutDeviceRealInfo,
-            aboutDeviceInfoHeaderPreview = uiState.aboutDeviceInfoHeaderPreview,
-            onAboutDeviceInfoEnabledChanged = viewModel::setAboutDeviceInfoEnabled,
-            onOpenAboutDeviceInfoDialog = { dialog ->
-                if (dialog == AboutDeviceInfoDialog.HEADER) {
-                    pendingHeaderImageUri = null
-                }
-                activeAboutDialog = dialog
-            },
             onAllowAddingLanguageChanged = viewModel::setAllowAddingLanguage,
             onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
         )
-    }
-
-    val aboutState = uiState.aboutDeviceInfoState
-    when (activeAboutDialog) {
-        AboutDeviceInfoDialog.HEADER -> {
-            AboutDeviceInfoHeaderEditDialog(
-                state = aboutState,
-                pendingImageUri = pendingHeaderImageUri,
-                onPickImage = { aboutDeviceInfoImageLauncher.launch(arrayOf("image/*")) },
-                onDismiss = {
-                    pendingHeaderImageUri = null
-                    activeAboutDialog = null
-                },
-                onConfirm = { enabled, autoFrame, extractFrame, fitMode ->
-                    val imageUri = pendingHeaderImageUri
-                    viewModel.commitAboutDeviceInfoHeaderSettings(
-                        enabled = enabled,
-                        autoFrameEnabled = autoFrame,
-                        extractDeviceFrameEnabled = extractFrame,
-                        frameFitMode = fitMode,
-                        pendingImageUri = imageUri,
-                        onImageSaveResult = { saved ->
-                            Toast.makeText(
-                                context,
-                                if (saved) aboutDeviceInfoImageSavedText else aboutDeviceInfoImageSaveFailedText,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    )
-                    pendingHeaderImageUri = null
-                    activeAboutDialog = null
-                }
-            )
-        }
-        AboutDeviceInfoDialog.MODEL -> {
-            AboutDeviceInfoTextEditDialog(
-                title = stringResource(R.string.settings_about_device_info_model_title),
-                switchTitle = stringResource(R.string.settings_about_device_info_model_title),
-                inputLabel = stringResource(R.string.settings_about_device_info_model_label),
-                initialEnabled = aboutState.modelEnabled,
-                initialValue = aboutState.model,
-                onDismiss = { activeAboutDialog = null },
-                onConfirm = { enabled, value ->
-                    if (enabled != aboutState.modelEnabled) viewModel.setAboutDeviceInfoModelEnabled(enabled)
-                    if (value != aboutState.model) viewModel.setAboutDeviceInfoModel(value)
-                    activeAboutDialog = null
-                }
-            )
-        }
-        AboutDeviceInfoDialog.CPU -> {
-            AboutDeviceInfoTextEditDialog(
-                title = stringResource(R.string.settings_about_device_info_cpu_title),
-                switchTitle = stringResource(R.string.settings_about_device_info_cpu_title),
-                inputLabel = stringResource(R.string.settings_about_device_info_cpu_label),
-                initialEnabled = aboutState.cpuEnabled,
-                initialValue = aboutState.cpu,
-                onDismiss = { activeAboutDialog = null },
-                onConfirm = { enabled, value ->
-                    if (enabled != aboutState.cpuEnabled) viewModel.setAboutDeviceInfoCpuEnabled(enabled)
-                    if (value != aboutState.cpu) viewModel.setAboutDeviceInfoCpu(value)
-                    activeAboutDialog = null
-                }
-            )
-        }
-        AboutDeviceInfoDialog.RAM -> {
-            AboutDeviceInfoTextEditDialog(
-                title = stringResource(R.string.settings_about_device_info_ram_title),
-                switchTitle = stringResource(R.string.settings_about_device_info_ram_title),
-                inputLabel = stringResource(R.string.settings_about_device_info_ram_label),
-                initialEnabled = aboutState.ramEnabled,
-                initialValue = aboutState.ram,
-                onDismiss = { activeAboutDialog = null },
-                onConfirm = { enabled, value ->
-                    if (enabled != aboutState.ramEnabled) viewModel.setAboutDeviceInfoRamEnabled(enabled)
-                    if (value != aboutState.ram) viewModel.setAboutDeviceInfoRam(value)
-                    activeAboutDialog = null
-                }
-            )
-        }
-        AboutDeviceInfoDialog.ROM -> {
-            AboutDeviceInfoTextEditDialog(
-                title = stringResource(R.string.settings_about_device_info_rom_title),
-                switchTitle = stringResource(R.string.settings_about_device_info_rom_title),
-                inputLabel = stringResource(R.string.settings_about_device_info_rom_label),
-                initialEnabled = aboutState.romEnabled,
-                initialValue = aboutState.rom,
-                onDismiss = { activeAboutDialog = null },
-                onConfirm = { enabled, value ->
-                    if (enabled != aboutState.romEnabled) viewModel.setAboutDeviceInfoRomEnabled(enabled)
-                    if (value != aboutState.rom) viewModel.setAboutDeviceInfoRom(value)
-                    activeAboutDialog = null
-                }
-            )
-        }
-        AboutDeviceInfoDialog.SOFTWARE -> {
-            AboutDeviceInfoTextEditDialog(
-                title = stringResource(R.string.settings_about_device_info_software_title),
-                switchTitle = stringResource(R.string.settings_about_device_info_software_title),
-                inputLabel = stringResource(R.string.settings_about_device_info_software_label),
-                initialEnabled = aboutState.softwareEnabled,
-                initialValue = aboutState.software,
-                onDismiss = { activeAboutDialog = null },
-                onConfirm = { enabled, value ->
-                    if (enabled != aboutState.softwareEnabled) viewModel.setAboutDeviceInfoSoftwareEnabled(enabled)
-                    if (value != aboutState.software) viewModel.setAboutDeviceInfoSoftware(value)
-                    activeAboutDialog = null
-                }
-            )
-        }
-        null -> Unit
     }
 
     ZToolRestartScopeDialogs(
@@ -251,13 +111,12 @@ fun SettingsDetailRoute(
 }
 
 private class SettingsDetailViewModelFactory(
-    private val repository: SettingsDetailRepository,
-    private val aboutDeviceInfoRepository: CustomizeAboutDeviceInfoRepository
+    private val repository: SettingsDetailRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(SettingsDetailViewModel::class.java)) {
-            return SettingsDetailViewModel(repository, aboutDeviceInfoRepository) as T
+            return SettingsDetailViewModel(repository) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }
@@ -271,15 +130,11 @@ private fun SettingsDetailScreen(
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry,
     onOpenFontManager: () -> Unit,
+    onOpenAboutDeviceInfo: () -> Unit,
     onAllowNativePermissionControllerChanged: (Boolean) -> Unit,
     onAllowDisableDolbyChanged: (Boolean) -> Unit,
     onAppDetailsChanged: (Boolean) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
-    aboutDeviceInfoState: CustomizeAboutDeviceInfoState,
-    aboutDeviceRealInfo: AboutDeviceRealInfo,
-    aboutDeviceInfoHeaderPreview: Bitmap?,
-    onAboutDeviceInfoEnabledChanged: (Boolean) -> Unit,
-    onOpenAboutDeviceInfoDialog: (AboutDeviceInfoDialog) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit
 ) {
@@ -329,15 +184,11 @@ private fun SettingsDetailScreen(
                     sections = settingsDetailSections(
                         state = state,
                         onOpenFontManager = onOpenFontManager,
+                        onOpenAboutDeviceInfo = onOpenAboutDeviceInfo,
                         onAllowNativePermissionControllerChanged = onAllowNativePermissionControllerChanged,
                         onAllowDisableDolbyChanged = onAllowDisableDolbyChanged,
                         onAppDetailsChanged = onAppDetailsChanged,
                         onAppIconUnmaskChanged = onAppIconUnmaskChanged,
-                        aboutDeviceInfoState = aboutDeviceInfoState,
-                        aboutDeviceRealInfo = aboutDeviceRealInfo,
-                        aboutDeviceInfoHeaderPreview = aboutDeviceInfoHeaderPreview,
-                        onAboutDeviceInfoEnabledChanged = onAboutDeviceInfoEnabledChanged,
-                        onOpenAboutDeviceInfoDialog = onOpenAboutDeviceInfoDialog,
                         onAllowAddingLanguageChanged = onAllowAddingLanguageChanged,
                     )
                 )
@@ -350,15 +201,11 @@ private fun SettingsDetailScreen(
 private fun settingsDetailSections(
     state: SettingsDetailUiState,
     onOpenFontManager: () -> Unit,
+    onOpenAboutDeviceInfo: () -> Unit,
     onAllowNativePermissionControllerChanged: (Boolean) -> Unit,
     onAllowDisableDolbyChanged: (Boolean) -> Unit,
     onAppDetailsChanged: (Boolean) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
-    aboutDeviceInfoState: CustomizeAboutDeviceInfoState,
-    aboutDeviceRealInfo: AboutDeviceRealInfo,
-    aboutDeviceInfoHeaderPreview: Bitmap?,
-    onAboutDeviceInfoEnabledChanged: (Boolean) -> Unit,
-    onOpenAboutDeviceInfoDialog: (AboutDeviceInfoDialog) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
     return buildList {
@@ -378,33 +225,15 @@ private fun settingsDetailSections(
 
         add(
             SettingSection(
-                title = stringResource(R.string.settings_about_device_info_title),
-                items = buildList {
-                    add(
-                        SettingItem.Switch(
-                            key = "settings_detail_about_device_info_master",
-                            title = stringResource(R.string.settings_about_device_info_master),
-                            summary = stringResource(R.string.settings_about_device_info_master_summary),
-                            checked = aboutDeviceInfoState.enabled,
-                            onCheckedChange = onAboutDeviceInfoEnabledChanged
-                        )
+                title = stringResource(R.string.settings_about_device_info_section_title),
+                items = listOf(
+                    settingsDetailActionItem(
+                        key = "settings_detail_about_device_info",
+                        title = stringResource(R.string.settings_about_device_info_title),
+                        summary = stringResource(R.string.settings_about_device_info_summary),
+                        onClick = onOpenAboutDeviceInfo
                     )
-                    if (aboutDeviceInfoState.enabled) {
-                        add(
-                            SettingItem.Custom(
-                                key = "deco_about_device_info_preview_card",
-                                content = {
-                                    AboutDeviceInfoCard(
-                                        state = aboutDeviceInfoState,
-                                        realInfo = aboutDeviceRealInfo,
-                                        headerPreviewBitmap = aboutDeviceInfoHeaderPreview,
-                                        onOpenDialog = onOpenAboutDeviceInfoDialog
-                                    )
-                                }
-                            )
-                        )
-                    }
-                }
+                )
             )
         )
 

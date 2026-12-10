@@ -9,9 +9,11 @@ import android.os.Build
 import android.os.Environment
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.utils.DirtyScopeStore
 import com.qimian233.ztool.utils.ModulePreferencesUtils
+import com.qimian233.ztool.utils.ScopeUtils
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.max
@@ -20,7 +22,8 @@ class CustomizeAboutDeviceInfoRepository(
     context: Context,
     private val shellExecutor: EnhancedShellExecutor = EnhancedShellExecutor.getInstance()
 ) {
-    private val prefsUtils = ModulePreferencesUtils(context)
+    private val appContext: Context = context.applicationContext
+    private val prefsUtils = ModulePreferencesUtils(appContext)
 
     fun loadState(): CustomizeAboutDeviceInfoState {
         return CustomizeAboutDeviceInfoState(
@@ -70,14 +73,17 @@ class CustomizeAboutDeviceInfoRepository(
     fun setRom(value: String) = prefsUtils.saveStringSetting(KEY_ROM, value)
     fun setSoftware(value: String) = prefsUtils.saveStringSetting(KEY_SOFTWARE, value)
 
-    fun saveDeviceHeaderImage(context: Context, uri: Uri): Boolean {
-        val targetDir = File(context.filesDir, "device_info")
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
+
+    fun saveDeviceHeaderImage(uri: Uri): Boolean {
+        val targetDir = File(appContext.filesDir, "device_info")
         if (!targetDir.exists() && !targetDir.mkdirs()) {
             return false
         }
         val tempFile = File(targetDir, "device_info_tmp")
         val state = loadState()
-        val sourceBitmap = decodeUserBitmap(context, uri, downsample = state.headerAutoFrameEnabled)
+        val sourceBitmap = decodeUserBitmap(uri, downsample = state.headerAutoFrameEnabled)
             ?: return false
 
         var frameBitmap: Bitmap? = null
@@ -85,7 +91,7 @@ class CustomizeAboutDeviceInfoRepository(
         try {
             if (state.headerAutoFrameEnabled) {
                 frameBitmap = AboutDeviceHeaderFrameProcessor.resolveFrameBitmap(
-                    context = context,
+                    context = appContext,
                     extractFromDevice = state.headerExtractDeviceFrameEnabled
                 )
                 if (frameBitmap != null) {
@@ -126,41 +132,37 @@ class CustomizeAboutDeviceInfoRepository(
         }
     }
 
-    fun loadRealDeviceInfo(context: Context): AboutDeviceRealInfo {
-        return AboutDeviceRealInfoResolver.fromContext(context, shellExecutor).resolve()
+    fun loadRealDeviceInfo(): AboutDeviceRealInfo {
+        return AboutDeviceRealInfoResolver.fromContext(appContext, shellExecutor).resolve()
     }
 
-    fun loadHeaderPreviewBitmap(context: Context, headerEnabled: Boolean): Bitmap? {
+    fun loadHeaderPreviewBitmap(headerEnabled: Boolean): Bitmap? {
         if (headerEnabled) {
             decodeImageWithRootFallback(
-                context = context,
                 paths = listOf(TARGET_PNG_IMAGE_PATH, TARGET_JPG_IMAGE_PATH)
             )?.let { return it }
         }
         val (drawableName, candidatePaths) = AboutDeviceRealInfoResolver
-            .fromContext(context, shellExecutor)
+            .fromContext(appContext, shellExecutor)
             .resolveDefaultHeaderImageCandidates()
         if (drawableName != null) {
-            decodeSettingsDrawable(context, drawableName)?.let { return it }
+            decodeSettingsDrawable(drawableName)?.let { return it }
         }
         val orderedPaths = (candidatePaths + DEFAULT_DEVICE_IMAGE_PATH).distinct()
-        return decodeImageWithRootFallback(
-            context = context,
-            paths = orderedPaths
-        )
+        return decodeImageWithRootFallback(paths = orderedPaths)
     }
 
-    private fun decodeSettingsDrawable(context: Context, drawableName: String): Bitmap? {
+    private fun decodeSettingsDrawable(drawableName: String): Bitmap? {
         val settingsPkg = ScopeKeys.SETTINGS.packageName
         return runCatching {
-            val res = context.packageManager.getResourcesForApplication(settingsPkg)
+            val res = appContext.packageManager.getResourcesForApplication(settingsPkg)
             val resId = res.getIdentifier(drawableName, "drawable", settingsPkg)
             if (resId == 0) return@runCatching null
             BitmapFactory.decodeResource(res, resId)
         }.getOrNull()
     }
 
-    private fun decodeImageWithRootFallback(context: Context, paths: List<String>): Bitmap? {
+    private fun decodeImageWithRootFallback(paths: List<String>): Bitmap? {
         if (paths.isEmpty()) return null
         for (path in paths) {
             val file = File(path)
@@ -168,7 +170,7 @@ class CustomizeAboutDeviceInfoRepository(
                 decodeBoundedFile(file, MAX_PREVIEW_DIM)?.let { return it }
             }
         }
-        val cacheDir = File(context.cacheDir, "device_info")
+        val cacheDir = File(appContext.cacheDir, "device_info")
         if (!cacheDir.exists() && !cacheDir.mkdirs()) return null
         val tmpFile = File(cacheDir, "header_preview_tmp")
         val tmpPath = tmpFile.absolutePath
@@ -208,10 +210,10 @@ class CustomizeAboutDeviceInfoRepository(
         }
     }
 
-    private fun decodeUserBitmap(context: Context, uri: Uri, downsample: Boolean): Bitmap? {
+    private fun decodeUserBitmap(uri: Uri, downsample: Boolean): Bitmap? {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val source = ImageDecoder.createSource(context.contentResolver, uri)
+                val source = ImageDecoder.createSource(appContext.contentResolver, uri)
                 ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                     decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                     if (downsample) {
@@ -222,7 +224,7 @@ class CustomizeAboutDeviceInfoRepository(
                     }
                 }
             } else {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                val bytes = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: return null
                 if (!downsample) {
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)

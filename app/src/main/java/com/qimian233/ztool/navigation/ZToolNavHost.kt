@@ -61,6 +61,7 @@ import com.qimian233.ztool.screens.systemui.controlcenter.tiles.ControlCenterTil
 import com.qimian233.ztool.screens.systemui.lockscreen.LockScreenSettingsRoute
 import com.qimian233.ztool.screens.systemui.misc.SystemUiMiscSettingsRoute
 import com.qimian233.ztool.screens.systemui.statusbar.StatusBarSettingsRoute
+import com.qimian233.ztool.screens.zuisetting.AboutDeviceInfoRoute
 import com.qimian233.ztool.screens.zuisetting.FontManagerRoute
 import com.qimian233.ztool.screens.zuisetting.SettingsDetailRoute
 import com.qimian233.ztool.screens.zuisetting.magicwindowsearch.SearchPageRoute
@@ -528,6 +529,11 @@ internal fun MainRouteNavHost(
                         launchSingleTop = true
                     }
                 },
+                onOpenAboutDeviceInfo = {
+                    navController.navigate(HiddenRoute.SETTINGS_DETAIL_ABOUT_DEVICE_INFO) {
+                        launchSingleTop = true
+                    }
+                },
                 targetId = backStackEntry.highlightTarget(),
             )
         }
@@ -541,6 +547,26 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             FontManagerRoute(
                 title = stringResource(R.string.settings_font_manager_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.SettingsDetail.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.SETTINGS_DETAIL_ABOUT_DEVICE_INFO),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            AboutDeviceInfoRoute(
+                title = stringResource(R.string.settings_about_device_info_title),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SettingsDetail.route) {
@@ -1317,6 +1343,7 @@ private fun navigationRouteIndex(rawRoute: String?): Int {
         HiddenRoute.SYSTEM_UI_MISC -> 3
         HiddenRoute.SETTINGS_DETAIL_MAGIC_WINDOW_SEARCH -> 3
         HiddenRoute.SETTINGS_DETAIL_FONT_MANAGER -> 3
+        HiddenRoute.SETTINGS_DETAIL_ABOUT_DEVICE_INFO -> 3
         FeatureDestination.Launcher.route -> 2
         HiddenRoute.LAUNCHER_GRID -> 3
         HiddenRoute.LAUNCHER_ICON -> 3

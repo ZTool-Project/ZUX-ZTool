@@ -1,15 +1,10 @@
 package com.qimian233.ztool.viewmodel
 
-import android.graphics.Bitmap
-import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.freeform.FreeformEdgeBubbleConfig
 import com.qimian233.ztool.data.keys.Scope
-import com.qimian233.ztool.data.settings.AboutDeviceRealInfo
-import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
-import com.qimian233.ztool.data.settings.HeaderFrameFitMode
 import com.qimian233.ztool.data.settings.OvConfigSelection
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
 import com.qimian233.ztool.utils.EmbeddingConfigManager
@@ -23,8 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class SettingsDetailViewModel(
-    private val repository: SettingsDetailRepository,
-    private val aboutDeviceInfoRepository: CustomizeAboutDeviceInfoRepository
+    private val repository: SettingsDetailRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SettingsDetailUiState())
     val uiState: StateFlow<SettingsDetailUiState> = _uiState.asStateFlow()
@@ -32,17 +26,8 @@ class SettingsDetailViewModel(
     fun loadSettings() {
         viewModelScope.launch(Dispatchers.IO) {
             val state = repository.loadState()
-            val aboutState = aboutDeviceInfoRepository.loadState()
-            val realDeviceInfo = aboutDeviceInfoRepository.loadRealDeviceInfo(repository.context)
-            val headerPreview = aboutDeviceInfoRepository.loadHeaderPreviewBitmap(
-                repository.context,
-                aboutState.headerEnabled
-            )
             withContext(Dispatchers.Main) {
                 _uiState.value = state.copy(
-                    aboutDeviceInfoState = aboutState,
-                    aboutDeviceRealInfo = realDeviceInfo,
-                    aboutDeviceInfoHeaderPreview = headerPreview,
                     restartState = _uiState.value.restartState
                 )
             }
@@ -114,187 +99,9 @@ class SettingsDetailViewModel(
         repository.saveAppIconUnmask(enabled)
     }
 
-    fun setAboutDeviceInfoEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(enabled = enabled)
-        )
-        if (enabled && _uiState.value.aboutDeviceInfoHeaderPreview == null) {
-            val headerEnabled = _uiState.value.aboutDeviceInfoState.headerEnabled
-            viewModelScope.launch(Dispatchers.IO) {
-                val preview = aboutDeviceInfoRepository.loadHeaderPreviewBitmap(
-                    repository.context,
-                    headerEnabled
-                )
-                if (preview != null) {
-                    withContext(Dispatchers.Main) {
-                        _uiState.value = _uiState.value.copy(aboutDeviceInfoHeaderPreview = preview)
-                    }
-                }
-            }
-        }
-    }
-
-    fun setAboutDeviceInfoModelEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setModelEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(modelEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoCpuEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setCpuEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(cpuEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoRamEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setRamEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(ramEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoRomEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setRomEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(romEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoSoftwareEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setSoftwareEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(softwareEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoHeaderEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setHeaderEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(headerEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoHeaderAutoFrameEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setHeaderAutoFrameEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(headerAutoFrameEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoHeaderExtractDeviceFrameEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setHeaderExtractDeviceFrameEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(
-                headerExtractDeviceFrameEnabled = enabled
-            )
-        )
-    }
-
-    fun setAboutDeviceInfoHeaderFrameFitMode(mode: HeaderFrameFitMode) {
-        aboutDeviceInfoRepository.setHeaderFrameFitMode(mode)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(headerFrameFitMode = mode)
-        )
-    }
-
-    fun setAboutDeviceInfoModel(value: String) {
-        aboutDeviceInfoRepository.setModel(value)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(model = value)
-        )
-    }
-
-    fun setAboutDeviceInfoCpu(value: String) {
-        aboutDeviceInfoRepository.setCpu(value)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(cpu = value)
-        )
-    }
-
-    fun setAboutDeviceInfoRam(value: String) {
-        aboutDeviceInfoRepository.setRam(value)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(ram = value)
-        )
-    }
-
-    fun setAboutDeviceInfoRom(value: String) {
-        aboutDeviceInfoRepository.setRom(value)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(rom = value)
-        )
-    }
-
-    fun setAboutDeviceInfoSoftware(value: String) {
-        aboutDeviceInfoRepository.setSoftware(value)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(software = value)
-        )
-    }
-
     fun setAllowAddingLanguage(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(allowAddingLanguages = enabled)
         repository.saveAllowAddingLanguages(enabled)
-    }
-
-    fun saveAboutDeviceInfoHeaderImage(uri: Uri, onResult: (Boolean) -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val saved = aboutDeviceInfoRepository.saveDeviceHeaderImage(repository.context, uri)
-            withContext(Dispatchers.Main) {
-                onResult(saved)
-            }
-        }
-    }
-
-    fun commitAboutDeviceInfoHeaderSettings(
-        enabled: Boolean,
-        autoFrameEnabled: Boolean,
-        extractDeviceFrameEnabled: Boolean,
-        frameFitMode: HeaderFrameFitMode,
-        pendingImageUri: Uri?,
-        onImageSaveResult: ((Boolean) -> Unit)? = null
-    ) {
-        val current = _uiState.value.aboutDeviceInfoState
-        if (enabled != current.headerEnabled) {
-            aboutDeviceInfoRepository.setHeaderEnabled(enabled)
-        }
-        if (autoFrameEnabled != current.headerAutoFrameEnabled) {
-            aboutDeviceInfoRepository.setHeaderAutoFrameEnabled(autoFrameEnabled)
-        }
-        if (extractDeviceFrameEnabled != current.headerExtractDeviceFrameEnabled) {
-            aboutDeviceInfoRepository.setHeaderExtractDeviceFrameEnabled(extractDeviceFrameEnabled)
-        }
-        if (frameFitMode != current.headerFrameFitMode) {
-            aboutDeviceInfoRepository.setHeaderFrameFitMode(frameFitMode)
-        }
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = current.copy(
-                headerEnabled = enabled,
-                headerAutoFrameEnabled = autoFrameEnabled,
-                headerExtractDeviceFrameEnabled = extractDeviceFrameEnabled,
-                headerFrameFitMode = frameFitMode
-            )
-        )
-        viewModelScope.launch(Dispatchers.IO) {
-            val saveResult = if (enabled && pendingImageUri != null) {
-                aboutDeviceInfoRepository.saveDeviceHeaderImage(repository.context, pendingImageUri)
-            } else {
-                null
-            }
-            val preview = aboutDeviceInfoRepository.loadHeaderPreviewBitmap(
-                repository.context,
-                enabled
-            )
-            withContext(Dispatchers.Main) {
-                _uiState.value = _uiState.value.copy(aboutDeviceInfoHeaderPreview = preview)
-                if (saveResult != null) {
-                    onImageSaveResult?.invoke(saveResult)
-                }
-            }
-        }
     }
 
     fun showRestartScopeDialog(availableScopes: List<Scope>) {
@@ -449,8 +256,5 @@ data class SettingsDetailUiState(
     val appDetail: Boolean = false,
     val appIconUnmask: Boolean = false,
     val allowAddingLanguages: Boolean = false,
-    val aboutDeviceInfoState: com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState = com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState(),
-    val aboutDeviceRealInfo: AboutDeviceRealInfo = AboutDeviceRealInfo(),
-    val aboutDeviceInfoHeaderPreview: Bitmap? = null,
     val restartState: ScopeRestartUiState = ScopeRestartUiState(),
 )

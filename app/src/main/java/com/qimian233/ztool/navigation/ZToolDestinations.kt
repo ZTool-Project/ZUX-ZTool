@@ -46,4 +46,5 @@ internal object HiddenRoute {
     const val LAUNCHER_MISC = "feature/launcher/misc"
     const val SETTINGS_DETAIL_MAGIC_WINDOW_SEARCH = "feature/settings-detail/magic-window-search"
     const val SETTINGS_DETAIL_FONT_MANAGER = "feature/settings-detail/font-manager"
+    const val SETTINGS_DETAIL_ABOUT_DEVICE_INFO = "feature/settings-detail/about-device-info"
 }

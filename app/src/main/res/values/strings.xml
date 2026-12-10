@@ -1307,7 +1307,10 @@
     <string name="settings_app_icon_unmask_title">去除应用图标蒙版</string>
     <string name="settings_app_icon_unmask_summary">应用列表等页面中第三方图标包图标不再被系统形状二次裁切</string>
     <string name="settings_app_details_completion_summary">为设置的应用页面补全应用包名、SDK信息、安装和更新信息以及安装来源</string>
+    <string name="settings_about_device_info_section_title">设备信息</string>
     <string name="settings_about_device_info_title">关于设备信息</string>
+    <string name="settings_about_device_info_title_suffix">\ - 关于设备信息</string>
+    <string name="settings_about_device_info_summary">自定义设备头图、型号、处理器、内存与软件版本等信息</string>
     <string name="settings_about_device_info_master">启用修改</string>
     <string name="settings_about_device_info_master_summary">仅供娱乐，不要滥用</string>
     <string name="settings_about_device_info_model_title">设备型号修改</string>
