@@ -101,6 +101,13 @@ class AboutDeviceInfoViewModel(
         )
     }
 
+    fun setAndroidVersionEnabled(enabled: Boolean) {
+        repository.setAndroidVersionEnabled(enabled)
+        _uiState.value = _uiState.value.copy(
+            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(androidVersionEnabled = enabled)
+        )
+    }
+
     fun setModel(value: String) {
         repository.setModel(value)
         _uiState.value = _uiState.value.copy(
@@ -133,6 +140,13 @@ class AboutDeviceInfoViewModel(
         repository.setSoftware(value)
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(software = value)
+        )
+    }
+
+    fun setAndroidVersion(value: String) {
+        repository.setAndroidVersion(value)
+        _uiState.value = _uiState.value.copy(
+            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(androidVersion = value)
         )
     }
 

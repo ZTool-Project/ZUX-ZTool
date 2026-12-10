@@ -15,7 +15,7 @@ import java.io.FileInputStream
 import java.io.IOException
 
 class CustomizeAboutDeviceInfo : AppHookModule() {
-    override fun getModuleName(): String = "about_device_info"
+    override fun getModuleName(): String = PreferenceKeys.ABOUT_DEVICE_INFO.name
 
     override fun getTargetPackages(): Array<String> = arrayOf(TARGET_PACKAGE)
     
@@ -56,6 +56,13 @@ class CustomizeAboutDeviceInfo : AppHookModule() {
             PreferenceKeys.ABOUT_DEVICE_INFO_SOFTWARE.name,
             "software"
         )
+        hookSummaryIfEnabled(
+            classLoader,
+            ANDROID_VERSION_CLASS,
+            PreferenceKeys.ABOUT_DEVICE_INFO_ANDROID_VERSION_ENABLED.name,
+            PreferenceKeys.ABOUT_DEVICE_INFO_ANDROID_VERSION.name,
+            "android_version"
+        )
         hookHeaderImageAndText(classLoader)
     }
 
@@ -68,7 +75,7 @@ class CustomizeAboutDeviceInfo : AppHookModule() {
     ) {
         try {
             val m = classLoader.loadClass(targetClass).getDeclaredMethod("getSummary")
-            hookWithId(m, "hook_74") { chain: XposedInterface.Chain? ->
+            hookWithId(m, "about_device_info_summary_${fieldName.lowercase()}") { chain: XposedInterface.Chain? ->
                 val prefEnabled: Boolean = try {
                     remotePreferences
                         .getBoolean(enabledKey, false)
@@ -206,5 +213,7 @@ class CustomizeAboutDeviceInfo : AppHookModule() {
             "com.android.settings.deviceinfo.hardwareinfo.DeviceModelPreferenceController"
         private const val SOFTWARE_CLASS =
             "com.android.settings.deviceinfo.BuildNumberPreferenceController"
+        private const val ANDROID_VERSION_CLASS =
+            "com.lenovo.settings.deviceinfo.controller.FirmwareVersionPreferenceController"
     }
 }

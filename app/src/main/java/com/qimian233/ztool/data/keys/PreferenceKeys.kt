@@ -269,6 +269,8 @@ object PreferenceKeys {
     val ABOUT_DEVICE_INFO_RAM_ENABLED = BoolKey("about_device_info_ram_enabled", false)
     val ABOUT_DEVICE_INFO_ROM_ENABLED = BoolKey("about_device_info_rom_enabled", false)
     val ABOUT_DEVICE_INFO_SOFTWARE_ENABLED = BoolKey("about_device_info_software_enabled", false)
+    val ABOUT_DEVICE_INFO_ANDROID_VERSION_ENABLED =
+        BoolKey("about_device_info_android_version_enabled", false)
     val ABOUT_DEVICE_INFO_HEADER_ENABLED = BoolKey("about_device_info_header_enabled", false)
     val ABOUT_DEVICE_INFO_HEADER_AUTO_FRAME = BoolKey("about_device_info_header_auto_frame", false)
     val ABOUT_DEVICE_INFO_HEADER_EXTRACT_DEVICE_FRAME =
@@ -516,6 +518,7 @@ object PreferenceKeys {
     val ABOUT_DEVICE_INFO_RAM = StringKey("about_device_info_ram", "")
     val ABOUT_DEVICE_INFO_ROM = StringKey("about_device_info_rom", "")
     val ABOUT_DEVICE_INFO_SOFTWARE = StringKey("about_device_info_software", "")
+    val ABOUT_DEVICE_INFO_ANDROID_VERSION = StringKey("about_device_info_android_version", "")
     val ABOUT_DEVICE_INFO_HEADER_FRAME_FIT_MODE =
         StringKey("about_device_info_header_frame_fit_mode", "proportional")
     val AI_INPUT_EXPAND_SIGNS = StringKey("AI_INPUT_EXPAND_SIGNS", "")
@@ -659,7 +662,8 @@ object PreferenceKeys {
         SETTINGS_APP_ICON_UNMASK,
         ABOUT_DEVICE_INFO_MODEL_ENABLED, ABOUT_DEVICE_INFO_CPU_ENABLED,
         ABOUT_DEVICE_INFO_RAM_ENABLED, ABOUT_DEVICE_INFO_ROM_ENABLED,
-        ABOUT_DEVICE_INFO_SOFTWARE_ENABLED, ABOUT_DEVICE_INFO_HEADER_ENABLED,
+        ABOUT_DEVICE_INFO_SOFTWARE_ENABLED, ABOUT_DEVICE_INFO_ANDROID_VERSION_ENABLED,
+        ABOUT_DEVICE_INFO_HEADER_ENABLED,
         ABOUT_DEVICE_INFO_HEADER_AUTO_FRAME, ABOUT_DEVICE_INFO_HEADER_EXTRACT_DEVICE_FRAME,
         DISABLE_SCAN_APK, ALWAYS_ALLOW_PERMISSION, SKIP_WARN_PAGE,
         DISABLE_INSTALLER_AD, PACKAGE_INSTALLER_STYLE_HOOK,
@@ -765,7 +769,8 @@ object PreferenceKeys {
         TB_ENGINE_OTA_PRIVATE_KEY, TB_ENGINE_OTA_PUBLIC_KEY, TB_ENGINE_OTA_CERT,
         ABOUT_DEVICE_INFO_MODEL, ABOUT_DEVICE_INFO_CPU,
         ABOUT_DEVICE_INFO_RAM, ABOUT_DEVICE_INFO_ROM,
-        ABOUT_DEVICE_INFO_SOFTWARE, ABOUT_DEVICE_INFO_HEADER_FRAME_FIT_MODE,
+        ABOUT_DEVICE_INFO_SOFTWARE, ABOUT_DEVICE_INFO_ANDROID_VERSION,
+        ABOUT_DEVICE_INFO_HEADER_FRAME_FIT_MODE,
         AI_INPUT_EXPAND_SIGNS,
         PEN_HAPTIC_WAVEFORM_REDIRECT_RULES,
         HALF_WIDTH_PUNCT_SIGNS, SOGOU_ENTER_KEY_MODE,

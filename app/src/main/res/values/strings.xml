@@ -1317,6 +1317,7 @@
     <string name="settings_about_device_info_ram_title">RAM 信息修改</string>
     <string name="settings_about_device_info_rom_title">ROM 信息修改</string>
     <string name="settings_about_device_info_software_title">软件版本修改</string>
+    <string name="settings_about_device_info_android_version_title">Android 版本修改</string>
     <string name="settings_about_device_info_header_title">设备头图修改</string>
     <string name="settings_about_device_info_model_label">设备型号</string>
     <string name="settings_about_device_info_cpu_label">CPU 信息</string>

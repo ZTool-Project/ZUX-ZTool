@@ -410,6 +410,7 @@ object PreferenceScopeRegistry {
             PreferenceKeys.ABOUT_DEVICE_INFO_RAM_ENABLED,
             PreferenceKeys.ABOUT_DEVICE_INFO_ROM_ENABLED,
             PreferenceKeys.ABOUT_DEVICE_INFO_SOFTWARE_ENABLED,
+            PreferenceKeys.ABOUT_DEVICE_INFO_ANDROID_VERSION_ENABLED,
             PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_ENABLED,
             PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_AUTO_FRAME,
             PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_EXTRACT_DEVICE_FRAME
@@ -421,6 +422,7 @@ object PreferenceScopeRegistry {
             PreferenceKeys.ABOUT_DEVICE_INFO_RAM,
             PreferenceKeys.ABOUT_DEVICE_INFO_ROM,
             PreferenceKeys.ABOUT_DEVICE_INFO_SOFTWARE,
+            PreferenceKeys.ABOUT_DEVICE_INFO_ANDROID_VERSION,
             PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_FRAME_FIT_MODE
         )
 

@@ -33,6 +33,7 @@ class CustomizeAboutDeviceInfoRepository(
             ramEnabled = prefsUtils.loadBooleanSetting(KEY_RAM_ENABLED, false),
             romEnabled = prefsUtils.loadBooleanSetting(KEY_ROM_ENABLED, false),
             softwareEnabled = prefsUtils.loadBooleanSetting(KEY_SOFTWARE_ENABLED, false),
+            androidVersionEnabled = prefsUtils.loadBooleanSetting(KEY_ANDROID_VERSION_ENABLED, false),
             headerEnabled = prefsUtils.loadBooleanSetting(KEY_HEADER_ENABLED, false),
             headerAutoFrameEnabled = prefsUtils.loadBooleanSetting(KEY_HEADER_AUTO_FRAME, false),
             headerExtractDeviceFrameEnabled =
@@ -48,6 +49,7 @@ class CustomizeAboutDeviceInfoRepository(
             ram = prefsUtils.loadStringSetting(KEY_RAM, ""),
             rom = prefsUtils.loadStringSetting(KEY_ROM, ""),
             software = prefsUtils.loadStringSetting(KEY_SOFTWARE, ""),
+            androidVersion = prefsUtils.loadStringSetting(KEY_ANDROID_VERSION, ""),
         )
     }
 
@@ -57,6 +59,8 @@ class CustomizeAboutDeviceInfoRepository(
     fun setRamEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_RAM_ENABLED, enabled)
     fun setRomEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_ROM_ENABLED, enabled)
     fun setSoftwareEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_SOFTWARE_ENABLED, enabled)
+    fun setAndroidVersionEnabled(enabled: Boolean) =
+        prefsUtils.saveBooleanSetting(KEY_ANDROID_VERSION_ENABLED, enabled)
     fun setHeaderEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_HEADER_ENABLED, enabled)
     fun setHeaderAutoFrameEnabled(enabled: Boolean) =
         prefsUtils.saveBooleanSetting(KEY_HEADER_AUTO_FRAME, enabled)
@@ -72,6 +76,7 @@ class CustomizeAboutDeviceInfoRepository(
     fun setRam(value: String) = prefsUtils.saveStringSetting(KEY_RAM, value)
     fun setRom(value: String) = prefsUtils.saveStringSetting(KEY_ROM, value)
     fun setSoftware(value: String) = prefsUtils.saveStringSetting(KEY_SOFTWARE, value)
+    fun setAndroidVersion(value: String) = prefsUtils.saveStringSetting(KEY_ANDROID_VERSION, value)
 
     fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
         ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
@@ -269,6 +274,8 @@ class CustomizeAboutDeviceInfoRepository(
         private val KEY_RAM_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_RAM_ENABLED.name
         private val KEY_ROM_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_ROM_ENABLED.name
         private val KEY_SOFTWARE_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_SOFTWARE_ENABLED.name
+        private val KEY_ANDROID_VERSION_ENABLED =
+            PreferenceKeys.ABOUT_DEVICE_INFO_ANDROID_VERSION_ENABLED.name
         private val KEY_HEADER_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_ENABLED.name
         private val KEY_HEADER_AUTO_FRAME = PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_AUTO_FRAME.name
         private val KEY_HEADER_EXTRACT_DEVICE_FRAME =
@@ -280,6 +287,7 @@ class CustomizeAboutDeviceInfoRepository(
         private val KEY_RAM = PreferenceKeys.ABOUT_DEVICE_INFO_RAM.name
         private val KEY_ROM = PreferenceKeys.ABOUT_DEVICE_INFO_ROM.name
         private val KEY_SOFTWARE = PreferenceKeys.ABOUT_DEVICE_INFO_SOFTWARE.name
+        private val KEY_ANDROID_VERSION = PreferenceKeys.ABOUT_DEVICE_INFO_ANDROID_VERSION.name
     }
 }
 
@@ -290,6 +298,7 @@ data class CustomizeAboutDeviceInfoState(
     val ramEnabled: Boolean = false,
     val romEnabled: Boolean = false,
     val softwareEnabled: Boolean = false,
+    val androidVersionEnabled: Boolean = false,
     val headerEnabled: Boolean = false,
     val headerAutoFrameEnabled: Boolean = false,
     val headerExtractDeviceFrameEnabled: Boolean = false,
@@ -298,5 +307,6 @@ data class CustomizeAboutDeviceInfoState(
     val cpu: String = "",
     val ram: String = "",
     val rom: String = "",
-    val software: String = ""
+    val software: String = "",
+    val androidVersion: String = ""
 )

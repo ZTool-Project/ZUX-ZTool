@@ -70,7 +70,8 @@ internal enum class AboutDeviceInfoDialog {
     CPU,
     RAM,
     ROM,
-    SOFTWARE
+    SOFTWARE,
+    ANDROID_VERSION
 }
 
 /** Imitates the ZUI "About tablet" card with clickable preview rows and dialog triggers. */
@@ -105,7 +106,11 @@ internal fun AboutDeviceInfoCard(
         realInfo.systemUpdate.ifBlank { realInfo.software }
     )
     val deviceNameDisplay = realInfo.deviceName.trim().ifEmpty { defaultText }
-    val androidVersionDisplay = realInfo.androidVersion.trim().ifEmpty { defaultText }
+    val androidVersionDisplay = displayValue(
+        state.androidVersionEnabled,
+        state.androidVersion,
+        realInfo.androidVersion
+    )
 
     Column(
         modifier = Modifier
@@ -202,13 +207,15 @@ internal fun AboutDeviceInfoCard(
                     onClick = { onOpenDialog(AboutDeviceInfoDialog.SOFTWARE) }
                 )
             }
-            AboutDeviceStackedRow(
-                icon = ZToolIcons.AboutDeviceAndroid,
-                title = stringResource(R.string.settings_about_device_info_android_version_label),
-                value = androidVersionDisplay,
-                isModified = false,
-                onClick = null
-            )
+            HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_android_version") {
+                AboutDeviceStackedRow(
+                    icon = ZToolIcons.AboutDeviceAndroid,
+                    title = stringResource(R.string.settings_about_device_info_android_version_label),
+                    value = androidVersionDisplay.first,
+                    isModified = androidVersionDisplay.second,
+                    onClick = { onOpenDialog(AboutDeviceInfoDialog.ANDROID_VERSION) }
+                )
+            }
         }
     }
 }

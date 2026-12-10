@@ -210,6 +210,24 @@ fun AboutDeviceInfoRoute(
                 }
             )
         }
+        AboutDeviceInfoDialog.ANDROID_VERSION -> {
+            AboutDeviceInfoTextEditDialog(
+                title = stringResource(R.string.settings_about_device_info_android_version_title),
+                inputLabel = stringResource(R.string.settings_about_device_info_android_version_label),
+                initialEnabled = aboutState.androidVersionEnabled,
+                initialValue = aboutState.androidVersion,
+                onDismiss = { activeDialog = null },
+                onConfirm = { enabled, value ->
+                    if (enabled != aboutState.androidVersionEnabled) {
+                        viewModel.setAndroidVersionEnabled(enabled)
+                    }
+                    if (value != aboutState.androidVersion) {
+                        viewModel.setAndroidVersion(value)
+                    }
+                    activeDialog = null
+                }
+            )
+        }
         null -> Unit
     }
 

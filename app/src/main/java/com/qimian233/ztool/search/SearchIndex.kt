@@ -1735,6 +1735,13 @@ object SearchIndex {
             keywords = listOf("系统更新", "软件版本", "software", "update")
         ),
         settingsAboutDeviceInfo.item(
+            id = "settings_detail_about_device_info_android_version",
+            titleRes = R.string.settings_about_device_info_android_version_title,
+            parentTitleRes = R.string.settings_about_device_info_master,
+            parentKey = "settings_detail_about_device_info_master",
+            keywords = listOf("Android 版本", "安卓版本", "系统版本", "android version", "firmware")
+        ),
+        settingsAboutDeviceInfo.item(
             id = "settings_detail_about_device_info_header",
             titleRes = R.string.settings_about_device_info_header_title,
             parentTitleRes = R.string.settings_about_device_info_master,
