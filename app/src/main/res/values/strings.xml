@@ -1323,6 +1323,9 @@
     <string name="settings_about_device_info_cpu_label">CPU 信息</string>
     <string name="settings_about_device_info_ram_label">RAM 信息</string>
     <string name="settings_about_device_info_rom_label">ROM 信息</string>
+    <string name="settings_about_device_info_rom_insert_variable_button">插入 %1$s</string>
+    <string name="settings_about_device_info_rom_variable_hint">可用变量：%1$s（反射系统方法获取实际可用空间，不会自动拼接“可用空间：”前缀）\n示例：可用 %1$s/1 TB</string>
+    <string name="settings_about_device_info_rom_preview_label">预览：%1$s</string>
     <string name="settings_about_device_info_software_label">软件版本</string>
     <string name="settings_about_device_info_header_action">选择图片</string>
     <string name="settings_about_device_info_header_action_summary">建议图片大小 500 × 300</string>

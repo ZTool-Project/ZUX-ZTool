@@ -23,6 +23,7 @@ data class AboutDeviceRealInfo(
     val model: String = "",
     val cpu: String = "",
     val rom: String = "",
+    val availableRomSpace: String? = null,
     val ram: String = "",
     val software: String = "",
     val androidVersion: String = ""
@@ -40,6 +41,7 @@ internal class AboutDeviceRealInfoResolver(
     private val readFileLines: (path: String) -> List<String>?,
     private val getDataStorageBytes: () -> Pair<Long, Long>?,
     private val formatFileSize: (bytes: Long) -> String,
+    private val resolveAvailableRomSpace: () -> String? = { null },
     private val buildModel: String = Build.MODEL,
     private val androidVersionDisplay: String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY
@@ -60,6 +62,7 @@ internal class AboutDeviceRealInfoResolver(
             model = resolveDeviceModel(),
             cpu = resolveCpuInfo(),
             rom = resolveRomInfo(),
+            availableRomSpace = resolveAvailableRomSpace()?.takeIf { it.isNotEmpty() },
             ram = resolveRamInfo(),
             software = software,
             androidVersion = androidVersionDisplay
@@ -559,7 +562,10 @@ internal class AboutDeviceRealInfoResolver(
                         avail to total
                     }.getOrNull()
                 },
-                formatFileSize = { bytes -> Formatter.formatFileSize(context, bytes) }
+                formatFileSize = { bytes -> Formatter.formatFileSize(context, bytes) },
+                resolveAvailableRomSpace = {
+                    AboutDeviceRomFormatter.resolveAvailableSpaceFromSettings(context)
+                }
             )
         }
 

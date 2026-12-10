@@ -33,6 +33,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.data.settings.AboutDeviceRomFormatter
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
@@ -194,11 +195,29 @@ fun AboutDeviceInfoRoute(
             )
         }
         AboutDeviceInfoDialog.ROM -> {
+            val availablePlaceholder = AboutDeviceRomFormatter.PLACEHOLDER_AVAILABLE_SPACE
             AboutDeviceInfoTextEditDialog(
                 title = stringResource(R.string.settings_about_device_info_rom_title),
                 inputLabel = stringResource(R.string.settings_about_device_info_rom_label),
                 initialEnabled = aboutState.romEnabled,
                 initialValue = aboutState.rom,
+                variableSupport = AboutDeviceVariableSupport(
+                    token = availablePlaceholder,
+                    insertButtonLabel = stringResource(
+                        R.string.settings_about_device_info_rom_insert_variable_button,
+                        availablePlaceholder
+                    ),
+                    hintText = stringResource(
+                        R.string.settings_about_device_info_rom_variable_hint,
+                        availablePlaceholder
+                    ),
+                    formatPreview = { template ->
+                        AboutDeviceRomFormatter.format(
+                            template,
+                            uiState.aboutDeviceRealInfo.availableRomSpace
+                        )
+                    }
+                ),
                 onDismiss = { activeDialog = null },
                 onConfirm = { enabled, value ->
                     if (enabled != aboutState.romEnabled) viewModel.setRomEnabled(enabled)

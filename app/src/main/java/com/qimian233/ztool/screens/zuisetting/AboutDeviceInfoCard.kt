@@ -48,10 +48,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.settings.AboutDeviceRealInfo
+import com.qimian233.ztool.data.settings.AboutDeviceRomFormatter
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState
 import com.qimian233.ztool.data.settings.HeaderFrameFitMode
 import com.qimian233.ztool.ui.components.HighlightableSettingRow
 import com.qimian233.ztool.ui.components.ZListItem
+import com.qimian233.ztool.ui.components.ZToolButton
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolOutlinedTextField
 import com.qimian233.ztool.ui.components.ZToolPopupMenuSettingRow
@@ -100,7 +102,8 @@ internal fun AboutDeviceInfoCard(
     val headerDisplay = displayValue(state.modelEnabled, state.model, realInfo.headerTitle)
     val modelDisplay = displayValue(state.modelEnabled, state.model, realInfo.model)
     val cpuDisplay = displayValue(state.cpuEnabled, state.cpu, realInfo.cpu)
-    val romDisplay = displayValue(state.romEnabled, state.rom, realInfo.rom)
+    val formattedRom = AboutDeviceRomFormatter.format(state.rom, realInfo.availableRomSpace)
+    val romDisplay = displayValue(state.romEnabled, formattedRom, realInfo.rom)
     val ramDisplay = displayValue(state.ramEnabled, state.ram, realInfo.ram)
     val softwareDisplay = displayValue(state.softwareEnabled, state.software, realInfo.software)
     val systemUpdateDisplay = displayValue(
@@ -395,6 +398,14 @@ private fun AboutDeviceStackedRow(
     }
 }
 
+/** Variable insertion and live preview metadata for text edit dialogs. */
+internal data class AboutDeviceVariableSupport(
+    val token: String,
+    val insertButtonLabel: String,
+    val hintText: String,
+    val formatPreview: (String) -> String
+)
+
 /** Dialog for toggling and editing a single About Device text hook. */
 @Composable
 internal fun AboutDeviceInfoTextEditDialog(
@@ -402,6 +413,7 @@ internal fun AboutDeviceInfoTextEditDialog(
     inputLabel: String,
     initialEnabled: Boolean,
     initialValue: String,
+    variableSupport: AboutDeviceVariableSupport? = null,
     onDismiss: () -> Unit,
     onConfirm: (enabled: Boolean, value: String) -> Unit
 ) {
@@ -414,7 +426,9 @@ internal fun AboutDeviceInfoTextEditDialog(
         text = {
             // Avoid animateContentSize inside WRAP_CONTENT Dialog windows to prevent per-frame relayout flicker.
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 ZToolSwitchRow(
@@ -432,6 +446,29 @@ internal fun AboutDeviceInfoTextEditDialog(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (variableSupport != null) {
+                        ZToolButton(
+                            onClick = { draftValue += variableSupport.token },
+                            isPrimary = false
+                        ) {
+                            Text(variableSupport.insertButtonLabel)
+                        }
+                        if (draftValue.isNotBlank() && draftValue.contains(variableSupport.token)) {
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_about_device_info_rom_preview_label,
+                                    variableSupport.formatPreview(draftValue)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocalZToolColorScheme.current.primary
+                            )
+                        }
+                        Text(
+                            text = variableSupport.hintText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalZToolColorScheme.current.onSurfaceVariant
+                        )
+                    }
                 }
             }
         },

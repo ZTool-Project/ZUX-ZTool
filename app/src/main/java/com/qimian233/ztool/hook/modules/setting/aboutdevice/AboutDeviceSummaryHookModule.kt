@@ -9,7 +9,8 @@ abstract class AboutDeviceSummaryHookModule : AppHookModule() {
         targetClass: String,
         valueKey: String,
         hookId: String,
-        fieldName: String
+        fieldName: String,
+        transform: (value: String, controller: Any?) -> String = { value, _ -> value }
     ) {
         try {
             val method = classLoader.loadClass(targetClass).getDeclaredMethod("getSummary")
@@ -23,8 +24,9 @@ abstract class AboutDeviceSummaryHookModule : AppHookModule() {
                     ""
                 }
                 if (!value.isNullOrBlank()) {
-                    logger.debug("$fieldName summary -> $value")
-                    return@hookWithId value
+                    val resolved = transform(value, chain.thisObject)
+                    logger.debug("$fieldName summary -> $resolved")
+                    return@hookWithId resolved
                 }
                 chain.proceed()
             }

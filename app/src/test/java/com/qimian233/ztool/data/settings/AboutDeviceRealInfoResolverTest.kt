@@ -1,6 +1,7 @@
 package com.qimian233.ztool.data.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AboutDeviceRealInfoResolverTest {
@@ -15,6 +16,7 @@ class AboutDeviceRealInfoResolverTest {
         files: Map<String, List<String>> = emptyMap(),
         storageBytes: Pair<Long, Long>? = 50_000_000_000L to 200_000_000_000L,
         formatSize: (Long) -> String = { bytes -> "${bytes / 1_000_000_000L} GB" },
+        resolveAvailableRomSpace: () -> String? = { null },
         buildModel: String = "TB321FU",
         androidVersion: String = "17",
         language: String = "zh",
@@ -33,6 +35,7 @@ class AboutDeviceRealInfoResolverTest {
             readFileLines = { path -> files[path] },
             getDataStorageBytes = { storageBytes },
             formatFileSize = formatSize,
+            resolveAvailableRomSpace = resolveAvailableRomSpace,
             buildModel = buildModel,
             androidVersionDisplay = androidVersion,
             localeLanguage = language,
@@ -282,5 +285,17 @@ class AboutDeviceRealInfoResolverTest {
         val info = resolver.resolve()
         assertEquals("", info.software)
         assertEquals("", info.systemUpdate)
+    }
+
+    @Test
+    fun `availableRomSpace preserves reflected value and normalizes blank to null`() {
+        val withValue = createResolver(resolveAvailableRomSpace = { "120 GB" })
+        assertEquals("120 GB", withValue.resolve().availableRomSpace)
+
+        val withEmpty = createResolver(resolveAvailableRomSpace = { "" })
+        assertNull(withEmpty.resolve().availableRomSpace)
+
+        val withNull = createResolver(resolveAvailableRomSpace = { null })
+        assertNull(withNull.resolve().availableRomSpace)
     }
 }

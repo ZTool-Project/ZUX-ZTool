@@ -1281,6 +1281,9 @@
     <string name="settings_about_device_info_ram_title">Modify RAM info</string>
     <string name="settings_about_device_info_rom_label">ROM info</string>
     <string name="settings_about_device_info_rom_title">Modify ROM info</string>
+    <string name="settings_about_device_info_rom_insert_variable_button">Insert %1$s</string>
+    <string name="settings_about_device_info_rom_variable_hint">Available variable: %1$s (reflects the system method for actual free space without adding a label prefix)\nExample: Available %1$s/1 TB</string>
+    <string name="settings_about_device_info_rom_preview_label">Preview: %1$s</string>
     <string name="settings_about_device_info_default_label">Default</string>
     <string name="settings_about_device_info_device_name_label">Device name</string>
     <string name="settings_about_device_info_device_name_message">Please change the device name in the Settings app</string>
