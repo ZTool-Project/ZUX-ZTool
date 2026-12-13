@@ -28,6 +28,7 @@ import com.qimian233.ztool.hook.modules.packageinstaller.resolvePermissionDialog
 import com.qimian233.ztool.hook.modules.packageinstaller.resolvePermsManageType
 import com.qimian233.ztool.hook.modules.packageinstaller.shouldClearDialogChildBackground
 import com.qimian233.ztool.hook.modules.packageinstaller.shouldEnqueueCompletionMessage
+import com.qimian233.ztool.hook.modules.packageinstaller.shouldInsertDetailsBeforeCenterBranch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -493,5 +494,14 @@ class PackageInstallerPolicyTest {
             assertFalse(isOemExtraActivityClass(name))
             assertFalse(isOemDialogCardActivityClass(name))
         }
+    }
+
+    @Test
+    fun shouldInsertDetailsBeforeCenterBranchRequiresDistinctLaterCenterBranch() {
+        assertTrue(shouldInsertDetailsBeforeCenterBranch(topBranchIndex = 0, centerBranchIndex = 1))
+        assertFalse(shouldInsertDetailsBeforeCenterBranch(topBranchIndex = 0, centerBranchIndex = 0))
+        assertFalse(shouldInsertDetailsBeforeCenterBranch(topBranchIndex = 1, centerBranchIndex = 0))
+        assertFalse(shouldInsertDetailsBeforeCenterBranch(topBranchIndex = -1, centerBranchIndex = 0))
+        assertFalse(shouldInsertDetailsBeforeCenterBranch(topBranchIndex = 0, centerBranchIndex = -1))
     }
 }

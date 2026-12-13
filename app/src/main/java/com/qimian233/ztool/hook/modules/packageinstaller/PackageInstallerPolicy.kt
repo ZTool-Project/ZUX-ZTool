@@ -251,3 +251,8 @@ internal fun isOemDialogCardActivityClass(className: String?): Boolean {
     return role == OemExtraActivityRole.DIALOG_CARD_DISMISSIBLE ||
         role == OemExtraActivityRole.DIALOG_CARD_NON_DISMISSIBLE
 }
+
+internal fun shouldInsertDetailsBeforeCenterBranch(
+    topBranchIndex: Int,
+    centerBranchIndex: Int,
+): Boolean = topBranchIndex >= 0 && centerBranchIndex > topBranchIndex

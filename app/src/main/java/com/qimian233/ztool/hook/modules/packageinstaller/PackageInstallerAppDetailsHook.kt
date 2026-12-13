@@ -383,21 +383,34 @@ class PackageInstallerAppDetailsHook : AppHookModule() {
                 }
             }
 
+            val inDialogCard = isInsideOemDialogCard(topPanel)
             val card = findOrCreateCard(
-                searchRoots = listOfNotNull(container, topPanel),
+                searchRoots = listOfNotNull(container, topPanel, activity.window?.decorView),
                 context = activity,
                 lines = lines,
                 textColor = textColor,
                 centered = true,
             )
-            if (card.parent == null) {
+            val cardLp = if (inDialogCard) {
+                val side = dp(activity, 24)
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    marginStart = side
+                    marginEnd = side
+                    topMargin = dp(activity, 8)
+                    bottomMargin = dp(activity, 8)
+                }
+            } else {
                 val appIcon = if (appIconId != 0) topPanel.findViewById<View>(appIconId) else null
                 val iconMarginStart = (appIcon?.layoutParams as? ViewGroup.MarginLayoutParams)?.marginStart ?: 0
                 val leftInset = (topPanel.paddingStart + iconMarginStart).takeIf { it > 0 } ?: dp(activity, 24)
                 val availWidth = (activity.resources.displayMetrics.widthPixels - leftInset * 2)
                     .coerceAtLeast(dp(activity, 200))
                 val cardWidth = minOf(availWidth, dp(activity, 420))
-                val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams(
                     cardWidth,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                 ).apply {
@@ -407,7 +420,15 @@ class PackageInstallerAppDetailsHook : AppHookModule() {
                     topMargin = dp(activity, 8)
                     bottomMargin = dp(activity, 4)
                 }
-                container.addView(card, insertIndex.coerceIn(0, container.childCount), lp)
+            }
+            val oldParent = card.parent as? ViewGroup
+            if (oldParent != null && oldParent !== container) {
+                oldParent.removeView(card)
+            }
+            if (card.parent == null) {
+                container.addView(card, insertIndex.coerceIn(0, container.childCount), cardLp)
+            } else {
+                card.layoutParams = cardLp
             }
             card.visibility = View.VISIBLE
             result
@@ -420,17 +441,21 @@ class PackageInstallerAppDetailsHook : AppHookModule() {
     ): Pair<LinearLayout, Int>? {
         val root = findVerticalLinearParent(topPanel)
         if (root != null && centerPanel != null) {
-            var branch: View? = centerPanel
-            while (branch != null && branch.parent !== root) {
-                branch = branch.parent as? View
-            }
-            if (branch != null) {
-                val index = root.indexOfChild(branch)
-                if (index >= 0) return root to index
+            val topBranch = findChildBranchIn(root, topPanel)
+            val centerBranch = findChildBranchIn(root, centerPanel)
+            if (topBranch != null && centerBranch != null && topBranch !== centerBranch) {
+                val topIndex = root.indexOfChild(topBranch)
+                val centerIndex = root.indexOfChild(centerBranch)
+                if (shouldInsertDetailsBeforeCenterBranch(topIndex, centerIndex)) {
+                    return root to centerIndex
+                }
             }
         }
         val centerParent = centerPanel?.parent as? LinearLayout
-        if (centerParent != null && centerParent.orientation == LinearLayout.VERTICAL) {
+        if (centerParent != null &&
+            centerParent.orientation == LinearLayout.VERTICAL &&
+            centerParent !== topPanel.parent
+        ) {
             val index = centerParent.indexOfChild(centerPanel)
             if (index >= 0) return centerParent to index
         }
@@ -438,6 +463,23 @@ class PackageInstallerAppDetailsHook : AppHookModule() {
             return topPanel to topPanel.childCount
         }
         return null
+    }
+
+    private fun findChildBranchIn(root: ViewGroup, target: View): View? {
+        var branch: View? = target
+        while (branch != null && branch.parent !== root) {
+            branch = branch.parent as? View
+        }
+        return branch
+    }
+
+    private fun isInsideOemDialogCard(view: View): Boolean {
+        var current = view.parent
+        while (current is ViewGroup) {
+            if (current.tag == OEM_DIALOG_CARD_TAG) return true
+            current = current.parent
+        }
+        return false
     }
 
     private fun hideTaggedViews(roots: List<View>) {
@@ -735,6 +777,7 @@ class PackageInstallerAppDetailsHook : AppHookModule() {
 
     private companion object {
         const val VIEW_TAG = "ztool_package_installer_app_details"
+        const val OEM_DIALOG_CARD_TAG = "ztool_pi_oem_dialog_card"
 
         const val CLASS_V2_INSTALLATION_FRAGMENT =
             "com.android.packageinstaller.v2.ui.fragments.InstallationFragment"

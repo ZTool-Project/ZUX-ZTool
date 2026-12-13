@@ -663,6 +663,38 @@ class PackageInstallerOemDialogHook : AppHookModule() {
             remaining.layoutParams = lp
         }
 
+        val remainingChildren = (0 until hostRoot.childCount).map { hostRoot.getChildAt(it) }
+        val headerNames = setOf("top_panel", "app_snippet")
+        val headerIds = remainingChildren
+            .filter { resolveEntryName(resources, it.id) in headerNames }
+            .map { it.id }
+            .filter { it != View.NO_ID }
+            .toSet()
+        val verticalLineIds = remainingChildren
+            .filter { resolveEntryName(resources, it.id) == "vertical_line" }
+            .map { it.id }
+            .filter { it != View.NO_ID }
+            .toSet()
+        val splitAnchorIds = headerIds + verticalLineIds
+        val hasHorizontalSplit = verticalLineIds.isNotEmpty() || remainingChildren.any { child ->
+            val lp = child.layoutParams as? RelativeLayout.LayoutParams ?: return@any false
+            val rightOf = lp.rules[RelativeLayout.RIGHT_OF]
+            val endOf = lp.rules[RelativeLayout.END_OF]
+            (rightOf != 0 && rightOf in splitAnchorIds) || (endOf != 0 && endOf in splitAnchorIds)
+        }
+
+        if (hasHorizontalSplit) {
+            return flattenHorizontalSplitRelativeLayout(
+                activity = activity,
+                hostRoot = hostRoot,
+                resources = resources,
+                remainingChildren = remainingChildren,
+                liftedList = liftedList,
+                savedLayoutParams = savedLayoutParams,
+            )
+        }
+
+        hostRoot.minimumHeight = 0
         val outerLinear = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             addView(
@@ -676,6 +708,110 @@ class PackageInstallerOemDialogHook : AppHookModule() {
             for (child in liftedList) {
                 addView(child, savedLayoutParams.getValue(child))
             }
+        }
+        return outerLinear
+    }
+
+    private fun flattenHorizontalSplitRelativeLayout(
+        activity: Activity,
+        hostRoot: RelativeLayout,
+        resources: android.content.res.Resources,
+        remainingChildren: List<View>,
+        liftedList: List<View>,
+        savedLayoutParams: Map<View, LinearLayout.LayoutParams>,
+    ): LinearLayout {
+        var headerView: View? = null
+        var overlayView: View? = null
+        val middleViews = ArrayList<View>()
+
+        for (child in remainingChildren) {
+            hostRoot.removeView(child)
+            when (resolveEntryName(resources, child.id)) {
+                "vertical_line" -> child.visibility = View.GONE
+                "top_panel", "app_snippet" -> if (headerView == null) headerView = child else middleViews += child
+                "safeInstallSettingContainer" -> if (overlayView == null) overlayView = child else middleViews += child
+                else -> middleViews += child
+            }
+        }
+
+        val outerLinear = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        if (headerView != null) {
+            headerView.minimumHeight = 0
+            if (overlayView != null) {
+                val headerContainer = FrameLayout(activity).apply {
+                    addView(
+                        headerView,
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ),
+                    )
+                    addView(
+                        overlayView,
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            Gravity.TOP or Gravity.END,
+                        ),
+                    )
+                }
+                outerLinear.addView(
+                    headerContainer,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        0f,
+                    ),
+                )
+            } else {
+                outerLinear.addView(
+                    headerView,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        0f,
+                    ),
+                )
+            }
+        } else if (overlayView != null) {
+            middleViews.add(0, overlayView)
+        }
+
+        for (mid in middleViews) {
+            mid.minimumHeight = 0
+            if (mid is ViewGroup) {
+                for (i in 0 until mid.childCount) {
+                    val nested = mid.getChildAt(i)
+                    val nestedLp = nested.layoutParams ?: continue
+                    var changed = false
+                    if (nestedLp.height == ViewGroup.LayoutParams.MATCH_PARENT) {
+                        nestedLp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                        changed = true
+                    }
+                    if (nestedLp.width > 0) {
+                        nestedLp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                        changed = true
+                    }
+                    if (changed) {
+                        nested.layoutParams = nestedLp
+                    }
+                }
+            }
+            outerLinear.addView(
+                mid,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f,
+                ),
+            )
+        }
+
+        for (child in liftedList) {
+            outerLinear.addView(child, savedLayoutParams.getValue(child))
         }
         return outerLinear
     }
@@ -722,7 +858,8 @@ class PackageInstallerOemDialogHook : AppHookModule() {
     }
 
     private fun compactHeaderAndPanels(activity: Activity) {
-        val maxPadTop = dp(activity, 20)
+        val minPadTop = dp(activity, 20)
+        val maxPadTop = dp(activity, 24)
         val maxPadBottom = dp(activity, 12)
         val maxChildTop = dp(activity, 16)
         val clampChildTop = dp(activity, 12)
@@ -732,12 +869,27 @@ class PackageInstallerOemDialogHook : AppHookModule() {
 
         for (entryName in listOf("top_panel", "app_snippet")) {
             val container = findViewByEntryName(activity, entryName) as? ViewGroup ?: continue
+            container.minimumHeight = 0
             val lp = container.layoutParams
-            if (lp != null && lp.height > 0) {
-                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
-                container.layoutParams = lp
+            if (lp != null) {
+                var changed = false
+                if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    changed = true
+                }
+                if (lp.width > 0) {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                    changed = true
+                }
+                if (changed) {
+                    container.layoutParams = lp
+                }
             }
-            clampPaddingTopBottom(container, maxPadTop, maxPadBottom)
+            val newPadTop = container.paddingTop.coerceIn(minPadTop, maxPadTop)
+            val newPadBottom = clampCompactSpacingPx(container.paddingBottom, maxPadBottom)
+            if (newPadTop != container.paddingTop || newPadBottom != container.paddingBottom) {
+                container.setPadding(container.paddingLeft, newPadTop, container.paddingRight, newPadBottom)
+            }
             clampDescendantTopMargins(container, maxDepth = 3, thresholdPx = maxChildTop, targetPx = clampChildTop)
 
             val appIcon = findViewByEntryName(container, activity.packageName, "app_icon")
@@ -755,7 +907,7 @@ class PackageInstallerOemDialogHook : AppHookModule() {
         if (detailsTagView != null) {
             val lp = detailsTagView.layoutParams as? ViewGroup.MarginLayoutParams
             if (lp != null) {
-                val sideMargin = dp(activity, 16)
+                val sideMargin = dp(activity, 24)
                 lp.width = ViewGroup.LayoutParams.MATCH_PARENT
                 lp.marginStart = sideMargin
                 lp.marginEnd = sideMargin
