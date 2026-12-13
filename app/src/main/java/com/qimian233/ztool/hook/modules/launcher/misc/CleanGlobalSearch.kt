@@ -1,6 +1,7 @@
 package com.qimian233.ztool.hook.modules.launcher.misc
 
 import android.view.View
+import android.widget.LinearLayout
 import com.google.gson.JsonObject
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -21,6 +22,7 @@ class CleanGlobalSearch : AppHookModule() {
         // Android 17 moved the class into globalsearch; the old FQN is the pre-17 fallback.
         private const val TARGET_CLASS = "com.zui.launcher.globalsearch.GlobalSearchView"
         private const val TARGET_CLASS_LEGACY = "com.zui.launcher.GlobalSearchView"
+        private const val HOT_WORD_VIEW_CLASS = "com.zui.launcher.globalsearch.HotWordView"
 
         private val HOT_WORD_INIT_FALLBACKS = listOf("hotWordView", "K0", "T0")
         private val HOT_WORD_DATA_FALLBACKS = listOf("handleWordView", "E0")
@@ -77,17 +79,17 @@ class CleanGlobalSearch : AppHookModule() {
         viewClass: Class<*>,
         module: JsonObject?
     ) {
-        val legacyClass = viewClass.name == TARGET_CLASS_LEGACY
         val indexedHotWordField = readString(module, DexIndexConstants.Keys.CLEAN_SEARCH_HOTWORD_FIELD)
-        val hotWordField = if (legacyClass) null else findHotWordField(viewClass, indexedHotWordField)
-        if (!legacyClass && hotWordField == null) {
-            logger.debug("hotWordView field not found; falling back to blocking hot word methods")
+        val hotWordField = findHotWordField(viewClass, indexedHotWordField)
+        if (hotWordField == null) {
+            warnOnce("hotword_field", "hotWordView field not found; hot word card removal skipped")
+            return
         }
 
         val indexedInit = readString(module, DexIndexConstants.Keys.HOTWORD_INIT_METHOD)
         val initNames = (listOfNotNull(indexedInit) + HOT_WORD_INIT_FALLBACKS).distinct()
         val initName = hookFirstMatch(viewClass, initNames, "hotword_init", emptyArray(), hotWordField)
-        if (initName == null && !legacyClass && hotWordField != null) {
+        if (initName == null) {
             val onFinishInflate = runCatching {
                 findMethod(viewClass, "onFinishInflate")
             }.getOrNull()
@@ -101,8 +103,6 @@ class CleanGlobalSearch : AppHookModule() {
             } else {
                 warnOnce("hotword_init", "No hot word inflation method found; hot word card removal skipped")
             }
-        } else if (initName == null) {
-            warnOnce("hotword_init", "No hot word inflation method found; hot word card removal skipped")
         }
 
         val indexedDataName = readString(module, DexIndexConstants.Keys.HOTWORD_DATA_METHOD)
@@ -149,7 +149,42 @@ class CleanGlobalSearch : AppHookModule() {
                 // try next
             }
         }
-        return null
+        return findHotWordFieldByType(viewClass)
+    }
+
+    private fun findHotWordFieldByType(viewClass: Class<*>): Field? {
+        val fields = runCatching {
+            viewClass.declaredFields.filter { !Modifier.isStatic(it.modifiers) }
+        }.getOrElse { return null }
+
+        val byName = fields.singleOrNull { field ->
+            val type = runCatching { field.type }.getOrNull() ?: return@singleOrNull false
+            type.name == HOT_WORD_VIEW_CLASS || type.simpleName == "HotWordView"
+        }
+        if (byName != null) {
+            byName.isAccessible = true
+            return byName
+        }
+
+        val expectedParams = setOf<Class<*>?>(
+            Boolean::class.javaPrimitiveType,
+            List::class.java,
+            viewClass
+        )
+        val bySignature = fields.singleOrNull { field ->
+            val type = runCatching { field.type }.getOrNull() ?: return@singleOrNull false
+            if (!LinearLayout::class.java.isAssignableFrom(type) || type == LinearLayout::class.java) {
+                return@singleOrNull false
+            }
+            val methods = runCatching { type.declaredMethods }.getOrElse { return@singleOrNull false }
+            methods.any { method ->
+                !Modifier.isStatic(method.modifiers) &&
+                    method.returnType == Void.TYPE &&
+                    method.parameterCount == 3 &&
+                    method.parameterTypes.toSet() == expectedParams
+            }
+        }
+        return bySignature?.apply { isAccessible = true }
     }
 
     private fun hookFirstMatch(
@@ -157,7 +192,7 @@ class CleanGlobalSearch : AppHookModule() {
         names: List<String>,
         id: String,
         paramTypes: Array<Class<*>>,
-        hotWordField: Field?
+        hotWordField: Field
     ): String? {
         for (name in names) {
             val method = try {
@@ -176,25 +211,20 @@ class CleanGlobalSearch : AppHookModule() {
         method: Method,
         viewClass: Class<*>,
         id: String,
-        hotWordField: Field?
+        hotWordField: Field
     ) {
-        if (hotWordField != null) {
-            val isStatic = Modifier.isStatic(method.modifiers)
-            hookWithId(method, id) { chain ->
-                val result = chain.proceed()
-                val target = if (isStatic) {
-                    chain.args.firstOrNull { viewClass.isInstance(it) }
-                } else {
-                    chain.thisObject
-                }
-                hideHotWordView(hotWordField, target)
-                result
+        val isStatic = Modifier.isStatic(method.modifiers)
+        hookWithId(method, id) { chain ->
+            val result = chain.proceed()
+            val target = if (isStatic) {
+                chain.args.firstOrNull { viewClass.isInstance(it) }
+            } else {
+                chain.thisObject
             }
-            logger.info("Hooked hot word method: ${method.name} (view kept hidden)")
-        } else {
-            hookWithId(method, id) { null }
-            logger.info("Blocked hot word method: ${method.name}")
+            hideHotWordView(hotWordField, target)
+            result
         }
+        logger.info("Hooked hot word method: ${method.name} (view kept hidden)")
     }
 
     private fun hideHotWordView(field: Field, instance: Any?) {

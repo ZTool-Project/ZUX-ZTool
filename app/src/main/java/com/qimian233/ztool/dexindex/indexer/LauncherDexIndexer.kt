@@ -88,6 +88,7 @@ class LauncherDexIndexer : DexIndexer {
         Log.i(TAG, "CleanGlobalSearch: class = ${viewClass.name}")
 
         var hotWordViewClass: ClassData? = null
+        var hotWordField: FieldData? = null
         var dataMethod: MethodData? = null
         try {
             hotWordViewClass = findClassByName(bridge, "com.zui.launcher.globalsearch.HotWordView")
@@ -105,12 +106,27 @@ class LauncherDexIndexer : DexIndexer {
                             }
                     }
 
+            hotWordField = if (hotWordViewClass != null) {
+                viewClass.fields.singleOrNull {
+                    !Modifier.isStatic(it.modifiers) && it.typeName == hotWordViewClass.name
+                }
+            } else {
+                null
+            }
+
             val setHotDataMethod = hotWordViewClass?.methods?.singleOrNull { m ->
                 isNormalInstanceMethod(m) &&
                     m.returnTypeName == "void" &&
                     m.paramCount == 3 &&
                     m.paramTypeNames.sorted() == listOf("boolean", "java.util.List", viewClass.name).sorted()
             }
+
+            val staticDataParamsSorted = listOf(viewClass.name, "java.util.List").sorted()
+            fun isDataMethodSignature(md: MethodData): Boolean =
+                (isNormalInstanceMethod(md) && md.paramTypeNames == listOf("java.util.List")) ||
+                    (isNormalMethod(md) &&
+                        Modifier.isStatic(md.modifiers) &&
+                        md.paramTypeNames.sorted() == staticDataParamsSorted)
 
             dataMethod = viewClass.methods.singleOrNull { m ->
                 isNormalInstanceMethod(m) &&
@@ -121,9 +137,7 @@ class LauncherDexIndexer : DexIndexer {
                 bridge.findMethod {
                     matcher {
                         declaredClass = viewClass.name
-                        modifiers = Modifier.STATIC
                         returnType = "void"
-                        paramCount = 2
                         addInvoke {
                             declaredClass = hotWordViewClass.name
                             name = setHotDataMethod.name
@@ -131,11 +145,26 @@ class LauncherDexIndexer : DexIndexer {
                             paramCount = 3
                         }
                     }
-                }.singleOrNull { md ->
-                    md.paramTypeNames.sorted() == listOf(viewClass.name, "java.util.List").sorted()
-                }
+                }.singleOrNull { isDataMethodSignature(it) }
             } else {
                 null
+            } ?: hotWordField?.let { knownField ->
+                val matches = bridge.findMethod {
+                    matcher {
+                        declaredClass = viewClass.name
+                        returnType = "void"
+                        usingFields {
+                            add {
+                                declaredClass = viewClass.name
+                                name = knownField.name
+                            }
+                        }
+                    }
+                }.filter { isDataMethodSignature(it) }
+                matches.singleOrNull()
+                    ?: matches.singleOrNull { md ->
+                        md.invokes.any { it.name == "setVisibility" && it.paramTypeNames == listOf("int") }
+                    }
             } ?: bridge.findMethod {
                 matcher {
                     declaredClass = viewClass.name
@@ -155,12 +184,8 @@ class LauncherDexIndexer : DexIndexer {
         }
 
         try {
-            val hotWordField = if (hotWordViewClass != null) {
-                viewClass.fields.singleOrNull {
-                    !Modifier.isStatic(it.modifiers) && it.typeName == hotWordViewClass.name
-                }
-            } else {
-                dataMethod?.usingFields
+            if (hotWordField == null) {
+                hotWordField = dataMethod?.usingFields
                     ?.map { it.field }
                     ?.distinctBy { "${it.className}#${it.name}" }
                     ?.singleOrNull {

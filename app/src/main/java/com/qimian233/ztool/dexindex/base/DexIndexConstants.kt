@@ -5,6 +5,7 @@ import com.qimian233.ztool.data.keys.PreferenceKeys
 /** Constants for the offline DexKit index. */
 object DexIndexConstants {
 
+    // v18 fixes CleanGlobalSearch hotwordDataMethod indexing for obfuscated instance methods.
     // v17 adds LauncherLiquidGlassHook device blacklist method keys.
     // v16 adds FolderProfile.childTextSizePx and AllAppsProfile keys to LauncherGridMetrics.
     // v15 updates LauncherDexIndexer for ZUX Launcher 18.6.0 (Android 17) and adds WallpaperZoom keys.
@@ -18,7 +19,7 @@ object DexIndexConstants {
     // v7 adds LauncherFreeformEntryHook keys for R8-obfuscated A17 ZUI Launcher.
     // v6 rebuilds existing SystemUI indexes for ordered paths and typed callback matching.
     // See docs/research/systemui_charging_animation_android17.md for earlier versions.
-    const val SCHEMA_VERSION = 17
+    const val SCHEMA_VERSION = 18
 
     const val JSON_SCHEMA_VERSION = "schemaVersion"
     const val JSON_GENERATED_AT = "generatedAt"
