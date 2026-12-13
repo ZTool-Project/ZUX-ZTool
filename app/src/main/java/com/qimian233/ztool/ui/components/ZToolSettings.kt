@@ -10,12 +10,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -24,6 +28,7 @@ import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.SegmentedListItem
@@ -56,19 +61,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.qimian233.ztool.ui.icons.ZToolIcons
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import top.yukonga.miuix.kmp.basic.BasicComponent as MiuixBasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
 import top.yukonga.miuix.kmp.basic.DropdownImpl as MiuixDropdownImpl
 import top.yukonga.miuix.kmp.basic.DropdownItem as MiuixDropdownItem
 import top.yukonga.miuix.kmp.basic.ListPopupColumn as MiuixListPopupColumn
@@ -111,8 +124,10 @@ fun ZListItem(
     onClick: (() -> Unit)? = null,
     leadingContent: @Composable (RowScope.() -> Unit)? = null,
     trailingContent: @Composable (RowScope.() -> Unit)? = null,
-    rippleOnly: Boolean = false
+    rippleOnly: Boolean = false,
+    padding: Dp? = null
 ) {
+    val effectivePadding = padding ?: LocalZToolLayoutSpec.current.rowHorizontalPadding
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         MiuixBasicComponent(
             modifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() },
@@ -129,7 +144,7 @@ fun ZListItem(
                 }
             },
             endActions = trailingContent,
-            insideMargin = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+            insideMargin = PaddingValues(horizontal = effectivePadding, vertical = 16.dp),
             onClick = onClick?.let { action -> { if (enabled) action() } },
             enabled = enabled || rippleOnly
         )
@@ -143,6 +158,7 @@ fun ZListItem(
         enabled = enabled,
         rippleOnly = rippleOnly,
         onClick = onClick,
+        horizontalPadding = effectivePadding,
         leadingContent = leadingContent?.let {
             { Row(verticalAlignment = Alignment.CenterVertically, content = it) }
         },
@@ -185,6 +201,163 @@ fun ZToolSettingLeadingAvatar(
 }
 
 @Composable
+private fun MiuixFullWidthSummaryToggleRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean,
+    rippleOnly: Boolean,
+    horizontalPadding: Dp,
+    role: Role,
+    modifier: Modifier = Modifier,
+    control: @Composable () -> Unit
+) {
+    val titleColors = miuixRowTitleColor(enabled)
+    val summaryColors = miuixRowSummaryColor(enabled)
+    val resolvedTitleColor = if (enabled) titleColors.color else titleColors.disabledColor
+    val resolvedSummaryColor = if (enabled) summaryColors.color else summaryColors.disabledColor
+    val interactiveModifier = when {
+        enabled -> Modifier.toggleable(
+            value = checked,
+            enabled = true,
+            role = role,
+            onValueChange = onCheckedChange
+        )
+        rippleOnly -> Modifier
+            .clickable(onClick = {})
+            .semantics(mergeDescendants = true) {
+                this.role = role
+                toggleableState = ToggleableState(checked)
+                disabled()
+            }
+        else -> Modifier.semantics(mergeDescendants = true) {
+            this.role = role
+            toggleableState = ToggleableState(checked)
+            disabled()
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .then(interactiveModifier)
+            .padding(horizontal = horizontalPadding, vertical = 16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
+                color = resolvedTitleColor,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            control()
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = summary,
+            style = MiuixTheme.textStyles.body2,
+            color = resolvedSummaryColor,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun MaterialFullWidthSummaryToggleRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean,
+    rippleOnly: Boolean,
+    horizontalPadding: Dp,
+    modifier: Modifier = Modifier,
+    control: @Composable () -> Unit
+) {
+    val shapes = expressiveListShapes(modifier)
+    val settingShapes = shapes.copy(selectedShape = shapes.shape)
+    val colors = materialSegmentedSettingColors()
+    val rowModifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() }
+
+    SegmentedListItem(
+        checked = checked,
+        onCheckedChange = { if (enabled) onCheckedChange(it) },
+        shapes = settingShapes,
+        modifier = rowModifier,
+        enabled = enabled || rippleOnly,
+        colors = colors,
+        contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 12.dp),
+        content = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (enabled) {
+                            LocalZToolColorScheme.current.onSurface
+                        } else {
+                            LocalZToolColorScheme.current.onSurfaceVariant
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    CompositionLocalProvider(
+                        LocalMinimumInteractiveComponentSize provides
+                            trailingControlMinimumInteractiveSize(horizontalPadding)
+                    ) {
+                        control()
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalZToolColorScheme.current.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun MaterialToggleSwitch(
+    checked: Boolean,
+    enabled: Boolean
+) {
+    Switch(
+        checked = checked,
+        onCheckedChange = null,
+        enabled = enabled,
+        colors = SwitchDefaults.colors(
+            disabledCheckedThumbColor = LocalZToolColorScheme.current.primary.copy(alpha = 0.38f),
+            disabledCheckedTrackColor = LocalZToolColorScheme.current.primary.copy(alpha = 0.12f),
+            disabledCheckedIconColor = LocalZToolColorScheme.current.onPrimary.copy(alpha = 0.38f),
+            disabledUncheckedThumbColor = LocalZToolColorScheme.current.onSurface.copy(alpha = 0.38f),
+            disabledUncheckedTrackColor = LocalZToolColorScheme.current.surfaceContainerHighest.copy(alpha = 0.12f),
+            disabledUncheckedBorderColor = LocalZToolColorScheme.current.outline.copy(alpha = 0.12f),
+            disabledUncheckedIconColor = LocalZToolColorScheme.current.onSurface.copy(alpha = 0.38f)
+        ),
+        thumbContent = {
+            Icon(
+                imageVector = if (checked) ZToolIcons.SwitchCheck else ZToolIcons.SwitchClose,
+                contentDescription = null,
+                modifier = Modifier.size(SwitchDefaults.IconSize)
+            )
+        }
+    )
+}
+
+@Composable
 fun ZToolSwitchRow(
     title: String,
     checked: Boolean,
@@ -193,17 +366,42 @@ fun ZToolSwitchRow(
     summary: String? = null,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    padding: Dp = 24.dp,
+    padding: Dp? = null,
     rippleOnly: Boolean = false
 ) {
+    val layoutSpec = LocalZToolLayoutSpec.current
+    val effectivePadding = padding ?: layoutSpec.rowHorizontalPadding
+    val effectiveIcon = icon?.takeIf { layoutSpec.showLeadingIcon }
+    val useFullWidthSummary = layoutSpec.summaryFullWidth && !summary.isNullOrEmpty()
+
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
+        if (useFullWidthSummary) {
+            MiuixFullWidthSummaryToggleRow(
+                title = title,
+                summary = summary,
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled,
+                rippleOnly = rippleOnly,
+                horizontalPadding = effectivePadding,
+                role = Role.Switch,
+                modifier = modifier
+            ) {
+                MiuixSwitch(
+                    checked = checked,
+                    onCheckedChange = null,
+                    enabled = enabled
+                )
+            }
+            return
+        }
         MiuixBasicComponent(
             modifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() },
             title = title,
             titleColor = miuixRowTitleColor(enabled),
             summary = summary,
             summaryColor = miuixRowSummaryColor(enabled),
-            startAction = icon?.let { ic ->
+            startAction = effectiveIcon?.let { ic ->
                 { ZToolSettingLeadingIcon(icon = ic, enabled = enabled) }
             },
             endActions = {
@@ -215,12 +413,28 @@ fun ZToolSwitchRow(
             },
             // A 14dp inset keeps single-line Miuix switch rows at 56dp.
             insideMargin = PaddingValues(
-                horizontal = padding,
+                horizontal = effectivePadding,
                 vertical = if (summary == null) 14.dp else 16.dp
             ),
             onClick = { if (enabled) onCheckedChange(!checked) },
             enabled = enabled || rippleOnly
         )
+        return
+    }
+
+    if (useFullWidthSummary) {
+        MaterialFullWidthSummaryToggleRow(
+            title = title,
+            summary = summary,
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            rippleOnly = rippleOnly,
+            horizontalPadding = effectivePadding,
+            modifier = modifier
+        ) {
+            MaterialToggleSwitch(checked = checked, enabled = enabled)
+        }
         return
     }
 
@@ -232,43 +446,13 @@ fun ZToolSwitchRow(
         rippleOnly = rippleOnly,
         checked = checked,
         onClick = { onCheckedChange(!checked) },
-        horizontalPadding = padding,
-        leadingContent = icon?.let { { ZToolSettingLeadingIcon(it, enabled) } },
+        horizontalPadding = effectivePadding,
+        leadingContent = effectiveIcon?.let { { ZToolSettingLeadingIcon(it, enabled) } },
         trailingContent = {
             CompositionLocalProvider(
-                LocalMinimumInteractiveComponentSize provides trailingControlMinimumInteractiveSize(padding)
+                LocalMinimumInteractiveComponentSize provides trailingControlMinimumInteractiveSize(effectivePadding)
             ) {
-                Switch(
-                    checked = checked,
-                    onCheckedChange = null,
-                    enabled = enabled,
-                    colors = SwitchDefaults.colors(
-                        disabledCheckedThumbColor = LocalZToolColorScheme.current.primary.copy(alpha = 0.38f),
-                        disabledCheckedTrackColor = LocalZToolColorScheme.current.primary.copy(alpha = 0.12f),
-                        disabledCheckedIconColor = LocalZToolColorScheme.current.onPrimary.copy(alpha = 0.38f),
-                        disabledUncheckedThumbColor = LocalZToolColorScheme.current.onSurface.copy(alpha = 0.38f),
-                        disabledUncheckedTrackColor = LocalZToolColorScheme.current.surfaceContainerHighest.copy(alpha = 0.12f),
-                        disabledUncheckedBorderColor = LocalZToolColorScheme.current.outline.copy(alpha = 0.12f),
-                        disabledUncheckedIconColor = LocalZToolColorScheme.current.onSurface.copy(alpha = 0.38f)
-                    ),
-                    thumbContent = if (checked) {
-                        {
-                            Icon(
-                                imageVector = ZToolIcons.SwitchCheck,
-                                contentDescription = null,
-                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                            )
-                        }
-                    } else {
-                        {
-                            Icon(
-                                imageVector = ZToolIcons.SwitchClose,
-                                contentDescription = null,
-                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                            )
-                        }
-                    }
-                )
+                MaterialToggleSwitch(checked = checked, enabled = enabled)
             }
         }
     )
@@ -283,32 +467,74 @@ fun ZToolCheckboxRow(
     summary: String? = null,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    rippleOnly: Boolean = false
+    rippleOnly: Boolean = false,
+    padding: Dp? = null
 ) {
+    val layoutSpec = LocalZToolLayoutSpec.current
+    val effectivePadding = padding ?: layoutSpec.rowHorizontalPadding
+    val effectiveIcon = icon?.takeIf { layoutSpec.showLeadingIcon }
+    val useFullWidthSummary = layoutSpec.summaryFullWidth && !summary.isNullOrEmpty()
+
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
+        if (useFullWidthSummary) {
+            MiuixFullWidthSummaryToggleRow(
+                title = title,
+                summary = summary,
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled,
+                rippleOnly = rippleOnly,
+                horizontalPadding = effectivePadding,
+                role = Role.Checkbox,
+                modifier = modifier
+            ) {
+                MiuixCheckbox(
+                    state = if (checked) ToggleableState.On else ToggleableState.Off,
+                    onClick = null,
+                    enabled = enabled
+                )
+            }
+            return
+        }
         MiuixBasicComponent(
             modifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() },
             title = title,
             titleColor = miuixRowTitleColor(enabled),
             summary = summary,
             summaryColor = miuixRowSummaryColor(enabled),
-            startAction = icon?.let { ic ->
+            startAction = effectiveIcon?.let { ic ->
                 { ZToolSettingLeadingIcon(icon = ic, enabled = enabled) }
             },
             endActions = {
-                top.yukonga.miuix.kmp.basic.Checkbox(
+                MiuixCheckbox(
                     state = if (checked) ToggleableState.On else ToggleableState.Off,
                     onClick = { onCheckedChange(!checked) },
                     enabled = enabled
                 )
             },
             insideMargin = PaddingValues(
-                horizontal = 24.dp,
+                horizontal = effectivePadding,
                 vertical = if (summary == null) 14.dp else 16.dp
             ),
             onClick = { if (enabled) onCheckedChange(!checked) },
             enabled = enabled || rippleOnly
         )
+        return
+    }
+
+    if (useFullWidthSummary) {
+        MaterialFullWidthSummaryToggleRow(
+            title = title,
+            summary = summary,
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            rippleOnly = rippleOnly,
+            horizontalPadding = effectivePadding,
+            modifier = modifier
+        ) {
+            Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        }
         return
     }
 
@@ -320,10 +546,11 @@ fun ZToolCheckboxRow(
         rippleOnly = rippleOnly,
         checked = checked,
         onClick = { onCheckedChange(!checked) },
-        leadingContent = icon?.let { { ZToolSettingLeadingIcon(it, enabled) } },
+        horizontalPadding = effectivePadding,
+        leadingContent = effectiveIcon?.let { { ZToolSettingLeadingIcon(it, enabled) } },
         trailingContent = {
             CompositionLocalProvider(
-                LocalMinimumInteractiveComponentSize provides trailingControlMinimumInteractiveSize(24.dp)
+                LocalMinimumInteractiveComponentSize provides trailingControlMinimumInteractiveSize(effectivePadding)
             ) {
                 Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
             }
@@ -339,7 +566,7 @@ fun ZToolCheckbox(
     enabled: Boolean = true
 ) {
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
-        top.yukonga.miuix.kmp.basic.Checkbox(
+        MiuixCheckbox(
             state = if (checked) ToggleableState.On else ToggleableState.Off,
             onClick = { onCheckedChange(!checked) },
             modifier = modifier,
@@ -362,7 +589,8 @@ fun ZToolSettingsDivider(
     addDefaultPadding: Boolean = true
 ) {
     val effectiveModifier = if (addDefaultPadding) {
-        modifier.padding(start = 24.dp, end = 24.dp)
+        val horizontalPadding = LocalZToolLayoutSpec.current.rowHorizontalPadding
+        modifier.padding(start = horizontalPadding, end = horizontalPadding)
     } else {
         modifier
     }
@@ -394,7 +622,8 @@ fun <T> ZToolPopupMenuField(
     externalExpanded: Boolean? = null,
     onExternalExpandedChange: ((Boolean) -> Unit)? = null,
     optionSupportingText: ((T) -> String?)? = null,
-    optionIcon: ((T) -> (@Composable () -> Unit)?)? = null
+    optionIcon: ((T) -> (@Composable () -> Unit)?)? = null,
+    stacked: Boolean = false
 ) {
     ZToolSettingsNavigationEventProvider {
         if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
@@ -409,7 +638,8 @@ fun <T> ZToolPopupMenuField(
                 enabled = enabled,
                 icon = icon,
                 externalExpanded = externalExpanded,
-                onExternalExpandedChange = onExternalExpandedChange
+                onExternalExpandedChange = onExternalExpandedChange,
+                stacked = stacked
             )
             return@ZToolSettingsNavigationEventProvider
         }
@@ -425,7 +655,8 @@ fun <T> ZToolPopupMenuField(
             enabled = enabled,
             icon = icon,
             externalExpanded = externalExpanded,
-            onExternalExpandedChange = onExternalExpandedChange
+            onExternalExpandedChange = onExternalExpandedChange,
+            stacked = stacked
         )
     }
 }
@@ -445,9 +676,132 @@ fun <T> ZToolPopupMenuSettingRow(
     fieldMaxWidth: Dp = 180.dp,
     rippleOnly: Boolean = false,
     optionSupportingText: ((T) -> String?)? = null,
-    optionIcon: ((T) -> (@Composable () -> Unit)?)? = null
+    optionIcon: ((T) -> (@Composable () -> Unit)?)? = null,
+    padding: Dp? = null
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val layoutSpec = LocalZToolLayoutSpec.current
+    val effectivePadding = padding ?: layoutSpec.rowHorizontalPadding
+    val effectiveIcon = icon?.takeIf { layoutSpec.showLeadingIcon }
+    val canOpen = enabled && options.isNotEmpty()
+
+    if (layoutSpec.popupFieldStacked) {
+        if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
+            val titleColors = miuixRowTitleColor(enabled)
+            val summaryColors = miuixRowSummaryColor(enabled)
+            val resolvedTitleColor = if (enabled) titleColors.color else titleColors.disabledColor
+            val resolvedSummaryColor = if (enabled) summaryColors.color else summaryColors.disabledColor
+
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .semantics { if (!enabled) disabled() }
+                    .clickable(enabled = canOpen || rippleOnly) {
+                        if (canOpen) expanded = true
+                    }
+                    .padding(horizontal = effectivePadding, vertical = 14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (effectiveIcon != null) {
+                        ZToolSettingLeadingIcon(icon = effectiveIcon, enabled = enabled)
+                        Spacer(modifier = Modifier.width(12.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
+                            color = resolvedTitleColor
+                        )
+                        if (summary != null) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = summary,
+                                style = MiuixTheme.textStyles.body2,
+                                color = resolvedSummaryColor
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                ZToolPopupMenuField(
+                    value = value,
+                    options = options,
+                    optionLabel = optionLabel,
+                    optionSupportingText = optionSupportingText,
+                    optionIcon = optionIcon,
+                    onOptionSelected = onOptionSelected,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                    externalExpanded = expanded,
+                    onExternalExpandedChange = { expanded = it },
+                    stacked = true
+                )
+            }
+            return
+        }
+
+        val shapes = expressiveListShapes(modifier)
+        val colors = materialSegmentedSettingColors()
+        SegmentedListItem(
+            onClick = { if (canOpen) expanded = true },
+            shapes = shapes,
+            modifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() },
+            enabled = canOpen || rippleOnly,
+            colors = colors,
+            contentPadding = PaddingValues(horizontal = effectivePadding, vertical = 12.dp),
+            content = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (effectiveIcon != null) {
+                            ZToolSettingLeadingIcon(icon = effectiveIcon, enabled = enabled)
+                            Spacer(modifier = Modifier.width(16.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (enabled) {
+                                    LocalZToolColorScheme.current.onSurface
+                                } else {
+                                    LocalZToolColorScheme.current.onSurfaceVariant
+                                }
+                            )
+                            if (summary != null) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = summary,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = LocalZToolColorScheme.current.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ZToolPopupMenuField(
+                        value = value,
+                        options = options,
+                        optionLabel = optionLabel,
+                        optionSupportingText = optionSupportingText,
+                        optionIcon = optionIcon,
+                        onOptionSelected = onOptionSelected,
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth(),
+                        externalExpanded = expanded,
+                        onExternalExpandedChange = { expanded = it },
+                        stacked = true
+                    )
+                }
+            }
+        )
+        return
+    }
 
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         MiuixBasicComponent(
@@ -456,7 +810,7 @@ fun <T> ZToolPopupMenuSettingRow(
             titleColor = miuixRowTitleColor(enabled),
             summary = summary,
             summaryColor = miuixRowSummaryColor(enabled),
-            startAction = icon?.let { ic ->
+            startAction = effectiveIcon?.let { ic ->
                 { ZToolSettingLeadingIcon(icon = ic, enabled = enabled) }
             },
             endActions = {
@@ -474,12 +828,12 @@ fun <T> ZToolPopupMenuSettingRow(
                 )
             },
             insideMargin = PaddingValues(
-                horizontal = 24.dp,
+                horizontal = effectivePadding,
                 // A 12dp inset keeps single-line Miuix popup rows at 56dp.
                 vertical = if (summary == null) 12.dp else 16.dp
             ),
             onClick = {
-                if (enabled && options.isNotEmpty()) {
+                if (canOpen) {
                     expanded = true
                 }
             },
@@ -492,13 +846,14 @@ fun <T> ZToolPopupMenuSettingRow(
         title = title,
         summary = summary,
         modifier = modifier,
-        enabled = enabled && options.isNotEmpty(),
+        enabled = canOpen,
         rippleOnly = rippleOnly,
         onClick = { expanded = true },
-        leadingContent = icon?.let { { ZToolSettingLeadingIcon(it, enabled) } },
+        horizontalPadding = effectivePadding,
+        leadingContent = effectiveIcon?.let { { ZToolSettingLeadingIcon(it, enabled) } },
         trailingContent = {
             CompositionLocalProvider(
-                LocalMinimumInteractiveComponentSize provides trailingControlMinimumInteractiveSize(24.dp)
+                LocalMinimumInteractiveComponentSize provides trailingControlMinimumInteractiveSize(effectivePadding)
             ) {
                 ZToolPopupMenuField(
                     value = value,
@@ -673,40 +1028,58 @@ private fun <T> ZToolMiuixPopupMenuField(
     externalExpanded: Boolean? = null,
     onExternalExpandedChange: ((Boolean) -> Unit)? = null,
     optionSupportingText: ((T) -> String?)? = null,
-    optionIcon: ((T) -> (@Composable () -> Unit)?)? = null
+    optionIcon: ((T) -> (@Composable () -> Unit)?)? = null,
+    stacked: Boolean = false
 ) {
     val internalExpanded = remember { mutableStateOf(false) }
     val expanded = externalExpanded ?: internalExpanded.value
     val setExpanded: (Boolean) -> Unit = onExternalExpandedChange ?: { internalExpanded.value = it }
+    val maxPopupWidth = (LocalConfiguration.current.screenWidthDp.dp - 24.dp).coerceAtLeast(180.dp)
+    val fieldShape = RoundedCornerShape(10.dp)
 
     Box(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = enabled && options.isNotEmpty()) {
-                    setExpanded(true)
-                }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .let { base ->
+                    if (stacked) {
+                        base
+                            .clip(fieldShape)
+                            .background(LocalZToolColorScheme.current.surfaceContainerHighest.copy(alpha = 0.55f))
+                            .clickable(enabled = enabled && options.isNotEmpty()) {
+                                setExpanded(true)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    } else {
+                        base
+                            .clickable(enabled = enabled && options.isNotEmpty()) {
+                                setExpanded(true)
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    }
+                },
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
                 ZToolSettingLeadingIcon(icon = icon, enabled = enabled)
                 Spacer(modifier = Modifier.padding(horizontal = 4.dp))
             }
-            Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = value,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = if (stacked) TextAlign.Start else TextAlign.End,
                 style = MiuixTheme.textStyles.body2,
-                color = LocalZToolColorScheme.current.onSurfaceVariant
+                color = LocalZToolColorScheme.current.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.width(4.dp))
             IconButton(
-            shapes = if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
-                IconButtonDefaults.shapes(pressedShape = IconButtonDefaults.standardShape)
-            } else {
-                IconButtonDefaults.shapes()
-            },
+                shapes = if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
+                    IconButtonDefaults.shapes(pressedShape = IconButtonDefaults.standardShape)
+                } else {
+                    IconButtonDefaults.shapes()
+                },
                 enabled = enabled && options.isNotEmpty(),
                 onClick = { setExpanded(true) },
                 modifier = Modifier.size(24.dp)
@@ -725,6 +1098,7 @@ private fun <T> ZToolMiuixPopupMenuField(
 
         MiuixWindowListPopup(
             show = expanded,
+            popupModifier = Modifier.widthIn(max = maxPopupWidth),
             onDismissRequest = { setExpanded(false) },
             alignment = MiuixPopupPositionProvider.Align.End,
             maxHeight = 360.dp,
@@ -777,44 +1151,62 @@ private fun <T> ZToolMaterialPopupMenuField(
     externalExpanded: Boolean? = null,
     onExternalExpandedChange: ((Boolean) -> Unit)? = null,
     optionSupportingText: ((T) -> String?)? = null,
-    optionIcon: ((T) -> (@Composable () -> Unit)?)? = null
+    optionIcon: ((T) -> (@Composable () -> Unit)?)? = null,
+    stacked: Boolean = false
 ) {
     val internalExpanded = remember { mutableStateOf(false) }
     val expanded = externalExpanded ?: internalExpanded.value
     val setExpanded: (Boolean) -> Unit = onExternalExpandedChange ?: { internalExpanded.value = it }
+    val maxPopupWidth = (LocalConfiguration.current.screenWidthDp.dp - 24.dp).coerceAtLeast(180.dp)
+    val fieldShape = RoundedCornerShape(10.dp)
 
     Box(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = enabled && options.isNotEmpty()) {
-                    setExpanded(true)
-                }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .let { base ->
+                    if (stacked) {
+                        base
+                            .clip(fieldShape)
+                            .background(LocalZToolColorScheme.current.surfaceContainerHighest.copy(alpha = 0.55f))
+                            .clickable(enabled = enabled && options.isNotEmpty()) {
+                                setExpanded(true)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    } else {
+                        base
+                            .clickable(enabled = enabled && options.isNotEmpty()) {
+                                setExpanded(true)
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    }
+                },
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
                 ZToolSettingLeadingIcon(icon = icon, enabled = enabled)
                 Spacer(modifier = Modifier.padding(horizontal = 4.dp))
             }
-            Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = value,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = if (stacked) TextAlign.Start else TextAlign.End,
                 style = MaterialTheme.typography.labelLarge,
                 color = if (enabled) {
                     LocalZToolColorScheme.current.primary
                 } else {
                     LocalZToolColorScheme.current.onSurfaceVariant
-                }
+                },
+                modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.width(4.dp))
             IconButton(
-            shapes = if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
-                IconButtonDefaults.shapes(pressedShape = IconButtonDefaults.standardShape)
-            } else {
-                IconButtonDefaults.shapes()
-            },
+                shapes = if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
+                    IconButtonDefaults.shapes(pressedShape = IconButtonDefaults.standardShape)
+                } else {
+                    IconButtonDefaults.shapes()
+                },
                 enabled = enabled && options.isNotEmpty(),
                 onClick = { setExpanded(true) },
                 modifier = Modifier.size(24.dp)
@@ -838,7 +1230,10 @@ private fun <T> ZToolMaterialPopupMenuField(
             DropdownMenuGroup(
                 shapes = MenuDefaults.groupShape(index = 0, count = 1),
                 containerColor = LocalZToolColorScheme.current.surfaceContainerHigh,
-                modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())
+                modifier = Modifier
+                    .widthIn(max = maxPopupWidth)
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState())
             ) {
                 val colorScheme = LocalZToolColorScheme.current
                 val itemColors = MenuDefaults.selectableItemColors(
@@ -881,6 +1276,19 @@ internal data class ExpressiveListPosition(
 ) : Modifier.Element
 
 @Composable
+private fun materialSegmentedSettingColors(): ListItemColors {
+    val baseColors = ListItemDefaults.segmentedColors(
+        containerColor = LocalZToolColorScheme.current.surfaceContainerHigh
+    )
+    val tint = LocalSettingHighlightTint.current
+    return baseColors.copy(
+        containerColor = tint.compositeOver(baseColors.containerColor),
+        selectedContainerColor = tint.compositeOver(baseColors.selectedContainerColor),
+        disabledContainerColor = tint.compositeOver(baseColors.disabledContainerColor)
+    )
+}
+
+@Composable
 private fun MaterialSettingListItem(
     title: String,
     summary: String?,
@@ -894,15 +1302,7 @@ private fun MaterialSettingListItem(
     trailingContent: @Composable (() -> Unit)? = null
 ) {
     val shapes = expressiveListShapes(modifier)
-    val baseColors = ListItemDefaults.segmentedColors(
-        containerColor = LocalZToolColorScheme.current.surfaceContainerHigh
-    )
-    val tint = LocalSettingHighlightTint.current
-    val colors = baseColors.copy(
-        containerColor = tint.compositeOver(baseColors.containerColor),
-        selectedContainerColor = tint.compositeOver(baseColors.selectedContainerColor),
-        disabledContainerColor = tint.compositeOver(baseColors.disabledContainerColor)
-    )
+    val colors = materialSegmentedSettingColors()
     val rowModifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() }
     val content: @Composable () -> Unit = {
         Text(

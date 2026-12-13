@@ -52,6 +52,8 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import com.qimian233.ztool.R
 import com.qimian233.ztool.ui.icons.ZToolIcons
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
@@ -256,21 +258,23 @@ internal fun resolveSettingsSectionHorizontalGutter(gutter: Dp?): Dp = gutter ?:
 fun ZToolSettingsSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
-    titlePadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
+    titlePadding: PaddingValues? = null
 ) {
+    val rowPadding = LocalZToolLayoutSpec.current.rowHorizontalPadding
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Material3Expressive) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             color = LocalZToolColorScheme.current.onSurface,
-            modifier = modifier.padding(titlePadding)
+            modifier = modifier.padding(titlePadding ?: PaddingValues(horizontal = rowPadding, vertical = 8.dp))
         )
     } else {
+        val miuixPadding = titlePadding ?: PaddingValues(start = rowPadding, bottom = 8.dp)
         Text(
             text = title,
             style = MiuixTheme.textStyles.subtitle,
             color = LocalZToolColorScheme.current.onSurfaceVariant,
-            modifier = modifier.padding(start = 24.dp, bottom = 8.dp)
+            modifier = modifier.padding(miuixPadding)
         )
     }
 }
@@ -279,7 +283,7 @@ fun ZToolSettingsSectionHeader(
 fun ZToolSettingsSection(
     section: SettingSection,
     modifier: Modifier = Modifier,
-    titlePadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+    titlePadding: PaddingValues? = null,
     gutter: Dp? = null
 ) {
     val horizontalGutter = resolveSettingsSectionHorizontalGutter(gutter)
@@ -300,7 +304,7 @@ fun ZToolSettingsSection(
 
     Column(modifier = sectionModifier.fillMaxWidth()) {
         if (section.title != null) {
-            ZToolSettingsSectionHeader(title = section.title)
+            ZToolSettingsSectionHeader(title = section.title, titlePadding = titlePadding)
         }
         ZToolCard(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -332,7 +336,7 @@ fun ZToolSettingsSection(
 private fun MaterialExpressiveSettingsSection(
     section: SettingSection,
     modifier: Modifier = Modifier,
-    titlePadding: PaddingValues
+    titlePadding: PaddingValues?
 ) {
     Column(
         modifier = modifier
@@ -422,6 +426,8 @@ fun ZToolSettingItem(
             ?: stringResource(R.string.common_android_version_unsupported_hint)
     }
 
+    val showLeadingIcon = LocalZToolLayoutSpec.current.showLeadingIcon
+
     when (item) {
         is SettingItem.Switch -> {
             LaunchedEffect(item.key, supported, item.checked) {
@@ -461,7 +467,7 @@ fun ZToolSettingItem(
                 summary = unsupportedSummary ?: item.summary,
                 enabled = effectiveEnabled,
                 onClick = item.onClick,
-                leadingContent = item.leadingContent ?: item.icon?.let { icon ->
+                leadingContent = item.leadingContent ?: item.icon?.takeIf { showLeadingIcon }?.let { icon ->
                     { ZToolSettingLeadingIcon(icon = icon, enabled = effectiveEnabled) }
                 },
                 trailingContent = item.trailingContent,
@@ -517,7 +523,7 @@ fun ZToolSettingItem(
                 summary = unsupportedSummary ?: item.summary,
                 enabled = effectiveEnabled,
                 onClick = item.onClick,
-                leadingContent = item.icon?.let { icon ->
+                leadingContent = item.icon?.takeIf { showLeadingIcon }?.let { icon ->
                     { ZToolSettingLeadingIcon(icon = icon, enabled = effectiveEnabled) }
                 },
                 trailingContent = {
@@ -538,7 +544,7 @@ fun ZToolSettingItem(
                 summary = unsupportedSummary ?: item.summary,
                 enabled = effectiveEnabled,
                 onClick = item.onClick,
-                leadingContent = item.leadingContent ?: item.icon?.let { icon ->
+                leadingContent = item.leadingContent ?: item.icon?.takeIf { showLeadingIcon }?.let { icon ->
                     { ZToolSettingLeadingIcon(icon = icon, enabled = effectiveEnabled) }
                 },
                 trailingContent = item.trailingContent,
@@ -592,14 +598,15 @@ fun ZToolSliderRow(
     onValueChangeFinished: (() -> Unit)? = null,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    horizontalPadding: Dp = 24.dp,
+    horizontalPadding: Dp? = null,
     verticalPadding: Dp = 16.dp
 ) {
+    val effectiveHorizontalPadding = horizontalPadding ?: LocalZToolLayoutSpec.current.rowHorizontalPadding
     ZToolSegmentedSettingContainer(modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = horizontalPadding, vertical = verticalPadding)
+                .padding(horizontal = effectiveHorizontalPadding, vertical = verticalPadding)
         ) {
             if (title != null) {
                 SettingsTitleBlock(
@@ -629,6 +636,7 @@ fun ZToolSliderRow(
                         style = MaterialTheme.typography.bodyMedium,
                         color = LocalZToolColorScheme.current.onSurfaceVariant,
                         maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.widthIn(min = 48.dp)
                     )
                 }
@@ -730,14 +738,15 @@ fun ZToolTextInputRow(
     singleLine: Boolean = true,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    horizontalPadding: Dp = 24.dp,
+    horizontalPadding: Dp? = null,
     verticalPadding: Dp = 16.dp
 ) {
+    val effectiveHorizontalPadding = horizontalPadding ?: LocalZToolLayoutSpec.current.rowHorizontalPadding
     ZToolSegmentedSettingContainer(modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = horizontalPadding, vertical = verticalPadding)
+                .padding(horizontal = effectiveHorizontalPadding, vertical = verticalPadding)
         ) {
             if (title != null) {
                 SettingsTitleBlock(
@@ -818,23 +827,27 @@ fun ZToolArgbColorTextFieldRow(
         onEditingFinished?.invoke()
     }
 
+    val layoutSpec = LocalZToolLayoutSpec.current
+    val effectiveIcon = icon?.takeIf { layoutSpec.showLeadingIcon }
+    val swatchGap = if (layoutSpec.tier == Tier.Narrow) 12.dp else 16.dp
+
     ZToolSegmentedSettingContainer(modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = layoutSpec.rowHorizontalPadding, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (icon != null) {
-                ZToolSettingLeadingIcon(icon = icon, enabled = enabled)
-                Spacer(modifier = Modifier.width(16.dp))
+            if (effectiveIcon != null) {
+                ZToolSettingLeadingIcon(icon = effectiveIcon, enabled = enabled)
+                Spacer(modifier = Modifier.width(swatchGap))
             }
             ZToolColorPreviewSwatch(
                 color = previewColor,
                 cornerRadius = 8.dp,
                 modifier = Modifier.size(previewSize)
             )
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(swatchGap))
             ZToolOutlinedTextField(
                 value = value,
                 onValueChange = { onValueChange(it.sanitizeArgbColorText()) },
@@ -956,11 +969,12 @@ private fun SettingsTitleBlock(
     enabled: Boolean,
     icon: ImageVector?
 ) {
+    val effectiveIcon = icon?.takeIf { LocalZToolLayoutSpec.current.showLeadingIcon }
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (icon != null) {
-            ZToolSettingLeadingIcon(icon = icon, enabled = enabled)
+        if (effectiveIcon != null) {
+            ZToolSettingLeadingIcon(icon = effectiveIcon, enabled = enabled)
             Spacer(modifier = Modifier.padding(horizontal = 8.dp))
         }
         Column {
