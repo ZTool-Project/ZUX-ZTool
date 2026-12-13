@@ -2041,6 +2041,11 @@ object SearchIndex {
         ),
 
         packageInstaller.item(
+            id = "package_installer_show_app_details",
+            titleRes = R.string.package_installer_show_app_details_title,
+            keywords = listOf("版本", "版本号", "版本代码", "SDK", "体积", "应用大小", "version", "size")
+        ),
+        packageInstaller.item(
             id = "package_installer_enable_row_style",
             titleRes = R.string.package_installer_enable_row_style_title,
             summaryRes = R.string.package_installer_enable_row_style_summary

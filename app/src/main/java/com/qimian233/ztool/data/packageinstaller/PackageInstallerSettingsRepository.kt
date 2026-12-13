@@ -27,6 +27,10 @@ class PackageInstallerSettingsRepository(
             lockDeleteCheckBox = prefsUtils.loadBooleanSetting(
                 KEY_LOCK_DELETE_CHECKBOX,
                 PreferenceKeys.PACKAGE_INSTALLER_LOCK_DELETE_CHECKBOX.default
+            ),
+            showAppDetails = prefsUtils.loadBooleanSetting(
+                KEY_SHOW_APP_DETAILS,
+                PreferenceKeys.PACKAGE_INSTALLER_SHOW_APP_DETAILS.default
             )
         )
     }
@@ -63,6 +67,10 @@ class PackageInstallerSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_LOCK_DELETE_CHECKBOX, enabled)
     }
 
+    fun saveShowAppDetails(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SHOW_APP_DETAILS, enabled)
+    }
+
     fun forceStopPackage(): RestartPackageResult {
         val scopes = ScopeUtils.getScopes(FeatureDestination.PackageInstaller)
         return when (val result = ScopeUtils.restartScope(scopes)) {
@@ -87,6 +95,7 @@ class PackageInstallerSettingsRepository(
         private val KEY_V2_DARK_COLOR_FIX = PreferenceKeys.PACKAGE_INSTALLER_V2_DARK_COLOR_FIX.name
         private val KEY_DISABLE_DELETE_PACKAGE = PreferenceKeys.PACKAGE_INSTALLER_DISABLE_DELETE.name
         private val KEY_LOCK_DELETE_CHECKBOX = PreferenceKeys.PACKAGE_INSTALLER_LOCK_DELETE_CHECKBOX.name
+        private val KEY_SHOW_APP_DETAILS = PreferenceKeys.PACKAGE_INSTALLER_SHOW_APP_DETAILS.name
     }
 }
 

@@ -629,6 +629,7 @@
     <string name="package_installer_disable_delete_package_summary">Uncheck the delete-APK option by default after installation.</string>
     <string name="package_installer_lock_delete_checkbox_title">Lock delete-APK checkbox</string>
     <string name="package_installer_lock_delete_checkbox_summary">Keep the delete-APK checkbox unchecked and prevent manually checking it.</string>
+    <string name="package_installer_show_app_details_title">Show detailed app info</string>
     <string name="system_ui_lock_screen_aod_title">Always-on display</string>
     <string name="system_ui_lock_screen_aod_native_enable_title">Enable native AOD</string>
     <string name="system_ui_lock_screen_aod_lenovo_enable_title">Enable Lenovo AOD</string>
@@ -1714,6 +1715,11 @@
     <string name="ztool_app_info_header_summary" tools:ignore="UnusedResources">Package Name: %1$s\nminSDK %2$d / target %3$d\nFirst Installed: %4$s\nLast Updated: %5$s\nSource: %6$s</string>
     <string name="ztool_app_info_header_unknown_label" tools:ignore="UnusedResources">Unknown</string>
     <string name="ztool_app_info_header_copied_message" tools:ignore="UnusedResources">Copied to clipboard</string>
+    <!-- Read by the hook (PackageInstallerAppDetailsHook) via getIdentifier; do not rename or remove -->
+    <string name="ztool_package_installer_version_name_label" tools:ignore="UnusedResources">Version Name</string>
+    <string name="ztool_package_installer_version_code_label" tools:ignore="UnusedResources">Version Code</string>
+    <string name="ztool_package_installer_sdk_label" tools:ignore="UnusedResources">Supported SDK</string>
+    <string name="ztool_package_installer_app_size_label" tools:ignore="UnusedResources">App Size</string>
     <string name="system_ui_animation_wallpaper_zoom_title">Wallpaper Zoom</string>
     <string name="system_ui_animation_shade_wallpaper_zoom_title">Wallpaper Zoom Follows Shade</string>
     <string name="system_ui_animation_shade_wallpaper_zoom_summary">Customize wallpaper scaling when pulling down the control center and notification shade. Continuous zoom modes require enabling the System Framework scope and rebooting the device to take effect.</string>

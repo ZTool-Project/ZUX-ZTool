@@ -87,6 +87,7 @@ fun PackageInstallerSettingsRoute(
             onV2DarkColorFixChanged = viewModel::setV2DarkColorFix,
             onDisableDeletePackageChanged = viewModel::setDisableDeletePackage,
             onLockDeleteCheckBoxChanged = viewModel::setLockDeleteCheckBox,
+            onShowAppDetailsChanged = viewModel::setShowAppDetails,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -133,6 +134,7 @@ internal fun PackageInstallerSettingsScreen(
     onV2DarkColorFixChanged: (Boolean) -> Unit,
     onDisableDeletePackageChanged: (Boolean) -> Unit,
     onLockDeleteCheckBoxChanged: (Boolean) -> Unit,
+    onShowAppDetailsChanged: (Boolean) -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
 ) {
@@ -180,7 +182,8 @@ internal fun PackageInstallerSettingsScreen(
                         onPackageInstallerStyleHookChanged = onPackageInstallerStyleHookChanged,
                         onV2DarkColorFixChanged = onV2DarkColorFixChanged,
                         onDisableDeletePackageChanged = onDisableDeletePackageChanged,
-                        onLockDeleteCheckBoxChanged = onLockDeleteCheckBoxChanged
+                        onLockDeleteCheckBoxChanged = onLockDeleteCheckBoxChanged,
+                        onShowAppDetailsChanged = onShowAppDetailsChanged
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -200,12 +203,21 @@ internal fun packageInstallerSettingsSections(
     onPackageInstallerStyleHookChanged: (Boolean) -> Unit,
     onV2DarkColorFixChanged: (Boolean) -> Unit,
     onDisableDeletePackageChanged: (Boolean) -> Unit,
-    onLockDeleteCheckBoxChanged: (Boolean) -> Unit
+    onLockDeleteCheckBoxChanged: (Boolean) -> Unit,
+    onShowAppDetailsChanged: (Boolean) -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
             title = stringResource(R.string.package_installer_fun_title_function),
             items = buildList {
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.package_installer_show_app_details_title),
+                        checked = state.showAppDetails,
+                        onCheckedChange = onShowAppDetailsChanged,
+                        key = "package_installer_show_app_details"
+                    )
+                )
                 add(
                     SettingItem.Switch(
                         title = stringResource(R.string.package_installer_enable_row_style_title),

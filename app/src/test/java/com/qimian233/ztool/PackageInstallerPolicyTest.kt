@@ -1,11 +1,18 @@
 package com.qimian233.ztool
 
+import com.qimian233.ztool.hook.modules.packageinstaller.ApkMetrics
+import com.qimian233.ztool.hook.modules.packageinstaller.AppDetailsLabels
+import com.qimian233.ztool.hook.modules.packageinstaller.DETAILS_ARROW
 import com.qimian233.ztool.hook.modules.packageinstaller.DeleteCheckBoxAction
 import com.qimian233.ztool.hook.modules.packageinstaller.InstallFlowState
 import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerConstants
 import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerOptions
 import com.qimian233.ztool.hook.modules.packageinstaller.ScanResultSnapshot
 import com.qimian233.ztool.hook.modules.packageinstaller.V2ColorPalette
+import com.qimian233.ztool.hook.modules.packageinstaller.formatApkSize
+import com.qimian233.ztool.hook.modules.packageinstaller.formatAppDetailsLines
+import com.qimian233.ztool.hook.modules.packageinstaller.isExcludedStagingSidecar
+import com.qimian233.ztool.hook.modules.packageinstaller.isSessionStagingDirName
 import com.qimian233.ztool.hook.modules.packageinstaller.isV2DarkColorFixActive
 import com.qimian233.ztool.hook.modules.packageinstaller.remapV2ButtonTextColor
 import com.qimian233.ztool.hook.modules.packageinstaller.remapV2TextColor
@@ -277,5 +284,110 @@ class PackageInstallerPolicyTest {
             DeleteCheckBoxAction.UNCHECK_AND_LOCK,
             resolveDeleteCheckBoxAction(locked, isConfigurationChanged = true),
         )
+    }
+
+    private val testLabels = AppDetailsLabels(
+        versionName = "版本名称",
+        versionCode = "版本代码",
+        sdk = "支持 SDK",
+        appSize = "应用大小",
+    )
+
+    @Test
+    fun formatApkSizeFormatsBinaryUnitsWithTwoDecimalsAboveBytes() {
+        assertEquals("512B", formatApkSize(512L))
+        assertEquals("1.50KB", formatApkSize(1536L))
+        assertEquals("121.00MB", formatApkSize(121L * 1024L * 1024L))
+        assertEquals("178.46MB", formatApkSize((178.46 * 1024 * 1024).toLong()))
+        assertEquals("2.00GB", formatApkSize(2L * 1024L * 1024L * 1024L))
+    }
+
+    @Test
+    fun formatAppDetailsLinesFormatsUpdateMatchingScreenshot() {
+        val oldMetrics = ApkMetrics(
+            versionName = "17",
+            versionCode = 37L,
+            minSdk = 37,
+            targetSdk = 37,
+            sizeBytes = 121L * 1024L * 1024L,
+        )
+        val newMetrics = ApkMetrics(
+            versionName = "16.0.0",
+            versionCode = 16000000L,
+            minSdk = 33,
+            targetSdk = 36,
+            sizeBytes = (178.46 * 1024 * 1024).toLong(),
+        )
+
+        val lines = formatAppDetailsLines(oldMetrics, newMetrics, testLabels)
+        assertEquals(
+            listOf(
+                "版本名称: 17 $DETAILS_ARROW 16.0.0",
+                "版本代码: 37 $DETAILS_ARROW 16000000",
+                "支持 SDK: 37-37 $DETAILS_ARROW 33-36",
+                "应用大小: 121.00MB $DETAILS_ARROW 178.46MB",
+            ),
+            lines,
+        )
+    }
+
+    @Test
+    fun formatAppDetailsLinesHandlesFreshInstallArchivedStubAndBlankVersions() {
+        val incoming = ApkMetrics(
+            versionName = "2.1.0",
+            versionCode = 210L,
+            minSdk = 28,
+            targetSdk = 35,
+            sizeBytes = 10L * 1024L * 1024L,
+        )
+        assertEquals(
+            listOf(
+                "版本名称: 2.1.0",
+                "版本代码: 210",
+                "支持 SDK: 28-35",
+                "应用大小: 10.00MB",
+            ),
+            formatAppDetailsLines(installed = null, incoming = incoming, labels = testLabels),
+        )
+
+        val archivedInstalled = ApkMetrics(
+            versionName = "1.0.0",
+            versionCode = 100L,
+            minSdk = 27,
+            targetSdk = 34,
+            sizeBytes = null,
+        )
+        assertEquals(
+            listOf(
+                "版本名称: 1.0.0 $DETAILS_ARROW 2.1.0",
+                "版本代码: 100 $DETAILS_ARROW 210",
+                "支持 SDK: 27-34 $DETAILS_ARROW 28-35",
+                "应用大小: 10.00MB",
+            ),
+            formatAppDetailsLines(archivedInstalled, incoming, testLabels),
+        )
+
+        val stub = ApkMetrics(versionName = null, versionCode = 0L, minSdk = 0, targetSdk = 0, sizeBytes = null)
+        assertEquals(emptyList<String>(), formatAppDetailsLines(archivedInstalled, stub, testLabels))
+
+        val blankNewVer = incoming.copy(versionName = " ")
+        assertEquals(
+            "版本名称: 1.0.0 $DETAILS_ARROW -",
+            formatAppDetailsLines(archivedInstalled, blankNewVer, testLabels).first(),
+        )
+    }
+
+    @Test
+    fun stagingDirAndSidecarFiltersIdentifySessionFilesAccurately() {
+        assertTrue(isSessionStagingDirName("vmdl123456.tmp"))
+        assertFalse(isSessionStagingDirName("Download"))
+        assertFalse(isSessionStagingDirName("vmdl123456"))
+
+        assertTrue(isExcludedStagingSidecar("base.apk.idsig"))
+        assertTrue(isExcludedStagingSidecar("base.dm"))
+        assertTrue(isExcludedStagingSidecar("base.fsv_sig"))
+        assertTrue(isExcludedStagingSidecar(".tmp"))
+        assertFalse(isExcludedStagingSidecar("PackageInstaller"))
+        assertFalse(isExcludedStagingSidecar("split_config.arm64_v8a.apk"))
     }
 }

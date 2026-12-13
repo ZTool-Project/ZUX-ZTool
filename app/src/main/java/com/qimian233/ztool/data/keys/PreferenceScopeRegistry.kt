@@ -526,7 +526,8 @@ object PreferenceScopeRegistry {
             PreferenceKeys.PACKAGE_INSTALLER_STYLE_HOOK,
             PreferenceKeys.PACKAGE_INSTALLER_V2_DARK_COLOR_FIX,
             PreferenceKeys.PACKAGE_INSTALLER_DISABLE_DELETE,
-            PreferenceKeys.PACKAGE_INSTALLER_LOCK_DELETE_CHECKBOX
+            PreferenceKeys.PACKAGE_INSTALLER_LOCK_DELETE_CHECKBOX,
+            PreferenceKeys.PACKAGE_INSTALLER_SHOW_APP_DETAILS
         )
 
         // ── OTA ─────────────────────────────────────────────────────

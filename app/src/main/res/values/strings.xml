@@ -719,6 +719,7 @@
     <string name="package_installer_disable_delete_package_summary">安装完成后默认取消勾选删除安装包</string>
     <string name="package_installer_lock_delete_checkbox_title">锁定删除安装包勾选项</string>
     <string name="package_installer_lock_delete_checkbox_summary">保持删除安装包选项始终未勾选，禁止手动重新勾选</string>
+    <string name="package_installer_show_app_details_title">展示详细应用信息</string>
     <!--系统界面 一级功能页杂项资源值-->
     <string name="system_ui_lock_screen_aod_title">待机显示</string>
     <string name="system_ui_lock_screen_aod_native_enable_title">开启原生AOD显示</string>
@@ -1769,6 +1770,11 @@
     <string name="ztool_app_info_header_summary" tools:ignore="UnusedResources">包名: %1$s\nminSDK %2$d / target %3$d\n首次安装: %4$s\n最后更新: %5$s\n安装自: %6$s</string>
     <string name="ztool_app_info_header_unknown_label" tools:ignore="UnusedResources">未知</string>
     <string name="ztool_app_info_header_copied_message" tools:ignore="UnusedResources">已复制到剪贴板</string>
+    <!-- Hook 侧读取（PackageInstallerAppDetailsHook）；经 getIdentifier 按名加载，勿改名勿删 -->
+    <string name="ztool_package_installer_version_name_label" tools:ignore="UnusedResources">版本名称</string>
+    <string name="ztool_package_installer_version_code_label" tools:ignore="UnusedResources">版本代码</string>
+    <string name="ztool_package_installer_sdk_label" tools:ignore="UnusedResources">支持 SDK</string>
+    <string name="ztool_package_installer_app_size_label" tools:ignore="UnusedResources">应用大小</string>
     <string name="system_ui_animation_wallpaper_zoom_title">壁纸缩放</string>
     <string name="system_ui_animation_shade_wallpaper_zoom_title">壁纸跟随下拉进度缩放</string>
     <string name="system_ui_animation_shade_wallpaper_zoom_summary">自定义控制中心与通知中心下拉时的壁纸缩放行为。无极缩放模式需勾选系统框架作用域并重启设备生效。</string>

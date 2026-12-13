@@ -65,6 +65,11 @@ class PackageInstallerSettingsViewModel(
         repository.saveLockDeleteCheckBox(enabled)
     }
 
+    fun setShowAppDetails(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(showAppDetails = enabled)
+        repository.saveShowAppDetails(enabled)
+    }
+
     fun showRestartConfirmDialog() {
         _uiState.value = _uiState.value.copy(showRestartConfirmDialog = true)
     }
@@ -99,5 +104,6 @@ data class PackageInstallerSettingsUiState(
     val v2DarkColorFix: Boolean = false,
     val disableDeletePackage: Boolean = false,
     val lockDeleteCheckBox: Boolean = false,
+    val showAppDetails: Boolean = false,
     val showRestartConfirmDialog: Boolean = false
 )
