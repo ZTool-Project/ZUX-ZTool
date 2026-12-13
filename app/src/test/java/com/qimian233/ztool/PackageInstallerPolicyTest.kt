@@ -412,25 +412,30 @@ class PackageInstallerPolicyTest {
         val density = 3f
         fun dp(v: Int): Int = (v * density).toInt()
 
-        // Phone portrait: 412x915dp -> width = 412 - 48 = 364dp, height = min(867, 915*0.78=713.7, 620) = 620dp
+        // Phone portrait: 412x915dp -> width = 412 - 48 = 364dp, height = min(867, 915*0.78=713.7, 780) = 713dp
         val phonePortrait = computeOemDialogBounds(dp(412), dp(915), density)
         assertEquals(dp(364), phonePortrait.cardWidthPx)
-        assertEquals(dp(620), phonePortrait.maxCardHeightPx)
+        assertEquals((dp(915) * 0.78f).toInt(), phonePortrait.maxCardHeightPx)
 
-        // Tablet portrait: 533x853dp -> width capped at 420dp, height capped at 620dp
+        // Tablet portrait: 533x853dp -> width capped at 420dp, height = min(805, 853*0.78=665.34, 780) = 665dp
         val tabletPortrait = computeOemDialogBounds(dp(533), dp(853), density)
         assertEquals(dp(420), tabletPortrait.cardWidthPx)
-        assertEquals(dp(620), tabletPortrait.maxCardHeightPx)
+        assertEquals((dp(853) * 0.78f).toInt(), tabletPortrait.maxCardHeightPx)
 
-        // Tablet landscape: 853x533dp -> width capped at 460dp, height = min(485, 533*0.86=458.38, 620) = 458dp
+        // Tablet landscape: 853x533dp -> width capped at 460dp, height = min(485, 533*0.86=458.38, 780) = 458dp
         val tabletLandscape = computeOemDialogBounds(dp(853), dp(533), density)
         assertEquals(dp(460), tabletLandscape.cardWidthPx)
         assertEquals((dp(533) * 0.86f).toInt(), tabletLandscape.maxCardHeightPx)
 
-        // Large tablet landscape: 1100x680dp -> width capped at 460dp, height = min(632, 584.8, 620) = 584dp
+        // Large tablet landscape: 1100x680dp -> width capped at 460dp, height = min(632, 584.8, 780) = 584dp
         val largeTabletLandscape = computeOemDialogBounds(dp(1100), dp(680), density)
         assertEquals(dp(460), largeTabletLandscape.cardWidthPx)
         assertEquals((dp(680) * 0.86f).toInt(), largeTabletLandscape.maxCardHeightPx)
+
+        // 13-inch tablet landscape: 1536x1024dp -> width capped at 460dp, height capped at 780dp
+        val xlargeTabletLandscape = computeOemDialogBounds(dp(1536), dp(1024), density)
+        assertEquals(dp(460), xlargeTabletLandscape.cardWidthPx)
+        assertEquals(dp(780), xlargeTabletLandscape.maxCardHeightPx)
 
         // Compact freeform window: 340x440dp -> marginH=16, marginV=16 -> width=308dp, height=min(408, 440*0.78=343.2, 620)=343dp
         val compactFreeform = computeOemDialogBounds(dp(340), dp(440), density)

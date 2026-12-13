@@ -20,6 +20,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.RelativeLayout
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -801,6 +802,16 @@ class PackageInstallerOemDialogHook : AppHookModule() {
                         nestedLp.width = ViewGroup.LayoutParams.MATCH_PARENT
                         changed = true
                     }
+                    if (mid is LinearLayout &&
+                        mid.orientation == LinearLayout.VERTICAL &&
+                        nestedLp is LinearLayout.LayoutParams
+                    ) {
+                        val targetWeight = if (resolveEntryName(resources, nested.id) == "center_panel") 1f else 0f
+                        if (nestedLp.weight != targetWeight) {
+                            nestedLp.weight = targetWeight
+                            changed = true
+                        }
+                    }
                     if (changed) {
                         nested.layoutParams = nestedLp
                     }
@@ -926,7 +937,23 @@ class PackageInstallerOemDialogHook : AppHookModule() {
         val centerPanel = findViewByEntryName(activity, "center_panel") as? ViewGroup
         if (centerPanel != null) {
             centerPanel.minimumHeight = 0
-            clampPaddingTopBottom(centerPanel, maxCenterPad, maxCenterPad)
+            val hasVisibleChild = (0 until centerPanel.childCount).any {
+                centerPanel.getChildAt(it).visibility != View.GONE
+            }
+            val newPadTop = clampCompactSpacingPx(centerPanel.paddingTop, maxCenterPad)
+            val newPadBottom = if (hasVisibleChild) {
+                centerPanel.paddingBottom.coerceIn(dp(activity, 16), dp(activity, 20))
+            } else {
+                0
+            }
+            if (newPadTop != centerPanel.paddingTop || newPadBottom != centerPanel.paddingBottom) {
+                centerPanel.setPadding(
+                    centerPanel.paddingLeft,
+                    newPadTop,
+                    centerPanel.paddingRight,
+                    newPadBottom,
+                )
+            }
             for (i in 0 until centerPanel.childCount) {
                 val child = centerPanel.getChildAt(i)
                 val lp = child.layoutParams
@@ -947,6 +974,9 @@ class PackageInstallerOemDialogHook : AppHookModule() {
             }
             findViewByEntryName(centerPanel, activity.packageName, "scan_status")?.let {
                 clampSquareSize(it, maxStatusSize, targetStatusSize)
+            }
+            (findViewByEntryName(centerPanel, activity.packageName, "pLv") as? ListView)?.let { listView ->
+                sizePermissionListToContent(listView)
             }
         }
 
@@ -970,6 +1000,49 @@ class PackageInstallerOemDialogHook : AppHookModule() {
         }
 
         requestCardRelayout(activity)
+    }
+
+    private fun sizePermissionListToContent(listView: ListView) {
+        val adapter = listView.adapter ?: return
+        val count = adapter.count
+        if (count !in 1..6) return
+
+        val dm = listView.resources.displayMetrics
+        val bounds = computeOemDialogBounds(
+            availableWidthPx = dm.widthPixels,
+            availableHeightPx = dm.heightPixels,
+            density = dm.density,
+        )
+        val availableWidth = listView.width.takeIf { it > 0 } ?: bounds.cardWidthPx
+        val contentWidth = (availableWidth - listView.paddingLeft - listView.paddingRight)
+            .coerceAtLeast(dp(listView.context, 200))
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(contentWidth, View.MeasureSpec.AT_MOST)
+        val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+
+        var totalHeight = listView.paddingTop + listView.paddingBottom
+        for (i in 0 until count) {
+            val itemView = adapter.getView(i, null, listView)
+            itemView.measure(widthSpec, heightSpec)
+            totalHeight += itemView.measuredHeight
+        }
+        if (count > 1) {
+            totalHeight += listView.dividerHeight.coerceAtLeast(0) * (count - 1)
+        }
+
+        val lp = listView.layoutParams ?: return
+        var changed = false
+        if (lp.height != totalHeight) {
+            lp.height = totalHeight
+            changed = true
+        }
+        if (lp is LinearLayout.LayoutParams && lp.weight != 1f) {
+            lp.weight = 1f
+            changed = true
+        }
+        if (changed) {
+            listView.layoutParams = lp
+        }
+        listView.isVerticalScrollBarEnabled = true
     }
 
     private fun compactProgressStage(activity: Activity) {

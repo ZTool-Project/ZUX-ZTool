@@ -197,7 +197,7 @@ internal fun computeOemDialogBounds(
     val marginVDp = if (availHeightDp < 480f) 16f else 24f
     val maxWidthDp = if (isLandscape) 460f else 420f
     val heightRatio = if (isLandscape) 0.86f else 0.78f
-    val maxHeightCapDp = 620f
+    val maxHeightCapDp = 780f
 
     val minCardWidthPx = (240f * safeDensity).toInt()
     val minCardHeightPx = (200f * safeDensity).toInt()
