@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -65,7 +66,9 @@ import com.qimian233.ztool.ui.components.collapseNavigationRailOnPointerDown
 import com.qimian233.ztool.ui.components.rememberZToolNavigationRailState
 import com.qimian233.ztool.ui.firstrun.FirstrunDisplayMode
 import com.qimian233.ztool.ui.firstrun.FirstrunAgreementRoute
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.ProvideZToolWindowLayout
+import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalEnableFloatingBottomBar
 import com.qimian233.ztool.ui.theme.LocalEnableFloatingBottomBarBlur
@@ -354,8 +357,10 @@ private fun MainTabletShell(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val ztoolThemeSpec = LocalZToolThemeSpec.current
+    val layoutSpec = LocalZToolLayoutSpec.current
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
     val useNavigationRail = isLandscape
+            && layoutSpec.tier >= Tier.Medium
             && !(ztoolThemeSpec.style == FrontendStyle.Miuix && enableFloatingBottomBar)
 
     val bottomBarBackdrop: LayerBackdrop? =
@@ -368,6 +373,19 @@ private fun MainTabletShell(
         } else {
             null
         }
+
+    // Hoist the NavHost across rail/bottom-bar branches so resizing preserves scroll and back stack.
+    val routeNavHost = remember(navController, themeSettings.predictiveBackGestureEnabled) {
+        movableContentOf<Modifier, Boolean> { hostModifier, useHorizontalAnimation ->
+            MainRouteNavHost(
+                useHorizontalAnimation = useHorizontalAnimation,
+                modifier = hostModifier,
+                navController = navController,
+                predictiveBackGestureEnabled = themeSettings.predictiveBackGestureEnabled,
+                onEnvironmentStateChanged = onEnvironmentStateChanged
+            )
+        }
+    }
 
     val searchOverlay = LocalSearchOverlayState.current
     if (useNavigationRail) {
@@ -385,13 +403,11 @@ private fun MainTabletShell(
                 Modifier
             }
 
-            MainRouteNavHost(
-                modifier = contentModifier
+            routeNavHost(
+                contentModifier
                     .fillMaxSize()
                     .collapseNavigationRailOnPointerDown(navigationRailState),
-                navController = navController,
-                predictiveBackGestureEnabled = themeSettings.predictiveBackGestureEnabled,
-                onEnvironmentStateChanged = onEnvironmentStateChanged
+                false
             )
             if (environmentReady) {
                 key(MainNavigationRailKey) {
@@ -422,14 +438,12 @@ private fun MainTabletShell(
                         top.yukonga.miuix.kmp.basic.Scaffold(
                             contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
                         ) { innerPadding ->
-                            MainRouteNavHost(useHorizontalAnimation = true,
-                                modifier = Modifier
+                            routeNavHost(
+                                Modifier
                                     .fillMaxSize()
                                     .padding(innerPadding)
                                     .let { if (bottomBarBackdrop != null) it.layerBackdrop(bottomBarBackdrop) else it },
-                                navController = navController,
-                                predictiveBackGestureEnabled = themeSettings.predictiveBackGestureEnabled,
-                                onEnvironmentStateChanged = onEnvironmentStateChanged
+                                true
                             )
                         }
                     }
@@ -471,12 +485,7 @@ private fun MainTabletShell(
                             bottomBar = bottomBar,
                             contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
                         ) { innerPadding ->
-                            MainRouteNavHost(useHorizontalAnimation = true,
-                                modifier = contentModifier.padding(innerPadding),
-                                navController = navController,
-                                predictiveBackGestureEnabled = themeSettings.predictiveBackGestureEnabled,
-                                onEnvironmentStateChanged = onEnvironmentStateChanged
-                            )
+                            routeNavHost(contentModifier.padding(innerPadding), true)
                         }
                     }
                     FrontendStyle.Material3Expressive -> {
@@ -484,19 +493,14 @@ private fun MainTabletShell(
                             bottomBar = bottomBar,
                             contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
                         ) { innerPadding ->
-                            MainRouteNavHost(useHorizontalAnimation = true,
-                                modifier = contentModifier.padding(innerPadding),
-                                navController = navController,
-                                predictiveBackGestureEnabled = themeSettings.predictiveBackGestureEnabled,
-                                onEnvironmentStateChanged = onEnvironmentStateChanged
-                            )
+                            routeNavHost(contentModifier.padding(innerPadding), true)
                         }
                     }
                 }
                 SearchScrim(state = searchOverlay, modifier = Modifier.fillMaxSize())
             }
         }
-}
+    }
 }
 
 @Composable
@@ -548,13 +552,14 @@ private fun MainNavigationBar(
             && enableFloatingBottomBar
             && bottomBarBackdrop != null
 
+    val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
     if (useFloating) {
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.BottomCenter
         ) {
             FloatingBottomBar(
-                modifier = Modifier.padding(bottom = 24.dp),
+                modifier = Modifier.padding(bottom = if (isNarrow) 16.dp else 24.dp),
                 selectedIndex = { MainRoute.entriesInOrder.indexOf(selectedRouteState.value) },
                 onSelected = { index ->
                     MainRoute.entriesInOrder.getOrNull(index)
@@ -563,11 +568,12 @@ private fun MainNavigationBar(
                 backdrop = bottomBarBackdrop,
                 tabsCount = MainRoute.entriesInOrder.size,
                 isBlurEnabled = enableFloatingBottomBarBlur,
+                compact = isNarrow,
             ) {
                 MainRoute.entriesInOrder.forEach { destination ->
                     FloatingBottomBarItem(
                         onClick = { onDestinationSelectedState.value(destination) },
-                        modifier = Modifier.defaultMinSize(minWidth = 96.dp)
+                        modifier = Modifier.defaultMinSize(minWidth = if (isNarrow) 56.dp else 96.dp)
                     ) {
                         MiuixIcon(
                             imageVector = ImageVector.vectorResource(destination.iconRes),
@@ -575,13 +581,15 @@ private fun MainNavigationBar(
                             tint = LocalZToolColorScheme.current.onSurface,
                             modifier = Modifier.size(22.dp)
                         )
-                        MiuixText(
-                            text = stringResource(destination.labelRes),
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = LocalZToolColorScheme.current.onSurface,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                        if (!isNarrow) {
+                            MiuixText(
+                                text = stringResource(destination.labelRes),
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = LocalZToolColorScheme.current.onSurface,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }

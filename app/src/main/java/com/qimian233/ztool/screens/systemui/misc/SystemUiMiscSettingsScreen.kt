@@ -5,9 +5,9 @@ import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -42,6 +42,8 @@ import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsUiState
 import com.qimian233.ztool.viewmodel.SystemUiMiscSettingsViewModel
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 
 @Composable
 fun SystemUiMiscSettingsRoute(
@@ -176,10 +178,10 @@ private fun SystemUiMiscSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = systemUiMiscSettingsSections(

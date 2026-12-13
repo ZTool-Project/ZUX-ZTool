@@ -11,12 +11,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -68,6 +68,8 @@ import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
 import com.qimian233.ztool.ui.components.ZToolFormatStyleEditor
 import com.qimian233.ztool.ui.components.ZToolFormatStyleToggle
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.components.ZToolQuickHelpDialog
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
@@ -331,10 +333,10 @@ private fun StatusBarSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = statusBarSettingsSections(
@@ -673,7 +675,6 @@ private fun statusBarSettingsSections(
                                     valueRange = 0.5f..10f,
                                     steps = 18,
                                     valueText = String.format(Locale.US, "%.1f s", state.networkSpeedRefreshInterval),
-                                    horizontalPadding = 24.dp,
                                     modifier = Modifier.padding(horizontal = 0.dp)
                                 )
                             },
@@ -700,7 +701,6 @@ private fun statusBarSettingsSections(
                                     valueRange = 0f..100f,
                                     steps = 19,
                                     valueText = String.format(Locale.US, "%.0f KB/s", state.networkSpeedHideThreshold),
-                                    horizontalPadding = 24.dp,
                                     modifier = Modifier.padding(horizontal = 0.dp)
                                 )
                             },

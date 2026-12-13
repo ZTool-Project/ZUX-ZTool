@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -63,6 +63,10 @@ import com.qimian233.ztool.ui.components.ZToolSettingLeadingAvatar
 import com.qimian233.ztool.ui.components.ZToolSettingLeadingIcon
 import com.qimian233.ztool.ui.components.ZToolSettingsSectionHeader
 import com.qimian233.ztool.ui.components.ZToolSwitchRow
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.firstrun.AgreementContentCard
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
@@ -222,15 +226,16 @@ private fun SettingsAboutScreen(
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
+            val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 32.dp, vertical = 32.dp)
+                    .zToolPagePadding()
             ) {
                 HighlightContainerMarker(registry = highlightRegistry)
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(if (isNarrow) 8.dp else 24.dp))
                 AboutHeaderCard(versionName, commitCount, commitHash)
                 Spacer(modifier = Modifier.height(16.dp))
                 AboutSectionCard(stringResource(R.string.page_settings_about_developers_title), DEVELOPER_PROFILES.size) { getModifier ->
@@ -493,7 +498,7 @@ internal fun AboutActionRow(
             modifier = modifier,
             leadingContent = if (leadingContent != null) {
                 { leadingContent() }
-            } else if (icon != null) {
+            } else if (icon != null && LocalZToolLayoutSpec.current.showLeadingIcon) {
                 { ZToolSettingLeadingIcon(icon = icon) }
             } else {
                 null

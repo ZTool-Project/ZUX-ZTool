@@ -41,6 +41,7 @@ import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolSearchField
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.showPlatformComposeDialog
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import java.util.concurrent.Executors
 
 object AppChooserDialog {
@@ -253,7 +254,11 @@ private fun AppChooserContent(
                 text = stringResource(R.string.common_app_search_page_selected_string, selectedPackages.size),
                 style = MaterialTheme.typography.labelMedium,
                 color = LocalZToolColorScheme.current.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp, start = 24.dp)
+                modifier = Modifier.padding(
+                    top = 8.dp,
+                    bottom = 4.dp,
+                    start = LocalZToolLayoutSpec.current.rowHorizontalPadding
+                )
             )
         }
     ) { app ->
@@ -284,7 +289,10 @@ private fun AppChooserRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onSelectedChange(!selected) }
-            .padding(horizontal = 24.dp, vertical = 10.dp),
+            .padding(
+                horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+                vertical = 10.dp
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         AndroidView(

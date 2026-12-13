@@ -19,6 +19,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalIsPlatformDialog
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
@@ -40,11 +44,12 @@ fun ZToolDialog(
     buttonArrangement: Int = DIALOG_BUTTON_HORIZONTAL_ARRANGEMENT
 ) {
     val isPlatformDialog = LocalIsPlatformDialog.current
+    val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
 
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         val miuixContent = @Composable {
             Column(
-                modifier = Modifier.padding(24.dp)
+                modifier = Modifier.padding(if (isNarrow) 20.dp else 24.dp)
             ) {
                 if (title != null) {
                     ProvideTextStyle(MiuixTheme.textStyles.title4.copy(fontWeight = FontWeight.Medium)) {
@@ -131,16 +136,16 @@ fun ZToolDialog(
             // compresses the trailing buttons. Render the same surface in a platform window
             // capped at 560.dp, using a weighted text slot so tall or scrollable bodies
             // receive finite height bounds without compressing trailing buttons.
-            androidx.compose.ui.window.Dialog(
+            Dialog(
                 onDismissRequest = onDismissRequest,
-                properties = androidx.compose.ui.window.DialogProperties(
+                properties = DialogProperties(
                     usePlatformDefaultWidth = false
                 )
             ) {
                 MiuixSurface(
                     modifier = Modifier
-                        .widthIn(max = 560.dp)
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                        .padding(horizontal = if (isNarrow) 16.dp else 20.dp, vertical = 16.dp)
+                        .widthIn(max = 560.dp),
                     color = LocalZToolColorScheme.current.surfaceContainerHigh,
                     shape = RoundedCornerShape(24.dp)
                 ) {
@@ -154,12 +159,20 @@ fun ZToolDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
+        modifier = if (isPlatformDialog) {
+            Modifier
+        } else {
+            Modifier
+                .padding(horizontal = if (isNarrow) 16.dp else 24.dp, vertical = 16.dp)
+                .widthIn(max = 560.dp)
+        },
         title = title,
         text = text,
         dismissButton = dismissButton,
         containerColor = LocalZToolColorScheme.current.surface,
         titleContentColor = LocalZToolColorScheme.current.onSurface,
-        textContentColor = LocalZToolColorScheme.current.onSurfaceVariant
+        textContentColor = LocalZToolColorScheme.current.onSurfaceVariant,
+        properties = DialogProperties(usePlatformDefaultWidth = !isPlatformDialog && !isNarrow)
     )
 }
 

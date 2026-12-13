@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +26,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.qimian233.ztool.R
 import com.qimian233.ztool.ui.icons.ZToolIcons
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
@@ -60,29 +63,56 @@ fun ZToolFormatStyleEditor(
     modifier: Modifier = Modifier,
     styleNotice: String? = null
 ) {
+    val layoutSpec = LocalZToolLayoutSpec.current
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .padding(horizontal = layoutSpec.rowHorizontalPadding, vertical = 8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (layoutSpec.tier == Tier.Narrow) {
             ZToolOutlinedTextField(
                 value = format,
                 onValueChange = onFormatChanged,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 label = formatLabel,
                 singleLine = true
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            ZToolButton(onClick = onSaveFormat) {
-                Text(stringResource(R.string.system_ui_common_save))
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            ZToolButton(
-                onClick = onShowFormatHelp,
-                isPrimary = false
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.system_ui_common_tooltip_content_description))
+                ZToolButton(
+                    onClick = onShowFormatHelp,
+                    isPrimary = false
+                ) {
+                    Text(stringResource(R.string.system_ui_common_tooltip_content_description))
+                }
+                ZToolButton(onClick = onSaveFormat) {
+                    Text(stringResource(R.string.system_ui_common_save))
+                }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ZToolOutlinedTextField(
+                    value = format,
+                    onValueChange = onFormatChanged,
+                    modifier = Modifier.weight(1f),
+                    label = formatLabel,
+                    singleLine = true
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                ZToolButton(onClick = onSaveFormat) {
+                    Text(stringResource(R.string.system_ui_common_save))
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                ZToolButton(
+                    onClick = onShowFormatHelp,
+                    isPrimary = false
+                ) {
+                    Text(stringResource(R.string.system_ui_common_tooltip_content_description))
+                }
             }
         }
         if (previewFormattedText != null) {

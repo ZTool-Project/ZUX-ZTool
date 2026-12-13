@@ -45,6 +45,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
@@ -57,6 +59,7 @@ import top.yukonga.miuix.kmp.basic.NavigationBarItem as MiuixNavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail as MiuixNavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem as MiuixNavigationRailItem
 import top.yukonga.miuix.kmp.basic.ScrollBehavior as MiuixScrollBehaviorType
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar as MiuixSmallTopAppBar
 import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 
 private val LocalMiuixNavigationRowScope = staticCompositionLocalOf<RowScope?> { null }
@@ -163,21 +166,42 @@ fun ZToolTopAppBar(
     actions: @Composable RowScope.() -> Unit = {},
     addNavIcon : Boolean = true
 ) {
+    val layoutSpec = LocalZToolLayoutSpec.current
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
-        if (addNavIcon) {
+        val scrollBehavior = LocalMiuixTopAppBarScrollBehavior.current
+        if (layoutSpec.tier == Tier.Narrow) {
+            if (addNavIcon) {
+                MiuixSmallTopAppBar(
+                    title = title,
+                    modifier = modifier,
+                    navigationIcon = navigationIcon,
+                    actions = actions,
+                    scrollBehavior = scrollBehavior,
+                )
+            } else {
+                MiuixSmallTopAppBar(
+                    title = title,
+                    modifier = modifier,
+                    actions = actions,
+                    scrollBehavior = scrollBehavior,
+                )
+            }
+        } else if (addNavIcon) {
             MiuixTopAppBar(
                 title = title,
                 modifier = modifier,
+                titlePadding = layoutSpec.pageHorizontalPadding,
                 navigationIcon = navigationIcon,
                 actions = actions,
-                scrollBehavior = LocalMiuixTopAppBarScrollBehavior.current,
+                scrollBehavior = scrollBehavior,
             )
         } else {
             MiuixTopAppBar(
                 title = title,
                 modifier = modifier,
+                titlePadding = layoutSpec.pageHorizontalPadding,
                 actions = actions,
-                scrollBehavior = LocalMiuixTopAppBarScrollBehavior.current,
+                scrollBehavior = scrollBehavior,
             )
         }
 

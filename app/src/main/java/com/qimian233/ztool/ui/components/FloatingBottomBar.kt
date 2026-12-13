@@ -182,8 +182,12 @@ fun FloatingBottomBar(
     backdrop: Backdrop,
     tabsCount: Int,
     isBlurEnabled: Boolean = true,
+    compact: Boolean = false,
     content: @Composable RowScope.() -> Unit
 ) {
+    val itemSpacingDp = if (compact) 16.dp else 32.dp
+    val horizontalPaddingDp = if (compact) 12.dp else 16.dp
+    val verticalPaddingDp = if (compact) 12.dp else 16.dp
     val isInDark = isSystemInDarkTheme()
     val pillShape = remember { CircleShape }
     val accentColor = LocalZToolColorScheme.current.primary
@@ -199,7 +203,7 @@ fun FloatingBottomBar(
 
     val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
-    val itemSpacingPx = with(density) { 32.dp.toPx() }
+    val itemSpacingPx = with(density) { itemSpacingDp.toPx() }
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
 
@@ -227,7 +231,7 @@ fun FloatingBottomBar(
 
     val holder = remember { DampedDragAnimationHolder() }
 
-    val dampedDragAnimation = remember(animationScope, tabsCount, density, isLtr) {
+    val dampedDragAnimation = remember(animationScope, tabsCount, density, isLtr, itemSpacingPx) {
         DampedDragAnimation(
             animationScope = animationScope,
             initialValue = selectedIndex().toFloat(),
@@ -282,7 +286,7 @@ fun FloatingBottomBar(
         }
     }
 
-    val interactiveHighlight = remember(animationScope, tabWidthPx) {
+    val interactiveHighlight = remember(animationScope, tabWidthPx, itemSpacingPx) {
         InteractiveHighlight(
             animationScope = animationScope,
             position = { size, _ ->
@@ -300,7 +304,7 @@ fun FloatingBottomBar(
 
     val combinedBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
 
-    val rowHeight = 80.dp
+    val rowHeight = if (compact) 64.dp else 80.dp
     val elementHeight = rowHeight - 8.dp
 
     Box(
@@ -311,7 +315,7 @@ fun FloatingBottomBar(
             Modifier
                 .onGloballyPositioned { coords ->
                     totalWidthPx = coords.size.width.toFloat()
-                    val outerPx = with(density) { 32.dp.toPx() }
+                    val outerPx = with(density) { (horizontalPaddingDp * 2).toPx() }
                     val contentWidthPx = totalWidthPx - outerPx
                     val gapsPx = (tabsCount - 1).coerceAtLeast(0) * itemSpacingPx
                     tabWidthPx = ((contentWidthPx - gapsPx) / tabsCount).coerceAtLeast(0f)
@@ -358,8 +362,8 @@ fun FloatingBottomBar(
                 )
                 .then(if (isBlurEnabled) interactiveHighlight.modifier else Modifier)
                 .height(rowHeight)
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(32.dp),
+                .padding(horizontal = horizontalPaddingDp, vertical = verticalPaddingDp),
+            horizontalArrangement = Arrangement.spacedBy(itemSpacingDp),
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )
@@ -391,9 +395,9 @@ fun FloatingBottomBar(
                         )
                         .then(interactiveHighlight.modifier)
                         .height(elementHeight)
-                        .padding(16.dp)
+                        .padding(horizontal = horizontalPaddingDp, vertical = verticalPaddingDp)
                         .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
-                    horizontalArrangement = Arrangement.spacedBy(32.dp),
+                    horizontalArrangement = Arrangement.spacedBy(itemSpacingDp),
                     verticalAlignment = Alignment.CenterVertically,
                     content = content
                 )
@@ -401,7 +405,7 @@ fun FloatingBottomBar(
         }
 
         if (tabWidthPx > 0f) {
-            val paddingPx = with(density) { 16.dp.toPx() }
+            val paddingPx = with(density) { horizontalPaddingDp.toPx() }
             val fullIndicatorWidthPx = tabWidthPx + 2f * paddingPx
             val fullIndicatorWidthDp = with(density) { fullIndicatorWidthPx.toDp() }
             if (isBlurEnabled) {

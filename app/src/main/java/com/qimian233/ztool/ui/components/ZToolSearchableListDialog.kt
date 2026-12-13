@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.R
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 
 /** Dialog with a search bar and filtered scrollable list for single- or multi-select pickers. */
 @Composable
@@ -55,11 +56,12 @@ fun <T> ZToolSearchableListDialog(
             null
         },
         text = {
+            val rowHorizontalPadding = LocalZToolLayoutSpec.current.rowHorizontalPadding
             Column(modifier = Modifier.fillMaxWidth()) {
                 ZToolSearchField(
                     state = queryState,
                     placeholder = searchPlaceholder,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+                    modifier = Modifier.padding(horizontal = rowHorizontalPadding, vertical = 16.dp)
                 )
 
                 headerContent?.invoke()
@@ -69,7 +71,7 @@ fun <T> ZToolSearchableListDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 120.dp, max = 360.dp)
-                            .padding(horizontal = 24.dp, vertical = 16.dp),
+                            .padding(horizontal = rowHorizontalPadding, vertical = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(

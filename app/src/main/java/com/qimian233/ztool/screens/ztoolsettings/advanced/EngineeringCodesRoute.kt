@@ -1,9 +1,10 @@
 package com.qimian233.ztool.screens.ztoolsettings.advanced
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
@@ -28,6 +29,9 @@ import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 
 /**
  * Sub-screen of the Advanced options page: opens Lenovo engineering screens
@@ -68,11 +72,15 @@ fun EngineeringCodesRoute(
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
+            val layoutSpec = LocalZToolLayoutSpec.current
             LazyColumn(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap(),
+                contentPadding = PaddingValues(
+                    horizontal = layoutSpec.pageHorizontalPadding,
+                    vertical = if (layoutSpec.tier == Tier.Narrow) 16.dp else 24.dp
+                )
             ) {
                 item {
                     ZToolSettingsList(

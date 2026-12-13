@@ -2,6 +2,9 @@ package com.qimian233.ztool.ui.layout
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -132,5 +135,29 @@ fun ProvideZToolWindowLayout(
         CompositionLocalProvider(LocalZToolLayoutSpec provides spec) {
             content()
         }
+    }
+}
+
+/** Applies adaptive page-level horizontal and vertical padding from [LocalZToolLayoutSpec]. */
+@Composable
+fun Modifier.zToolPagePadding(vertical: Dp? = null): Modifier {
+    val spec = LocalZToolLayoutSpec.current
+    val resolvedVertical = vertical ?: if (spec.tier == Tier.Narrow) 16.dp else 24.dp
+    return this.padding(horizontal = spec.pageHorizontalPadding, vertical = resolvedVertical)
+}
+
+/** Caps a centered page column to [ZToolLayoutSpec.contentMaxWidth] before `fillMaxWidth`. */
+@Composable
+fun Modifier.zToolContentWidthCap(fallbackMax: Dp = 960.dp): Modifier {
+    val spec = LocalZToolLayoutSpec.current
+    val maxOuterWidth = if (spec.contentMaxWidth != Dp.Unspecified) {
+        spec.contentMaxWidth + spec.pageHorizontalPadding * 2
+    } else {
+        fallbackMax
+    }
+    return if (maxOuterWidth != Dp.Unspecified) {
+        this.widthIn(max = maxOuterWidth).fillMaxWidth()
+    } else {
+        this.fillMaxWidth()
     }
 }

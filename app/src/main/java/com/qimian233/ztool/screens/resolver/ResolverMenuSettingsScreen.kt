@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -60,6 +60,9 @@ import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.icons.ZToolIcons
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.viewmodel.ResolverDialogKind
 import com.qimian233.ztool.viewmodel.ResolverMenuSettingsUiState
 import com.qimian233.ztool.viewmodel.ResolverMenuSettingsViewModel
@@ -198,10 +201,10 @@ private fun ResolverMenuSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = resolverSettingsSections(
@@ -561,7 +564,10 @@ private fun BlockedPickerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { wholePackageMode = !wholePackageMode }
-                    .padding(horizontal = 24.dp, vertical = 4.dp),
+                    .padding(
+                        horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+                        vertical = 4.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -776,7 +782,10 @@ private fun OrderedPinnedManagerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { wholePackageMode = !wholePackageMode }
-                        .padding(horizontal = 24.dp, vertical = 4.dp),
+                        .padding(
+                            horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+                            vertical = 4.dp
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -844,7 +853,10 @@ private fun CandidatePickerRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 10.dp),
+            .padding(
+                horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+                vertical = 10.dp
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {

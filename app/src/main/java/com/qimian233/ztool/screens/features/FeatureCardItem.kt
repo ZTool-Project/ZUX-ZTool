@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,8 @@ import com.qimian233.ztool.data.features.FeatureCard
 import com.qimian233.ztool.data.features.FeatureIconLoader
 import com.qimian233.ztool.data.features.FeatureIconSource
 import com.qimian233.ztool.ui.components.ZToolCard
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -61,18 +64,19 @@ internal fun FeatureCardItem(
     modifier: Modifier = Modifier
 ) {
     val card = state.card
+    val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
     ZToolCard(
         modifier = modifier
             .fillMaxWidth()
-            .height(FeatureCardHeight)
+            .heightIn(min = FeatureCardHeight)
             .clickable(onClick = onClick),
         containerColor = LocalZToolColorScheme.current.surfaceContainer
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight()
-                .padding(20.dp),
+                .heightIn(min = FeatureCardHeight)
+                .padding(horizontal = if (isNarrow) 16.dp else 20.dp, vertical = if (isNarrow) 16.dp else 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CardIcon(
@@ -80,13 +84,13 @@ internal fun FeatureCardItem(
                 iconCache = iconCache,
                 contentDescription = stringResource(card.nameRes)
             )
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(if (isNarrow) 12.dp else 16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(card.nameRes),
                     style = MaterialTheme.typography.titleMedium,
                     color = LocalZToolColorScheme.current.onSurface,
-                    maxLines = 1,
+                    maxLines = if (isNarrow) 2 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(4.dp))

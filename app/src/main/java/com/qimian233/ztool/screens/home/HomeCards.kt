@@ -9,6 +9,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -42,6 +44,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.BuildConfig
 import com.qimian233.ztool.R
@@ -51,6 +54,10 @@ import com.qimian233.ztool.ui.components.ZToolButton
 import com.qimian233.ztool.ui.components.ZToolCard
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.moduleStatusPalette
 import com.qimian233.ztool.viewmodel.HomeUiState
@@ -76,28 +83,27 @@ import com.qimian233.ztool.viewmodel.UpdateInfo
  */
 internal val HomeCardGutter = 8.dp
 
-/** Applies [HomeCardGutter] around a full-width home card surface. */
-internal fun Modifier.homeCardGutter(): Modifier = this.padding(horizontal = HomeCardGutter)
+/** Resolves the adaptive horizontal gutter around full-width home cards. */
+@Composable
+internal fun homeCardGutterDp(): Dp =
+    if (LocalZToolLayoutSpec.current.tier <= Tier.Compact) 0.dp else HomeCardGutter
+
+/** Applies adaptive card gutter around a full-width home card surface. */
+@Composable
+internal fun Modifier.homeCardGutter(): Modifier = this.padding(horizontal = homeCardGutterDp())
 
 /**
  * Container of the home card column. The width cap and the paddings are part of the
  * geometry, so every mirrored rendering (the home screen and the preview) must use
  * this exact chain — a card rendered through any other container cannot be compared
  * with the home page.
- *
- * The cap is applied *before* `fillMaxWidth`: the other order locks min/max to the
- * page width first, after which `widthIn` can only lower the maximum and the cap
- * silently stops binding. With this order the column is capped and centered by the
- * surrounding [com.qimian233.ztool.ui.components.ZToolPageSurface] in both frontend
- * styles, so no style branch is needed here.
  */
 @Composable
 internal fun Modifier.homeCardColumn(): Modifier = this
     .fillMaxHeight()
-    .widthIn(max = 1120.dp)
-    .fillMaxWidth()
+    .zToolContentWidthCap(fallbackMax = 1120.dp)
     .verticalScroll(rememberScrollState())
-    .padding(horizontal = 32.dp, vertical = 32.dp)
+    .zToolPagePadding()
 
 /**
  * The card column of the home page, in home-screen order. Callers only have to supply
@@ -112,9 +118,10 @@ internal fun HomeCardStack(
     onOpenUpdate: (String) -> Unit,
     onRefreshEnvironment: () -> Unit
 ) {
+    val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
     Column(modifier = Modifier.homeCardColumn()) {
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(if (isNarrow) 8.dp else 24.dp))
 
         if (!state.isZuxOsDevice && !state.isNonZuxOsWarningDismissed) {
             NonZuxOsCard(onDismiss = onDismissNonZuxOsWarning)
@@ -313,6 +320,7 @@ internal fun UpdateCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ModuleStatusCard(
     state: HomeUiState,
@@ -359,7 +367,11 @@ internal fun ModuleStatusCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = statusText,
                             style = MaterialTheme.typography.titleMedium,
@@ -367,7 +379,6 @@ internal fun ModuleStatusCard(
                             color = palette.content
                         )
                         if (state.apiVersion > 0) {
-                            Spacer(modifier = Modifier.width(8.dp))
                             ApiVersionBadge(
                                 apiVersion = state.apiVersion,
                                 colorOnContainer = palette.content
@@ -508,7 +519,7 @@ private fun SystemInfoCard(state: HomeUiState) {
             )
         ),
         // Same gutter as the cards above it, so the rows line up with their edges.
-        gutter = HomeCardGutter
+        gutter = homeCardGutterDp()
     )
 }
 

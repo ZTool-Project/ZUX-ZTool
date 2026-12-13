@@ -14,11 +14,11 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.geometry.CornerRadius
@@ -68,6 +68,9 @@ import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.components.showPlatformComposeDialog
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
@@ -614,10 +617,10 @@ private fun FreeformHubSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = freeformHubSections(
@@ -778,7 +781,10 @@ private fun freeformHubSections(
                                             text = stringResource(R.string.settings_zui_force_config_summary),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = LocalZToolColorScheme.current.onSurfaceVariant,
-                                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                                            modifier = Modifier.padding(
+                                                horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+                                                vertical = 8.dp
+                                            )
                                         )
                                     }
                                 )
@@ -795,7 +801,7 @@ private fun freeformHubSections(
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = LocalZToolColorScheme.current.onSurfaceVariant,
                                                 modifier = Modifier.padding(
-                                                    horizontal = 24.dp,
+                                                    horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
                                                     vertical = 8.dp
                                                 )
                                             )
@@ -888,7 +894,7 @@ private fun freeformHubSections(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = LocalZToolColorScheme.current.onSurfaceVariant,
                                             modifier = Modifier.padding(
-                                                horizontal = 24.dp,
+                                                horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
                                                 vertical = 8.dp
                                             )
                                         )
@@ -1307,7 +1313,10 @@ private fun FreeformSwipeTriggerPreview(
     val zoneColor = MaterialTheme.colorScheme.primary
 
     Column(
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp)
+        modifier = Modifier.padding(
+            horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+            vertical = 10.dp
+        )
     ) {
         Canvas(modifier = Modifier.size(width = 160.dp, height = 104.dp)) {
             val radius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
@@ -1416,7 +1425,10 @@ private fun FreeformFullscreenPreview(
         ),
         style = MaterialTheme.typography.bodySmall,
         color = LocalZToolColorScheme.current.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+        modifier = Modifier.padding(
+            horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+            vertical = 8.dp
+        )
     )
 }
 

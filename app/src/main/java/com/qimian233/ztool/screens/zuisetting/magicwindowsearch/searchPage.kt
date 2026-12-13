@@ -7,12 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -51,6 +51,9 @@ import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSearchField
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.viewmodel.SearchPageUiState
 import com.qimian233.ztool.viewmodel.SearchPageViewModel
 
@@ -143,9 +146,9 @@ private fun SearchPageScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
+                    .zToolPagePadding(vertical = 16.dp)
             ) {
                 SearchCard(
                     tipsText = state.tipsText,
@@ -185,9 +188,10 @@ private fun SearchCard(
         onKeywordChanged(keywordState.text.toString())
         onSearch()
     }
+    val rowHorizontalPadding = LocalZToolLayoutSpec.current.rowHorizontalPadding
     ZToolCard(modifier = Modifier.fillMaxWidth()) {
         Column {
-            Column(modifier = Modifier.padding(start = 24.dp, top = 16.dp)) {
+            Column(modifier = Modifier.padding(start = rowHorizontalPadding, top = 16.dp, end = rowHorizontalPadding)) {
                 Text(
                     text = stringResource(R.string.settings_find_rules),
                     style = MaterialTheme.typography.titleLarge,
@@ -205,7 +209,7 @@ private fun SearchCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                    .padding(horizontal = rowHorizontalPadding, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ZToolSearchField(

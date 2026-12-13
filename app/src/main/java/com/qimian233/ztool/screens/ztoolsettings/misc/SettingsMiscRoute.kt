@@ -10,6 +10,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -66,6 +66,9 @@ import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTextInputRow
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
@@ -289,10 +292,10 @@ private fun SettingsMiscScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     highlightRegistry = highlightRegistry,
@@ -518,10 +521,11 @@ private fun FirmwareContent(
         Toast.makeText(context, toastRes, Toast.LENGTH_SHORT).show()
     }
 
+    val rowHorizontalPadding = LocalZToolLayoutSpec.current.rowHorizontalPadding
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = rowHorizontalPadding, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -538,10 +542,7 @@ private fun FirmwareContent(
                 ZToolTextInputRow(
                     value = sn,
                     onValueChange = onSnChanged,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .widthIn(720.dp),
+                    modifier = Modifier.weight(1f),
                     label = if (currentSn.isNotEmpty() && currentSn != stringResource(R.string.system_update_loading_ellipsis)) {
                         stringResource(R.string.system_update_sn_current_machine_hint, currentSn)
                     } else {
@@ -550,7 +551,7 @@ private fun FirmwareContent(
                     singleLine = true,
                     horizontalPadding = 0.dp
                 )
-                Spacer(modifier = Modifier.width(32.dp))
+                Spacer(modifier = Modifier.width(12.dp))
                 ZToolButton(
                     onClick = onFetch,
                     enabled = !isFetching,
@@ -564,7 +565,7 @@ private fun FirmwareContent(
 
             if (result != null) {
                 Spacer(modifier = Modifier.height(16.dp))
-                HorizontalDivider(modifier = Modifier.padding(start = 24.dp, end = 24.dp))
+                HorizontalDivider(modifier = Modifier.padding(horizontal = rowHorizontalPadding))
                 Spacer(modifier = Modifier.height(16.dp))
                 ResultText(
                     title = stringResource(R.string.system_update_pc_flash_firmware_fetch_result),
@@ -663,7 +664,7 @@ private fun OtaChangelogOnlineFetchContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .padding(horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding, vertical = 16.dp)
     ) {
         Text(
             text = stringResource(R.string.page_settings_misc_ota_changelog_online_fetch_summary),
