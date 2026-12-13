@@ -598,7 +598,10 @@ class PackageInstallerOemDialogHook : AppHookModule() {
                 if (child in liftedSet) continue
                 val lp = child.layoutParams as? RelativeLayout.LayoutParams ?: continue
                 val aboveTarget = lp.rules[RelativeLayout.ABOVE]
-                if (aboveTarget != 0 && aboveTarget in liftedIds) {
+                val alignTopTarget = lp.rules[RelativeLayout.ALIGN_TOP]
+                if ((aboveTarget != 0 && aboveTarget in liftedIds) ||
+                    (alignTopTarget != 0 && alignTopTarget in liftedIds)
+                ) {
                     val name = resolveEntryName(resources, child.id)
                     if (name in liftableAboveNames || isThinDivider(child)) {
                         liftedSet += child
@@ -653,6 +656,10 @@ class PackageInstallerOemDialogHook : AppHookModule() {
             if (aboveId != 0 && aboveId in liftedIds) {
                 lp.removeRule(RelativeLayout.ABOVE)
             }
+            val alignTopId = lp.rules[RelativeLayout.ALIGN_TOP]
+            if (alignTopId != 0 && alignTopId in liftedIds) {
+                lp.removeRule(RelativeLayout.ALIGN_TOP)
+            }
             val name = resolveEntryName(resources, remaining.id)
             if (lp.height == ViewGroup.LayoutParams.MATCH_PARENT && (name in contentContainers || remaining is ViewGroup)) {
                 lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -660,12 +667,44 @@ class PackageInstallerOemDialogHook : AppHookModule() {
             remaining.layoutParams = lp
         }
 
-        if (isHorizontalSplitRelativeLayout(hostRoot, resources)) {
-            val flattened = buildFlattenedHorizontalSplitChildren(activity, hostRoot, resources)
+        val remainingChildren = (0 until hostRoot.childCount).map { hostRoot.getChildAt(it) }
+        val hasNestedSplit = remainingChildren.any {
+            it is RelativeLayout && isHorizontalSplitRelativeLayout(it, resources)
+        }
+        if (isHorizontalSplitRelativeLayout(hostRoot, resources) || hasNestedSplit) {
             return LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                for ((flattenedView, flattenedLp) in flattened) {
-                    addView(flattenedView, flattenedLp)
+                if (isHorizontalSplitRelativeLayout(hostRoot, resources)) {
+                    for ((flattenedView, flattenedLp) in buildFlattenedHorizontalSplitChildren(activity, hostRoot, resources)) {
+                        addView(flattenedView, flattenedLp)
+                    }
+                } else {
+                    for (remaining in remainingChildren) {
+                        hostRoot.removeView(remaining)
+                        if (remaining is RelativeLayout && isHorizontalSplitRelativeLayout(remaining, resources)) {
+                            for ((flattenedView, flattenedLp) in buildFlattenedHorizontalSplitChildren(activity, remaining, resources)) {
+                                addView(flattenedView, flattenedLp)
+                            }
+                        } else if (isThinDivider(remaining)) {
+                            addView(
+                                remaining,
+                                LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    remaining.layoutParams?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    0f,
+                                ),
+                            )
+                        } else {
+                            addView(
+                                remaining,
+                                LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    0f,
+                                ),
+                            )
+                        }
+                    }
                 }
                 for (child in liftedList) {
                     addView(child, savedLayoutParams.getValue(child))
@@ -784,7 +823,7 @@ class PackageInstallerOemDialogHook : AppHookModule() {
                         nestedLp.height = ViewGroup.LayoutParams.WRAP_CONTENT
                         changed = true
                     }
-                    if (nestedLp.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                    if (nested is ViewGroup && nestedLp.width != ViewGroup.LayoutParams.MATCH_PARENT) {
                         nestedLp.width = ViewGroup.LayoutParams.MATCH_PARENT
                         changed = true
                     }
@@ -831,7 +870,10 @@ class PackageInstallerOemDialogHook : AppHookModule() {
             }
             for (other in remaining) {
                 val otherLp = other.layoutParams as? RelativeLayout.LayoutParams ?: continue
-                if (otherLp.rules[RelativeLayout.ABOVE] == view.id && view.id != View.NO_ID) {
+                if (view.id != View.NO_ID &&
+                    (otherLp.rules[RelativeLayout.ABOVE] == view.id ||
+                        otherLp.rules[RelativeLayout.ALIGN_TOP] == view.id)
+                ) {
                     visit(other)
                 }
             }
@@ -1084,6 +1126,17 @@ class PackageInstallerOemDialogHook : AppHookModule() {
             clampBottomMargin(parent, maxBottom, clampBottom)
             clampPaddingTopBottom(parent, clampTop, clampBottom)
         }
+        findViewByEntryName(activity, "center_text")?.let { centerText ->
+            val minPadBottom = dp(activity, 20)
+            if (centerText.paddingBottom < minPadBottom) {
+                centerText.setPadding(
+                    centerText.paddingLeft,
+                    centerText.paddingTop,
+                    centerText.paddingRight,
+                    minPadBottom,
+                )
+            }
+        }
         requestCardRelayout(activity)
     }
 
@@ -1093,6 +1146,16 @@ class PackageInstallerOemDialogHook : AppHookModule() {
         for (entryName in listOf("delApkLayout", "recommendapp_layout")) {
             findViewByEntryName(activity, entryName)?.let {
                 clampTopMargin(it, maxTop, clampTop)
+            }
+        }
+        val delApkLayout = findViewByEntryName(activity, "delApkLayout")
+        val recommendLayout = findViewByEntryName(activity, "recommendapp_layout")
+        if (delApkLayout != null && recommendLayout?.visibility != View.VISIBLE) {
+            val lp = delApkLayout.layoutParams as? ViewGroup.MarginLayoutParams
+            val minBottomMargin = dp(activity, 12)
+            if (lp != null && lp.bottomMargin < minBottomMargin) {
+                lp.bottomMargin = minBottomMargin
+                delApkLayout.layoutParams = lp
             }
         }
         requestCardRelayout(activity)
@@ -1108,6 +1171,17 @@ class PackageInstallerOemDialogHook : AppHookModule() {
         )) {
             findViewByEntryName(activity, entryName)?.let {
                 clampTopMargin(it, maxTop, clampTop)
+            }
+        }
+        findViewByEntryName(activity, "center_fail_text")?.let { failText ->
+            val minPadBottom = dp(activity, 16)
+            if (failText.paddingBottom < minPadBottom) {
+                failText.setPadding(
+                    failText.paddingLeft,
+                    failText.paddingTop,
+                    failText.paddingRight,
+                    minPadBottom,
+                )
             }
         }
         requestCardRelayout(activity)
