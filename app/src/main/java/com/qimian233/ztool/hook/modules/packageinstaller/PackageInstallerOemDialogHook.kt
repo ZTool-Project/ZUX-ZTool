@@ -756,7 +756,9 @@ class PackageInstallerOemDialogHook : AppHookModule() {
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             Gravity.TOP or Gravity.END,
-                        ),
+                        ).apply {
+                            topMargin = dp(activity, 16)
+                        },
                     )
                 }
             } else {
@@ -894,8 +896,13 @@ class PackageInstallerOemDialogHook : AppHookModule() {
             }
         }
 
-        findViewByEntryName(activity, "safeInstallSettingContainer")?.let {
-            clampTopMargin(it, maxIconTop, maxIconTop)
+        findViewByEntryName(activity, "safeInstallSettingContainer")?.let { container ->
+            val lp = container.layoutParams as? ViewGroup.MarginLayoutParams
+            val targetTop = dp(activity, 16)
+            if (lp != null && lp.topMargin != targetTop) {
+                lp.topMargin = targetTop
+                container.layoutParams = lp
+            }
         }
 
         val detailsTagView = activity.window?.decorView?.findViewWithTag<View>(APP_DETAILS_VIEW_TAG)
