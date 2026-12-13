@@ -172,3 +172,53 @@ internal fun remapV2ButtonTextColor(
     currentColor == host.primary && host.primary != dark.primary -> dark.primary
     else -> currentColor
 }
+
+internal data class OemDialogBounds(
+    val cardWidthPx: Int,
+    val maxCardHeightPx: Int,
+)
+
+internal fun isOemDialogStyleActive(nativeStyle: Boolean, oemDialogStyle: Boolean): Boolean =
+    !nativeStyle && oemDialogStyle
+
+internal fun computeOemDialogBounds(
+    availableWidthPx: Int,
+    availableHeightPx: Int,
+    density: Float,
+): OemDialogBounds {
+    val safeDensity = density.coerceAtLeast(0.5f)
+    val safeAvailW = availableWidthPx.coerceAtLeast(0)
+    val safeAvailH = availableHeightPx.coerceAtLeast(0)
+    val isLandscape = safeAvailW > safeAvailH
+    val availWidthDp = safeAvailW / safeDensity
+    val availHeightDp = safeAvailH / safeDensity
+
+    val marginHDp = if (availWidthDp < 360f) 16f else 24f
+    val marginVDp = if (availHeightDp < 480f) 16f else 24f
+    val maxWidthDp = if (isLandscape) 460f else 420f
+    val heightRatio = if (isLandscape) 0.86f else 0.78f
+    val maxHeightCapDp = 620f
+
+    val minCardWidthPx = (240f * safeDensity).toInt()
+    val minCardHeightPx = (200f * safeDensity).toInt()
+    val marginHPx = (marginHDp * safeDensity).toInt()
+    val marginVPx = (marginVDp * safeDensity).toInt()
+    val maxWidthPx = (maxWidthDp * safeDensity).toInt()
+    val maxHeightCapPx = (maxHeightCapDp * safeDensity).toInt()
+
+    val cardWidthPx = minOf(
+        (safeAvailW - marginHPx * 2).coerceAtLeast(minCardWidthPx),
+        maxWidthPx,
+    ).coerceAtMost(safeAvailW)
+
+    val ratioCapPx = (safeAvailH * heightRatio).toInt()
+    val safeMaxH = (safeAvailH - marginVPx * 2).coerceAtLeast(minCardHeightPx)
+    val maxCardHeightPx = minOf(safeMaxH, ratioCapPx, maxHeightCapPx)
+        .coerceAtLeast(minOf(safeAvailH, minCardHeightPx))
+        .coerceAtMost(safeAvailH)
+
+    return OemDialogBounds(cardWidthPx = cardWidthPx, maxCardHeightPx = maxCardHeightPx)
+}
+
+internal fun clampCompactSpacingPx(currentPx: Int, maxAllowedPx: Int): Int =
+    if (currentPx > maxAllowedPx) maxAllowedPx else currentPx

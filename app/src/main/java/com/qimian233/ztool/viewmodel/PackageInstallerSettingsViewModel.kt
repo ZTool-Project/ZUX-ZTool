@@ -70,6 +70,11 @@ class PackageInstallerSettingsViewModel(
         repository.saveShowAppDetails(enabled)
     }
 
+    fun setOemDialogStyle(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(oemDialogStyle = enabled)
+        repository.saveOemDialogStyle(enabled)
+    }
+
     fun showRestartConfirmDialog() {
         _uiState.value = _uiState.value.copy(showRestartConfirmDialog = true)
     }
@@ -105,5 +110,6 @@ data class PackageInstallerSettingsUiState(
     val disableDeletePackage: Boolean = false,
     val lockDeleteCheckBox: Boolean = false,
     val showAppDetails: Boolean = false,
+    val oemDialogStyle: Boolean = false,
     val showRestartConfirmDialog: Boolean = false
 )

@@ -1,0 +1,867 @@
+package com.qimian233.ztool.hook.modules.packageinstaller
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.view.WindowInsets
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.RelativeLayout
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.hook.base.AppHookModule
+import io.github.libxposed.api.XposedInterface.Chain
+import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
+
+/** Wraps Lenovo OEM PackageInstaller `*Extra` screens in a bounded rounded dialog card. */
+@SuppressLint("PrivateApi", "DiscouragedApi")
+class PackageInstallerOemDialogHook : AppHookModule() {
+
+    @Volatile
+    private var installed = false
+
+    private val forcePhoneLayoutDepth = ThreadLocal.withInitial { 0 }
+
+    override fun getModuleName(): String = PreferenceKeys.PACKAGE_INSTALLER_OEM_DIALOG_STYLE.name
+
+    override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.PACKAGE_INSTALLER.packageName)
+
+    override fun isEnabled(): Boolean = runCatching {
+        val prefs = remotePreferences
+        isOemDialogStyleActive(
+            nativeStyle = prefs.getBoolean(
+                PreferenceKeys.PACKAGE_INSTALLER_STYLE_HOOK.name,
+                PreferenceKeys.PACKAGE_INSTALLER_STYLE_HOOK.default,
+            ),
+            oemDialogStyle = prefs.getBoolean(
+                PreferenceKeys.PACKAGE_INSTALLER_OEM_DIALOG_STYLE.name,
+                PreferenceKeys.PACKAGE_INSTALLER_OEM_DIALOG_STYLE.default,
+            ),
+        )
+    }.getOrDefault(false)
+
+    override fun handleLoadPackage(param: PackageLoadedParam) {
+        if (installed) return
+        val loader = param.defaultClassLoader
+        installUiUtilsHooks(loader)
+        installActivityExtraHooks(loader)
+        installSimpleExtraHook(
+            loader = loader,
+            className = CLASS_INSTALL_INSTALLING_EXTRA,
+            hookId = "pi_oem_dlg_installing_init",
+            dismissOnOutsideTap = false,
+            stageCompactor = ::compactProgressStage,
+        )
+        installSuccessExtraHooks(loader)
+        installSimpleExtraHook(
+            loader = loader,
+            className = CLASS_INSTALL_FAILED_EXTRA,
+            hookId = "pi_oem_dlg_failed_init",
+            dismissOnOutsideTap = true,
+            stageCompactor = ::compactFailedStage,
+        )
+        installPackageUtilHook(loader)
+        installed = true
+        logger.info("PackageInstaller OEM dialog sizing hooks installed")
+    }
+
+    private fun installUiUtilsHooks(loader: ClassLoader) {
+        runCatching {
+            val uiUtilsClass = loader.loadClass(CLASS_UI_UTILS)
+            hookWithId(findMethod(uiUtilsClass, "isPadDevice"), "pi_oem_dlg_is_pad") { chain ->
+                if (isEnabled() && (forcePhoneLayoutDepth.get() ?: 0) > 0) false else chain.proceed()
+            }
+            hookWithId(
+                findMethod(uiUtilsClass, "setStatusBarHeight", Activity::class.java, Int::class.javaPrimitiveType),
+                "pi_oem_dlg_status_bar_h",
+            ) { chain ->
+                if (isEnabled() && isTargetExtraActivity(chain.args.getOrNull(0))) null else chain.proceed()
+            }
+        }.onFailure {
+            logger.warn("UIUtils hooks unavailable: ${it.message}")
+        }
+    }
+
+    private fun installActivityExtraHooks(loader: ClassLoader) {
+        runCatching {
+            val cls = loader.loadClass(CLASS_ACTIVITY_EXTRA)
+            hookWithId(findMethod(cls, "extraView", Intent::class.java), "pi_oem_dlg_extra_view") { chain ->
+                val result = proceedWithPhoneLayoutIfEnabled(chain)
+                val activity = chain.thisObject as? Activity
+                if (activity != null && isEnabled()) {
+                    runCatching { wrapAndCompactActivity(activity, dismissOnOutsideTap = true) }
+                        .onFailure { logger.warn("extraView card wrap skipped: ${it.message}") }
+                }
+                result
+            }
+
+            val phoneLayoutStageMethods = listOf(
+                "showScanApp" to "pi_oem_dlg_show_scan",
+                "scanIsUnSafe" to "pi_oem_dlg_scan_unsafe",
+                "showResultIfFinish" to "pi_oem_dlg_show_result",
+                "startCustomInstallConfirm" to "pi_oem_dlg_custom_confirm",
+            )
+            for ((name, id) in phoneLayoutStageMethods) {
+                runCatching { findMethod(cls, name) }.getOrNull()?.let { method ->
+                    hookWithId(method, id) { chain ->
+                        val result = proceedWithPhoneLayoutIfEnabled(chain)
+                        val activity = chain.thisObject as? Activity
+                        if (activity != null && isEnabled()) {
+                            runCatching { compactDynamicContent(activity) }
+                                .onFailure { logger.warn("$name compaction skipped: ${it.message}") }
+                        }
+                        result
+                    }
+                }
+            }
+
+            runCatching { findMethod(cls, "refreshSafeInstallView", ViewGroup::class.java) }.getOrNull()?.let { m ->
+                hookWithId(m, "pi_oem_dlg_refresh_safe") { chain ->
+                    val result = chain.proceed()
+                    val activity = chain.thisObject as? Activity
+                    if (activity != null && isEnabled()) {
+                        runCatching { compactDynamicContent(activity) }
+                            .onFailure { logger.warn("refreshSafeInstallView compaction skipped: ${it.message}") }
+                    }
+                    result
+                }
+            }
+
+            val simpleStageMethods = listOf(
+                "loadCustomPermissionView" to "pi_oem_dlg_load_custom_perm",
+                "loadNextView" to "pi_oem_dlg_load_next",
+                "loadCleanView" to "pi_oem_dlg_load_clean",
+                "onVerifySuccess" to "pi_oem_dlg_verify_success",
+            )
+            for ((name, id) in simpleStageMethods) {
+                runCatching { findMethod(cls, name) }.getOrNull()?.let { method ->
+                    hookWithId(method, id) { chain ->
+                        val result = chain.proceed()
+                        val activity = chain.thisObject as? Activity
+                        if (activity != null && isEnabled()) {
+                            runCatching { compactDynamicContent(activity) }
+                                .onFailure { logger.warn("$name compaction skipped: ${it.message}") }
+                        }
+                        result
+                    }
+                }
+            }
+        }.onFailure {
+            logger.warn("PackageInstallerActivityExtra dialog hooks unavailable: ${it.message}")
+        }
+    }
+
+    private fun installSimpleExtraHook(
+        loader: ClassLoader,
+        className: String,
+        hookId: String,
+        dismissOnOutsideTap: Boolean,
+        stageCompactor: (Activity) -> Unit,
+    ) {
+        runCatching {
+            val cls = loader.loadClass(className)
+            hookWithId(findMethod(cls, "initView"), hookId) { chain ->
+                val result = proceedWithPhoneLayoutIfEnabled(chain)
+                val activity = chain.thisObject as? Activity
+                if (activity != null && isEnabled()) {
+                    runCatching {
+                        wrapAndCompactActivity(activity, dismissOnOutsideTap = dismissOnOutsideTap)
+                        stageCompactor(activity)
+                    }.onFailure {
+                        logger.warn("$className card wrap skipped: ${it.message}")
+                    }
+                }
+                result
+            }
+        }.onFailure {
+            logger.warn("$className dialog hook unavailable: ${it.message}")
+        }
+    }
+
+    private fun installSuccessExtraHooks(loader: ClassLoader) {
+        installSimpleExtraHook(
+            loader = loader,
+            className = CLASS_INSTALL_SUCCESS_EXTRA,
+            hookId = "pi_oem_dlg_success_init",
+            dismissOnOutsideTap = true,
+            stageCompactor = ::compactSuccessStage,
+        )
+        runCatching {
+            val cls = loader.loadClass(CLASS_INSTALL_SUCCESS_EXTRA)
+            hookWithId(findMethod(cls, "initRecommendAppsData"), "pi_oem_dlg_success_recommend") { chain ->
+                val result = chain.proceed()
+                val activity = chain.thisObject as? Activity
+                if (activity != null && isEnabled()) {
+                    runCatching { compactSuccessStage(activity) }
+                        .onFailure { logger.warn("initRecommendAppsData compaction skipped: ${it.message}") }
+                }
+                result
+            }
+        }.onFailure {
+            logger.warn("InstallSuccessExtra.initRecommendAppsData hook unavailable: ${it.message}")
+        }
+    }
+
+    private fun installPackageUtilHook(loader: ClassLoader) {
+        runCatching {
+            val packageUtilClass = loader.loadClass(CLASS_PACKAGE_UTIL)
+            val appSnippetClass = loader.loadClass($$"com.android.packageinstaller.PackageUtil$AppSnippet")
+            val initSnippet = findMethod(
+                packageUtilClass,
+                "initSnippetForNewApp",
+                Activity::class.java,
+                appSnippetClass,
+                Int::class.javaPrimitiveType,
+                String::class.java,
+            )
+            hookWithId(initSnippet, "pi_oem_dlg_init_snippet") { chain ->
+                val result = chain.proceed()
+                val activity = chain.args.getOrNull(0) as? Activity
+                if (activity != null && isEnabled() && isTargetExtraActivity(activity)) {
+                    runCatching {
+                        compactHeaderAndPanels(activity)
+                        requestCardRelayout(activity)
+                    }.onFailure {
+                        logger.warn("initSnippetForNewApp compaction skipped: ${it.message}")
+                    }
+                }
+                result
+            }
+        }.onFailure {
+            logger.warn("PackageUtil.initSnippetForNewApp hook unavailable: ${it.message}")
+        }
+    }
+
+    private fun proceedWithPhoneLayoutIfEnabled(chain: Chain): Any? {
+        if (!isEnabled()) return chain.proceed()
+        val prev = forcePhoneLayoutDepth.get() ?: 0
+        forcePhoneLayoutDepth.set(prev + 1)
+        return try {
+            chain.proceed()
+        } finally {
+            forcePhoneLayoutDepth.set(prev)
+        }
+    }
+
+    private fun isTargetExtraActivity(target: Any?): Boolean {
+        val name = (target as? Activity)?.javaClass?.name ?: return false
+        return name == CLASS_ACTIVITY_EXTRA ||
+            name == CLASS_INSTALL_INSTALLING_EXTRA ||
+            name == CLASS_INSTALL_SUCCESS_EXTRA ||
+            name == CLASS_INSTALL_FAILED_EXTRA
+    }
+
+    private fun wrapAndCompactActivity(activity: Activity, dismissOnOutsideTap: Boolean) {
+        val contentParent = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
+        if (contentParent.childCount == 0) return
+
+        val firstChild = contentParent.getChildAt(0)
+        if (firstChild?.tag == BACKDROP_TAG) {
+            compactHeaderAndPanels(activity)
+            compactDynamicContent(activity)
+            requestCardRelayout(activity)
+            return
+        }
+
+        val hostRoot = firstChild
+        contentParent.removeView(hostRoot)
+        neutralizeContentInsets(contentParent)
+
+        val backdrop = FrameLayout(activity).apply {
+            tag = BACKDROP_TAG
+            setBackgroundColor(Color.argb(if (isNight(activity)) 0x70 else 0x52, 0, 0, 0))
+            setOnApplyWindowInsetsListener { view, insets ->
+                applyBackdropInsets(view, insets)
+            }
+            if (dismissOnOutsideTap) {
+                setOnClickListener {
+                    if (!activity.isFinishing && !activity.isDestroyed) {
+                        activity.finish()
+                    }
+                }
+            }
+        }
+
+        hideViewByEntryName(hostRoot, activity, "status_bar")
+        val cardBody = normalizeHostRootForCard(activity, hostRoot)
+
+        val card = BoundedDialogCardView(activity).apply {
+            tag = CARD_TAG
+            isClickable = true
+            clipToOutline = true
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            elevation = dp(activity, 12).toFloat()
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = resolveCardRadiusPx(activity)
+                setColor(resolveCardBackgroundColor(activity))
+            }
+            addView(
+                cardBody,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+
+        backdrop.addView(
+            card,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER,
+            ),
+        )
+        contentParent.addView(
+            backdrop,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        backdrop.requestApplyInsets()
+
+        compactHeaderAndPanels(activity)
+        compactDynamicContent(activity)
+        requestCardRelayout(activity)
+    }
+
+    private fun neutralizeContentInsets(contentParent: ViewGroup) {
+        contentParent.setPadding(0, 0, 0, 0)
+        contentParent.setOnApplyWindowInsetsListener { view, insets ->
+            view.setPadding(0, 0, 0, 0)
+            insets
+        }
+    }
+
+    private fun applyBackdropInsets(view: View, insets: WindowInsets): WindowInsets {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bars = insets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            return WindowInsets.CONSUMED
+        }
+        @Suppress("DEPRECATION")
+        view.setPadding(
+            insets.systemWindowInsetLeft,
+            insets.systemWindowInsetTop,
+            insets.systemWindowInsetRight,
+            insets.systemWindowInsetBottom,
+        )
+        @Suppress("DEPRECATION")
+        return insets.consumeSystemWindowInsets()
+    }
+
+    private fun normalizeHostRootForCard(activity: Activity, hostRoot: View): View {
+        val pkg = activity.packageName
+        val resources = activity.resources
+        val fixedPanels = setOf(
+            "top_panel",
+            "app_snippet",
+            "bottom_panel",
+            "buttons_panel",
+            "buttons_success_panel",
+            "buttons_fail_panel",
+            "custom_install_choice",
+            "bottom_line",
+            "delApkLayout",
+            "line_layout",
+        )
+        val contentContainers = setOf("center_panel", "scrollView", "recommendapp_layout")
+
+        if (hostRoot is LinearLayout && hostRoot.orientation == LinearLayout.VERTICAL) {
+            for (i in 0 until hostRoot.childCount) {
+                val child = hostRoot.getChildAt(i)
+                val lp = child.layoutParams as? LinearLayout.LayoutParams ?: continue
+                val entryName = resolveEntryName(resources, child.id)
+                val isMiddle = entryName in contentContainers ||
+                    (entryName !in fixedPanels && ((lp.height == 0 && lp.weight > 0f) || lp.height == ViewGroup.LayoutParams.MATCH_PARENT))
+                if (isMiddle) {
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    lp.weight = 1f
+                    child.layoutParams = lp
+                } else {
+                    lp.weight = 0f
+                    if (lp.height == ViewGroup.LayoutParams.MATCH_PARENT || (lp.height > 0 && !isThinDivider(child))) {
+                        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    }
+                    child.layoutParams = lp
+                }
+            }
+            return hostRoot
+        }
+
+        if (hostRoot is RelativeLayout) {
+            return liftRelativeLayoutBottomViews(activity, hostRoot, pkg, resources, contentContainers)
+        }
+
+        return hostRoot
+    }
+
+    private fun liftRelativeLayoutBottomViews(
+        activity: Activity,
+        hostRoot: RelativeLayout,
+        pkg: String,
+        resources: android.content.res.Resources,
+        contentContainers: Set<String>,
+    ): View {
+        val directChildren = (0 until hostRoot.childCount).map { hostRoot.getChildAt(it) }
+        val liftedSet = linkedSetOf<View>()
+        val bottomAnchored = directChildren.filter { child ->
+            val lp = child.layoutParams as? RelativeLayout.LayoutParams ?: return@filter false
+            lp.rules[RelativeLayout.ALIGN_PARENT_BOTTOM] != 0
+        }
+        liftedSet += bottomAnchored
+
+        val liftableAboveNames = setOf("bottom_line", "custom_install_choice", "delApkLayout", "line_layout")
+        var addedMore: Boolean
+        do {
+            addedMore = false
+            val liftedIds = liftedSet.map { it.id }.filter { it != View.NO_ID }.toSet()
+            for (child in directChildren) {
+                if (child in liftedSet) continue
+                val lp = child.layoutParams as? RelativeLayout.LayoutParams ?: continue
+                val aboveTarget = lp.rules[RelativeLayout.ABOVE]
+                if (aboveTarget != 0 && aboveTarget in liftedIds) {
+                    val name = resolveEntryName(resources, child.id)
+                    if (name in liftableAboveNames || isThinDivider(child)) {
+                        liftedSet += child
+                        addedMore = true
+                    }
+                }
+            }
+        } while (addedMore)
+
+        if (liftedSet.isEmpty()) {
+            for (child in directChildren) {
+                val lp = child.layoutParams as? ViewGroup.MarginLayoutParams ?: continue
+                if (lp.height == ViewGroup.LayoutParams.MATCH_PARENT) {
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    child.layoutParams = lp
+                }
+            }
+            return hostRoot
+        }
+
+        val liftedList = sortLiftedViewsTopToBottom(liftedSet.toList(), resources)
+        val liftedIds = liftedList.map { it.id }.filter { it != View.NO_ID }.toSet()
+
+        val savedLayoutParams = liftedList.associateWith { child ->
+            val oldLp = child.layoutParams as? ViewGroup.MarginLayoutParams
+            val targetHeight = when {
+                oldLp == null -> ViewGroup.LayoutParams.WRAP_CONTENT
+                isThinDivider(child) -> oldLp.height
+                oldLp.height == ViewGroup.LayoutParams.MATCH_PARENT -> ViewGroup.LayoutParams.WRAP_CONTENT
+                else -> oldLp.height
+            }
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, targetHeight, 0f).apply {
+                if (oldLp != null) {
+                    leftMargin = oldLp.leftMargin
+                    rightMargin = oldLp.rightMargin
+                    marginStart = oldLp.marginStart
+                    marginEnd = oldLp.marginEnd
+                    topMargin = oldLp.topMargin
+                    bottomMargin = oldLp.bottomMargin
+                }
+            }
+        }
+
+        for (child in liftedList) {
+            hostRoot.removeView(child)
+        }
+
+        for (i in 0 until hostRoot.childCount) {
+            val remaining = hostRoot.getChildAt(i)
+            val lp = remaining.layoutParams as? RelativeLayout.LayoutParams ?: continue
+            val aboveId = lp.rules[RelativeLayout.ABOVE]
+            if (aboveId != 0 && aboveId in liftedIds) {
+                lp.removeRule(RelativeLayout.ABOVE)
+            }
+            val name = resolveEntryName(resources, remaining.id)
+            if (lp.height == ViewGroup.LayoutParams.MATCH_PARENT && (name in contentContainers || remaining is ViewGroup)) {
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+            remaining.layoutParams = lp
+        }
+
+        val outerLinear = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(
+                hostRoot,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f,
+                ),
+            )
+            for (child in liftedList) {
+                addView(child, savedLayoutParams.getValue(child))
+            }
+        }
+        return outerLinear
+    }
+
+    private fun sortLiftedViewsTopToBottom(
+        views: List<View>,
+        resources: android.content.res.Resources,
+    ): List<View> {
+        val byId = views.filter { it.id != View.NO_ID }.associateBy { it.id }
+        val remaining = views.toMutableList()
+        val sorted = ArrayList<View>(views.size)
+        val visited = HashSet<View>()
+
+        fun visit(view: View) {
+            if (!visited.add(view)) return
+            val lp = view.layoutParams as? RelativeLayout.LayoutParams
+            val belowId = lp?.rules?.get(RelativeLayout.BELOW) ?: 0
+            if (belowId != 0) {
+                byId[belowId]?.let(::visit)
+            }
+            for (other in remaining) {
+                val otherLp = other.layoutParams as? RelativeLayout.LayoutParams ?: continue
+                if (otherLp.rules[RelativeLayout.ABOVE] == view.id && view.id != View.NO_ID) {
+                    visit(other)
+                }
+            }
+            sorted += view
+        }
+
+        fun rank(view: View): Int {
+            return when (resolveEntryName(resources, view.id)) {
+                "line_layout", "delApkLayout" -> 0
+                "custom_install_choice" -> 1
+                "bottom_line" -> 2
+                else -> if (isThinDivider(view)) 2 else 3
+            }
+        }
+
+        remaining.sortBy(::rank)
+        for (view in remaining) {
+            visit(view)
+        }
+        return sorted
+    }
+
+    private fun compactHeaderAndPanels(activity: Activity) {
+        val maxPadTop = dp(activity, 20)
+        val maxPadBottom = dp(activity, 12)
+        val maxChildTop = dp(activity, 16)
+        val clampChildTop = dp(activity, 12)
+        val maxIconTop = dp(activity, 8)
+        val maxIconSize = dp(activity, 64)
+        val targetIconSize = dp(activity, 56)
+
+        for (entryName in listOf("top_panel", "app_snippet")) {
+            val container = findViewByEntryName(activity, entryName) as? ViewGroup ?: continue
+            val lp = container.layoutParams
+            if (lp != null && lp.height > 0) {
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                container.layoutParams = lp
+            }
+            clampPaddingTopBottom(container, maxPadTop, maxPadBottom)
+            clampDescendantTopMargins(container, maxDepth = 3, thresholdPx = maxChildTop, targetPx = clampChildTop)
+
+            val appIcon = findViewByEntryName(container, activity.packageName, "app_icon")
+            if (appIcon != null) {
+                clampTopMargin(appIcon, maxIconTop, maxIconTop)
+                clampSquareSize(appIcon, maxIconSize, targetIconSize)
+            }
+        }
+
+        findViewByEntryName(activity, "safeInstallSettingContainer")?.let {
+            clampTopMargin(it, maxIconTop, maxIconTop)
+        }
+
+        val detailsTagView = activity.window?.decorView?.findViewWithTag<View>(APP_DETAILS_VIEW_TAG)
+        if (detailsTagView != null) {
+            val lp = detailsTagView.layoutParams as? ViewGroup.MarginLayoutParams
+            if (lp != null) {
+                val sideMargin = dp(activity, 16)
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                lp.marginStart = sideMargin
+                lp.marginEnd = sideMargin
+                detailsTagView.layoutParams = lp
+            }
+        }
+    }
+
+    private fun compactDynamicContent(activity: Activity) {
+        val maxCenterPad = dp(activity, 12)
+        val maxCenterChildTop = dp(activity, 20)
+        val clampCenterChildTop = dp(activity, 12)
+        val maxStatusSize = dp(activity, 64)
+        val targetStatusSize = dp(activity, 56)
+
+        val centerPanel = findViewByEntryName(activity, "center_panel") as? ViewGroup
+        if (centerPanel != null) {
+            centerPanel.minimumHeight = 0
+            clampPaddingTopBottom(centerPanel, maxCenterPad, maxCenterPad)
+            for (i in 0 until centerPanel.childCount) {
+                val child = centerPanel.getChildAt(i)
+                val lp = child.layoutParams
+                if (lp != null && lp.height == ViewGroup.LayoutParams.MATCH_PARENT) {
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    child.layoutParams = lp
+                }
+            }
+            clampDescendantTopMargins(
+                root = centerPanel,
+                maxDepth = 3,
+                thresholdPx = maxCenterChildTop,
+                targetPx = clampCenterChildTop,
+                clampPaddingTopToo = true,
+            )
+            findViewByEntryName(centerPanel, activity.packageName, "manage_app_permission_layout")?.let {
+                clampTopMargin(it, dp(activity, 8), dp(activity, 8))
+            }
+            findViewByEntryName(centerPanel, activity.packageName, "scan_status")?.let {
+                clampSquareSize(it, maxStatusSize, targetStatusSize)
+            }
+        }
+
+        val choicePanel = findViewByEntryName(activity, "custom_install_choice") as? ViewGroup
+        if (choicePanel != null) {
+            val lp = choicePanel.layoutParams
+            if (lp != null && lp.height > 0) {
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                choicePanel.layoutParams = lp
+            }
+            clampPaddingTopBottom(choicePanel, maxCenterPad, maxCenterPad)
+            for (i in 0 until choicePanel.childCount) {
+                val child = choicePanel.getChildAt(i)
+                val childLp = child.layoutParams
+                if (childLp != null && childLp.height > 0) {
+                    childLp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    child.layoutParams = childLp
+                }
+                clampTopMargin(child, dp(activity, 16), dp(activity, 12))
+            }
+        }
+
+        requestCardRelayout(activity)
+    }
+
+    private fun compactProgressStage(activity: Activity) {
+        val progressBar = findViewByEntryName(activity, "progress_bar") ?: return
+        val maxTop = dp(activity, 24)
+        val clampTop = dp(activity, 20)
+        val maxBottom = dp(activity, 24)
+        val clampBottom = dp(activity, 16)
+        clampTopMargin(progressBar, maxTop, clampTop)
+        clampBottomMargin(progressBar, maxBottom, clampBottom)
+        (progressBar.parent as? View)?.let { parent ->
+            clampTopMargin(parent, maxTop, clampTop)
+            clampBottomMargin(parent, maxBottom, clampBottom)
+            clampPaddingTopBottom(parent, clampTop, clampBottom)
+        }
+        requestCardRelayout(activity)
+    }
+
+    private fun compactSuccessStage(activity: Activity) {
+        val maxTop = dp(activity, 20)
+        val clampTop = dp(activity, 12)
+        for (entryName in listOf("delApkLayout", "recommendapp_layout")) {
+            findViewByEntryName(activity, entryName)?.let {
+                clampTopMargin(it, maxTop, clampTop)
+            }
+        }
+        requestCardRelayout(activity)
+    }
+
+    private fun compactFailedStage(activity: Activity) {
+        val maxTop = dp(activity, 20)
+        val clampTop = dp(activity, 12)
+        for (entryName in listOf(
+            "center_fail_text",
+            "center_fail_explanation",
+            "fail_text_clean_space_tip_container",
+        )) {
+            findViewByEntryName(activity, entryName)?.let {
+                clampTopMargin(it, maxTop, clampTop)
+            }
+        }
+        requestCardRelayout(activity)
+    }
+
+    private fun clampDescendantTopMargins(
+        root: ViewGroup,
+        maxDepth: Int,
+        thresholdPx: Int,
+        targetPx: Int,
+        clampPaddingTopToo: Boolean = false,
+    ) {
+        if (maxDepth <= 0) return
+        for (i in 0 until root.childCount) {
+            val child = root.getChildAt(i)
+            clampTopMargin(child, thresholdPx, targetPx)
+            if (clampPaddingTopToo && child.paddingTop > thresholdPx) {
+                child.setPadding(child.paddingLeft, targetPx, child.paddingRight, child.paddingBottom)
+            }
+            if (child is ViewGroup) {
+                clampDescendantTopMargins(
+                    root = child,
+                    maxDepth = maxDepth - 1,
+                    thresholdPx = thresholdPx,
+                    targetPx = targetPx,
+                    clampPaddingTopToo = clampPaddingTopToo,
+                )
+            }
+        }
+    }
+
+    private fun clampPaddingTopBottom(view: View, maxTopPx: Int, maxBottomPx: Int) {
+        val newTop = clampCompactSpacingPx(view.paddingTop, maxTopPx)
+        val newBottom = clampCompactSpacingPx(view.paddingBottom, maxBottomPx)
+        if (newTop != view.paddingTop || newBottom != view.paddingBottom) {
+            view.setPadding(view.paddingLeft, newTop, view.paddingRight, newBottom)
+        }
+    }
+
+    private fun clampTopMargin(view: View, thresholdPx: Int, targetPx: Int) {
+        val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        if (lp.topMargin > thresholdPx) {
+            lp.topMargin = targetPx
+            view.layoutParams = lp
+        }
+    }
+
+    private fun clampBottomMargin(view: View, thresholdPx: Int, targetPx: Int) {
+        val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        if (lp.bottomMargin > thresholdPx) {
+            lp.bottomMargin = targetPx
+            view.layoutParams = lp
+        }
+    }
+
+    private fun clampSquareSize(view: View, maxSizePx: Int, targetSizePx: Int) {
+        val lp = view.layoutParams ?: return
+        var changed = false
+        if (lp.width > maxSizePx) {
+            lp.width = targetSizePx
+            changed = true
+        }
+        if (lp.height > maxSizePx) {
+            lp.height = targetSizePx
+            changed = true
+        }
+        if (changed) {
+            view.layoutParams = lp
+        }
+    }
+
+    private fun requestCardRelayout(activity: Activity) {
+        activity.window?.decorView?.findViewWithTag<View>(CARD_TAG)?.requestLayout()
+    }
+
+    private fun hideViewByEntryName(root: View, activity: Activity, entryName: String) {
+        val id = activity.resources.getIdentifier(entryName, "id", activity.packageName)
+        if (id != 0) {
+            root.findViewById<View>(id)?.visibility = View.GONE
+        }
+    }
+
+    private fun findViewByEntryName(activity: Activity, entryName: String): View? {
+        val id = activity.resources.getIdentifier(entryName, "id", activity.packageName)
+        return if (id != 0) activity.findViewById(id) else null
+    }
+
+    private fun findViewByEntryName(root: View, pkg: String, entryName: String): View? {
+        val id = root.resources.getIdentifier(entryName, "id", pkg)
+        return if (id != 0) root.findViewById(id) else null
+    }
+
+    private fun resolveEntryName(resources: android.content.res.Resources, id: Int): String? {
+        if (id == View.NO_ID) return null
+        return runCatching { resources.getResourceEntryName(id) }.getOrNull()
+    }
+
+    private fun isThinDivider(view: View): Boolean {
+        if (view.javaClass !== View::class.java) return false
+        val lp = view.layoutParams ?: return false
+        val maxDividerPx = dp(view.context, 2).coerceAtLeast(4)
+        return lp.height in 1..maxDividerPx
+    }
+
+    private fun resolveCardRadiusPx(context: Context): Float {
+        val res = context.resources
+        val id = res.getIdentifier("dialog_radius_zui", "dimen", context.packageName)
+        if (id != 0) {
+            val px = runCatching { res.getDimensionPixelSize(id).toFloat() }.getOrNull()
+            if (px != null && px > 0f) return px
+        }
+        return dp(context, 24).toFloat()
+    }
+
+    private fun resolveCardBackgroundColor(context: Context): Int {
+        val res = context.resources
+        val pkg = context.packageName
+        for (name in listOf("dialog_background_zui", "background_zui")) {
+            val id = res.getIdentifier(name, "color", pkg)
+            if (id != 0) {
+                val color = runCatching { res.getColor(id, context.theme) }.getOrNull()
+                if (color != null) return color
+            }
+        }
+        return if (isNight(context)) 0xFF2E2E31.toInt() else 0xFFFAFAFA.toInt()
+    }
+
+    private fun isNight(context: Context): Boolean =
+        (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    private fun dp(context: Context, value: Int): Int =
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            value.toFloat(),
+            context.resources.displayMetrics,
+        ).toInt()
+
+    private class BoundedDialogCardView(context: Context) : FrameLayout(context) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val availW = MeasureSpec.getSize(widthMeasureSpec)
+            val availH = MeasureSpec.getSize(heightMeasureSpec)
+            if (availW <= 0 || availH <= 0) {
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                return
+            }
+            val bounds = computeOemDialogBounds(
+                availableWidthPx = availW,
+                availableHeightPx = availH,
+                density = resources.displayMetrics.density,
+            )
+            super.onMeasure(
+                MeasureSpec.makeMeasureSpec(bounds.cardWidthPx, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(bounds.maxCardHeightPx, MeasureSpec.AT_MOST),
+            )
+            setMeasuredDimension(
+                measuredWidth.coerceAtMost(bounds.cardWidthPx),
+                measuredHeight.coerceAtMost(bounds.maxCardHeightPx),
+            )
+        }
+    }
+
+    private companion object {
+        const val CLASS_UI_UTILS = "com.android.packageinstaller.extra.UIUtils"
+        const val CLASS_PACKAGE_UTIL = "com.android.packageinstaller.PackageUtil"
+        const val CLASS_ACTIVITY_EXTRA = "com.android.packageinstaller.PackageInstallerActivityExtra"
+        const val CLASS_INSTALL_INSTALLING_EXTRA = "com.android.packageinstaller.InstallInstallingExtra"
+        const val CLASS_INSTALL_SUCCESS_EXTRA = "com.android.packageinstaller.InstallSuccessExtra"
+        const val CLASS_INSTALL_FAILED_EXTRA = "com.android.packageinstaller.InstallFailedExtra"
+
+        const val BACKDROP_TAG = "ztool_pi_oem_dialog_backdrop"
+        const val CARD_TAG = "ztool_pi_oem_dialog_card"
+        const val APP_DETAILS_VIEW_TAG = "ztool_package_installer_app_details"
+    }
+}

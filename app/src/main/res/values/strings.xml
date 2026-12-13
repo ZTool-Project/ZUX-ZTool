@@ -712,6 +712,7 @@
     <string name="package_installer_disable_delete_package_title">不要删除安装包</string>
     <string name="package_installer_lock_delete_checkbox_title">锁定删除安装包勾选项</string>
     <string name="package_installer_show_app_details_title">展示详细应用信息</string>
+    <string name="package_installer_oem_dialog_style_title">原厂安装器弹窗化</string>
     <!--系统界面 一级功能页杂项资源值-->
     <string name="system_ui_lock_screen_aod_title">待机显示</string>
     <string name="system_ui_lock_screen_aod_native_enable_title">开启原生AOD显示</string>

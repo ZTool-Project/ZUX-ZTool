@@ -88,6 +88,7 @@ fun PackageInstallerSettingsRoute(
             onDisableDeletePackageChanged = viewModel::setDisableDeletePackage,
             onLockDeleteCheckBoxChanged = viewModel::setLockDeleteCheckBox,
             onShowAppDetailsChanged = viewModel::setShowAppDetails,
+            onOemDialogStyleChanged = viewModel::setOemDialogStyle,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -135,6 +136,7 @@ internal fun PackageInstallerSettingsScreen(
     onDisableDeletePackageChanged: (Boolean) -> Unit,
     onLockDeleteCheckBoxChanged: (Boolean) -> Unit,
     onShowAppDetailsChanged: (Boolean) -> Unit,
+    onOemDialogStyleChanged: (Boolean) -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
 ) {
@@ -183,7 +185,8 @@ internal fun PackageInstallerSettingsScreen(
                         onV2DarkColorFixChanged = onV2DarkColorFixChanged,
                         onDisableDeletePackageChanged = onDisableDeletePackageChanged,
                         onLockDeleteCheckBoxChanged = onLockDeleteCheckBoxChanged,
-                        onShowAppDetailsChanged = onShowAppDetailsChanged
+                        onShowAppDetailsChanged = onShowAppDetailsChanged,
+                        onOemDialogStyleChanged = onOemDialogStyleChanged
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -204,7 +207,8 @@ internal fun packageInstallerSettingsSections(
     onV2DarkColorFixChanged: (Boolean) -> Unit,
     onDisableDeletePackageChanged: (Boolean) -> Unit,
     onLockDeleteCheckBoxChanged: (Boolean) -> Unit,
-    onShowAppDetailsChanged: (Boolean) -> Unit
+    onShowAppDetailsChanged: (Boolean) -> Unit,
+    onOemDialogStyleChanged: (Boolean) -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -237,6 +241,14 @@ internal fun packageInstallerSettingsSections(
                     )
                 }
                 if (!state.packageInstallerStyleHook) {
+                    add(
+                        SettingItem.Switch(
+                            title = stringResource(R.string.package_installer_oem_dialog_style_title),
+                            checked = state.oemDialogStyle,
+                            onCheckedChange = onOemDialogStyleChanged,
+                            key = "package_installer_oem_dialog_style"
+                        )
+                    )
                     add(
                         SettingItem.Switch(
                             title = stringResource(R.string.package_installer_disable_installer_ad_title),

@@ -623,6 +623,7 @@
     <string name="package_installer_disable_delete_package_title">Do not delete APK</string>
     <string name="package_installer_lock_delete_checkbox_title">Lock delete-APK checkbox</string>
     <string name="package_installer_show_app_details_title">Show detailed app info</string>
+    <string name="package_installer_oem_dialog_style_title">Dialog-style OEM installer</string>
     <string name="system_ui_lock_screen_aod_title">Always-on display</string>
     <string name="system_ui_lock_screen_aod_native_enable_title">Enable native AOD</string>
     <string name="system_ui_lock_screen_aod_lenovo_enable_title">Enable Lenovo AOD</string>

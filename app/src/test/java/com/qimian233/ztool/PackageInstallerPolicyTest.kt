@@ -9,9 +9,12 @@ import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerConstan
 import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerOptions
 import com.qimian233.ztool.hook.modules.packageinstaller.ScanResultSnapshot
 import com.qimian233.ztool.hook.modules.packageinstaller.V2ColorPalette
+import com.qimian233.ztool.hook.modules.packageinstaller.clampCompactSpacingPx
+import com.qimian233.ztool.hook.modules.packageinstaller.computeOemDialogBounds
 import com.qimian233.ztool.hook.modules.packageinstaller.formatApkSize
 import com.qimian233.ztool.hook.modules.packageinstaller.formatAppDetailsLines
 import com.qimian233.ztool.hook.modules.packageinstaller.isExcludedStagingSidecar
+import com.qimian233.ztool.hook.modules.packageinstaller.isOemDialogStyleActive
 import com.qimian233.ztool.hook.modules.packageinstaller.isSessionStagingDirName
 import com.qimian233.ztool.hook.modules.packageinstaller.isV2DarkColorFixActive
 import com.qimian233.ztool.hook.modules.packageinstaller.remapV2ButtonTextColor
@@ -389,5 +392,60 @@ class PackageInstallerPolicyTest {
         assertTrue(isExcludedStagingSidecar(".tmp"))
         assertFalse(isExcludedStagingSidecar("PackageInstaller"))
         assertFalse(isExcludedStagingSidecar("split_config.arm64_v8a.apk"))
+    }
+
+    @Test
+    fun oemDialogStyleRequiresNativeStyleOffAndDialogToggleOn() {
+        assertFalse(isOemDialogStyleActive(nativeStyle = false, oemDialogStyle = false))
+        assertFalse(isOemDialogStyleActive(nativeStyle = true, oemDialogStyle = false))
+        assertFalse(isOemDialogStyleActive(nativeStyle = true, oemDialogStyle = true))
+        assertTrue(isOemDialogStyleActive(nativeStyle = false, oemDialogStyle = true))
+    }
+
+    @Test
+    fun computeOemDialogBoundsAdaptsAcrossPhoneTabletFreeformAndDegenerateSizes() {
+        val density = 3f
+        fun dp(v: Int): Int = (v * density).toInt()
+
+        // Phone portrait: 412x915dp -> width = 412 - 48 = 364dp, height = min(867, 915*0.78=713.7, 620) = 620dp
+        val phonePortrait = computeOemDialogBounds(dp(412), dp(915), density)
+        assertEquals(dp(364), phonePortrait.cardWidthPx)
+        assertEquals(dp(620), phonePortrait.maxCardHeightPx)
+
+        // Tablet portrait: 533x853dp -> width capped at 420dp, height capped at 620dp
+        val tabletPortrait = computeOemDialogBounds(dp(533), dp(853), density)
+        assertEquals(dp(420), tabletPortrait.cardWidthPx)
+        assertEquals(dp(620), tabletPortrait.maxCardHeightPx)
+
+        // Tablet landscape: 853x533dp -> width capped at 460dp, height = min(485, 533*0.86=458.38, 620) = 458dp
+        val tabletLandscape = computeOemDialogBounds(dp(853), dp(533), density)
+        assertEquals(dp(460), tabletLandscape.cardWidthPx)
+        assertEquals((dp(533) * 0.86f).toInt(), tabletLandscape.maxCardHeightPx)
+
+        // Large tablet landscape: 1100x680dp -> width capped at 460dp, height = min(632, 584.8, 620) = 584dp
+        val largeTabletLandscape = computeOemDialogBounds(dp(1100), dp(680), density)
+        assertEquals(dp(460), largeTabletLandscape.cardWidthPx)
+        assertEquals((dp(680) * 0.86f).toInt(), largeTabletLandscape.maxCardHeightPx)
+
+        // Compact freeform window: 340x440dp -> marginH=16, marginV=16 -> width=308dp, height=min(408, 440*0.78=343.2, 620)=343dp
+        val compactFreeform = computeOemDialogBounds(dp(340), dp(440), density)
+        assertEquals(dp(308), compactFreeform.cardWidthPx)
+        assertEquals((dp(440) * 0.78f).toInt(), compactFreeform.maxCardHeightPx)
+
+        // Degenerate tiny bounds never exceed available dimensions
+        val zeroBounds = computeOemDialogBounds(0, 0, density)
+        assertEquals(0, zeroBounds.cardWidthPx)
+        assertEquals(0, zeroBounds.maxCardHeightPx)
+
+        val tinyBounds = computeOemDialogBounds(100, 100, density)
+        assertTrue(tinyBounds.cardWidthPx <= 100)
+        assertTrue(tinyBounds.maxCardHeightPx <= 100)
+    }
+
+    @Test
+    fun clampCompactSpacingPxClampsOnlyAboveMax() {
+        assertEquals(12, clampCompactSpacingPx(12, 20))
+        assertEquals(20, clampCompactSpacingPx(20, 20))
+        assertEquals(20, clampCompactSpacingPx(180, 20))
     }
 }

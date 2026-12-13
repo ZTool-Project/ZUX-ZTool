@@ -2057,6 +2057,13 @@ object SearchIndex {
             parentMode = SearchParentMode.REQUIRE_ON
         ),
         packageInstaller.item(
+            id = "package_installer_oem_dialog_style",
+            titleRes = R.string.package_installer_oem_dialog_style_title,
+            parentTitleRes = R.string.package_installer_enable_row_style_title,
+            parentKey = "package_installer_enable_row_style",
+            parentMode = SearchParentMode.REQUIRE_OFF
+        ),
+        packageInstaller.item(
             id = "package_installer_disable_installer_ad",
             titleRes = R.string.package_installer_disable_installer_ad_title,
             parentTitleRes = R.string.package_installer_enable_row_style_title,
