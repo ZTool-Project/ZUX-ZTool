@@ -6,6 +6,7 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
 import com.qimian233.ztool.XposedServiceBridge
+import com.qimian233.ztool.data.keys.ConfigBackupFilter
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import java.util.TreeMap
 
@@ -80,12 +81,13 @@ class ModulePreferencesUtils(
 
     // JSON serialization
 
-    fun getAllSettingsAsJSON(): String? {
+    fun getAllSettingsAsJSON(excludedKeys: Set<String> = emptySet()): String? {
         return try {
+            val filtered = ConfigBackupFilter.filterForExport(getAllSettings(), excludedKeys)
             val gson = GsonBuilder()
                 .setPrettyPrinting()
                 .create()
-            gson.toJson(getAllSettings())
+            gson.toJson(filtered)
         } catch (_: Exception) {
             null
         }
@@ -93,9 +95,10 @@ class ModulePreferencesUtils(
 
     // Config restore
 
-    fun writeJSONToSharedPrefs(jsonString: String) {
+    fun writeJSONToSharedPrefs(jsonString: String, excludedKeys: Set<String> = emptySet()) {
         val mapToWrite = jsonToHashMap(jsonString)
-        writeConfigToSharedPrefs(mapToWrite)
+        val filtered = ConfigBackupFilter.filterForImport(mapToWrite, excludedKeys)
+        writeConfigToSharedPrefs(filtered)
     }
 
     /**
@@ -153,10 +156,13 @@ class ModulePreferencesUtils(
             return getOrCreateEngine(appContext).reconcileWithRemote()
         }
 
-        fun getAllSettingsAsJSON(context: Context): String? {
+        fun getAllSettingsAsJSON(
+            context: Context,
+            excludedKeys: Set<String> = emptySet()
+        ): String? {
             return try {
                 val utils = ModulePreferencesUtils(context)
-                val result = utils.getAllSettingsAsJSON()
+                val result = utils.getAllSettingsAsJSON(excludedKeys)
                 Log.d(TAG, "Successfully converted sharedprefs to json string")
                 result
             } catch (e: Exception) {
@@ -165,10 +171,14 @@ class ModulePreferencesUtils(
             }
         }
 
-        fun restoreConfig(context: Context, jsonToRestore: String) {
+        fun restoreConfig(
+            context: Context,
+            jsonToRestore: String,
+            excludedKeys: Set<String> = emptySet()
+        ) {
             try {
                 val utils = ModulePreferencesUtils(context)
-                utils.writeJSONToSharedPrefs(jsonToRestore)
+                utils.writeJSONToSharedPrefs(jsonToRestore, excludedKeys)
                 Log.d(TAG, "Successfully restored config from file.")
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to restore config from file, $e")

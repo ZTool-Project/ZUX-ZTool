@@ -65,7 +65,19 @@ class TbEngineSettingsRepository(
      * read back and verified with CertificateFactory to ensure the DER construction is correct.
      */
     private fun ensureOtaCertificate() {
-        if (prefsUtils.loadStringSetting(KEY_OTA_CERT, "").isNotEmpty()) return
+        val existingCertB64 = prefsUtils.loadStringSetting(KEY_OTA_CERT, "")
+        val existingPubB64 = prefsUtils.loadStringSetting(KEY_OTA_PUBLIC_KEY, "")
+        if (existingCertB64.isNotEmpty() && existingPubB64.isNotEmpty()) {
+            val matches = try {
+                val certDer = android.util.Base64.decode(existingCertB64, android.util.Base64.DEFAULT)
+                val pubDer = android.util.Base64.decode(existingPubB64, android.util.Base64.DEFAULT)
+                OtaCertBuilder.publicKeyFromCertificate(certDer).encoded.contentEquals(pubDer)
+            } catch (_: Exception) {
+                false
+            }
+            if (matches) return
+            android.util.Log.w(TAG, "Stored OTA certificate does not match current public key; regenerating")
+        }
         try {
             val kf = java.security.KeyFactory.getInstance("RSA")
             val private = kf.generatePrivate(
@@ -100,13 +112,41 @@ class TbEngineSettingsRepository(
         prefsUtils.loadStringSetting(KEY_OTA_CERT, "").isNotEmpty()
 
     /**
-     * Check whether the OTA certificate trust module is installed (Magisk/KSU module directory exists and contains module.prop).
+     * Checks whether the OTA certificate module is active and embeds the current ZTool cert.
      */
     fun isOtaCertModuleInstalled(): Boolean {
-        val result = shellExecutor.executeRootCommand(
-            "test -f /data/adb/modules/$MODULE_ID/module.prop && echo present", 10
-        )
-        return result.isSuccess && result.output.contains("present")
+        val certB64 = prefsUtils.loadStringSetting(KEY_OTA_CERT, "")
+        if (certB64.isBlank()) return false
+        val expectedCertDer = try {
+            android.util.Base64.decode(certB64, android.util.Base64.DEFAULT)
+        } catch (_: IllegalArgumentException) {
+            return false
+        }
+
+        val tmpOtacerts = File.createTempFile("otacerts_check", ".zip", context.cacheDir)
+        return try {
+            val updateDir = "/data/adb/modules_update/$MODULE_ID"
+            val activeDir = "/data/adb/modules/$MODULE_ID"
+            val cmd = buildString {
+                append("if [ -f \"$updateDir/system/etc/security/otacerts.zip\" ] && ")
+                append("[ ! -f \"$updateDir/disable\" ] && [ ! -f \"$updateDir/remove\" ]; then ")
+                append("cat \"$updateDir/system/etc/security/otacerts.zip\" > \"${tmpOtacerts.absolutePath}\" && echo FOUND; ")
+                append("elif [ -f \"$activeDir/module.prop\" ] && ")
+                append("[ ! -f \"$activeDir/disable\" ] && [ ! -f \"$activeDir/remove\" ] && ")
+                append("[ -f \"$activeDir/system/etc/security/otacerts.zip\" ]; then ")
+                append("cat \"$activeDir/system/etc/security/otacerts.zip\" > \"${tmpOtacerts.absolutePath}\" && echo FOUND; ")
+                append("fi")
+            }
+            val result = shellExecutor.executeRootCommand(cmd, 10)
+            result.isSuccess &&
+                result.output.contains("FOUND") &&
+                OtaCertBuilder.otacertsZipMatchesCertDer(tmpOtacerts, expectedCertDer, ZTOOL_CERT_ENTRY_NAME)
+        } catch (e: Exception) {
+            android.util.Log.w(TAG, "Failed to verify OTA cert module", e)
+            false
+        } finally {
+            tmpOtacerts.delete()
+        }
     }
 
     /**
