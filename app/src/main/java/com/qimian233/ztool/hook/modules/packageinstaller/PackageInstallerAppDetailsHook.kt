@@ -310,9 +310,12 @@ class PackageInstallerAppDetailsHook : AppHookModule() {
         val mSessionIdField = findField(activityExtraClass, "mSessionId")
         val mInstallerField = runCatching { findField(activityExtraClass, "mInstaller") }.getOrNull()
         val mTopLayoutField = runCatching { findField(activityExtraClass, "mTopLayout") }.getOrNull()
+        val mCenterPanelField = runCatching { findField(activityExtraClass, "mCenterPanel") }.getOrNull()
 
         val idClass = loader.loadClass($$"com.android.packageinstaller.R$id")
         val topPanelId = findField(idClass, "top_panel").getInt(null)
+        val centerPanelId = runCatching { findField(idClass, "center_panel").getInt(null) }.getOrDefault(0)
+        val appIconId = runCatching { findField(idClass, "app_icon").getInt(null) }.getOrDefault(0)
         val questionId = runCatching { findField(idClass, "app_install_question").getInt(null) }.getOrDefault(0)
         val appNameId = runCatching { findField(idClass, "app_name").getInt(null) }.getOrDefault(0)
 
@@ -324,9 +327,14 @@ class PackageInstallerAppDetailsHook : AppHookModule() {
             val topPanel = (runCatching { mTopLayoutField?.get(activity) }.getOrNull()
                 ?: activity.findViewById<View>(topPanelId)) as? ViewGroup
                 ?: return@hookWithId result
+            val centerPanel = runCatching { mCenterPanelField?.get(activity) as? View }.getOrNull()
+                ?: if (centerPanelId != 0) activity.findViewById<View>(centerPanelId) else null
+            val target = resolveOemInsertionTarget(topPanel, centerPanel)
+            val targetContainer = target?.first
+            val searchRoots = listOfNotNull(targetContainer, topPanel, activity.window?.decorView)
 
             if (!isEnabled()) {
-                topPanel.findViewWithTag<View>(VIEW_TAG)?.visibility = View.GONE
+                hideTaggedViews(searchRoots)
                 return@hookWithId result
             }
 
@@ -352,48 +360,89 @@ class PackageInstallerAppDetailsHook : AppHookModule() {
                 isSessionScopedDir = isSessionScoped,
             )
             if (lines.isEmpty()) {
-                topPanel.findViewWithTag<View>(VIEW_TAG)?.visibility = View.GONE
+                hideTaggedViews(searchRoots)
                 return@hookWithId result
             }
+
+            if (target == null) return@hookWithId result
+            val (container, insertIndex) = target
 
             val questionTv = if (questionId != 0) topPanel.findViewById<TextView>(questionId) else null
             val appNameTv = if (appNameId != 0) topPanel.findViewById<TextView>(appNameId) else null
             val textColor = when {
-                questionTv != null -> adjustColorAlpha(questionTv.currentTextColor, 0.72f)
-                appNameTv != null -> adjustColorAlpha(appNameTv.currentTextColor, 0.72f)
+                questionTv != null -> adjustColorAlpha(questionTv.currentTextColor, 0.88f)
+                appNameTv != null -> adjustColorAlpha(appNameTv.currentTextColor, 0.88f)
                 else -> defaultDialogTextColor(activity)
             }
 
-            val topLp = topPanel.layoutParams
-            if (topLp != null && topLp.height > 0) {
-                topLp.height = ViewGroup.LayoutParams.WRAP_CONTENT
-                topPanel.layoutParams = topLp
+            if (container === topPanel) {
+                val topLp = topPanel.layoutParams
+                if (topLp != null && topLp.height > 0) {
+                    topLp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    topPanel.layoutParams = topLp
+                }
             }
 
             val card = findOrCreateCard(
-                searchRoots = listOf(topPanel),
+                searchRoots = listOfNotNull(container, topPanel),
                 context = activity,
                 lines = lines,
                 textColor = textColor,
                 centered = true,
             )
             if (card.parent == null) {
-                val maxWidth = minOf(
-                    activity.resources.displayMetrics.widthPixels - dp(activity, 48),
-                    dp(activity, 420),
-                ).coerceAtLeast(dp(activity, 200))
+                val appIcon = if (appIconId != 0) topPanel.findViewById<View>(appIconId) else null
+                val iconMarginStart = (appIcon?.layoutParams as? ViewGroup.MarginLayoutParams)?.marginStart ?: 0
+                val leftInset = (topPanel.paddingStart + iconMarginStart).takeIf { it > 0 } ?: dp(activity, 24)
+                val availWidth = (activity.resources.displayMetrics.widthPixels - leftInset * 2)
+                    .coerceAtLeast(dp(activity, 200))
+                val cardWidth = minOf(availWidth, dp(activity, 420))
                 val lp = LinearLayout.LayoutParams(
-                    maxWidth,
+                    cardWidth,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                 ).apply {
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    topMargin = dp(activity, 12)
+                    gravity = Gravity.START
+                    marginStart = leftInset
+                    marginEnd = leftInset
+                    topMargin = dp(activity, 8)
                     bottomMargin = dp(activity, 4)
                 }
-                topPanel.addView(card, lp)
+                container.addView(card, insertIndex.coerceIn(0, container.childCount), lp)
             }
             card.visibility = View.VISIBLE
             result
+        }
+    }
+
+    private fun resolveOemInsertionTarget(
+        topPanel: ViewGroup,
+        centerPanel: View?,
+    ): Pair<LinearLayout, Int>? {
+        val root = findVerticalLinearParent(topPanel)
+        if (root != null && centerPanel != null) {
+            var branch: View? = centerPanel
+            while (branch != null && branch.parent !== root) {
+                branch = branch.parent as? View
+            }
+            if (branch != null) {
+                val index = root.indexOfChild(branch)
+                if (index >= 0) return root to index
+            }
+        }
+        val centerParent = centerPanel?.parent as? LinearLayout
+        if (centerParent != null && centerParent.orientation == LinearLayout.VERTICAL) {
+            val index = centerParent.indexOfChild(centerPanel)
+            if (index >= 0) return centerParent to index
+        }
+        if (topPanel is LinearLayout && topPanel.orientation == LinearLayout.VERTICAL) {
+            return topPanel to topPanel.childCount
+        }
+        return null
+    }
+
+    private fun hideTaggedViews(roots: List<View>) {
+        for (root in roots) {
+            root.findViewWithTag<View>(VIEW_TAG)?.visibility = View.GONE
         }
     }
 
