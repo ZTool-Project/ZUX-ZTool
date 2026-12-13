@@ -232,16 +232,20 @@ class PackageInstallerOemDialogHook : AppHookModule() {
                 result
             }
 
-            val phoneLayoutStageMethods = listOf(
+            val simpleStageMethods = listOf(
                 "showScanApp" to "pi_oem_dlg_show_scan",
                 "scanIsUnSafe" to "pi_oem_dlg_scan_unsafe",
                 "showResultIfFinish" to "pi_oem_dlg_show_result",
                 "startCustomInstallConfirm" to "pi_oem_dlg_custom_confirm",
+                "loadCustomPermissionView" to "pi_oem_dlg_load_custom_perm",
+                "loadNextView" to "pi_oem_dlg_load_next",
+                "loadCleanView" to "pi_oem_dlg_load_clean",
+                "onVerifySuccess" to "pi_oem_dlg_verify_success",
             )
-            for ((name, id) in phoneLayoutStageMethods) {
+            for ((name, id) in simpleStageMethods) {
                 runCatching { findMethod(cls, name) }.getOrNull()?.let { method ->
                     hookWithId(method, id) { chain ->
-                        val result = proceedWithPhoneLayoutIfEnabled(chain)
+                        val result = chain.proceed()
                         val activity = chain.thisObject as? Activity
                         if (activity != null && isEnabled()) {
                             runCatching { compactDynamicContent(activity) }
@@ -261,26 +265,6 @@ class PackageInstallerOemDialogHook : AppHookModule() {
                             .onFailure { logger.warn("refreshSafeInstallView compaction skipped: ${it.message}") }
                     }
                     result
-                }
-            }
-
-            val simpleStageMethods = listOf(
-                "loadCustomPermissionView" to "pi_oem_dlg_load_custom_perm",
-                "loadNextView" to "pi_oem_dlg_load_next",
-                "loadCleanView" to "pi_oem_dlg_load_clean",
-                "onVerifySuccess" to "pi_oem_dlg_verify_success",
-            )
-            for ((name, id) in simpleStageMethods) {
-                runCatching { findMethod(cls, name) }.getOrNull()?.let { method ->
-                    hookWithId(method, id) { chain ->
-                        val result = chain.proceed()
-                        val activity = chain.thisObject as? Activity
-                        if (activity != null && isEnabled()) {
-                            runCatching { compactDynamicContent(activity) }
-                                .onFailure { logger.warn("$name compaction skipped: ${it.message}") }
-                        }
-                        result
-                    }
                 }
             }
         }.onFailure {
@@ -983,17 +967,52 @@ class PackageInstallerOemDialogHook : AppHookModule() {
         val choicePanel = findViewByEntryName(activity, "custom_install_choice") as? ViewGroup
         if (choicePanel != null) {
             val lp = choicePanel.layoutParams
-            if (lp != null && lp.height > 0) {
-                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
-                choicePanel.layoutParams = lp
+            if (lp != null) {
+                var changed = false
+                if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    changed = true
+                }
+                if (lp.width > 0) {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                    changed = true
+                }
+                if (changed) {
+                    choicePanel.layoutParams = lp
+                }
             }
-            clampPaddingTopBottom(choicePanel, maxCenterPad, maxCenterPad)
+            val padH = dp(activity, 24)
+            val padLeft = maxOf(choicePanel.paddingLeft, padH)
+            val padRight = maxOf(choicePanel.paddingRight, padH)
+            val padTop = clampCompactSpacingPx(choicePanel.paddingTop, maxCenterPad)
+            val padBottom = if (choicePanel.visibility == View.VISIBLE) {
+                choicePanel.paddingBottom.coerceIn(dp(activity, 16), dp(activity, 20))
+            } else {
+                clampCompactSpacingPx(choicePanel.paddingBottom, maxCenterPad)
+            }
+            if (padLeft != choicePanel.paddingLeft ||
+                padTop != choicePanel.paddingTop ||
+                padRight != choicePanel.paddingRight ||
+                padBottom != choicePanel.paddingBottom
+            ) {
+                choicePanel.setPadding(padLeft, padTop, padRight, padBottom)
+            }
             for (i in 0 until choicePanel.childCount) {
                 val child = choicePanel.getChildAt(i)
                 val childLp = child.layoutParams
-                if (childLp != null && childLp.height > 0) {
-                    childLp.height = ViewGroup.LayoutParams.WRAP_CONTENT
-                    child.layoutParams = childLp
+                if (childLp != null) {
+                    var childChanged = false
+                    if (childLp.height == ViewGroup.LayoutParams.MATCH_PARENT || childLp.height > 0) {
+                        childLp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                        childChanged = true
+                    }
+                    if (childLp.width > 0) {
+                        childLp.width = ViewGroup.LayoutParams.MATCH_PARENT
+                        childChanged = true
+                    }
+                    if (childChanged) {
+                        child.layoutParams = childLp
+                    }
                 }
                 clampTopMargin(child, dp(activity, 16), dp(activity, 12))
             }
