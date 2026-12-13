@@ -65,6 +65,7 @@ import com.qimian233.ztool.ui.components.collapseNavigationRailOnPointerDown
 import com.qimian233.ztool.ui.components.rememberZToolNavigationRailState
 import com.qimian233.ztool.ui.firstrun.FirstrunDisplayMode
 import com.qimian233.ztool.ui.firstrun.FirstrunAgreementRoute
+import com.qimian233.ztool.ui.layout.ProvideZToolWindowLayout
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalEnableFloatingBottomBar
 import com.qimian233.ztool.ui.theme.LocalEnableFloatingBottomBarBlur
@@ -138,27 +139,29 @@ class MainActivity : ComponentActivity(),
                         null
                     }
                 ) {
-                    val searchOverlay = remember { SearchOverlayState() }
-                    CompositionLocalProvider(LocalSearchOverlayState provides searchOverlay) {
-                        MainTabletShell(
-                            environmentReady = isEnvironmentReady,
-                            selectedRoute = currentRoute,
-                            themeSettings = themeSettings,
-                            onDestinationSelected = ::navigateFromRail,
-                            onEnvironmentStateChanged = ::onEnvironmentStateChanged,
-                            onRouteChanged = ::setCurrentRouteFromHost
-                        )
-                        firstrunDisplayMode?.let { currentFirstrunMode ->
-                            FirstrunAgreementRoute(
-                                agreementDisplayMode = currentFirstrunMode,
-                                playIntroReveal = firstrunIntroRevealPending,
-                                onIntroRevealPlayed = { firstrunIntroRevealPending = false },
-                                onAgreementAccepted = {
-                                    firstrunDisplayMode = null
-                                    startLsposedLogSyncIfNeeded()
-                                },
-                                onAgreementDeclined = { finishAffinity() }
+                    ProvideZToolWindowLayout {
+                        val searchOverlay = remember { SearchOverlayState() }
+                        CompositionLocalProvider(LocalSearchOverlayState provides searchOverlay) {
+                            MainTabletShell(
+                                environmentReady = isEnvironmentReady,
+                                selectedRoute = currentRoute,
+                                themeSettings = themeSettings,
+                                onDestinationSelected = ::navigateFromRail,
+                                onEnvironmentStateChanged = ::onEnvironmentStateChanged,
+                                onRouteChanged = ::setCurrentRouteFromHost
                             )
+                            firstrunDisplayMode?.let { currentFirstrunMode ->
+                                FirstrunAgreementRoute(
+                                    agreementDisplayMode = currentFirstrunMode,
+                                    playIntroReveal = firstrunIntroRevealPending,
+                                    onIntroRevealPlayed = { firstrunIntroRevealPending = false },
+                                    onAgreementAccepted = {
+                                        firstrunDisplayMode = null
+                                        startLsposedLogSyncIfNeeded()
+                                    },
+                                    onAgreementDeclined = { finishAffinity() }
+                                )
+                            }
                         }
                     }
                 }
