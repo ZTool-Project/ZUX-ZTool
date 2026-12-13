@@ -2047,13 +2047,11 @@ object SearchIndex {
         ),
         packageInstaller.item(
             id = "package_installer_enable_row_style",
-            titleRes = R.string.package_installer_enable_row_style_title,
-            summaryRes = R.string.package_installer_enable_row_style_summary
+            titleRes = R.string.package_installer_enable_row_style_title
         ),
         packageInstaller.item(
             id = "package_installer_v2_dark_color_fix",
             titleRes = R.string.package_installer_v2_dark_color_fix_title,
-            summaryRes = R.string.package_installer_v2_dark_color_fix_summary,
             parentTitleRes = R.string.package_installer_enable_row_style_title,
             parentKey = "package_installer_enable_row_style",
             parentMode = SearchParentMode.REQUIRE_ON
@@ -2061,7 +2059,6 @@ object SearchIndex {
         packageInstaller.item(
             id = "package_installer_disable_installer_ad",
             titleRes = R.string.package_installer_disable_installer_ad_title,
-            summaryRes = R.string.package_installer_disable_installer_ad_summary,
             parentTitleRes = R.string.package_installer_enable_row_style_title,
             parentKey = "package_installer_enable_row_style",
             parentMode = SearchParentMode.REQUIRE_OFF
@@ -2069,7 +2066,6 @@ object SearchIndex {
         packageInstaller.item(
             id = "package_installer_disable_delete_package",
             titleRes = R.string.package_installer_disable_delete_package_title,
-            summaryRes = R.string.package_installer_disable_delete_package_summary,
             parentTitleRes = R.string.package_installer_enable_row_style_title,
             parentKey = "package_installer_enable_row_style",
             parentMode = SearchParentMode.REQUIRE_OFF
@@ -2077,7 +2073,6 @@ object SearchIndex {
         packageInstaller.item(
             id = "package_installer_lock_delete_checkbox",
             titleRes = R.string.package_installer_lock_delete_checkbox_title,
-            summaryRes = R.string.package_installer_lock_delete_checkbox_summary,
             parentTitleRes = R.string.package_installer_disable_delete_package_title,
             parentKey = "package_installer_disable_delete_package",
             parentMode = SearchParentMode.REQUIRE_ON
@@ -2085,7 +2080,6 @@ object SearchIndex {
         packageInstaller.item(
             id = "package_installer_disable_scan_apk",
             titleRes = R.string.package_installer_disable_scan_apk_title,
-            summaryRes = R.string.package_installer_disable_scan_apk_summary,
             parentTitleRes = R.string.package_installer_enable_row_style_title,
             parentKey = "package_installer_enable_row_style",
             parentMode = SearchParentMode.REQUIRE_OFF
@@ -2093,7 +2087,6 @@ object SearchIndex {
         packageInstaller.item(
             id = "package_installer_only_allow",
             titleRes = R.string.package_installer_only_allow_title,
-            summaryRes = R.string.package_installer_only_allow_summary,
             parentTitleRes = R.string.package_installer_enable_row_style_title,
             parentKey = "package_installer_enable_row_style",
             parentMode = SearchParentMode.REQUIRE_OFF
@@ -2101,7 +2094,6 @@ object SearchIndex {
         packageInstaller.item(
             id = "package_installer_skip_warn_page",
             titleRes = R.string.package_installer_skip_warn_page_title,
-            summaryRes = R.string.package_installer_skip_warn_page_summary,
             parentTitleRes = R.string.package_installer_enable_row_style_title,
             parentKey = "package_installer_enable_row_style",
             parentMode = SearchParentMode.REQUIRE_OFF

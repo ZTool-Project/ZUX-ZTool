@@ -221,7 +221,6 @@ internal fun packageInstallerSettingsSections(
                 add(
                     SettingItem.Switch(
                         title = stringResource(R.string.package_installer_enable_row_style_title),
-                        summary = stringResource(R.string.package_installer_enable_row_style_summary),
                         checked = state.packageInstallerStyleHook,
                         onCheckedChange = onPackageInstallerStyleHookChanged,
                         key = "package_installer_enable_row_style"
@@ -231,7 +230,6 @@ internal fun packageInstallerSettingsSections(
                     add(
                         SettingItem.Switch(
                             title = stringResource(R.string.package_installer_v2_dark_color_fix_title),
-                            summary = stringResource(R.string.package_installer_v2_dark_color_fix_summary),
                             checked = state.v2DarkColorFix,
                             onCheckedChange = onV2DarkColorFixChanged,
                             key = "package_installer_v2_dark_color_fix"
@@ -242,7 +240,6 @@ internal fun packageInstallerSettingsSections(
                     add(
                         SettingItem.Switch(
                             title = stringResource(R.string.package_installer_disable_installer_ad_title),
-                            summary = stringResource(R.string.package_installer_disable_installer_ad_summary),
                             checked = state.disableInstallerAd,
                             onCheckedChange = onDisableInstallerAdChanged,
                             key = "package_installer_disable_installer_ad"
@@ -251,7 +248,6 @@ internal fun packageInstallerSettingsSections(
                     add(
                         SettingItem.Switch(
                             title = stringResource(R.string.package_installer_disable_delete_package_title),
-                            summary = stringResource(R.string.package_installer_disable_delete_package_summary),
                             checked = state.disableDeletePackage,
                             onCheckedChange = onDisableDeletePackageChanged,
                             key = "package_installer_disable_delete_package"
@@ -261,7 +257,6 @@ internal fun packageInstallerSettingsSections(
                         add(
                             SettingItem.Switch(
                                 title = stringResource(R.string.package_installer_lock_delete_checkbox_title),
-                                summary = stringResource(R.string.package_installer_lock_delete_checkbox_summary),
                                 checked = state.lockDeleteCheckBox,
                                 onCheckedChange = onLockDeleteCheckBoxChanged,
                                 key = "package_installer_lock_delete_checkbox"
@@ -271,7 +266,6 @@ internal fun packageInstallerSettingsSections(
                     add(
                         SettingItem.Switch(
                             title = stringResource(R.string.package_installer_disable_scan_apk_title),
-                            summary = stringResource(R.string.package_installer_disable_scan_apk_summary),
                             checked = state.disableScanApk,
                             onCheckedChange = onDisableScanApkChanged,
                             key = "package_installer_disable_scan_apk"
@@ -280,7 +274,6 @@ internal fun packageInstallerSettingsSections(
                     add(
                         SettingItem.Switch(
                             title = stringResource(R.string.package_installer_only_allow_title),
-                            summary = stringResource(R.string.package_installer_only_allow_summary),
                             checked = state.alwaysAllowPermission,
                             onCheckedChange = onAlwaysAllowPermissionChanged,
                             key = "package_installer_only_allow"
@@ -289,7 +282,6 @@ internal fun packageInstallerSettingsSections(
                     add(
                         SettingItem.Switch(
                             title = stringResource(R.string.package_installer_skip_warn_page_title),
-                            summary = stringResource(R.string.package_installer_skip_warn_page_summary),
                             checked = state.skipWarnPage,
                             onCheckedChange = onSkipWarnPageChanged,
                             key = "package_installer_skip_warn_page"

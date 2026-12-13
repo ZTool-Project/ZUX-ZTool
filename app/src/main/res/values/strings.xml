@@ -701,24 +701,16 @@
     <string name="settings_native_permission_controller_enable_summary">启用原生风格的权限控制器</string>
     <!--应用包安装程序功能页资源值-->
     <string name="package_installer_disable_scan_apk_title">跳过安全扫描</string>
-    <string name="package_installer_disable_scan_apk_summary">跳过安全扫描，节省时间</string>
     <string name="package_installer_restart_fail_simple">重启失败</string>
     <string name="common_sec_title_function">安全相关</string>
     <string name="package_installer_only_allow_title">总是给予应用权限</string>
-    <string name="package_installer_only_allow_summary">安装应用时，总是允许安装应用所需的权限</string>
     <string name="package_installer_skip_warn_page_title">跳过未上架警告页</string>
-    <string name="package_installer_skip_warn_page_summary">自动跳过\"此应用未经《联想终端质量检测和安全审查标准》审核\"警告页面的信息</string>
     <string name="package_installer_fun_title_function">安装器功能</string>
     <string name="package_installer_disable_installer_ad_title">去广告</string>
-    <string name="package_installer_disable_installer_ad_summary">安装完成后的界面不再显示广告</string>
     <string name="package_installer_enable_row_style_title">启用原生安装器</string>
-    <string name="package_installer_enable_row_style_summary">启用原生安装器样式</string>
     <string name="package_installer_v2_dark_color_fix_title">修复原生安装器深色模式配色</string>
-    <string name="package_installer_v2_dark_color_fix_summary">修复原生安装器在深色模式下容器、文字与按钮仍显示浅色导致看不清的问题</string>
     <string name="package_installer_disable_delete_package_title">不要删除安装包</string>
-    <string name="package_installer_disable_delete_package_summary">安装完成后默认取消勾选删除安装包</string>
     <string name="package_installer_lock_delete_checkbox_title">锁定删除安装包勾选项</string>
-    <string name="package_installer_lock_delete_checkbox_summary">保持删除安装包选项始终未勾选，禁止手动重新勾选</string>
     <string name="package_installer_show_app_details_title">展示详细应用信息</string>
     <!--系统界面 一级功能页杂项资源值-->
     <string name="system_ui_lock_screen_aod_title">待机显示</string>
