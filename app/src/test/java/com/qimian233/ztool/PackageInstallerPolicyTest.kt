@@ -5,6 +5,7 @@ import com.qimian233.ztool.hook.modules.packageinstaller.AppDetailsLabels
 import com.qimian233.ztool.hook.modules.packageinstaller.DETAILS_ARROW
 import com.qimian233.ztool.hook.modules.packageinstaller.DeleteCheckBoxAction
 import com.qimian233.ztool.hook.modules.packageinstaller.InstallFlowState
+import com.qimian233.ztool.hook.modules.packageinstaller.OemExtraActivityRole
 import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerConstants
 import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerOptions
 import com.qimian233.ztool.hook.modules.packageinstaller.ScanResultSnapshot
@@ -14,12 +15,15 @@ import com.qimian233.ztool.hook.modules.packageinstaller.computeOemDialogBounds
 import com.qimian233.ztool.hook.modules.packageinstaller.formatApkSize
 import com.qimian233.ztool.hook.modules.packageinstaller.formatAppDetailsLines
 import com.qimian233.ztool.hook.modules.packageinstaller.isExcludedStagingSidecar
+import com.qimian233.ztool.hook.modules.packageinstaller.isOemDialogCardActivityClass
 import com.qimian233.ztool.hook.modules.packageinstaller.isOemDialogStyleActive
+import com.qimian233.ztool.hook.modules.packageinstaller.isOemExtraActivityClass
 import com.qimian233.ztool.hook.modules.packageinstaller.isSessionStagingDirName
 import com.qimian233.ztool.hook.modules.packageinstaller.isV2DarkColorFixActive
 import com.qimian233.ztool.hook.modules.packageinstaller.remapV2ButtonTextColor
 import com.qimian233.ztool.hook.modules.packageinstaller.remapV2TextColor
 import com.qimian233.ztool.hook.modules.packageinstaller.resolveDeleteCheckBoxAction
+import com.qimian233.ztool.hook.modules.packageinstaller.resolveOemExtraActivityRole
 import com.qimian233.ztool.hook.modules.packageinstaller.resolvePermissionDialogId
 import com.qimian233.ztool.hook.modules.packageinstaller.resolvePermsManageType
 import com.qimian233.ztool.hook.modules.packageinstaller.shouldClearDialogChildBackground
@@ -447,5 +451,47 @@ class PackageInstallerPolicyTest {
         assertEquals(12, clampCompactSpacingPx(12, 20))
         assertEquals(20, clampCompactSpacingPx(20, 20))
         assertEquals(20, clampCompactSpacingPx(180, 20))
+    }
+
+    @Test
+    fun resolveOemExtraActivityRoleSeparatesTransparentHostsCardPagesAndUnrelatedScreens() {
+        val transparentHosts = listOf(
+            "com.android.packageinstaller.InstallStagingExtra",
+            "com.android.packageinstaller.DeleteStagedFileOnResultExtra",
+        )
+        for (name in transparentHosts) {
+            assertEquals(OemExtraActivityRole.TRANSPARENT_HOST, resolveOemExtraActivityRole(name))
+            assertTrue(isOemExtraActivityClass(name))
+            assertFalse(isOemDialogCardActivityClass(name))
+        }
+
+        val dismissibleCards = listOf(
+            "com.android.packageinstaller.PackageInstallerActivityExtra",
+            "com.android.packageinstaller.InstallSuccessExtra",
+            "com.android.packageinstaller.InstallFailedExtra",
+        )
+        for (name in dismissibleCards) {
+            assertEquals(OemExtraActivityRole.DIALOG_CARD_DISMISSIBLE, resolveOemExtraActivityRole(name))
+            assertTrue(isOemExtraActivityClass(name))
+            assertTrue(isOemDialogCardActivityClass(name))
+        }
+
+        val installing = "com.android.packageinstaller.InstallInstallingExtra"
+        assertEquals(OemExtraActivityRole.DIALOG_CARD_NON_DISMISSIBLE, resolveOemExtraActivityRole(installing))
+        assertTrue(isOemExtraActivityClass(installing))
+        assertTrue(isOemDialogCardActivityClass(installing))
+
+        val unrelated = listOf(
+            "com.android.packageinstaller.SafeInstallSettingActivity",
+            "com.android.packageinstaller.extra.SafeCenterIntroduceActivity",
+            "com.android.packageinstaller.InstallStart",
+            "com.android.packageinstaller.PackageInstallerActivity",
+            null,
+        )
+        for (name in unrelated) {
+            assertEquals(OemExtraActivityRole.NONE, resolveOemExtraActivityRole(name))
+            assertFalse(isOemExtraActivityClass(name))
+            assertFalse(isOemDialogCardActivityClass(name))
+        }
     }
 }

@@ -222,3 +222,32 @@ internal fun computeOemDialogBounds(
 
 internal fun clampCompactSpacingPx(currentPx: Int, maxAllowedPx: Int): Int =
     if (currentPx > maxAllowedPx) maxAllowedPx else currentPx
+
+internal enum class OemExtraActivityRole {
+    NONE,
+    TRANSPARENT_HOST,
+    DIALOG_CARD_DISMISSIBLE,
+    DIALOG_CARD_NON_DISMISSIBLE,
+}
+
+internal fun resolveOemExtraActivityRole(className: String?): OemExtraActivityRole = when (className) {
+    "com.android.packageinstaller.InstallStagingExtra",
+    "com.android.packageinstaller.DeleteStagedFileOnResultExtra" ->
+        OemExtraActivityRole.TRANSPARENT_HOST
+    "com.android.packageinstaller.PackageInstallerActivityExtra",
+    "com.android.packageinstaller.InstallSuccessExtra",
+    "com.android.packageinstaller.InstallFailedExtra" ->
+        OemExtraActivityRole.DIALOG_CARD_DISMISSIBLE
+    "com.android.packageinstaller.InstallInstallingExtra" ->
+        OemExtraActivityRole.DIALOG_CARD_NON_DISMISSIBLE
+    else -> OemExtraActivityRole.NONE
+}
+
+internal fun isOemExtraActivityClass(className: String?): Boolean =
+    resolveOemExtraActivityRole(className) != OemExtraActivityRole.NONE
+
+internal fun isOemDialogCardActivityClass(className: String?): Boolean {
+    val role = resolveOemExtraActivityRole(className)
+    return role == OemExtraActivityRole.DIALOG_CARD_DISMISSIBLE ||
+        role == OemExtraActivityRole.DIALOG_CARD_NON_DISMISSIBLE
+}

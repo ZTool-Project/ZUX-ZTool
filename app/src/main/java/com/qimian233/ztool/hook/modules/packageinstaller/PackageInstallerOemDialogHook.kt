@@ -2,18 +2,22 @@ package com.qimian233.ztool.hook.modules.packageinstaller
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
@@ -23,7 +27,7 @@ import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedInterface.Chain
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
-/** Wraps Lenovo OEM PackageInstaller `*Extra` screens in a bounded rounded dialog card. */
+/** Wraps Lenovo OEM `*Extra` installer flows in a translucent, non-animated rounded dialog card. */
 @SuppressLint("PrivateApi", "DiscouragedApi")
 class PackageInstallerOemDialogHook : AppHookModule() {
 
@@ -53,6 +57,7 @@ class PackageInstallerOemDialogHook : AppHookModule() {
     override fun handleLoadPackage(param: PackageLoadedParam) {
         if (installed) return
         val loader = param.defaultClassLoader
+        installWindowAndTransitionHooks(loader)
         installUiUtilsHooks(loader)
         installActivityExtraHooks(loader)
         installSimpleExtraHook(
@@ -87,8 +92,129 @@ class PackageInstallerOemDialogHook : AppHookModule() {
             ) { chain ->
                 if (isEnabled() && isTargetExtraActivity(chain.args.getOrNull(0))) null else chain.proceed()
             }
+            runCatching {
+                findMethod(
+                    uiUtilsClass,
+                    "SetNavbarIconDark",
+                    Activity::class.java,
+                    Boolean::class.javaObjectType,
+                )
+            }.getOrNull()?.let { method ->
+                hookWithId(method, "pi_oem_dlg_navbar_dark") { chain ->
+                    val activity = chain.args.getOrNull(0) as? Activity
+                    if (isEnabled() && activity != null && isAnyOemExtraActivity(activity)) {
+                        runCatching {
+                            enforceTransparentWindowChrome(
+                                activity,
+                                isCardActivity = isTargetExtraActivity(activity),
+                            )
+                        }
+                        null
+                    } else {
+                        chain.proceed()
+                    }
+                }
+            }
+            runCatching {
+                findMethod(
+                    uiUtilsClass,
+                    "setStatusBarStyle",
+                    Activity::class.java,
+                    Boolean::class.javaObjectType,
+                )
+            }.getOrNull()?.let { method ->
+                hookWithId(method, "pi_oem_dlg_status_bar_style") { chain ->
+                    val activity = chain.args.getOrNull(0) as? Activity
+                    if (isEnabled() && activity != null && isAnyOemExtraActivity(activity)) {
+                        runCatching {
+                            enforceTransparentWindowChrome(
+                                activity,
+                                isCardActivity = isTargetExtraActivity(activity),
+                            )
+                        }
+                        true
+                    } else {
+                        chain.proceed()
+                    }
+                }
+            }
         }.onFailure {
             logger.warn("UIUtils hooks unavailable: ${it.message}")
+        }
+    }
+
+    private fun installWindowAndTransitionHooks(loader: ClassLoader) {
+        runCatching {
+            val onCreate = findMethod(Activity::class.java, "onCreate", Bundle::class.java)
+            hookWithId(onCreate, "pi_oem_dlg_activity_on_create") { chain ->
+                val activity = (chain.thisObject as? Activity)?.takeIf {
+                    isEnabled() && isAnyOemExtraActivity(it)
+                }
+                if (activity != null) {
+                    runCatching { prepareTranslucentWindowBeforeCreate(activity) }
+                        .onFailure { logger.warn("prepareTranslucentWindowBeforeCreate skipped: ${it.message}") }
+                }
+                val result = chain.proceed()
+                if (activity != null) {
+                    runCatching {
+                        enforceTransparentWindowChrome(
+                            activity,
+                            isCardActivity = isTargetExtraActivity(activity),
+                        )
+                    }.onFailure {
+                        logger.warn("enforceTransparentWindowChrome skipped: ${it.message}")
+                    }
+                }
+                result
+            }
+        }.onFailure {
+            logger.warn("Activity.onCreate translucent hook unavailable: ${it.message}")
+        }
+
+        runCatching {
+            val startActivityForResult = findMethod(
+                Activity::class.java,
+                "startActivityForResult",
+                Intent::class.java,
+                Int::class.javaPrimitiveType,
+                Bundle::class.java,
+            )
+            hookWithId(startActivityForResult, "pi_oem_dlg_start_activity") { chain ->
+                if (!isEnabled()) return@hookWithId chain.proceed()
+                val activity = chain.thisObject as? Activity
+                val intent = chain.args.getOrNull(0) as? Intent
+                if (activity != null && intent != null && isOemExtraActivityClass(intent.component?.className)) {
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                    if (chain.args.getOrNull(2) == null) {
+                        val noAnimOptions = runCatching {
+                            ActivityOptions.makeCustomAnimation(activity, 0, 0).toBundle()
+                        }.getOrNull()
+                        if (noAnimOptions != null) {
+                            return@hookWithId chain.proceed(arrayOf(intent, chain.args[1], noAnimOptions))
+                        }
+                    }
+                }
+                chain.proceed()
+            }
+        }.onFailure {
+            logger.warn("Activity.startActivityForResult transition hook unavailable: ${it.message}")
+        }
+
+        runCatching {
+            val finish = findMethod(Activity::class.java, "finish")
+            hookWithId(finish, "pi_oem_dlg_finish") { chain ->
+                val result = chain.proceed()
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE && isEnabled()) {
+                    val activity = chain.thisObject as? Activity
+                    if (activity != null && isAnyOemExtraActivity(activity)) {
+                        @Suppress("DEPRECATION")
+                        runCatching { activity.overridePendingTransition(0, 0) }
+                    }
+                }
+                result
+            }
+        }.onFailure {
+            logger.warn("Activity.finish transition hook unavailable: ${it.message}")
         }
     }
 
@@ -253,12 +379,51 @@ class PackageInstallerOemDialogHook : AppHookModule() {
         }
     }
 
-    private fun isTargetExtraActivity(target: Any?): Boolean {
-        val name = (target as? Activity)?.javaClass?.name ?: return false
-        return name == CLASS_ACTIVITY_EXTRA ||
-            name == CLASS_INSTALL_INSTALLING_EXTRA ||
-            name == CLASS_INSTALL_SUCCESS_EXTRA ||
-            name == CLASS_INSTALL_FAILED_EXTRA
+    private fun isTargetExtraActivity(target: Any?): Boolean =
+        isOemDialogCardActivityClass((target as? Activity)?.javaClass?.name)
+
+    private fun isAnyOemExtraActivity(target: Any?): Boolean =
+        isOemExtraActivityClass((target as? Activity)?.javaClass?.name)
+
+    private fun prepareTranslucentWindowBeforeCreate(activity: Activity) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            activity.setTranslucent(true)
+        }
+        activity.window?.setWindowAnimations(0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0, Color.TRANSPARENT)
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0, Color.TRANSPARENT)
+        } else {
+            @Suppress("DEPRECATION")
+            activity.overridePendingTransition(0, 0)
+        }
+    }
+
+    private fun enforceTransparentWindowChrome(activity: Activity, isCardActivity: Boolean) {
+        val window = activity.window ?: return
+        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        window.setWindowAnimations(0)
+        @Suppress("DEPRECATION")
+        run {
+            window.statusBarColor = Color.TRANSPARENT
+            window.navigationBarColor = Color.TRANSPARENT
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+            @Suppress("DEPRECATION")
+            window.isStatusBarContrastEnforced = false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            @Suppress("DEPRECATION")
+            window.setDecorFitsSystemWindows(false)
+            if (isCardActivity) {
+                window.insetsController?.setSystemBarsAppearance(
+                    0,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                )
+            }
+        }
     }
 
     private fun wrapAndCompactActivity(activity: Activity, dismissOnOutsideTap: Boolean) {
@@ -267,6 +432,7 @@ class PackageInstallerOemDialogHook : AppHookModule() {
 
         val firstChild = contentParent.getChildAt(0)
         if (firstChild?.tag == BACKDROP_TAG) {
+            enforceTransparentWindowChrome(activity, isCardActivity = true)
             compactHeaderAndPanels(activity)
             compactDynamicContent(activity)
             requestCardRelayout(activity)
@@ -331,6 +497,7 @@ class PackageInstallerOemDialogHook : AppHookModule() {
             ),
         )
         backdrop.requestApplyInsets()
+        enforceTransparentWindowChrome(activity, isCardActivity = true)
 
         compactHeaderAndPanels(activity)
         compactDynamicContent(activity)
