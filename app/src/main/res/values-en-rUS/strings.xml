@@ -791,8 +791,6 @@
     <string name="system_ui_test_success">Test successful</string>
     <string name="system_ui_regex_match_failed">Regex match failed</string>
     <string name="system_ui_regex_error">Regex error</string>
-    <string name="system_ui_lock_screen_save_configuration_button">Save configuration</string>
-    <string name="system_ui_lock_screen_configuration_saved_message">Configuration saved and lock screen quote enabled.</string>
     <string name="system_ui_error_message_prefix">Error message: </string>
     <string name="system_ui_http_error_prefix">HTTP error: </string>
     <string name="system_ui_response_body_prefix">\n\nResponse body: </string>

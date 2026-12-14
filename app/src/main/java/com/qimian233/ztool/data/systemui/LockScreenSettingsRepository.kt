@@ -205,10 +205,12 @@ class LockScreenSettingsRepository(
         }
     }
 
-    fun saveYiYanConfiguration(apiAddress: String, regex: String) {
+    fun saveApiAddress(apiAddress: String) {
         yiYanPrefs.saveStringSetting(KEY_API_URL, apiAddress.trim())
+    }
+
+    fun saveRegex(regex: String) {
         yiYanPrefs.saveStringSetting(KEY_REGULAR, regex.trim())
-        prefsUtils.saveBooleanSetting(KEY_AUTO_OWNER_INFO, true)
     }
 
     private fun performHttpGet(urlString: String): String {

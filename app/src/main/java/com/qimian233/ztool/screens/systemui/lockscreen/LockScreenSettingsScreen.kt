@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,7 @@ import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTextInputRow
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
@@ -174,10 +176,6 @@ fun LockScreenSettingsRoute(
     uiState.apiTestResult?.let { result ->
         ApiTestResultDialog(
             result = result,
-            onSave = {
-                viewModel.saveYiYanConfiguration()
-                Toast.makeText(context, R.string.system_ui_lock_screen_configuration_saved_message, Toast.LENGTH_SHORT).show()
-            },
             onDismiss = viewModel::dismissApiTestResult
         )
     }
@@ -593,44 +591,78 @@ private fun YiYanConfigFields(
     onRegexChanged: (String) -> Unit,
     onTestApi: () -> Unit
 ) {
+    val layoutSpec = LocalZToolLayoutSpec.current
+    val testButtonText = if (isTestingApi) {
+        stringResource(R.string.system_ui_lock_screen_testing_api_connection)
+    } else {
+        stringResource(R.string.system_ui_lock_screen_test)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding, vertical = 8.dp)
+            .padding(horizontal = layoutSpec.rowHorizontalPadding, vertical = 8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (layoutSpec.tier == Tier.Narrow) {
             ZToolTextInputRow(
                 value = apiAddress,
                 onValueChange = onApiAddressChanged,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 label = stringResource(R.string.system_ui_lock_screen_api_address_hint),
                 singleLine = true,
                 horizontalPadding = 0.dp
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            ZToolButton(
-                onClick = onTestApi,
-                enabled = !isTestingApi
+            ZToolTextInputRow(
+                value = regex,
+                onValueChange = onRegexChanged,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                label = stringResource(R.string.system_ui_lock_screen_regex_label),
+                singleLine = true,
+                horizontalPadding = 0.dp
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.End
             ) {
-                Text(
-                    if (isTestingApi) {
-                        stringResource(R.string.system_ui_lock_screen_testing_api_connection)
-                    } else {
-                        stringResource(R.string.system_ui_lock_screen_test)
-                    }
-                )
+                ZToolButton(
+                    onClick = onTestApi,
+                    enabled = !isTestingApi
+                ) {
+                    Text(testButtonText)
+                }
             }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ZToolTextInputRow(
+                    value = apiAddress,
+                    onValueChange = onApiAddressChanged,
+                    modifier = Modifier.weight(1f),
+                    label = stringResource(R.string.system_ui_lock_screen_api_address_hint),
+                    singleLine = true,
+                    horizontalPadding = 0.dp
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                ZToolButton(
+                    onClick = onTestApi,
+                    enabled = !isTestingApi
+                ) {
+                    Text(testButtonText)
+                }
+            }
+            ZToolTextInputRow(
+                value = regex,
+                onValueChange = onRegexChanged,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                label = stringResource(R.string.system_ui_lock_screen_regex_label),
+                singleLine = true,
+                horizontalPadding = 0.dp
+            )
         }
-        ZToolTextInputRow(
-            value = regex,
-            onValueChange = onRegexChanged,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            label = stringResource(R.string.system_ui_lock_screen_regex_label),
-            singleLine = true,
-            horizontalPadding = 0.dp
-        )
     }
 }
 
@@ -682,7 +714,6 @@ private fun RootPermissionDialog(
 @Composable
 private fun ApiTestResultDialog(
     result: ApiTestResult,
-    onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
     ZToolDialog(
@@ -690,12 +721,7 @@ private fun ApiTestResultDialog(
         title = { Text(result.title) },
         text = { Text(result.message) },
         confirmButton = {
-            if (result.success) {
-                ZToolTextButton(onClick = onSave, text = stringResource(R.string.system_ui_lock_screen_save_configuration_button))
-            }
-        },
-        dismissButton = {
-            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
+            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_confirm))
         }
     )
 }

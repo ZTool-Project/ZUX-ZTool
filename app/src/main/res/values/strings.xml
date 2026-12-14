@@ -912,8 +912,6 @@
     <string name="system_ui_test_success">测试成功</string>
     <string name="system_ui_regex_match_failed">正则匹配失败</string>
     <string name="system_ui_regex_error">正则表达式错误</string>
-    <string name="system_ui_lock_screen_save_configuration_button">保存配置</string>
-    <string name="system_ui_lock_screen_configuration_saved_message">配置已保存并启用锁屏一言功能</string>
     <string name="system_ui_error_message_prefix">错误信息: </string>
     <string name="system_ui_http_error_prefix">HTTP错误: </string>
     <string name="system_ui_response_body_prefix">\n\n响应体: </string>
