@@ -1,21 +1,38 @@
 package com.qimian233.ztool.ui.components.theme
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.qimian233.ztool.R
+import com.qimian233.ztool.ui.components.BiosDoubleBorderBox
+import com.qimian233.ztool.ui.components.BiosSquareActionButton
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolArgbColorTextFieldRow
 import com.qimian233.ztool.ui.components.ZToolSettingsList
+import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.ui.theme.MaterialColorSpec
@@ -52,6 +69,8 @@ fun ThemeSettingsContent(
     showBiosStyleOption: Boolean = false,
     bottomPadding: Dp = 32.dp
 ) {
+    var pendingExitBiosStyle by rememberSaveable { mutableStateOf<FrontendStyle?>(null) }
+
     Column(modifier = modifier.fillMaxWidth()) {
         ThemePreviewCard(modifier = Modifier.padding(bottom = 16.dp))
         LauncherIconPreviewCard(
@@ -69,7 +88,13 @@ fun ThemeSettingsContent(
                 } else {
                     null
                 },
-                onFrontendStyleChanged = onFrontendStyleChanged,
+                onFrontendStyleChanged = { newStyle ->
+                    if (settings.frontendStyle == FrontendStyle.Bios && newStyle != FrontendStyle.Bios) {
+                        pendingExitBiosStyle = newStyle
+                    } else {
+                        onFrontendStyleChanged(newStyle)
+                    }
+                },
                 onThemeModeChanged = onThemeModeChanged,
                 onMaterialColorSpecChanged = onMaterialColorSpecChanged,
                 onMaterialPaletteChanged = onMaterialPaletteChanged,
@@ -85,6 +110,20 @@ fun ThemeSettingsContent(
                 showBiosStyleOption = showBiosStyleOption
             ),
             bottomPadding = bottomPadding
+        )
+    }
+
+    pendingExitBiosStyle?.let { targetStyle ->
+        BiosExitConfirmDialog(
+            onSaveAndExit = {
+                pendingExitBiosStyle = null
+                onFrontendStyleChanged(targetStyle)
+            },
+            onExitWithoutSaving = {
+                pendingExitBiosStyle = null
+                onFrontendStyleChanged(targetStyle)
+            },
+            onDismissRequest = { pendingExitBiosStyle = null }
         )
     }
 }
@@ -354,6 +393,56 @@ private data class LabeledOption<T>(
     val value: T,
     val label: String
 )
+
+@Composable
+private fun BiosExitConfirmDialog(
+    onSaveAndExit: () -> Unit,
+    onExitWithoutSaving: () -> Unit,
+    onDismissRequest: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        BiosDoubleBorderBox(
+            modifier = Modifier
+                .padding(horizontal = 20.dp, vertical = 24.dp)
+                .widthIn(max = 480.dp),
+            title = stringResource(R.string.page_settings_theme_bios_exit_title),
+            containerColor = BiosColors.Red,
+            borderColor = BiosColors.White,
+            titleColor = BiosColors.Yellow,
+            dropShadow = true,
+            contentPadding = PaddingValues(16.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.page_settings_theme_bios_exit_message),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BiosColors.White
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    BiosSquareActionButton(
+                        text = stringResource(R.string.page_settings_theme_bios_save_and_exit_button),
+                        isPrimary = true,
+                        onClick = onSaveAndExit,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    BiosSquareActionButton(
+                        text = stringResource(R.string.page_settings_theme_bios_exit_without_saving_button),
+                        isPrimary = false,
+                        onClick = onExitWithoutSaving,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun ManualSeedColorRow(

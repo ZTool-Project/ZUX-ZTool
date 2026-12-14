@@ -2056,4 +2056,9 @@
     <string name="common_bios_setup_banner_wide" translatable="false">ZTool CMOS Setup Utility - Copyright (C) 1998-2026</string>
     <string name="common_bios_setup_banner_narrow" translatable="false">ZTool CMOS Setup Utility</string>
     <string name="common_bios_menu_title" translatable="false">MENU</string>
+    <string name="common_bios_post_skip_hint">Press DEL to enter SETUP  (点击任意处跳过)</string>
+    <string name="page_settings_theme_bios_exit_title" translatable="false">CMOS Setup Utility</string>
+    <string name="page_settings_theme_bios_exit_message">是否保存对 CMOS 设置的更改并退出 BIOS 界面？\n（提示：实际配置已即时生效，此选项仅作经典 BIOS 退出致敬。）</string>
+    <string name="page_settings_theme_bios_save_and_exit_button" translatable="false">[ Save &amp; Exit Setup ]</string>
+    <string name="page_settings_theme_bios_exit_without_saving_button" translatable="false">[ Exit Without Saving ]</string>
 </resources>

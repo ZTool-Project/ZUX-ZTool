@@ -26,7 +26,7 @@ Baseline branch: `dev` (HEAD `d54cc805`, compatible with `d601f0a7`)
   - `ZToolDialog` & `ZToolDialogSurface`: silver-gray (`#AAAAAA`) or red double-line box, high-contrast dialog `ColorScheme`, `[ OK ]` / `[ Cancel ]` square buttons, `LocalIsPlatformDialog` support.
   - `ZToolButton` / `ZToolTextButton` / `ZToolIconToggleButton` / `ZToolCheckbox`: zero-radius zero-shadow bordered square controls.
   - `ZToolPageSurface`, `ZToolCard`, `ZToolLinearProgressIndicator` (block bar), `ZToolCircularProgressIndicator` (ASCII spinner).
-- [ ] **Stage 6: POST Self-Test Animation & BIOS Exit Parody**
+- [x] **Stage 6: POST Self-Test Animation & BIOS Exit Parody**
   - `BiosPostOverlay`: black-screen Award Modular BIOS v4.51PG parody with animated RAM count-up, device/LSPosed detection, tap-to-skip, `rememberSaveable` session-once guard.
   - `BiosExitConfirmDialog`: red CMOS exit confirmation (`Save & Exit Setup` / `Exit Without Saving`) in `ThemeSettingsContent` when leaving `Bios` (pure parody, no rollback).
 - [ ] **Stage 7: Non-Settings Pages, Search Overlay, Narrow Window & TalkBack**

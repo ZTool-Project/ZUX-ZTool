@@ -28,6 +28,7 @@ import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +71,7 @@ import com.qimian233.ztool.ui.firstrun.FirstrunAgreementRoute
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.ProvideZToolWindowLayout
 import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.theme.BiosPostOverlay
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalEnableFloatingBottomBar
 import com.qimian233.ztool.ui.theme.LocalEnableFloatingBottomBarBlur
@@ -145,6 +147,7 @@ class MainActivity : ComponentActivity(),
                 ) {
                     ProvideZToolWindowLayout {
                         val searchOverlay = remember { SearchOverlayState() }
+                        var biosPostCompletedInSession by rememberSaveable { mutableStateOf(false) }
                         CompositionLocalProvider(LocalSearchOverlayState provides searchOverlay) {
                             MainTabletShell(
                                 environmentReady = isEnvironmentReady,
@@ -164,6 +167,14 @@ class MainActivity : ComponentActivity(),
                                         startLsposedLogSyncIfNeeded()
                                     },
                                     onAgreementDeclined = { finishAffinity() }
+                                )
+                            }
+                            if (themeSettings.frontendStyle == FrontendStyle.Bios &&
+                                !biosPostCompletedInSession &&
+                                firstrunDisplayMode == null
+                            ) {
+                                BiosPostOverlay(
+                                    onFinished = { biosPostCompletedInSession = true }
                                 )
                             }
                         }
