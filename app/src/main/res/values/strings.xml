@@ -678,7 +678,6 @@
     <string name="settings_font_manager_preview_example">ZUX OS 字体预览 AaBbCc 0123456789</string>
     <string name="settings_font_manager_preview_unavailable_hint">暂无法加载实时预览</string>
     <string name="settings_font_manager_in_use_label">使用中</string>
-    <string name="settings_font_manager_protected_label">系统保留</string>
     <string name="settings_font_manager_apply_button">应用</string>
     <string name="settings_font_manager_applied_button">已应用</string>
     <string name="settings_font_manager_export_button">导出</string>

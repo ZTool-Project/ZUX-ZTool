@@ -586,7 +586,6 @@
     <string name="settings_font_manager_preview_example">ZUX OS Font Preview AaBbCc 0123456789</string>
     <string name="settings_font_manager_preview_unavailable_hint">Live preview unavailable</string>
     <string name="settings_font_manager_in_use_label">In use</string>
-    <string name="settings_font_manager_protected_label">System protected</string>
     <string name="settings_font_manager_apply_button">Apply</string>
     <string name="settings_font_manager_applied_button">Applied</string>
     <string name="settings_font_manager_export_button">Export</string>

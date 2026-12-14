@@ -75,14 +75,6 @@ class FontInstallerValidationTest {
             FontInstallerManager.validateFontName("Rookery", existing)
         )
         assertEquals(
-            FontNameValidationError.RESERVED_NAME,
-            FontInstallerManager.validateFontName("Roboto", existing)
-        )
-        assertEquals(
-            FontNameValidationError.RESERVED_NAME,
-            FontInstallerManager.validateFontName("roboto", existing)
-        )
-        assertEquals(
             FontNameValidationError.DUPLICATE,
             FontInstallerManager.validateFontName("oplus serif", existing)
         )
@@ -157,24 +149,6 @@ class FontInstallerValidationTest {
             "/data_mirror/data_ce/null/0/com.zui.homesettings/files/.ZFont/.localFont/thirdp/font.otf",
             storeFont.fontFilePath
         )
-    }
-
-    @Test
-    fun isProtectedFontIdentity_protectsRobotoAndSystemReservedNames() {
-        assertTrue(FontInstallerManager.isProtectedFontIdentity("Roboto"))
-        assertTrue(FontInstallerManager.isProtectedFontIdentity(" roboto "))
-        assertTrue(FontInstallerManager.isProtectedFontIdentity("Roboto-Regular"))
-        assertTrue(FontInstallerManager.isProtectedFontIdentity("Roboto Regular"))
-        assertTrue(FontInstallerManager.isProtectedFontIdentity("Roboto_Regular"))
-        assertTrue(FontInstallerManager.isProtectedFontIdentity("ZukChinese"))
-        assertTrue(FontInstallerManager.isProtectedFontIdentity("Rookery"))
-        assertTrue(FontInstallerManager.isProtectedFontIdentity("SystemFont"))
-        assertTrue(FontInstallerManager.isProtectedFontIdentity("system"))
-        assertTrue(FontInstallerManager.isProtectedFontIdentity("CustomDisplay", folderName = "Roboto"))
-
-        assertFalse(FontInstallerManager.isProtectedFontIdentity("MiSans", folderName = "abcdef"))
-        assertFalse(FontInstallerManager.isProtectedFontIdentity("Roboto Slab", folderName = "xyz123"))
-        assertFalse(FontInstallerManager.isProtectedFontIdentity("HanyiQiHei", folderName = "thirdp"))
     }
 
     @Test

@@ -306,9 +306,7 @@ fun FontManagerRoute(
             },
             onExportFont = ::launchFontExport,
             onRequestDeleteFont = { item ->
-                if (!item.isProtected) {
-                    pendingDeleteItem = item
-                }
+                pendingDeleteItem = item
             }
         )
     }
@@ -698,21 +696,6 @@ private fun ManagedFontCard(
                                 )
                             }
                         }
-                        if (item.isProtected) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colorScheme.secondaryContainer)
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.settings_font_manager_protected_label),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colorScheme.onSecondaryContainer
-                                )
-                            }
-                        }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     val subtitleText = remember(item.info.author, sizeText) {
@@ -770,14 +753,12 @@ private fun ManagedFontCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (!item.isProtected) {
-                    ZToolTextButton(
-                        text = stringResource(R.string.settings_font_manager_delete_button),
-                        onClick = onDelete,
-                        enabled = enabled,
-                        isPrimary = false
-                    )
-                }
+                ZToolTextButton(
+                    text = stringResource(R.string.settings_font_manager_delete_button),
+                    onClick = onDelete,
+                    enabled = enabled,
+                    isPrimary = false
+                )
                 Spacer(modifier = Modifier.weight(1f))
                 ZToolTextButton(
                     text = stringResource(R.string.settings_font_manager_export_button),

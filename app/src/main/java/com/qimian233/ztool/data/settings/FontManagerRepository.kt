@@ -19,7 +19,6 @@ data class FontManagerEntry(
     val info: ManagedFontInfo,
     val previewFilePath: String?,
     val isActive: Boolean,
-    val isProtected: Boolean,
     val exportExtension: String
 )
 
@@ -65,13 +64,11 @@ class FontManagerRepository(
         val entries = scanResult.managedFonts.map { font ->
             val previewFile = fontInstallerManager.ensurePreviewFontFile(context, font)
             val isActive = font.name.trim().equals(currentFontName.trim(), ignoreCase = true)
-            val isProtected = FontInstallerManager.isProtectedFont(font)
             val exportExtension = FontInstallerManager.detectFontExtension(previewFile, font.fontFilePath)
             FontManagerEntry(
                 info = font,
                 previewFilePath = previewFile?.absolutePath,
                 isActive = isActive,
-                isProtected = isProtected,
                 exportExtension = exportExtension
             )
         }

@@ -31,7 +31,6 @@ data class ManagedFontUiItem(
     val info: ManagedFontInfo,
     val previewFilePath: String?,
     val isActive: Boolean,
-    val isProtected: Boolean,
     val exportExtension: String
 ) {
     val exportFileName: String
@@ -100,7 +99,6 @@ class FontManagerViewModel(
                         info = entry.info,
                         previewFilePath = entry.previewFilePath,
                         isActive = entry.isActive,
-                        isProtected = entry.isProtected,
                         exportExtension = entry.exportExtension
                     )
                 }
@@ -212,7 +210,6 @@ class FontManagerViewModel(
                         info = entry.info,
                         previewFilePath = entry.previewFilePath,
                         isActive = entry.isActive,
-                        isProtected = entry.isProtected,
                         exportExtension = entry.exportExtension
                     )
                 }
@@ -341,7 +338,6 @@ class FontManagerViewModel(
                         info = entry.info,
                         previewFilePath = entry.previewFilePath,
                         isActive = entry.isActive,
-                        isProtected = entry.isProtected,
                         exportExtension = entry.exportExtension
                     )
                 }

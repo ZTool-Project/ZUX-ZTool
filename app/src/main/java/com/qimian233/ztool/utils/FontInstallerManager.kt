@@ -359,9 +359,6 @@ class FontInstallerManager {
     /** Deletes [font] from `.localFont`, switching to the system default font first when needed. */
     @Throws(Exception::class)
     fun deleteFont(context: Context, font: ManagedFontInfo, switchToDefaultFirst: Boolean) {
-        require(!isProtectedFont(font)) {
-            "Protected system font cannot be deleted: ${font.name}"
-        }
         require(isSafeFolderName(font.folderName)) {
             "Unsafe font folder name: ${font.folderName}"
         }
@@ -582,26 +579,8 @@ class FontInstallerManager {
         private const val XML_END_MARKER = "===XML_END==="
 
         private val SAFE_FOLDER_REGEX = Regex("^[a-zA-Z0-9._-]+$")
-        private val RESERVED_FONT_NAMES = setOf("system", "ZukChinese", "Rookery", "SystemFont", "Roboto")
-        private val PROTECTED_FONT_NAMES = setOf(
-            "roboto",
-            "roboto-regular",
-            "roboto regular",
-            "roboto_regular",
-            "system",
-            "zukchinese",
-            "rookery",
-            "systemfont"
-        )
+        private val RESERVED_FONT_NAMES = setOf("system", "ZukChinese", "Rookery", "SystemFont")
         private val INVALID_FILENAME_CHARS_REGEX = Regex("[/\\\\:*?\"<>|\\u0000-\\u001F]")
-
-        fun isProtectedFont(font: ManagedFontInfo): Boolean =
-            isProtectedFontIdentity(font.name, font.folderName)
-
-        internal fun isProtectedFontIdentity(fontName: String, folderName: String = ""): Boolean {
-            return fontName.trim().lowercase() in PROTECTED_FONT_NAMES ||
-                folderName.trim().lowercase() in PROTECTED_FONT_NAMES
-        }
 
         internal fun detectFontExtension(header: ByteArray): String {
             if (header.size >= 4) {
