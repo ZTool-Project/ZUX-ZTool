@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.text.TextPaint
 import android.util.AttributeSet
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -54,10 +55,12 @@ class SystemUIBatteryHook : AppHookModule() {
         val batteryHealthField: Field?,
         val globalBypassField: Field?,
         val protectedMinLevelField: Field?,
+        val textColorField: Field?,
         val isShowPercentMethod: Method?,
         val isPowerSaveMethod: Method?,
         val bypassChargingMethod: Method?,
-        val virtualBatteryMethod: Method?
+        val virtualBatteryMethod: Method?,
+        val updateBatteryIconMethod: Method
     )
 
     private val customDrawables =
@@ -69,6 +72,20 @@ class SystemUIBatteryHook : AppHookModule() {
     private val gameModeObservers =
         Collections.synchronizedMap(WeakHashMap<LinearLayout, ContentObserver>())
     private var remotePrefsListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private val forcePureStockIconDepth = object : ThreadLocal<Int>() {
+        override fun initialValue(): Int = 0
+    }
+
+    private inline fun <T> withForcedPureStockIcon(enabled: Boolean, block: () -> T): T {
+        if (!enabled) return block()
+        forcePureStockIconDepth.set((forcePureStockIconDepth.get() ?: 0) + 1)
+        return try {
+            block()
+        } finally {
+            val next = (forcePureStockIconDepth.get() ?: 1) - 1
+            forcePureStockIconDepth.set(next.coerceAtLeast(0))
+        }
+    }
 
     override fun getModuleName(): String = PreferenceKeys.SYSTEMUI_BATTERY_INDICATOR.name
 
@@ -206,12 +223,27 @@ class SystemUIBatteryHook : AppHookModule() {
                 null
             }
 
+            host.isShowPercentMethod?.let { method ->
+                hookWithId(method, "battery_is_show_percent") { chain ->
+                    if ((forcePureStockIconDepth.get() ?: 0) > 0) {
+                        false
+                    } else {
+                        chain.proceed()
+                    }
+                }
+            }
+
             hookWithId(
-                findMethod(viewClass, "updateBatteryIcon", Boolean::class.javaPrimitiveType!!),
+                host.updateBatteryIconMethod,
                 "battery_update_icon"
             ) { chain ->
-                val result = chain.proceed()
-                (chain.thisObject as? LinearLayout)?.let { syncBatteryDrawable(host, it, readOptions()) }
+                val options = readOptions()
+                val result = withForcedPureStockIcon(
+                    BatteryIndicatorPolicy.shouldForcePureStockIcon(options)
+                ) {
+                    chain.proceed()
+                }
+                (chain.thisObject as? LinearLayout)?.let { syncBatteryDrawable(host, it, options) }
                 result
             }
 
@@ -219,8 +251,13 @@ class SystemUIBatteryHook : AppHookModule() {
                 findMethod(viewClass, "updateBatteryIconOTG", Boolean::class.javaPrimitiveType!!)
             }.getOrNull()?.let { method ->
                 hookWithId(method, "battery_update_icon_otg") { chain ->
-                    val result = chain.proceed()
-                    (chain.thisObject as? LinearLayout)?.let { syncBatteryDrawable(host, it, readOptions()) }
+                    val options = readOptions()
+                    val result = withForcedPureStockIcon(
+                        BatteryIndicatorPolicy.shouldForcePureStockIcon(options)
+                    ) {
+                        chain.proceed()
+                    }
+                    (chain.thisObject as? LinearLayout)?.let { syncBatteryDrawable(host, it, options) }
                     result
                 }
             }
@@ -260,7 +297,7 @@ class SystemUIBatteryHook : AppHookModule() {
                         if (options.enabled) {
                             syncPercentTypeface(host, view, options)
                             syncBatteryDrawable(host, view, options)
-                            if (!usesExternalPercentPlacement(options)) {
+                            if (!BatteryIndicatorPolicy.usesExternalPercentPlacement(options)) {
                                 syncInnerPercentStyle(host, view, options)
                                 syncInnerPercentTextColor(host, view, options)
                             }
@@ -331,12 +368,11 @@ class SystemUIBatteryHook : AppHookModule() {
                     val options = readOptions()
                     if (options.enabled) {
                         syncPercentTypeface(host, view, options)
-                        if (options.externalPercent) {
-                            updateExternalPercentText(host, view)
-                        } else if (!options.style.supportsInnerPercent) {
+                        if (BatteryIndicatorPolicy.usesExternalPercentPlacement(options)) {
                             ensureExternalPercentLayout(host, view)
-                            syncExternalPercentTextIfVisible(host, view)
+                            syncExternalPercentage(host, view, options)
                         } else {
+                            ensureInnerPercentLayout(host, view)
                             syncInnerPercentStyle(host, view, options)
                             syncInnerPercentTextColor(host, view, options)
                         }
@@ -354,9 +390,10 @@ class SystemUIBatteryHook : AppHookModule() {
                     val options = readOptions()
                     if (options.enabled) {
                         syncPercentTypeface(host, view, options)
-                        if (usesExternalPercentPlacement(options)) {
+                        if (BatteryIndicatorPolicy.usesExternalPercentPlacement(options)) {
                             ensureExternalPercentLayout(host, view)
                         } else {
+                            ensureInnerPercentLayout(host, view)
                             syncInnerPercentStyle(host, view, options)
                         }
                     }
@@ -385,14 +422,13 @@ class SystemUIBatteryHook : AppHookModule() {
         batteryHealthField = runCatching { findField(viewClass, "batteryHealth") }.getOrNull(),
         globalBypassField = runCatching { findField(viewClass, "mGlobalBypassChargingStatus") }.getOrNull(),
         protectedMinLevelField = runCatching { findField(viewClass, "BATTERY_PROTECTED_MIN_LEVEL") }.getOrNull(),
+        textColorField = runCatching { findField(viewClass, "mTextColor") }.getOrNull(),
         isShowPercentMethod = runCatching { findMethod(viewClass, "isShowPercent") }.getOrNull(),
         isPowerSaveMethod = runCatching { findMethod(viewClass, "isPowerSave") }.getOrNull(),
         bypassChargingMethod = runCatching { findMethod(viewClass, "getBypassChargingStatus") }.getOrNull(),
-        virtualBatteryMethod = runCatching { findMethod(viewClass, "getVirtualBatteryStatus") }.getOrNull()
+        virtualBatteryMethod = runCatching { findMethod(viewClass, "getVirtualBatteryStatus") }.getOrNull(),
+        updateBatteryIconMethod = findMethod(viewClass, "updateBatteryIcon", Boolean::class.javaPrimitiveType!!)
     )
-
-    private fun usesExternalPercentPlacement(options: BatteryIndicatorOptions): Boolean =
-        options.externalPercent || !options.style.supportsInnerPercent
 
     private fun syncBatteryView(host: Host, view: LinearLayout) {
         val options = readOptions()
@@ -401,14 +437,12 @@ class SystemUIBatteryHook : AppHookModule() {
             restoreStockDrawable(host, view)
             return
         }
-        val externalPlacement = usesExternalPercentPlacement(options)
+        val externalPlacement = BatteryIndicatorPolicy.usesExternalPercentPlacement(options)
         if (externalPlacement) {
             ensureExternalPercentLayout(host, view)
-            if (options.externalPercent) {
-                forceShowExternalPercentage(host, view)
-            } else {
-                syncExternalPercentTextIfVisible(host, view)
-            }
+            syncExternalPercentage(host, view, options)
+        } else {
+            ensureInnerPercentLayout(host, view)
         }
         syncPercentTypeface(host, view, options)
         syncBatteryDrawable(host, view, options)
@@ -603,31 +637,78 @@ class SystemUIBatteryHook : AppHookModule() {
             }
             val originalSp = getOriginalTextSizeSp(view.context)
             percentView.setTextSize(TypedValue.COMPLEX_UNIT_SP, originalSp + EXTERNAL_TEXT_SIZE_BONUS_SP)
+            restoreHostPercentTextColor(host, view)
         } catch (t: Throwable) {
             logger.error("Failed to adjust external battery percentage text style", t)
         }
     }
 
-    private fun forceShowExternalPercentage(host: Host, view: LinearLayout) {
+    private fun isSystemShowPercent(host: Host, view: LinearLayout): Boolean =
+        (host.isShowPercentMethod?.invoke(view) as? Boolean) ?: false
+
+    private fun isVirtualBattery(host: Host, view: LinearLayout): Boolean =
+        (host.virtualBatteryMethod?.invoke(view) as? Boolean) ?: false
+
+    private fun restoreHostPercentTextColor(host: Host, view: LinearLayout) {
         try {
             val percentView = host.percentViewField.get(view) as? TextView ?: return
-            if (percentView.visibility != View.VISIBLE) {
-                percentView.visibility = View.VISIBLE
+            val textColor = host.textColorField?.getInt(view) ?: 0
+            if (textColor != 0 && percentView.currentTextColor != textColor) {
+                percentView.setTextColor(textColor)
             }
-            updateExternalPercentText(host, view)
         } catch (t: Throwable) {
-            logger.error("Failed to force-show external battery percentage", t)
+            logger.error("Failed to restore host battery percentage text color", t)
         }
     }
 
-    private fun syncExternalPercentTextIfVisible(host: Host, view: LinearLayout) {
+    private fun ensureInnerPercentLayout(host: Host, view: LinearLayout) {
+        try {
+            val container = host.containerField.get(view) as? FrameLayout ?: return
+            val percentView = host.percentViewField.get(view) as? TextView ?: return
+            if (percentView.parent !== container) {
+                (percentView.parent as? ViewGroup)?.removeView(percentView)
+                container.addView(
+                    percentView,
+                    FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        Gravity.CENTER
+                    )
+                )
+                percentView.gravity = Gravity.CENTER
+                restoreHostPercentTextColor(host, view)
+                val shouldShow = isSystemShowPercent(host, view) && !isVirtualBattery(host, view)
+                percentView.visibility = if (shouldShow) View.VISIBLE else View.GONE
+                if (shouldShow) {
+                    percentView.text = host.levelField.getInt(view).toString()
+                }
+            }
+        } catch (t: Throwable) {
+            logger.error("Failed to restore battery percentage view inside icon", t)
+        }
+    }
+
+    private fun syncExternalPercentage(
+        host: Host,
+        view: LinearLayout,
+        options: BatteryIndicatorOptions
+    ) {
         try {
             val percentView = host.percentViewField.get(view) as? TextView ?: return
-            if (percentView.visibility == View.VISIBLE) {
+            val shouldShow = BatteryIndicatorPolicy.shouldShowExternalPercent(
+                options = options,
+                systemShowPercent = isSystemShowPercent(host, view),
+                isVirtualBattery = isVirtualBattery(host, view)
+            )
+            val targetVisibility = if (shouldShow) View.VISIBLE else View.GONE
+            if (percentView.visibility != targetVisibility) {
+                percentView.visibility = targetVisibility
+            }
+            if (shouldShow) {
                 updateExternalPercentText(host, view)
             }
         } catch (t: Throwable) {
-            logger.error("Failed to sync external battery percentage text", t)
+            logger.error("Failed to sync external battery percentage", t)
         }
     }
 
@@ -731,12 +812,7 @@ class SystemUIBatteryHook : AppHookModule() {
 
     private fun restoreStockDrawable(host: Host, view: LinearLayout) {
         try {
-            val iconView = host.iconViewField.get(view) as? ImageView ?: return
-            if (iconView.drawable is ZToolBatteryDrawable) {
-                stockDrawables[iconView]?.let { iconView.setImageDrawable(it) }
-                iconView.parent?.requestLayout()
-                view.requestLayout()
-            }
+            ensureInnerPercentLayout(host, view)
             val container = host.containerField.get(view) as? FrameLayout
             val percentView = host.percentViewField.get(view) as? TextView
             if (container != null && percentView != null && percentView.parent === container) {
@@ -745,6 +821,16 @@ class SystemUIBatteryHook : AppHookModule() {
                     view.context,
                     BatteryIndicatorPolicy.STOCK_INNER_PERCENT_LAYOUT
                 )
+                percentView.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD))
+                restoreHostPercentTextColor(host, view)
+            }
+            val iconView = host.iconViewField.get(view) as? ImageView ?: return
+            if (iconView.drawable is ZToolBatteryDrawable) {
+                stockDrawables[iconView]?.let { iconView.setImageDrawable(it) }
+                iconView.tag = -1
+                runCatching { host.updateBatteryIconMethod.invoke(view, true) }
+                iconView.parent?.requestLayout()
+                view.requestLayout()
             }
         } catch (t: Throwable) {
             logger.error("Failed to restore stock battery drawable", t)

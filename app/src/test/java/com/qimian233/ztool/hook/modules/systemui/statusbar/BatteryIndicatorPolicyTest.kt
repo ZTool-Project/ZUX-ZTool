@@ -968,4 +968,75 @@ class BatteryIndicatorPolicyTest {
             PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE.default
         )
     }
+
+    @Test
+    fun `external percentage placement and stock pure-icon gating ignore system percent toggle when externalPercent is enabled`() {
+        val disabledOptions = BatteryIndicatorOptions(enabled = false, externalPercent = true)
+        assertFalse(BatteryIndicatorPolicy.usesExternalPercentPlacement(disabledOptions))
+        assertFalse(BatteryIndicatorPolicy.shouldForcePureStockIcon(disabledOptions))
+        assertFalse(
+            BatteryIndicatorPolicy.shouldShowExternalPercent(
+                options = disabledOptions,
+                systemShowPercent = true
+            )
+        )
+
+        val externalOptions = BatteryIndicatorOptions(
+            enabled = true,
+            externalPercent = true,
+            style = BatteryIndicatorStyle.VERTICAL
+        )
+        assertTrue(BatteryIndicatorPolicy.usesExternalPercentPlacement(externalOptions))
+        assertTrue(BatteryIndicatorPolicy.shouldForcePureStockIcon(externalOptions))
+        assertTrue(
+            BatteryIndicatorPolicy.shouldShowExternalPercent(
+                options = externalOptions,
+                systemShowPercent = false
+            )
+        )
+        assertTrue(
+            BatteryIndicatorPolicy.shouldShowExternalPercent(
+                options = externalOptions,
+                systemShowPercent = true
+            )
+        )
+        assertFalse(
+            BatteryIndicatorPolicy.shouldShowExternalPercent(
+                options = externalOptions,
+                systemShowPercent = true,
+                isVirtualBattery = true
+            )
+        )
+
+        val colorsWithoutSystemPercent = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 70, isCharging = false, systemShowPercent = false),
+            externalOptions
+        )
+        val colorsWithSystemPercent = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 70, isCharging = false, systemShowPercent = true),
+            externalOptions
+        )
+        assertEquals(colorsWithoutSystemPercent, colorsWithSystemPercent)
+        assertEquals(BatteryIndicatorPolicy.ALPHA_FILL_PURE_DARK_BAR, colorsWithSystemPercent.fillAlpha)
+
+        val segmentedOptions = BatteryIndicatorOptions(
+            enabled = true,
+            externalPercent = false,
+            style = BatteryIndicatorStyle.SEGMENTED
+        )
+        assertTrue(BatteryIndicatorPolicy.usesExternalPercentPlacement(segmentedOptions))
+        assertTrue(BatteryIndicatorPolicy.shouldForcePureStockIcon(segmentedOptions))
+        assertFalse(
+            BatteryIndicatorPolicy.shouldShowExternalPercent(
+                options = segmentedOptions,
+                systemShowPercent = false
+            )
+        )
+        assertTrue(
+            BatteryIndicatorPolicy.shouldShowExternalPercent(
+                options = segmentedOptions,
+                systemShowPercent = true
+            )
+        )
+    }
 }

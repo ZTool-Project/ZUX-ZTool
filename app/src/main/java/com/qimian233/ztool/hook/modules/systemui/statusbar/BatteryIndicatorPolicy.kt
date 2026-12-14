@@ -375,6 +375,24 @@ object BatteryIndicatorPolicy {
         }
     }
 
+    /** Returns true when percentage digits belong to the right of the battery icon. */
+    fun usesExternalPercentPlacement(options: BatteryIndicatorOptions): Boolean =
+        options.enabled && (options.externalPercent || !options.style.supportsInnerPercent)
+
+    /** Returns true when the external percentage TextView should be visible. */
+    fun shouldShowExternalPercent(
+        options: BatteryIndicatorOptions,
+        systemShowPercent: Boolean,
+        isVirtualBattery: Boolean = false
+    ): Boolean {
+        if (!usesExternalPercentPlacement(options) || isVirtualBattery) return false
+        return options.externalPercent || systemShowPercent
+    }
+
+    /** Returns true when stock BatteryMeterView icon lookup must ignore inner-percent mode. */
+    fun shouldForcePureStockIcon(options: BatteryIndicatorOptions): Boolean =
+        usesExternalPercentPlacement(options)
+
     /** Returns true when stock VectorDrawable should be kept instead of custom rendering. */
     fun shouldUseStockDrawable(
         level: Int,
