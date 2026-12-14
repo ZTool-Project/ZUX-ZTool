@@ -69,6 +69,24 @@ class AboutDeviceInfoViewModel(
         )
     }
 
+    fun setRamExpansionI18nEnabled(enabled: Boolean) {
+        repository.setRamExpansionI18nEnabled(enabled)
+        _uiState.value = _uiState.value.copy(
+            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(
+                ramExpansionI18nEnabled = enabled
+            )
+        )
+    }
+
+    fun setRamExpansionAutoEnabled(enabled: Boolean) {
+        repository.setRamExpansionAutoEnabled(enabled)
+        _uiState.value = _uiState.value.copy(
+            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(
+                ramExpansionAutoEnabled = enabled
+            )
+        )
+    }
+
     fun setRomEnabled(enabled: Boolean) {
         repository.setRomEnabled(enabled)
         _uiState.value = _uiState.value.copy(
@@ -108,6 +126,13 @@ class AboutDeviceInfoViewModel(
         repository.setRam(value)
         _uiState.value = _uiState.value.copy(
             aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(ram = value)
+        )
+    }
+
+    fun setRamExpansion(value: String) {
+        repository.setRamExpansion(value)
+        _uiState.value = _uiState.value.copy(
+            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(ramExpansion = value)
         )
     }
 

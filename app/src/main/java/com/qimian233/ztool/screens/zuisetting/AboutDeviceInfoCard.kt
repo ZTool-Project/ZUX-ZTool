@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.settings.AboutDeviceRamFormatter
 import com.qimian233.ztool.data.settings.AboutDeviceRealInfo
 import com.qimian233.ztool.data.settings.AboutDeviceRomFormatter
 import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState
@@ -102,9 +104,21 @@ internal fun AboutDeviceInfoCard(
     val headerDisplay = displayValue(state.modelEnabled, state.model, realInfo.headerTitle)
     val modelDisplay = displayValue(state.modelEnabled, state.model, realInfo.model)
     val cpuDisplay = displayValue(state.cpuEnabled, state.cpu, realInfo.cpu)
-    val formattedRom = AboutDeviceRomFormatter.format(state.rom, realInfo.availableRomSpace)
+    val formattedRom = AboutDeviceRomFormatter.format(
+        template = state.rom,
+        availableSpace = realInfo.availableRomSpace,
+        availableSpaceI18n = realInfo.availableRomSpaceI18n
+    )
     val romDisplay = displayValue(state.romEnabled, formattedRom, realInfo.rom)
-    val ramDisplay = displayValue(state.ramEnabled, state.ram, realInfo.ram)
+    val formattedRam = AboutDeviceRamFormatter.format(
+        template = state.ram,
+        expansionI18nEnabled = state.ramExpansionI18nEnabled,
+        expansionAutoEnabled = state.ramExpansionAutoEnabled,
+        customExpansion = state.ramExpansion,
+        snapshot = realInfo.ramSnapshot,
+        expansionSummaryTemplate = realInfo.ramExpansionSummaryTemplate
+    )
+    val ramDisplay = displayValue(state.ramEnabled, formattedRam, realInfo.ram)
     val softwareDisplay = displayValue(state.softwareEnabled, state.software, realInfo.software)
     val systemUpdateDisplay = displayValue(
         state.softwareEnabled,
@@ -398,10 +412,15 @@ private fun AboutDeviceStackedRow(
     }
 }
 
+/** Insertable variable chip descriptor for About Device text edit dialogs. */
+internal data class AboutDeviceVariableChip(
+    val token: String,
+    val label: String
+)
+
 /** Variable insertion and live preview metadata for text edit dialogs. */
 internal data class AboutDeviceVariableSupport(
-    val token: String,
-    val insertButtonLabel: String,
+    val chips: List<AboutDeviceVariableChip>,
     val hintText: String,
     val formatPreview: (String) -> String
 )
@@ -447,16 +466,25 @@ internal fun AboutDeviceInfoTextEditDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (variableSupport != null) {
-                        ZToolButton(
-                            onClick = { draftValue += variableSupport.token },
-                            isPrimary = false
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(variableSupport.insertButtonLabel)
+                            variableSupport.chips.forEach { chip ->
+                                ZToolButton(
+                                    onClick = { draftValue += chip.token },
+                                    isPrimary = false
+                                ) {
+                                    Text(chip.label)
+                                }
+                            }
                         }
-                        if (draftValue.isNotBlank() && draftValue.contains(variableSupport.token)) {
+                        if (draftValue.isNotBlank() &&
+                            variableSupport.chips.any { draftValue.contains(it.token) }
+                        ) {
                             Text(
                                 text = stringResource(
-                                    R.string.settings_about_device_info_rom_preview_label,
+                                    R.string.settings_about_device_info_preview_label,
                                     variableSupport.formatPreview(draftValue)
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
@@ -476,6 +504,215 @@ internal fun AboutDeviceInfoTextEditDialog(
             ZToolTextButton(
                 text = stringResource(R.string.common_confirm),
                 onClick = { onConfirm(draftEnabled, draftValue) }
+            )
+        },
+        dismissButton = {
+            ZToolTextButton(
+                text = stringResource(R.string.common_cancel),
+                isPrimary = false,
+                onClick = onDismiss
+            )
+        }
+    )
+}
+
+/** Dialog for editing About Device RAM text, live memory variables, and expansion i18n. */
+@Composable
+internal fun AboutDeviceInfoRamEditDialog(
+    state: CustomizeAboutDeviceInfoState,
+    realInfo: AboutDeviceRealInfo,
+    onDismiss: () -> Unit,
+    onConfirm: (
+        enabled: Boolean,
+        ram: String,
+        expansionI18nEnabled: Boolean,
+        expansionAutoEnabled: Boolean,
+        expansion: String
+    ) -> Unit
+) {
+    var draftEnabled by remember(state) { mutableStateOf(state.ramEnabled) }
+    var draftRam by remember(state) { mutableStateOf(state.ram) }
+    var draftExpansionI18n by remember(state) { mutableStateOf(state.ramExpansionI18nEnabled) }
+    var draftExpansionAuto by remember(state) { mutableStateOf(state.ramExpansionAutoEnabled) }
+    var draftExpansion by remember(state) { mutableStateOf(state.ramExpansion) }
+
+    val availableToken = AboutDeviceRamFormatter.PLACEHOLDER_AVAILABLE_RAM
+    val usedToken = AboutDeviceRamFormatter.PLACEHOLDER_USED_RAM
+    val totalToken = AboutDeviceRamFormatter.PLACEHOLDER_TOTAL_RAM
+    val expansionToken = AboutDeviceRamFormatter.PLACEHOLDER_EXPANSION_RAM
+
+    val chips = buildList {
+        add(
+            AboutDeviceVariableChip(
+                token = availableToken,
+                label = stringResource(R.string.settings_about_device_info_ram_var_available_button)
+            )
+        )
+        add(
+            AboutDeviceVariableChip(
+                token = usedToken,
+                label = stringResource(R.string.settings_about_device_info_ram_var_used_button)
+            )
+        )
+        add(
+            AboutDeviceVariableChip(
+                token = totalToken,
+                label = stringResource(R.string.settings_about_device_info_ram_var_total_button)
+            )
+        )
+        if (!draftExpansionI18n) {
+            add(
+                AboutDeviceVariableChip(
+                    token = expansionToken,
+                    label = stringResource(
+                        R.string.settings_about_device_info_ram_var_expansion_button
+                    )
+                )
+            )
+        }
+    }
+
+    val autoExpansionDisplay = realInfo.ramSnapshot.expansion
+        ?.takeIf { it.active }
+        ?.formattedValue
+        ?: stringResource(R.string.settings_about_device_info_ram_expansion_off_label)
+
+    ZToolDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_about_device_info_ram_title)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ZToolSwitchRow(
+                    title = stringResource(R.string.settings_about_device_info_master),
+                    checked = draftEnabled,
+                    onCheckedChange = { draftEnabled = it },
+                    padding = 16.dp,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                )
+                if (draftEnabled) {
+                    ZToolOutlinedTextField(
+                        value = draftRam,
+                        onValueChange = { draftRam = it },
+                        label = stringResource(
+                            if (draftExpansionI18n) {
+                                R.string.settings_about_device_info_ram_base_label
+                            } else {
+                                R.string.settings_about_device_info_ram_label
+                            }
+                        ),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        chips.forEach { chip ->
+                            ZToolButton(
+                                onClick = { draftRam += chip.token },
+                                isPrimary = false
+                            ) {
+                                Text(chip.label)
+                            }
+                        }
+                    }
+                    ZToolSwitchRow(
+                        title = stringResource(
+                            R.string.settings_about_device_info_ram_expansion_i18n_title
+                        ),
+                        summary = stringResource(
+                            R.string.settings_about_device_info_ram_expansion_i18n_summary
+                        ),
+                        checked = draftExpansionI18n,
+                        onCheckedChange = { draftExpansionI18n = it },
+                        padding = 16.dp,
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                    )
+                    if (draftExpansionI18n) {
+                        ZToolSwitchRow(
+                            title = stringResource(
+                                R.string.settings_about_device_info_ram_expansion_auto_title
+                            ),
+                            summary = stringResource(
+                                R.string.settings_about_device_info_ram_expansion_auto_summary
+                            ),
+                            checked = draftExpansionAuto,
+                            onCheckedChange = { draftExpansionAuto = it },
+                            padding = 16.dp,
+                            modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                        )
+                        ZToolOutlinedTextField(
+                            value = if (draftExpansionAuto) autoExpansionDisplay else draftExpansion,
+                            onValueChange = { if (!draftExpansionAuto) draftExpansion = it },
+                            label = stringResource(
+                                R.string.settings_about_device_info_ram_expansion_label
+                            ),
+                            enabled = !draftExpansionAuto,
+                            readOnly = draftExpansionAuto,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (draftRam.isNotBlank() &&
+                        (draftExpansionI18n || AboutDeviceRamFormatter.containsAnyPlaceholder(draftRam))
+                    ) {
+                        val preview = AboutDeviceRamFormatter.format(
+                            template = draftRam,
+                            expansionI18nEnabled = draftExpansionI18n,
+                            expansionAutoEnabled = draftExpansionAuto,
+                            customExpansion = draftExpansion,
+                            snapshot = realInfo.ramSnapshot,
+                            expansionSummaryTemplate = realInfo.ramExpansionSummaryTemplate
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.settings_about_device_info_preview_label,
+                                preview
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalZToolColorScheme.current.primary
+                        )
+                    }
+                    Text(
+                        text = if (draftExpansionI18n) {
+                            stringResource(
+                                R.string.settings_about_device_info_ram_i18n_variable_hint,
+                                availableToken,
+                                usedToken,
+                                totalToken
+                            )
+                        } else {
+                            stringResource(
+                                R.string.settings_about_device_info_ram_variable_hint,
+                                availableToken,
+                                usedToken,
+                                totalToken,
+                                expansionToken
+                            )
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalZToolColorScheme.current.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            ZToolTextButton(
+                text = stringResource(R.string.common_confirm),
+                onClick = {
+                    onConfirm(
+                        draftEnabled,
+                        draftRam,
+                        draftExpansionI18n,
+                        draftExpansionAuto,
+                        draftExpansion
+                    )
+                }
             )
         },
         dismissButton = {

@@ -183,40 +183,59 @@ fun AboutDeviceInfoRoute(
             )
         }
         AboutDeviceInfoDialog.RAM -> {
-            AboutDeviceInfoTextEditDialog(
-                title = stringResource(R.string.settings_about_device_info_ram_title),
-                inputLabel = stringResource(R.string.settings_about_device_info_ram_label),
-                initialEnabled = aboutState.ramEnabled,
-                initialValue = aboutState.ram,
+            AboutDeviceInfoRamEditDialog(
+                state = aboutState,
+                realInfo = uiState.aboutDeviceRealInfo,
                 onDismiss = { activeDialog = null },
-                onConfirm = { enabled, value ->
+                onConfirm = { enabled, ram, expansionI18n, expansionAuto, expansion ->
                     if (enabled != aboutState.ramEnabled) viewModel.setRamEnabled(enabled)
-                    if (value != aboutState.ram) viewModel.setRam(value)
+                    if (ram != aboutState.ram) viewModel.setRam(ram)
+                    if (expansionI18n != aboutState.ramExpansionI18nEnabled) {
+                        viewModel.setRamExpansionI18nEnabled(expansionI18n)
+                    }
+                    if (expansionAuto != aboutState.ramExpansionAutoEnabled) {
+                        viewModel.setRamExpansionAutoEnabled(expansionAuto)
+                    }
+                    if (expansion != aboutState.ramExpansion) viewModel.setRamExpansion(expansion)
                     activeDialog = null
                 }
             )
         }
         AboutDeviceInfoDialog.ROM -> {
             val availablePlaceholder = AboutDeviceRomFormatter.PLACEHOLDER_AVAILABLE_SPACE
+            val availableI18nPlaceholder = AboutDeviceRomFormatter.PLACEHOLDER_AVAILABLE_SPACE_I18N
             AboutDeviceInfoTextEditDialog(
                 title = stringResource(R.string.settings_about_device_info_rom_title),
                 inputLabel = stringResource(R.string.settings_about_device_info_rom_label),
                 initialEnabled = aboutState.romEnabled,
                 initialValue = aboutState.rom,
                 variableSupport = AboutDeviceVariableSupport(
-                    token = availablePlaceholder,
-                    insertButtonLabel = stringResource(
-                        R.string.settings_about_device_info_rom_insert_variable_button,
-                        availablePlaceholder
+                    chips = listOf(
+                        AboutDeviceVariableChip(
+                            token = availablePlaceholder,
+                            label = stringResource(
+                                R.string.settings_about_device_info_rom_insert_variable_button,
+                                availablePlaceholder
+                            )
+                        ),
+                        AboutDeviceVariableChip(
+                            token = availableI18nPlaceholder,
+                            label = stringResource(
+                                R.string.settings_about_device_info_rom_insert_variable_button,
+                                availableI18nPlaceholder
+                            )
+                        )
                     ),
                     hintText = stringResource(
                         R.string.settings_about_device_info_rom_variable_hint,
-                        availablePlaceholder
+                        availablePlaceholder,
+                        availableI18nPlaceholder
                     ),
                     formatPreview = { template ->
                         AboutDeviceRomFormatter.format(
-                            template,
-                            uiState.aboutDeviceRealInfo.availableRomSpace
+                            template = template,
+                            availableSpace = uiState.aboutDeviceRealInfo.availableRomSpace,
+                            availableSpaceI18n = uiState.aboutDeviceRealInfo.availableRomSpaceI18n
                         )
                     }
                 ),

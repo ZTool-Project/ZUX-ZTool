@@ -34,13 +34,79 @@ class AboutDeviceRomFormatterTest {
     }
 
     @Test
+    fun `format replaces available_i18n independently and alongside available`() {
+        assertEquals(
+            "可用 120 GB/512 GB",
+            AboutDeviceRomFormatter.format(
+                template = $$"${available_i18n}/512 GB",
+                availableSpace = "120 GB",
+                availableSpaceI18n = "可用 120 GB"
+            )
+        )
+        assertEquals(
+            "可用 120 GB (120 GB)/512 GB",
+            AboutDeviceRomFormatter.format(
+                template = $$"${available_i18n} (${available})/512 GB",
+                availableSpace = "120 GB",
+                availableSpaceI18n = "可用 120 GB"
+            )
+        )
+    }
+
+    @Test
     fun `lazy format does not invoke resolver when placeholder is absent`() {
-        var invoked = false
-        val result = AboutDeviceRomFormatter.format("256 GB/512 GB") {
-            invoked = true
-            "120 GB"
-        }
-        assertFalse(invoked)
+        var availCalls = 0
+        var i18nCalls = 0
+        val result = AboutDeviceRomFormatter.format(
+            template = "256 GB/512 GB",
+            resolveAvailableSpace = {
+                availCalls++
+                "120 GB"
+            },
+            resolveAvailableSpaceI18n = {
+                i18nCalls++
+                "可用 $it"
+            }
+        )
+        assertEquals(0, availCalls)
+        assertEquals(0, i18nCalls)
         assertEquals("256 GB/512 GB", result)
+    }
+
+    @Test
+    fun `lazy format invokes base resolver once when both placeholders appear and skips i18n when only raw appears`() {
+        var availCalls = 0
+        var i18nCalls = 0
+        val rawOnly = AboutDeviceRomFormatter.format(
+            template = $$"${available}/512 GB",
+            resolveAvailableSpace = {
+                availCalls++
+                "120 GB"
+            },
+            resolveAvailableSpaceI18n = {
+                i18nCalls++
+                "可用 $it"
+            }
+        )
+        assertEquals("120 GB/512 GB", rawOnly)
+        assertEquals(1, availCalls)
+        assertEquals(0, i18nCalls)
+
+        availCalls = 0
+        i18nCalls = 0
+        val both = AboutDeviceRomFormatter.format(
+            template = $$"${available_i18n} (${available})/1 TB",
+            resolveAvailableSpace = {
+                availCalls++
+                "120 GB"
+            },
+            resolveAvailableSpaceI18n = {
+                i18nCalls++
+                "可用 $it"
+            }
+        )
+        assertEquals("可用 120 GB (120 GB)/1 TB", both)
+        assertEquals(1, availCalls)
+        assertEquals(1, i18nCalls)
     }
 }

@@ -30,6 +30,10 @@ class CustomizeAboutDeviceInfoRepository(
             modelEnabled = prefsUtils.loadBooleanSetting(KEY_MODEL_ENABLED, false),
             cpuEnabled = prefsUtils.loadBooleanSetting(KEY_CPU_ENABLED, false),
             ramEnabled = prefsUtils.loadBooleanSetting(KEY_RAM_ENABLED, false),
+            ramExpansionI18nEnabled =
+                prefsUtils.loadBooleanSetting(KEY_RAM_EXPANSION_I18N, false),
+            ramExpansionAutoEnabled =
+                prefsUtils.loadBooleanSetting(KEY_RAM_EXPANSION_AUTO, false),
             romEnabled = prefsUtils.loadBooleanSetting(KEY_ROM_ENABLED, false),
             softwareEnabled = prefsUtils.loadBooleanSetting(KEY_SOFTWARE_ENABLED, false),
             androidVersionEnabled = prefsUtils.loadBooleanSetting(KEY_ANDROID_VERSION_ENABLED, false),
@@ -46,6 +50,7 @@ class CustomizeAboutDeviceInfoRepository(
             model = prefsUtils.loadStringSetting(KEY_MODEL, ""),
             cpu = prefsUtils.loadStringSetting(KEY_CPU, ""),
             ram = prefsUtils.loadStringSetting(KEY_RAM, ""),
+            ramExpansion = prefsUtils.loadStringSetting(KEY_RAM_EXPANSION, ""),
             rom = prefsUtils.loadStringSetting(KEY_ROM, ""),
             software = prefsUtils.loadStringSetting(KEY_SOFTWARE, ""),
             androidVersion = prefsUtils.loadStringSetting(KEY_ANDROID_VERSION, ""),
@@ -55,6 +60,10 @@ class CustomizeAboutDeviceInfoRepository(
     fun setModelEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_MODEL_ENABLED, enabled)
     fun setCpuEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_CPU_ENABLED, enabled)
     fun setRamEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_RAM_ENABLED, enabled)
+    fun setRamExpansionI18nEnabled(enabled: Boolean) =
+        prefsUtils.saveBooleanSetting(KEY_RAM_EXPANSION_I18N, enabled)
+    fun setRamExpansionAutoEnabled(enabled: Boolean) =
+        prefsUtils.saveBooleanSetting(KEY_RAM_EXPANSION_AUTO, enabled)
     fun setRomEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_ROM_ENABLED, enabled)
     fun setSoftwareEnabled(enabled: Boolean) = prefsUtils.saveBooleanSetting(KEY_SOFTWARE_ENABLED, enabled)
     fun setAndroidVersionEnabled(enabled: Boolean) =
@@ -72,6 +81,7 @@ class CustomizeAboutDeviceInfoRepository(
     fun setModel(value: String) = prefsUtils.saveStringSetting(KEY_MODEL, value)
     fun setCpu(value: String) = prefsUtils.saveStringSetting(KEY_CPU, value)
     fun setRam(value: String) = prefsUtils.saveStringSetting(KEY_RAM, value)
+    fun setRamExpansion(value: String) = prefsUtils.saveStringSetting(KEY_RAM_EXPANSION, value)
     fun setRom(value: String) = prefsUtils.saveStringSetting(KEY_ROM, value)
     fun setSoftware(value: String) = prefsUtils.saveStringSetting(KEY_SOFTWARE, value)
     fun setAndroidVersion(value: String) = prefsUtils.saveStringSetting(KEY_ANDROID_VERSION, value)
@@ -269,6 +279,10 @@ class CustomizeAboutDeviceInfoRepository(
         private val KEY_MODEL_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_MODEL_ENABLED.name
         private val KEY_CPU_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_CPU_ENABLED.name
         private val KEY_RAM_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_RAM_ENABLED.name
+        private val KEY_RAM_EXPANSION_I18N =
+            PreferenceKeys.ABOUT_DEVICE_INFO_RAM_EXPANSION_I18N.name
+        private val KEY_RAM_EXPANSION_AUTO =
+            PreferenceKeys.ABOUT_DEVICE_INFO_RAM_EXPANSION_AUTO.name
         private val KEY_ROM_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_ROM_ENABLED.name
         private val KEY_SOFTWARE_ENABLED = PreferenceKeys.ABOUT_DEVICE_INFO_SOFTWARE_ENABLED.name
         private val KEY_ANDROID_VERSION_ENABLED =
@@ -282,6 +296,7 @@ class CustomizeAboutDeviceInfoRepository(
         private val KEY_MODEL = PreferenceKeys.ABOUT_DEVICE_INFO_MODEL.name
         private val KEY_CPU = PreferenceKeys.ABOUT_DEVICE_INFO_CPU.name
         private val KEY_RAM = PreferenceKeys.ABOUT_DEVICE_INFO_RAM.name
+        private val KEY_RAM_EXPANSION = PreferenceKeys.ABOUT_DEVICE_INFO_RAM_EXPANSION.name
         private val KEY_ROM = PreferenceKeys.ABOUT_DEVICE_INFO_ROM.name
         private val KEY_SOFTWARE = PreferenceKeys.ABOUT_DEVICE_INFO_SOFTWARE.name
         private val KEY_ANDROID_VERSION = PreferenceKeys.ABOUT_DEVICE_INFO_ANDROID_VERSION.name
@@ -292,6 +307,8 @@ data class CustomizeAboutDeviceInfoState(
     val modelEnabled: Boolean = false,
     val cpuEnabled: Boolean = false,
     val ramEnabled: Boolean = false,
+    val ramExpansionI18nEnabled: Boolean = false,
+    val ramExpansionAutoEnabled: Boolean = false,
     val romEnabled: Boolean = false,
     val softwareEnabled: Boolean = false,
     val androidVersionEnabled: Boolean = false,
@@ -302,6 +319,7 @@ data class CustomizeAboutDeviceInfoState(
     val model: String = "",
     val cpu: String = "",
     val ram: String = "",
+    val ramExpansion: String = "",
     val rom: String = "",
     val software: String = "",
     val androidVersion: String = ""

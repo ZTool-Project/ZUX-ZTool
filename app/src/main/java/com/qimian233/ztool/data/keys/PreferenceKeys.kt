@@ -266,6 +266,10 @@ object PreferenceKeys {
     val ABOUT_DEVICE_INFO_MODEL_ENABLED = BoolKey("about_device_info_model_enabled", false)
     val ABOUT_DEVICE_INFO_CPU_ENABLED = BoolKey("about_device_info_cpu_enabled", false)
     val ABOUT_DEVICE_INFO_RAM_ENABLED = BoolKey("about_device_info_ram_enabled", false)
+    val ABOUT_DEVICE_INFO_RAM_EXPANSION_I18N =
+        BoolKey("about_device_info_ram_expansion_i18n", false)
+    val ABOUT_DEVICE_INFO_RAM_EXPANSION_AUTO =
+        BoolKey("about_device_info_ram_expansion_auto", false)
     val ABOUT_DEVICE_INFO_ROM_ENABLED = BoolKey("about_device_info_rom_enabled", false)
     val ABOUT_DEVICE_INFO_SOFTWARE_ENABLED = BoolKey("about_device_info_software_enabled", false)
     val ABOUT_DEVICE_INFO_ANDROID_VERSION_ENABLED =
@@ -517,6 +521,7 @@ object PreferenceKeys {
     val ABOUT_DEVICE_INFO_MODEL = StringKey("about_device_info_model", "")
     val ABOUT_DEVICE_INFO_CPU = StringKey("about_device_info_cpu", "")
     val ABOUT_DEVICE_INFO_RAM = StringKey("about_device_info_ram", "")
+    val ABOUT_DEVICE_INFO_RAM_EXPANSION = StringKey("about_device_info_ram_expansion", "")
     val ABOUT_DEVICE_INFO_ROM = StringKey("about_device_info_rom", "")
     val ABOUT_DEVICE_INFO_SOFTWARE = StringKey("about_device_info_software", "")
     val ABOUT_DEVICE_INFO_ANDROID_VERSION = StringKey("about_device_info_android_version", "")
@@ -662,7 +667,9 @@ object PreferenceKeys {
         ZTOOL_SETTINGS_ENTRY, ZTOOL_SETTINGS_SHOW_ALL_APPS, HIDE_OTA_UPDATE_HINT, ALLOW_ADD_LANGUAGE,
         SETTINGS_APP_ICON_UNMASK,
         ABOUT_DEVICE_INFO_MODEL_ENABLED, ABOUT_DEVICE_INFO_CPU_ENABLED,
-        ABOUT_DEVICE_INFO_RAM_ENABLED, ABOUT_DEVICE_INFO_ROM_ENABLED,
+        ABOUT_DEVICE_INFO_RAM_ENABLED,
+        ABOUT_DEVICE_INFO_RAM_EXPANSION_I18N, ABOUT_DEVICE_INFO_RAM_EXPANSION_AUTO,
+        ABOUT_DEVICE_INFO_ROM_ENABLED,
         ABOUT_DEVICE_INFO_SOFTWARE_ENABLED, ABOUT_DEVICE_INFO_ANDROID_VERSION_ENABLED,
         ABOUT_DEVICE_INFO_HEADER_ENABLED,
         ABOUT_DEVICE_INFO_HEADER_AUTO_FRAME, ABOUT_DEVICE_INFO_HEADER_EXTRACT_DEVICE_FRAME,
@@ -770,7 +777,7 @@ object PreferenceKeys {
         CUSTOM_OTA_TARGET_VERSION_NAME, CUSTOM_OTA_TARGET_DEVICE_ID,
         TB_ENGINE_OTA_PRIVATE_KEY, TB_ENGINE_OTA_PUBLIC_KEY, TB_ENGINE_OTA_CERT,
         ABOUT_DEVICE_INFO_MODEL, ABOUT_DEVICE_INFO_CPU,
-        ABOUT_DEVICE_INFO_RAM, ABOUT_DEVICE_INFO_ROM,
+        ABOUT_DEVICE_INFO_RAM, ABOUT_DEVICE_INFO_RAM_EXPANSION, ABOUT_DEVICE_INFO_ROM,
         ABOUT_DEVICE_INFO_SOFTWARE, ABOUT_DEVICE_INFO_ANDROID_VERSION,
         ABOUT_DEVICE_INFO_HEADER_FRAME_FIT_MODE,
         AI_INPUT_EXPAND_SIGNS,

@@ -17,6 +17,7 @@ class AboutDeviceRealInfoResolverTest {
         storageBytes: Pair<Long, Long>? = 50_000_000_000L to 200_000_000_000L,
         formatSize: (Long) -> String = { bytes -> "${bytes / 1_000_000_000L} GB" },
         resolveAvailableRomSpace: () -> String? = { null },
+        resolveRamMetrics: () -> AboutDeviceRamFormatter.MemoryMetrics? = { null },
         buildModel: String = "TB321FU",
         androidVersion: String = "17",
         language: String = "zh",
@@ -36,6 +37,7 @@ class AboutDeviceRealInfoResolverTest {
             getDataStorageBytes = { storageBytes },
             formatFileSize = formatSize,
             resolveAvailableRomSpace = resolveAvailableRomSpace,
+            resolveRamMetrics = resolveRamMetrics,
             buildModel = buildModel,
             androidVersionDisplay = androidVersion,
             localeLanguage = language,
@@ -297,5 +299,40 @@ class AboutDeviceRealInfoResolverTest {
 
         val withNull = createResolver(resolveAvailableRomSpace = { null })
         assertNull(withNull.resolve().availableRomSpace)
+        assertNull(withNull.resolve().availableRomSpaceI18n)
+    }
+
+    @Test
+    fun `availableRomSpaceI18n, ramSnapshot, and ramExpansionSummaryTemplate are resolved`() {
+        val resolver = createResolver(
+            props = mapOf(
+                "persist.sys.zram_wb_list" to "4_6_8",
+                "persist.sys.zram_wb_enabled" to "true",
+                "persist.sys.zram_wb_size" to "8G"
+            ),
+            stringResources = mapOf(
+                "gigabyteShort" to "GB",
+                "rom_info_avail_no_unit" to "可用 %1\$s",
+                "memory_expansion_ram_summary" to "%1\$s + %2\$s 内存扩展"
+            ),
+            resolveAvailableRomSpace = { "120 GB" },
+            resolveRamMetrics = {
+                AboutDeviceRamFormatter.MemoryMetrics(
+                    available = "5.0 GB",
+                    used = "10.2 GB",
+                    total = "15.2 GB"
+                )
+            }
+        )
+
+        val info = resolver.resolve()
+        assertEquals("120 GB", info.availableRomSpace)
+        assertEquals("可用 120 GB", info.availableRomSpaceI18n)
+        assertEquals("5.0 GB", info.ramSnapshot.available)
+        assertEquals("10.2 GB", info.ramSnapshot.used)
+        assertEquals("15.2 GB", info.ramSnapshot.total)
+        assertEquals(true, info.ramSnapshot.expansion?.active)
+        assertEquals("8 GB", info.ramSnapshot.expansion?.formattedValue)
+        assertEquals("%1\$s + %2\$s 内存扩展", info.ramExpansionSummaryTemplate)
     }
 }

@@ -9,14 +9,16 @@ import java.io.File
 /**
  * Formats About Device ROM templates using ZUI Settings' `RomFilter.getAvailSD(Context)`.
  *
- * Only `${available}` is substituted; no prefix such as "可用空间：" is added automatically.
+ * Supports `${available}` (raw size) and `${available_i18n}` (`rom_info_avail_no_unit`).
  */
 // See docs/research/about_device_rom_available_space.md
 object AboutDeviceRomFormatter {
 
     const val PLACEHOLDER_AVAILABLE_SPACE = $$"${available}"
+    const val PLACEHOLDER_AVAILABLE_SPACE_I18N = $$"${available_i18n}"
     const val ROM_FILTER_CLASS = "com.lenovo.settings.deviceinfo.crr.RomFilter"
     const val GET_AVAIL_SD_METHOD = "getAvailSD"
+    const val RES_ROM_INFO_AVAIL_NO_UNIT = "rom_info_avail_no_unit"
 
     private const val TAG = "AboutDeviceRomFormatter"
 
@@ -25,24 +27,66 @@ object AboutDeviceRomFormatter {
     private var cachedStamp: Long = -1L
     private var cachedClassLoader: PathClassLoader? = null
 
-    /** Replaces `${available}` in [template] with [availableSpace], or returns [template] unchanged. */
-    fun format(template: String, availableSpace: String?): String {
-        if (!template.contains(PLACEHOLDER_AVAILABLE_SPACE) || availableSpace.isNullOrEmpty()) {
-            return template
+    /** Replaces `${available_i18n}` and `${available}` in [template] when corresponding values exist. */
+    fun format(
+        template: String,
+        availableSpace: String?,
+        availableSpaceI18n: String? = null
+    ): String {
+        var result = template
+        if (!availableSpaceI18n.isNullOrEmpty() && result.contains(PLACEHOLDER_AVAILABLE_SPACE_I18N)) {
+            result = result.replace(PLACEHOLDER_AVAILABLE_SPACE_I18N, availableSpaceI18n)
         }
-        return template.replace(PLACEHOLDER_AVAILABLE_SPACE, availableSpace)
+        if (!availableSpace.isNullOrEmpty() && result.contains(PLACEHOLDER_AVAILABLE_SPACE)) {
+            result = result.replace(PLACEHOLDER_AVAILABLE_SPACE, availableSpace)
+        }
+        return result
     }
 
-    /** Replaces `${available}` in [template] lazily without invoking [resolveAvailableSpace] unless needed. */
-    fun format(template: String, resolveAvailableSpace: () -> String?): String {
-        if (!template.contains(PLACEHOLDER_AVAILABLE_SPACE)) {
+    /** Lazily resolves free space and localized free-space text only when placeholders exist. */
+    fun format(
+        template: String,
+        resolveAvailableSpace: () -> String?,
+        resolveAvailableSpaceI18n: (String) -> String? = { null }
+    ): String {
+        val needsRaw = template.contains(PLACEHOLDER_AVAILABLE_SPACE)
+        val needsI18n = template.contains(PLACEHOLDER_AVAILABLE_SPACE_I18N)
+        if (!needsRaw && !needsI18n) {
             return template
         }
         val availableSpace = resolveAvailableSpace()
         if (availableSpace.isNullOrEmpty()) {
             return template
         }
-        return template.replace(PLACEHOLDER_AVAILABLE_SPACE, availableSpace)
+        var result = template
+        if (needsI18n) {
+            val i18nValue = resolveAvailableSpaceI18n(availableSpace)
+            if (!i18nValue.isNullOrEmpty()) {
+                result = result.replace(PLACEHOLDER_AVAILABLE_SPACE_I18N, i18nValue)
+            }
+        }
+        if (needsRaw) {
+            result = result.replace(PLACEHOLDER_AVAILABLE_SPACE, availableSpace)
+        }
+        return result
+    }
+
+    /** Formats [availableSpace] with Settings' `rom_info_avail_no_unit` resource, falling back to raw. */
+    fun formatAvailableSpaceI18n(context: Context, availableSpace: String): String {
+        val resId = runCatching {
+            context.resources.getIdentifier(
+                RES_ROM_INFO_AVAIL_NO_UNIT,
+                "string",
+                ScopeKeys.SETTINGS.packageName
+            )
+        }.getOrDefault(0)
+        if (resId == 0) {
+            return availableSpace
+        }
+        return runCatching { context.getString(resId, availableSpace) }
+            .getOrNull()
+            ?.takeIf { it.isNotEmpty() }
+            ?: availableSpace
     }
 
     /** Reflects `RomFilter.getAvailSD(Context)` via [classLoader]; returns `null` on any failure. */

@@ -24,7 +24,10 @@ data class AboutDeviceRealInfo(
     val cpu: String = "",
     val rom: String = "",
     val availableRomSpace: String? = null,
+    val availableRomSpaceI18n: String? = null,
     val ram: String = "",
+    val ramSnapshot: AboutDeviceRamFormatter.RamSnapshot = AboutDeviceRamFormatter.RamSnapshot(),
+    val ramExpansionSummaryTemplate: String? = null,
     val software: String = "",
     val androidVersion: String = ""
 )
@@ -42,6 +45,7 @@ internal class AboutDeviceRealInfoResolver(
     private val getDataStorageBytes: () -> Pair<Long, Long>?,
     private val formatFileSize: (bytes: Long) -> String,
     private val resolveAvailableRomSpace: () -> String? = { null },
+    private val resolveRamMetrics: () -> AboutDeviceRamFormatter.MemoryMetrics? = { null },
     private val buildModel: String = Build.MODEL,
     private val androidVersionDisplay: String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY
@@ -55,6 +59,15 @@ internal class AboutDeviceRealInfoResolver(
 
     fun resolve(): AboutDeviceRealInfo {
         val software = resolveSoftwareVersion()
+        val availSpace = resolveAvailableRomSpace()?.takeIf { it.isNotEmpty() }
+        val availSpaceI18n = availSpace?.let {
+            getSettingsString(RES_ROM_INFO_AVAIL_NO_UNIT, arrayOf(it)) ?: it
+        }
+        val ramMetrics = resolveRamMetrics()
+        val ramExpansion = AboutDeviceRamFormatter.readSystemExpansion(getGbShort(), getProp)
+        val ramExpansionSummaryTemplate =
+            getSettingsString(RES_MEMORY_EXPANSION_RAM_SUMMARY, emptyArray())
+                ?.takeIf { it.isNotBlank() }
         return AboutDeviceRealInfo(
             headerTitle = resolveHeaderTitle(),
             deviceName = resolveDeviceName(),
@@ -62,8 +75,16 @@ internal class AboutDeviceRealInfoResolver(
             model = resolveDeviceModel(),
             cpu = resolveCpuInfo(),
             rom = resolveRomInfo(),
-            availableRomSpace = resolveAvailableRomSpace()?.takeIf { it.isNotEmpty() },
+            availableRomSpace = availSpace,
+            availableRomSpaceI18n = availSpaceI18n,
             ram = resolveRamInfo(),
+            ramSnapshot = AboutDeviceRamFormatter.RamSnapshot(
+                available = ramMetrics?.available,
+                used = ramMetrics?.used,
+                total = ramMetrics?.total,
+                expansion = ramExpansion
+            ),
+            ramExpansionSummaryTemplate = ramExpansionSummaryTemplate,
             software = software,
             androidVersion = androidVersionDisplay
         )
@@ -565,6 +586,9 @@ internal class AboutDeviceRealInfoResolver(
                 formatFileSize = { bytes -> Formatter.formatFileSize(context, bytes) },
                 resolveAvailableRomSpace = {
                     AboutDeviceRomFormatter.resolveAvailableSpaceFromSettings(context)
+                },
+                resolveRamMetrics = {
+                    AboutDeviceRamFormatter.readMemoryMetrics(context)
                 }
             )
         }

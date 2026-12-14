@@ -41,18 +41,26 @@ class AboutDeviceRomHook : AboutDeviceSummaryHookModule() {
             hookId = "about_device_info_summary_rom",
             fieldName = "ROM"
         ) { template, controller ->
-            AboutDeviceRomFormatter.format(template) {
-                val context = controller?.let {
-                    runCatching { contextField?.get(it) }.getOrNull()
-                } as? Context ?: return@format null
-                val (ctor, method) = romFilterBridge ?: return@format null
-                runCatching {
-                    (method.invoke(ctor.newInstance(), context) as? String)
-                        ?.takeIf { it.isNotEmpty() }
-                }.onFailure {
-                    logger.warn("Failed to invoke RomFilter.getAvailSD(Context): ${it.message}")
-                }.getOrNull()
-            }
+            val context = controller?.let {
+                runCatching { contextField?.get(it) }.getOrNull()
+            } as? Context
+            AboutDeviceRomFormatter.format(
+                template = template,
+                resolveAvailableSpace = {
+                    val targetContext = context ?: return@format null
+                    val (ctor, method) = romFilterBridge ?: return@format null
+                    runCatching {
+                        (method.invoke(ctor.newInstance(), targetContext) as? String)
+                            ?.takeIf { it.isNotEmpty() }
+                    }.onFailure {
+                        logger.warn("Failed to invoke RomFilter.getAvailSD(Context): ${it.message}")
+                    }.getOrNull()
+                },
+                resolveAvailableSpaceI18n = { avail ->
+                    context?.let { AboutDeviceRomFormatter.formatAvailableSpaceI18n(it, avail) }
+                        ?: avail
+                }
+            )
         }
     }
 
