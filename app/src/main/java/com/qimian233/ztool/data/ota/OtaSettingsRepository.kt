@@ -32,6 +32,10 @@ class OtaSettingsRepository(
     fun loadState(): OtaSettingsUiState {
         return OtaSettingsUiState(
             disableOtaCheck = prefsUtils.loadBooleanSetting(KEY_DISABLE_OTA_CHECK, false),
+            localInstallSaf = prefsUtils.loadBooleanSetting(
+                KEY_LOCAL_INSTALL_SAF,
+                PreferenceKeys.OTA_LOCAL_INSTALL_SAF.default
+            ),
             hideOtaUpdateHint = prefsUtils.loadBooleanSetting(KEY_HIDE_OTA_UPDATE_HINT, false),
             noAutoOtaInstall = prefsUtils.loadBooleanSetting(KEY_DISABLE_NIGHT_AUTO_INSTALL, false),
             blockOtaInstallDialog = prefsUtils.loadBooleanSetting(KEY_BLOCK_OTA_INSTALL_DIALOG, false),
@@ -50,6 +54,10 @@ class OtaSettingsRepository(
 
     fun saveDisableOtaCheck(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_DISABLE_OTA_CHECK, enabled)
+    }
+
+    fun saveLocalInstallSaf(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LOCAL_INSTALL_SAF, enabled)
     }
 
     fun saveHideOtaUpdateHint(enabled: Boolean) {
@@ -220,6 +228,7 @@ class OtaSettingsRepository(
             "/data_mirror/data_ce/null/0/com.lenovo.tbengine/shared_prefs/lenovo_row_ota_package_info.xml"
 
         private val KEY_DISABLE_OTA_CHECK = PreferenceKeys.DISABLE_OTA_CHECK.name
+        private val KEY_LOCAL_INSTALL_SAF = PreferenceKeys.OTA_LOCAL_INSTALL_SAF.name
         private val KEY_HIDE_OTA_UPDATE_HINT = PreferenceKeys.HIDE_OTA_UPDATE_HINT.name
         private val KEY_DISABLE_NIGHT_AUTO_INSTALL = PreferenceKeys.NO_AUTO_OTA_INSTALL.name
         private val KEY_BLOCK_OTA_INSTALL_DIALOG = PreferenceKeys.BLOCK_OTA_INSTALL_DIALOG.name

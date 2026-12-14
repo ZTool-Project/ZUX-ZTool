@@ -351,6 +351,7 @@ object PreferenceKeys {
     val MISTAKE_TOUCH_WHITE_LIST = BoolKey("MistakeTouchWhiteList", false)
 
     val DISABLE_OTA_CHECK = BoolKey("disable_OtaCheck", false)
+    val OTA_LOCAL_INSTALL_SAF = BoolKey("ota_local_install_saf", false)
     val CUSTOM_OTA_PARAMETERS = BoolKey("custom_ota_parameters", false)
     val NO_AUTO_OTA_INSTALL = BoolKey("no_auto_ota_install", false)
     val BLOCK_OTA_INSTALL_DIALOG = BoolKey("block_ota_install_dialog", false)
@@ -707,7 +708,7 @@ object PreferenceKeys {
         AUTO_MISTAKE_TOUCH, DISABLE_GAME_AUDIO, DISABLE_GAME_AUDIO_APP,
         DISGUISE_TB322FC, FIX_CPU_CLOCK, FIX_SOC_TEMP,
         MISTAKE_TOUCH_WHITE_LIST,
-        DISABLE_OTA_CHECK, CUSTOM_OTA_PARAMETERS, NO_AUTO_OTA_INSTALL,
+        DISABLE_OTA_CHECK, OTA_LOCAL_INSTALL_SAF, CUSTOM_OTA_PARAMETERS, NO_AUTO_OTA_INSTALL,
         BLOCK_OTA_INSTALL_DIALOG, HIDE_OTA_NOTIFICATIONS, OTA_CHANGELOG_LINE_SPACING,
         DISABLE_TB_ENGINE_AUTO_DOWNLOAD, DISABLE_TB_ENGINE_AUTO_INSTALL,
         DISABLE_TB_ENGINE_APP_UPDATE, DISABLE_TB_ENGINE_PUSH,

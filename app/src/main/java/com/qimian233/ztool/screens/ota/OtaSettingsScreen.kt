@@ -111,6 +111,7 @@ fun OtaSettingsRoute(
             state = uiState,
             onBack = onBack,
             onDisableOtaCheckChanged = viewModel::setDisableOtaCheck,
+            onLocalInstallSafChanged = viewModel::setLocalInstallSaf,
             onHideOtaUpdateHintChanged = viewModel::setHideOtaUpdate,
             onDisableOtaAutoInstallChanged = viewModel::setDisableAutoOtaInstall,
             onBlockOtaInstallDialogChanged = viewModel::setBlockOtaInstallDialog,
@@ -168,6 +169,7 @@ private fun OtaSettingsScreen(
     state: OtaSettingsUiState,
     onBack: () -> Unit,
     onDisableOtaCheckChanged: (Boolean) -> Unit,
+    onLocalInstallSafChanged: (Boolean) -> Unit,
     onHideOtaUpdateHintChanged: (Boolean) -> Unit,
     onDisableOtaAutoInstallChanged: (Boolean) -> Unit,
     onBlockOtaInstallDialogChanged: (Boolean) -> Unit,
@@ -217,6 +219,7 @@ private fun OtaSettingsScreen(
                     sections = otaSettingsSections(
                         state = state,
                         onDisableOtaCheckChanged = onDisableOtaCheckChanged,
+                        onLocalInstallSafChanged = onLocalInstallSafChanged,
                         onHideOtaUpdateHintChanged = onHideOtaUpdateHintChanged,
                         onFetchOtaInfo = onFetchOtaInfo,
                         onCopyDownloadLink = onCopyDownloadLink,
@@ -239,6 +242,7 @@ private fun OtaSettingsScreen(
 private fun otaSettingsSections(
     state: OtaSettingsUiState,
     onDisableOtaCheckChanged: (Boolean) -> Unit,
+    onLocalInstallSafChanged: (Boolean) -> Unit,
     onHideOtaUpdateHintChanged: (Boolean) -> Unit,
     onDisableOtaAutoInstallChanged: (Boolean) -> Unit,
     onBlockOtaInstallDialogChanged: (Boolean) -> Unit,
@@ -260,6 +264,15 @@ private fun otaSettingsSections(
                         checked = state.disableOtaCheck,
                         onCheckedChange = onDisableOtaCheckChanged,
                         key = "ota_disable_update"
+                    )
+                )
+                add(
+                    SettingItem.Switch(
+                        title = stringResource(R.string.system_update_local_install_saf_title),
+                        summary = stringResource(R.string.system_update_local_install_saf_summary),
+                        checked = state.localInstallSaf,
+                        onCheckedChange = onLocalInstallSafChanged,
+                        key = "ota_local_install_saf"
                     )
                 )
                 add(

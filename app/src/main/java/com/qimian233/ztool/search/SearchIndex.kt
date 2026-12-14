@@ -1841,6 +1841,11 @@ object SearchIndex {
             summaryRes = R.string.system_update_ota_disable_summary
         ),
         ota.item(
+            id = "ota_local_install_saf",
+            titleRes = R.string.system_update_local_install_saf_title,
+            summaryRes = R.string.system_update_local_install_saf_summary
+        ),
+        ota.item(
             id = "ota_disable_auto_install",
             titleRes = R.string.system_update_disable_ota_auto_install_title
         ),

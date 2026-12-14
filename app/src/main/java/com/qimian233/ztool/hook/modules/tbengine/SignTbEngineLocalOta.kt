@@ -3,10 +3,12 @@ package com.qimian233.ztool.hook.modules.tbengine
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Environment
+import android.system.Os
 import android.util.Base64
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
+import com.qimian233.ztool.hook.modules.ota.LocalOtaSafContract
 import com.qimian233.ztool.utils.OtaCertBuilder
 import io.github.libxposed.api.XposedModuleInterface
 import java.io.File
@@ -32,6 +34,8 @@ class SignTbEngineLocalOta : AppHookModule() {
         private const val PUBLIC_KEY_PEM_PATH = "/data/ota_package/ztool_ota_pub.pem"
         private const val SYSTEM_OTACERTS_PATH = "/system/etc/security/otacerts.zip"
         private const val ZTOOL_CERT_ENTRY_NAME = "ztool_ota.x509.pem"
+        private const val OTA_PACKAGE_MANAGER_CLASS = "com.lenovo.tbengine.core.otapackage.OtaPackageManager"
+        private const val OTA_PACKAGE_INFO_CLASS = "com.lenovo.tbengine.core.otapackage.OtaPackageInfo"
     }
 
     @Throws(Throwable::class)
@@ -47,9 +51,10 @@ class SignTbEngineLocalOta : AppHookModule() {
             hookWithId(doMyPrimaryJob, "tbengine_local_ota_sign") { chain ->
                 if (isEnabled()) {
                     try {
-                        val context = extractContext(chain.thisObject)
-                        if (context != null) {
-                            interceptLocalInstall()
+                        val instance = chain.thisObject
+                        val context = extractContext(instance)
+                        if (context != null && instance != null) {
+                            interceptLocalInstall(context, swfAbInstallingClass, instance, classLoader)
                         } else {
                             logger.warn("Unable to resolve Context from SwfABInstalling instance")
                         }
@@ -105,13 +110,27 @@ class SignTbEngineLocalOta : AppHookModule() {
         }
     }
 
-    private fun interceptLocalInstall() {
-        val localZip = File(Environment.getExternalStorageDirectory(), "ota.zip")
-            .takeIf { it.exists() } ?: run {
-            logger.debug("No /sdcard/ota.zip found; not a local install flow")
+    private fun interceptLocalInstall(
+        context: Context,
+        swfAbInstallingClass: Class<*>,
+        instance: Any,
+        classLoader: ClassLoader
+    ) {
+        val isActiveSession = try {
+            val done = findField(swfAbInstallingClass, "mDone").getBoolean(instance)
+            val engineState = findField(swfAbInstallingClass, "mUpdateEngineState").getInt(null)
+            done || engineState != 0
+        } catch (_: Throwable) {
+            false
+        }
+        if (isActiveSession) {
+            logger.debug("Active UpdateEngine session detected; skipping re-sign")
             return
         }
-        logger.info("Local install flow detected: $localZip")
+
+        val targetZip = resolveLocalInstallZip(context, classLoader) ?: return
+        val isStagedPackage = targetZip.absolutePath == LocalOtaSafContract.STAGED_LOCAL_OTA_PATH
+        logger.info("Local install flow detected: $targetZip")
         ensurePublicKeyPem()
         verifySystemOtacertsTrust()
 
@@ -121,7 +140,7 @@ class SignTbEngineLocalOta : AppHookModule() {
         }
         val publicKey = loadPublicKey()
         val outcome = OtaPayloadSigner.signOtaZip(
-            zipFile = localZip,
+            zipFile = targetZip,
             privateKey = privateKey,
             publicKey = publicKey,
             log = { level, msg, err ->
@@ -134,12 +153,57 @@ class SignTbEngineLocalOta : AppHookModule() {
             }
         )
         when (outcome) {
-            OtaPayloadSigner.SignOutcome.SIGNED ->
+            OtaPayloadSigner.SignOutcome.SIGNED -> {
+                if (isStagedPackage) {
+                    restoreStagedFilePermissions(targetZip)
+                }
                 logger.info("OTA package signed, original flow will continue with the signed package")
+            }
             OtaPayloadSigner.SignOutcome.ALREADY_SIGNED ->
                 logger.info("OTA package already signed by ZTool, skipping re-sign")
             OtaPayloadSigner.SignOutcome.FAILED ->
                 logger.warn("Signing not performed; original package will be used as-is")
+        }
+    }
+
+    private fun resolveLocalInstallZip(context: Context, classLoader: ClassLoader): File? {
+        val localPath = try {
+            val pkgMgrClass = classLoader.loadClass(OTA_PACKAGE_MANAGER_CLASS)
+            val pkgInfoClass = classLoader.loadClass(OTA_PACKAGE_INFO_CLASS)
+            val pkgInfo = findMethod(pkgMgrClass, "getLastSavedPackageInfo", Context::class.java)
+                .invoke(null, context)
+            pkgInfo?.let {
+                findMethod(pkgInfoClass, "getmOtaPackageLocalFile").invoke(it) as? String
+            }
+        } catch (t: Throwable) {
+            logger.warn("Unable to inspect OtaPackageInfo local path: ${t.message}")
+            null
+        }
+
+        if (localPath == LocalOtaSafContract.STAGED_LOCAL_OTA_PATH) {
+            val staged = File(localPath)
+            if (staged.isFile) return staged
+        }
+        if (localPath.isNullOrEmpty() || !File(localPath).isFile) {
+            return File(Environment.getExternalStorageDirectory(), "ota.zip")
+                .takeIf { it.exists() }
+                ?: run {
+                    logger.debug("No /sdcard/ota.zip found; not a local install flow")
+                    null
+                }
+        }
+        logger.debug("Online OTA package detected ($localPath); skipping local re-sign")
+        return null
+    }
+
+    @SuppressLint("SetWorldReadable", "SetWorldWritable")
+    private fun restoreStagedFilePermissions(file: File) {
+        try {
+            Os.chmod(file.absolutePath, LocalOtaSafContract.STAGED_FILE_MODE)
+        } catch (t: Throwable) {
+            logger.warn("Failed to restore chmod on ${file.absolutePath}: ${t.message}")
+            file.setReadable(true, false)
+            file.setWritable(true, false)
         }
     }
 

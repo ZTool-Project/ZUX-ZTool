@@ -408,6 +408,8 @@
     <string name="system_update_ota_setting_title">System Update</string>
     <string name="system_update_ota_disable_title">Enable local installation</string>
     <string name="system_update_ota_disable_summary">Unlock Local Installation in System Update -&gt; More (same as tapping version 10 times).</string>
+    <string name="system_update_local_install_saf_title">Pick local update via file picker</string>
+    <string name="system_update_local_install_saf_summary">Launch the system file picker (SAF) to choose any ZIP package when tapping Local Install instead of /sdcard/ota.zip (requires both System Update and UDS Engine scopes).</string>
     <string name="system_update_ota_info_fetch_summary">Fetch changelogs and download links for the current or new version.</string>
     <string name="system_update_ota_info_fetch_title">Fetch OTA info</string>
     <string name="system_update_ota_info_fetch_failed">Failed to read OTA info: </string>

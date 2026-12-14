@@ -52,6 +52,11 @@ class OtaSettingsViewModel(
         repository.saveDisableOtaCheck(enabled)
     }
 
+    fun setLocalInstallSaf(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(localInstallSaf = enabled)
+        repository.saveLocalInstallSaf(enabled)
+    }
+
     fun setDisableAutoOtaInstall(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(noAutoOtaInstall = enabled)
         repository.saveNoAutoNightInstall(enabled)
@@ -168,6 +173,7 @@ data class OtaInfoResult(
 
 data class OtaSettingsUiState(
     val disableOtaCheck: Boolean = false,
+    val localInstallSaf: Boolean = false,
     val currentVersion: String = "",
     val isFetchingOtaInfo: Boolean = false,
     val otaInfoResult: OtaInfoResult? = null,

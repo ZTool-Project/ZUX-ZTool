@@ -173,6 +173,10 @@ object PreferenceScopeRegistry {
             PreferenceKeys.RESOLVER_MENU_ENHANCE,
             PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT
         )
+        register(
+            ScopeRule.Fixed(ScopeKeys.OTA, ScopeKeys.TB_ENGINE),
+            PreferenceKeys.OTA_LOCAL_INSTALL_SAF
+        )
 
         // ── SYSTEM_SERVER ───────────────────────────────────────────
         val systemServer = ScopeRule.Fixed(ScopeKeys.SYSTEM_SERVER)
