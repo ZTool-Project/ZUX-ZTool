@@ -22,7 +22,7 @@ Baseline branch: `dev` (HEAD `d54cc805`, compatible with `d601f0a7`)
 - [x] **Stage 4: Framework Chrome (`ZToolScaffold.kt`, Top Bar, Nav Bar/Rail & Square FABs)**
   - `ZToolScaffold` Bios layout: `#0000AA` full-screen, unified bottom `BiosHelpBar`, square FAB slot above help bar.
   - `ZToolTopAppBar` Bios header (`[ESC]` back trigger + centered yellow title), text-only `ZToolNavigationBar` / `ZToolNavigationRail` with red highlight bar, and square double-bordered FAB / `ZToolFabPopupMenu`.
-- [ ] **Stage 5: Dialogs, Buttons & Surfaces (`ZToolDialog.kt`, `ZToolButtons.kt`, `ZToolSurfaces.kt`)**
+- [x] **Stage 5: Dialogs, Buttons & Surfaces (`ZToolDialog.kt`, `ZToolButtons.kt`, `ZToolSurfaces.kt`)**
   - `ZToolDialog` & `ZToolDialogSurface`: silver-gray (`#AAAAAA`) or red double-line box, high-contrast dialog `ColorScheme`, `[ OK ]` / `[ Cancel ]` square buttons, `LocalIsPlatformDialog` support.
   - `ZToolButton` / `ZToolTextButton` / `ZToolIconToggleButton` / `ZToolCheckbox`: zero-radius zero-shadow bordered square controls.
   - `ZToolPageSurface`, `ZToolCard`, `ZToolLinearProgressIndicator` (block bar), `ZToolCircularProgressIndicator` (ASCII spinner).

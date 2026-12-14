@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import top.yukonga.miuix.kmp.basic.BasicComponent as MiuixBasicComponent
@@ -565,6 +566,28 @@ fun ZToolCheckbox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val textColor = when {
+            !enabled -> BiosColors.LightGray
+            checked -> BiosColors.Yellow
+            else -> BiosColors.White
+        }
+        Text(
+            text = if (checked) "[X]" else "[ ]",
+            style = MaterialTheme.typography.titleMedium,
+            color = textColor,
+            modifier = modifier
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Checkbox,
+                    onValueChange = onCheckedChange
+                )
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+        )
+        return
+    }
+
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         MiuixCheckbox(
             state = if (checked) ToggleableState.On else ToggleableState.Off,

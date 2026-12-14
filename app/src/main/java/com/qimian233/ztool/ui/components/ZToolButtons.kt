@@ -6,11 +6,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
@@ -33,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -55,6 +59,48 @@ fun ZToolButton(
 ) {
     val dialogModifier = LocalDialogButtonModifier.current
     val effectiveModifier = dialogModifier.then(modifier)
+
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val containerColor = when {
+            !enabled -> BiosColors.DarkGray
+            isPressed -> BiosColors.Red
+            else -> BiosColors.Blue
+        }
+        val contentColor = when {
+            !enabled -> BiosColors.LightGray
+            isPrimary -> BiosColors.Yellow
+            else -> BiosColors.White
+        }
+        val borderColor = when {
+            !enabled -> BiosColors.DarkGray
+            isPrimary -> BiosColors.Yellow
+            else -> BiosColors.White
+        }
+        Row(
+            modifier = effectiveModifier
+                .defaultMinSize(minHeight = 36.dp)
+                .background(containerColor)
+                .border(1.dp, borderColor)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    onClick = onClick
+                )
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+                    content()
+                }
+            }
+        }
+        return
+    }
 
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         val colors = if (isPrimary) MiuixButtonDefaults.buttonColorsPrimary() else MiuixButtonDefaults.buttonColors()
@@ -104,6 +150,18 @@ fun ZToolTextButton(
 ) {
     val dialogModifier = LocalDialogButtonModifier.current
     val effectiveModifier = dialogModifier.then(modifier)
+
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val bracketed = if (text.trim().startsWith("[")) text else "[ $text ]"
+        BiosSquareActionButton(
+            text = bracketed,
+            onClick = onClick,
+            modifier = effectiveModifier,
+            enabled = enabled,
+            isPrimary = isPrimary
+        )
+        return
+    }
 
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         val colors = if (isPrimary) MiuixButtonDefaults.buttonColorsPrimary() else MiuixButtonDefaults.buttonColors()
@@ -262,6 +320,44 @@ fun ZToolIconToggleButton(
 ) {
     val colorScheme = LocalZToolColorScheme.current
     val style = LocalZToolThemeSpec.current.style
+    if (style == FrontendStyle.Bios) {
+        val containerColor = when {
+            !enabled -> BiosColors.DarkGray
+            checked -> BiosColors.Red
+            else -> BiosColors.Blue
+        }
+        val contentColor = when {
+            !enabled -> BiosColors.LightGray
+            checked -> BiosColors.Yellow
+            else -> BiosColors.White
+        }
+        val borderColor = when {
+            !enabled -> BiosColors.DarkGray
+            checked -> BiosColors.Yellow
+            else -> BiosColors.LightGray
+        }
+        Box(
+            modifier = modifier
+                .size(48.dp)
+                .background(containerColor)
+                .border(1.dp, borderColor)
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Checkbox,
+                    onValueChange = onCheckedChange
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        return
+    }
     val shape = RoundedCornerShape(12.dp)
 
     val targetContainerColor = when {
