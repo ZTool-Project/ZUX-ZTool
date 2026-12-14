@@ -60,7 +60,7 @@ class FontValidationException(
     message: String
 ) : Exception(message)
 
-/** Manages local ZUI font validation, installation, scanning, preview cache, and removal. */
+/** Manages local ZUI font validation, installation, scanning, preview cache, export, and removal. */
 class FontInstallerManager {
 
     /** Copies a picked font [uri] to private temp storage and validates its SFNT structure. */
@@ -156,7 +156,7 @@ class FontInstallerManager {
     fun installFont(context: Context, fontFile: File, fontName: String, fontDesc: String) {
         val cleanName = fontName.trim()
         val cleanDesc = fontDesc.trim()
-        val existingNames = scanLocalFonts(context).allLocalFontNames
+        val existingNames = scanLocalFonts().allLocalFontNames
 
         when (validateFontName(fontName, existingNames)) {
             FontNameValidationError.EMPTY -> throw FontValidationException(
@@ -229,8 +229,8 @@ class FontInstallerManager {
         }
     }
 
-    /** Scans `.localFont` via root and returns ZTool-managed fonts plus all local names. */
-    fun scanLocalFonts(context: Context): LocalFontsScanResult {
+    /** Scans `.localFont` via root and returns all installed local fonts and names. */
+    fun scanLocalFonts(): LocalFontsScanResult {
         val executor = EnhancedShellExecutor.getInstance()
         val script = buildString {
             append("BASE=").append(shellQuote(FONT_BASE_PATH)).append('\n')
@@ -241,6 +241,8 @@ class FontInstallerManager {
             append("  f=''\n")
             append("  if [ -f \"\$d/font.ttf\" ]; then f=\"\$d/font.ttf\"\n")
             append("  elif [ -f \"\$d/font.TTF\" ]; then f=\"\$d/font.TTF\"\n")
+            append("  elif [ -f \"\$d/font.otf\" ]; then f=\"\$d/font.otf\"\n")
+            append("  elif [ -f \"\$d/font.OTF\" ]; then f=\"\$d/font.OTF\"\n")
             append("  else continue; fi\n")
             append("  sz=\$(stat -c '%s' \"\$f\" 2>/dev/null || echo 0)\n")
             append("  printf '%s\\n' ").append(shellQuote(ENTRY_MARKER)).append('\n')
@@ -259,12 +261,7 @@ class FontInstallerManager {
                     .ifBlank { "Failed to scan local fonts (${result.exitCode})" }
             )
         }
-        val recognizedAuthors = setOf(
-            "Import By ZTool",
-            "Imported by ZTool",
-            context.getString(R.string.common_font_author)
-        )
-        return parseScanOutput(result.output, recognizedAuthors)
+        return parseScanOutput(result.output)
     }
 
     /** Copies a managed font into ZTool's cache directory if missing or size-mismatched. */
@@ -344,9 +341,27 @@ class FontInstallerManager {
         return defaultFontName
     }
 
+    /** Exports [font] via SAF to [destinationUri] using a root-staged readable copy. */
+    @Throws(IOException::class)
+    fun exportFontToUri(context: Context, font: ManagedFontInfo, destinationUri: Uri) {
+        val sourceFile = ensurePreviewFontFile(context, font)
+            ?: throw IOException("Failed to stage font file for export: ${font.name}")
+        val output = context.contentResolver.openOutputStream(destinationUri)
+            ?: throw IOException("Failed to open output stream for export")
+        FileInputStream(sourceFile).use { input ->
+            output.use { out ->
+                input.copyTo(out)
+                out.flush()
+            }
+        }
+    }
+
     /** Deletes [font] from `.localFont`, switching to the system default font first when needed. */
     @Throws(Exception::class)
     fun deleteFont(context: Context, font: ManagedFontInfo, switchToDefaultFirst: Boolean) {
+        require(!isProtectedFont(font)) {
+            "Protected system font cannot be deleted: ${font.name}"
+        }
         require(isSafeFolderName(font.folderName)) {
             "Unsafe font folder name: ${font.folderName}"
         }
@@ -567,7 +582,74 @@ class FontInstallerManager {
         private const val XML_END_MARKER = "===XML_END==="
 
         private val SAFE_FOLDER_REGEX = Regex("^[a-zA-Z0-9._-]+$")
-        private val RESERVED_FONT_NAMES = setOf("system", "ZukChinese", "Rookery", "SystemFont")
+        private val RESERVED_FONT_NAMES = setOf("system", "ZukChinese", "Rookery", "SystemFont", "Roboto")
+        private val PROTECTED_FONT_NAMES = setOf(
+            "roboto",
+            "roboto-regular",
+            "roboto regular",
+            "roboto_regular",
+            "system",
+            "zukchinese",
+            "rookery",
+            "systemfont"
+        )
+        private val INVALID_FILENAME_CHARS_REGEX = Regex("[/\\\\:*?\"<>|\\u0000-\\u001F]")
+
+        fun isProtectedFont(font: ManagedFontInfo): Boolean =
+            isProtectedFontIdentity(font.name, font.folderName)
+
+        internal fun isProtectedFontIdentity(fontName: String, folderName: String = ""): Boolean {
+            return fontName.trim().lowercase() in PROTECTED_FONT_NAMES ||
+                folderName.trim().lowercase() in PROTECTED_FONT_NAMES
+        }
+
+        internal fun detectFontExtension(header: ByteArray): String {
+            if (header.size >= 4) {
+                val b0 = header[0].toInt() and 0xFF
+                val b1 = header[1].toInt() and 0xFF
+                val b2 = header[2].toInt() and 0xFF
+                val b3 = header[3].toInt() and 0xFF
+                if (b0 == 0x4F && b1 == 0x54 && b2 == 0x54 && b3 == 0x4F) {
+                    return "otf"
+                }
+            }
+            return "ttf"
+        }
+
+        fun detectFontExtension(fontFile: File?, fallbackPath: String = ""): String {
+            if (fontFile != null && fontFile.exists() && fontFile.canRead()) {
+                val header = ByteArray(4)
+                val bytesRead = try {
+                    FileInputStream(fontFile).use { it.read(header) }
+                } catch (_: IOException) {
+                    0
+                }
+                if (bytesRead >= 4) {
+                    return detectFontExtension(header)
+                }
+            }
+            return if (fallbackPath.trim().endsWith(".otf", ignoreCase = true)) "otf" else "ttf"
+        }
+
+        private fun sanitizeFileNameSegment(raw: String): String {
+            return raw.replace(INVALID_FILENAME_CHARS_REGEX, "_")
+                .trim { it.isWhitespace() || it == '.' }
+        }
+
+        fun buildExportFileName(fontName: String, author: String, extension: String): String {
+            val safeName = sanitizeFileNameSegment(fontName).ifEmpty { "font" }
+            val safeAuthor = sanitizeFileNameSegment(author)
+            val ext = if (extension.trim().removePrefix(".").equals("otf", ignoreCase = true)) "otf" else "ttf"
+            return if (safeAuthor.isNotEmpty()) "${safeName}_${safeAuthor}.$ext" else "$safeName.$ext"
+        }
+
+        fun mimeTypeForExtension(extension: String): String {
+            return if (extension.trim().removePrefix(".").equals("otf", ignoreCase = true)) {
+                "font/otf"
+            } else {
+                "font/ttf"
+            }
+        }
 
         internal fun isSafeFolderName(folderName: String): Boolean {
             return SAFE_FOLDER_REGEX.matches(folderName) &&
@@ -652,13 +734,9 @@ class FontInstallerManager {
             return null
         }
 
-        internal fun parseScanOutput(
-            output: String,
-            recognizedAuthors: Set<String>
-        ): LocalFontsScanResult {
+        internal fun parseScanOutput(output: String): LocalFontsScanResult {
             if (output.isBlank()) return LocalFontsScanResult(emptyList(), emptySet())
 
-            val normalizedAuthors = recognizedAuthors.map { it.trim().lowercase() }.toSet()
             val managedFonts = mutableListOf<ManagedFontInfo>()
             val allNames = linkedSetOf<String>()
 
@@ -689,20 +767,18 @@ class FontInstallerManager {
                 if (parsed.name.isBlank()) continue
 
                 allNames.add(parsed.name)
-                if (parsed.author.trim().lowercase() in normalizedAuthors) {
-                    managedFonts.add(
-                        ManagedFontInfo(
-                            folderName = dir,
-                            folderPath = "$FONT_BASE_PATH/$dir",
-                            fontFilePath = fontPath,
-                            name = parsed.name,
-                            author = parsed.author,
-                            description = parsed.description,
-                            language = parsed.language,
-                            fileSizeBytes = fileSize
-                        )
+                managedFonts.add(
+                    ManagedFontInfo(
+                        folderName = dir,
+                        folderPath = "$FONT_BASE_PATH/$dir",
+                        fontFilePath = fontPath,
+                        name = parsed.name,
+                        author = parsed.author,
+                        description = parsed.description,
+                        language = parsed.language,
+                        fileSizeBytes = fileSize
                     )
-                }
+                )
             }
 
             managedFonts.sortWith(compareBy({ it.name.lowercase() }, { it.folderName }))

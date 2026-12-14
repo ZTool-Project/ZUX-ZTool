@@ -86,7 +86,7 @@ import com.qimian233.ztool.ui.layout.zToolPagePadding
 
 private const val EXTRA_FONT_CHANGED = "android.intent.configuration.theme.font_changed"
 
-/** Font management route for importing, previewing, applying, and deleting ZTool fonts. */
+/** Font management route for importing, previewing, applying, exporting, and deleting local fonts. */
 @Composable
 fun FontManagerRoute(
     title: String,
@@ -112,6 +112,7 @@ fun FontManagerRoute(
     val importingText = stringResource(R.string.settings_importing_font)
     val applyingText = stringResource(R.string.settings_font_manager_applying_message)
     val restoringText = stringResource(R.string.settings_font_manager_restoring_message)
+    val exportingText = stringResource(R.string.settings_font_manager_exporting_message)
     val deletingText = stringResource(R.string.settings_font_manager_deleting_message)
     val selectFontText = stringResource(R.string.settings_select_ttf_file)
     val unknownFilenameText = stringResource(R.string.settings_unknown_font_filename)
@@ -125,6 +126,7 @@ fun FontManagerRoute(
     var pendingImportFileName by remember { mutableStateOf<String?>(null) }
     var importDialogError by remember { mutableStateOf<String?>(null) }
     var pendingDeleteItem by remember { mutableStateOf<ManagedFontUiItem?>(null) }
+    var pendingExportItem by remember { mutableStateOf<ManagedFontUiItem?>(null) }
     var messageDialogState by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val loadingDialog = remember(context) { LoadingDialog(context) }
@@ -139,6 +141,7 @@ fun FontManagerRoute(
             FontManagerBusyAction.IMPORTING -> importingText
             FontManagerBusyAction.APPLYING -> applyingText
             FontManagerBusyAction.RESTORING_DEFAULT -> restoringText
+            FontManagerBusyAction.EXPORTING -> exportingText
             FontManagerBusyAction.DELETING -> deletingText
             null -> null
         }
@@ -191,6 +194,48 @@ fun FontManagerRoute(
                     }
                 }
             }
+        }
+    }
+
+    val fontExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val targetItem = pendingExportItem
+        pendingExportItem = null
+        val uri = result.data?.data
+        if (result.resultCode == Activity.RESULT_OK && uri != null && targetItem != null) {
+            viewModel.exportFont(targetItem, uri) { actionResult ->
+                when (actionResult) {
+                    FontActionResult.Success -> {
+                        Toast.makeText(
+                            context,
+                            resources.getString(
+                                R.string.settings_font_manager_export_success_message,
+                                targetItem.exportFileName
+                            ),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    is FontActionResult.Failure -> {
+                        messageDialogState = actionFailedTitleText to actionResult.message
+                    }
+                }
+            }
+        }
+    }
+
+    fun launchFontExport(item: ManagedFontUiItem) {
+        pendingExportItem = item
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = item.exportMimeType
+            putExtra(Intent.EXTRA_TITLE, item.exportFileName)
+        }
+        try {
+            fontExportLauncher.launch(intent)
+        } catch (_: Exception) {
+            pendingExportItem = null
+            Toast.makeText(context, R.string.settings_no_file_manager_found, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -259,8 +304,11 @@ fun FontManagerRoute(
                     }
                 }
             },
+            onExportFont = ::launchFontExport,
             onRequestDeleteFont = { item ->
-                pendingDeleteItem = item
+                if (!item.isProtected) {
+                    pendingDeleteItem = item
+                }
             }
         )
     }
@@ -403,6 +451,7 @@ private fun FontManagerScreen(
     onImportFont: () -> Unit,
     onRestoreDefaultFont: () -> Unit,
     onApplyFont: (ManagedFontUiItem) -> Unit,
+    onExportFont: (ManagedFontUiItem) -> Unit,
     onRequestDeleteFont: (ManagedFontUiItem) -> Unit
 ) {
     val colorScheme = LocalZToolColorScheme.current
@@ -541,6 +590,7 @@ private fun FontManagerScreen(
                                     item = item,
                                     enabled = state.busyAction == null,
                                     onApply = { onApplyFont(item) },
+                                    onExport = { onExportFont(item) },
                                     onDelete = { onRequestDeleteFont(item) }
                                 )
                             }
@@ -593,6 +643,7 @@ private fun ManagedFontCard(
     item: ManagedFontUiItem,
     enabled: Boolean,
     onApply: () -> Unit,
+    onExport: () -> Unit,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
@@ -647,12 +698,33 @@ private fun ManagedFontCard(
                                 )
                             }
                         }
+                        if (item.isProtected) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colorScheme.secondaryContainer)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_font_manager_protected_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colorScheme.onSecondaryContainer
+                                )
+                            }
+                        }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
+                    val subtitleText = remember(item.info.author, sizeText) {
+                        val author = item.info.author.trim()
+                        if (author.isNotEmpty()) "$author · $sizeText" else sizeText
+                    }
                     Text(
-                        text = sizeText,
+                        text = subtitleText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant
+                        color = colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -696,12 +768,20 @@ private fun ManagedFontCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (!item.isProtected) {
+                    ZToolTextButton(
+                        text = stringResource(R.string.settings_font_manager_delete_button),
+                        onClick = onDelete,
+                        enabled = enabled,
+                        isPrimary = false
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
                 ZToolTextButton(
-                    text = stringResource(R.string.settings_font_manager_delete_button),
-                    onClick = onDelete,
+                    text = stringResource(R.string.settings_font_manager_export_button),
+                    onClick = onExport,
                     enabled = enabled,
                     isPrimary = false
                 )

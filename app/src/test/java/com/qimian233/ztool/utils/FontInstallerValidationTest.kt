@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.file.Files
 
 class FontInstallerValidationTest {
 
@@ -74,6 +75,14 @@ class FontInstallerValidationTest {
             FontInstallerManager.validateFontName("Rookery", existing)
         )
         assertEquals(
+            FontNameValidationError.RESERVED_NAME,
+            FontInstallerManager.validateFontName("Roboto", existing)
+        )
+        assertEquals(
+            FontNameValidationError.RESERVED_NAME,
+            FontInstallerManager.validateFontName("roboto", existing)
+        )
+        assertEquals(
             FontNameValidationError.DUPLICATE,
             FontInstallerManager.validateFontName("oplus serif", existing)
         )
@@ -81,7 +90,7 @@ class FontInstallerValidationTest {
     }
 
     @Test
-    fun parseScanOutput_filtersRecognizedAuthorsAndDecodesXmlEntities() {
+    fun parseScanOutput_includesAllLocalFontsAndDecodesXmlEntities() {
         val scanOutput = """
             ===ZTOOL_FONT_ENTRY===
             DIR=lysccl
@@ -105,13 +114,13 @@ class FontInstallerValidationTest {
             <ZFont>
             <name>ImportedVariant</name>
             <language>简体</language>
-            <author>imported by ztool</author>
-            <abstract>Test font</abstract>
+            <author></author>
+            <abstract>No author font</abstract>
             </ZFont>
             ===XML_END===
             ===ZTOOL_FONT_ENTRY===
             DIR=thirdp
-            FONT=/data_mirror/data_ce/null/0/com.zui.homesettings/files/.ZFont/.localFont/thirdp/font.ttf
+            FONT=/data_mirror/data_ce/null/0/com.zui.homesettings/files/.ZFont/.localFont/thirdp/font.otf
             SIZE=2048000
             ===XML_BEGIN===
             <?xml version="1.0" encoding="utf-8"?>
@@ -124,15 +133,16 @@ class FontInstallerValidationTest {
             ===XML_END===
         """.trimIndent()
 
-        val result = FontInstallerManager.parseScanOutput(
-            output = scanOutput,
-            recognizedAuthors = setOf("Import By ZTool", "Imported by ZTool")
-        )
+        val result = FontInstallerManager.parseScanOutput(output = scanOutput)
 
-        assertEquals(2, result.managedFonts.size)
+        assertEquals(3, result.managedFonts.size)
         assertEquals(
             setOf("OPlus & Serif", "ImportedVariant", "ThirdPartyFont"),
             result.allLocalFontNames
+        )
+        assertEquals(
+            listOf("ImportedVariant", "OPlus & Serif", "ThirdPartyFont"),
+            result.managedFonts.map { it.name }
         )
 
         val imported = result.managedFonts.first { it.folderName == "lysccl" }
@@ -140,5 +150,85 @@ class FontInstallerValidationTest {
         assertEquals("Desc <1>", imported.description)
         assertEquals(40571448L, imported.fileSizeBytes)
         assertEquals("简体", imported.language)
+
+        val storeFont = result.managedFonts.first { it.folderName == "thirdp" }
+        assertEquals("Hanyi", storeFont.author)
+        assertEquals(
+            "/data_mirror/data_ce/null/0/com.zui.homesettings/files/.ZFont/.localFont/thirdp/font.otf",
+            storeFont.fontFilePath
+        )
+    }
+
+    @Test
+    fun isProtectedFontIdentity_protectsRobotoAndSystemReservedNames() {
+        assertTrue(FontInstallerManager.isProtectedFontIdentity("Roboto"))
+        assertTrue(FontInstallerManager.isProtectedFontIdentity(" roboto "))
+        assertTrue(FontInstallerManager.isProtectedFontIdentity("Roboto-Regular"))
+        assertTrue(FontInstallerManager.isProtectedFontIdentity("Roboto Regular"))
+        assertTrue(FontInstallerManager.isProtectedFontIdentity("Roboto_Regular"))
+        assertTrue(FontInstallerManager.isProtectedFontIdentity("ZukChinese"))
+        assertTrue(FontInstallerManager.isProtectedFontIdentity("Rookery"))
+        assertTrue(FontInstallerManager.isProtectedFontIdentity("SystemFont"))
+        assertTrue(FontInstallerManager.isProtectedFontIdentity("system"))
+        assertTrue(FontInstallerManager.isProtectedFontIdentity("CustomDisplay", folderName = "Roboto"))
+
+        assertFalse(FontInstallerManager.isProtectedFontIdentity("MiSans", folderName = "abcdef"))
+        assertFalse(FontInstallerManager.isProtectedFontIdentity("Roboto Slab", folderName = "xyz123"))
+        assertFalse(FontInstallerManager.isProtectedFontIdentity("HanyiQiHei", folderName = "thirdp"))
+    }
+
+    @Test
+    fun detectFontExtension_identifiesOtfAndTtfFromHeaderAndFile() {
+        assertEquals("otf", FontInstallerManager.detectFontExtension("OTTO".toByteArray(Charsets.US_ASCII)))
+        assertEquals("ttf", FontInstallerManager.detectFontExtension(byteArrayOf(0x00, 0x01, 0x00, 0x00)))
+        assertEquals("ttf", FontInstallerManager.detectFontExtension("true".toByteArray(Charsets.US_ASCII)))
+
+        val otfTemp = Files.createTempFile("ztool_test_otf", ".ttf").toFile()
+        val ttfTemp = Files.createTempFile("ztool_test_ttf", ".ttf").toFile()
+        try {
+            otfTemp.writeBytes("OTTO\u0000\u000c".toByteArray(Charsets.US_ASCII))
+            ttfTemp.writeBytes(byteArrayOf(0x00, 0x01, 0x00, 0x00, 0x00, 0x0f))
+
+            assertEquals("otf", FontInstallerManager.detectFontExtension(otfTemp))
+            assertEquals("ttf", FontInstallerManager.detectFontExtension(ttfTemp))
+        } finally {
+            otfTemp.delete()
+            ttfTemp.delete()
+        }
+
+        assertEquals("otf", FontInstallerManager.detectFontExtension(null, "/localFont/a/font.OTF"))
+        assertEquals("ttf", FontInstallerManager.detectFontExtension(null, "/localFont/a/font.ttf"))
+    }
+
+    @Test
+    fun buildExportFileName_formatsSanitizedFontNameAndAuthor() {
+        assertEquals(
+            "OPlus Serif_Hanyi.ttf",
+            FontInstallerManager.buildExportFileName("OPlus Serif", "Hanyi", "ttf")
+        )
+        assertEquals(
+            "MyFont_Import By ZTool.otf",
+            FontInstallerManager.buildExportFileName("MyFont", "Import By ZTool", "otf")
+        )
+        assertEquals(
+            "SoloFont.ttf",
+            FontInstallerManager.buildExportFileName("SoloFont", "   ", "ttf")
+        )
+        assertEquals(
+            "A_B_C_Auth_or__1.ttf",
+            FontInstallerManager.buildExportFileName("A/B:C", "Auth<or>|1", "ttf")
+        )
+        assertEquals(
+            "font_Author.ttf",
+            FontInstallerManager.buildExportFileName("...", "Author", "ttf")
+        )
+    }
+
+    @Test
+    fun mimeTypeForExtension_mapsOtfAndTtf() {
+        assertEquals("font/otf", FontInstallerManager.mimeTypeForExtension("otf"))
+        assertEquals("font/otf", FontInstallerManager.mimeTypeForExtension(".OTF"))
+        assertEquals("font/ttf", FontInstallerManager.mimeTypeForExtension("ttf"))
+        assertEquals("font/ttf", FontInstallerManager.mimeTypeForExtension(""))
     }
 }

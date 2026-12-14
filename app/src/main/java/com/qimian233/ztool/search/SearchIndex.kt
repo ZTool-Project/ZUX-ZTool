@@ -1674,7 +1674,7 @@ object SearchIndex {
             id = "settings_detail_font_manager",
             titleRes = R.string.settings_font_manager_title,
             summaryRes = R.string.settings_font_manager_summary,
-            keywords = listOf("font", "ttf", "otf", "字体", "导入字体")
+            keywords = listOf("font", "ttf", "otf", "字体", "导入字体", "导出字体", "export")
         ),
         settingsFontManager.item(
             id = "settings_font_manager_import",

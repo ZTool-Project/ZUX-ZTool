@@ -18,7 +18,9 @@ data class FontImportPreparation(
 data class FontManagerEntry(
     val info: ManagedFontInfo,
     val previewFilePath: String?,
-    val isActive: Boolean
+    val isActive: Boolean,
+    val isProtected: Boolean,
+    val exportExtension: String
 )
 
 data class FontManagerSnapshot(
@@ -30,14 +32,14 @@ data class FontManagerSnapshot(
     val allLocalFontNames: Set<String>
 )
 
-/** Repository for scanning, importing, previewing, applying, and deleting ZTool fonts. */
+/** Repository for scanning, importing, previewing, applying, exporting, and deleting local fonts. */
 class FontManagerRepository(
     val context: Context,
     private val shellExecutor: EnhancedShellExecutor = EnhancedShellExecutor.getInstance(),
     private val fontInstallerManager: FontInstallerManager = FontInstallerManager()
 ) {
 
-    /** Loads root status, active font identity, and ZTool-imported fonts with preview cache. */
+    /** Loads root status, active font identity, and all local `.localFont` entries with preview cache. */
     fun loadSnapshot(): FontManagerSnapshot {
         val rootAvailable = shellExecutor.checkRootAccess().isSuccess
         val defaultFontName = ZuiThemeServiceBridge.getDefaultSystemFontName()
@@ -55,7 +57,7 @@ class FontManagerRepository(
             )
         }
 
-        val scanResult = fontInstallerManager.scanLocalFonts(context)
+        val scanResult = fontInstallerManager.scanLocalFonts()
         fontInstallerManager.prunePreviewCache(
             context,
             scanResult.managedFonts.map { it.folderName }.toSet()
@@ -63,10 +65,14 @@ class FontManagerRepository(
         val entries = scanResult.managedFonts.map { font ->
             val previewFile = fontInstallerManager.ensurePreviewFontFile(context, font)
             val isActive = font.name.trim().equals(currentFontName.trim(), ignoreCase = true)
+            val isProtected = FontInstallerManager.isProtectedFont(font)
+            val exportExtension = FontInstallerManager.detectFontExtension(previewFile, font.fontFilePath)
             FontManagerEntry(
                 info = font,
                 previewFilePath = previewFile?.absolutePath,
-                isActive = isActive
+                isActive = isActive,
+                isProtected = isProtected,
+                exportExtension = exportExtension
             )
         }
         return FontManagerSnapshot(
@@ -112,6 +118,11 @@ class FontManagerRepository(
     fun restoreSystemDefaultFont(): String {
         val defaultFont = fontInstallerManager.restoreSystemDefaultFont()
         return awaitFontChange(defaultFont)
+    }
+
+    /** Exports [font] to the SAF [destinationUri]. */
+    fun exportFont(font: ManagedFontInfo, destinationUri: Uri) {
+        fontInstallerManager.exportFontToUri(context, font, destinationUri)
     }
 
     /** Deletes [font], restoring the system default font first when [isActive] is true. */
