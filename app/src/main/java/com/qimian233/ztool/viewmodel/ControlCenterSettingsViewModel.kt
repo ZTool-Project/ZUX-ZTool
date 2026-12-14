@@ -108,6 +108,11 @@ class ControlCenterSettingsViewModel(
         repository.saveTextBold(enabled)
     }
 
+    fun setTextItalic(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(textItalic = enabled)
+        repository.saveTextItalic(enabled)
+    }
+
     fun setNotificationCenterBlurEnabled(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(notificationCenterBlurEnabled = enabled)
         repository.saveNotificationCenterBlurEnabled(enabled)
@@ -228,6 +233,7 @@ data class ControlCenterSettingsUiState(
     val controlCenterTextColor: Int = 0xFFFFFFFF.toInt(),
     val controlCenterTextColorText: String = "",
     val textBold: Boolean = false,
+    val textItalic: Boolean = false,
     val showFormatHelpDialog: Boolean = false,
     val showSaveSuccessDialog: Boolean = false,
     val sliderRoundCorner: Boolean = false,

@@ -230,31 +230,22 @@ class CustomControlCenterDate : AppHookModule() {
         }
     }
 
-    /**
-     * Apply all styles to the text
-     */
     private fun applyAllStyles(text: String): CharSequence {
         val styledText = SpannableString(text)
 
-        // 1. Apply font size
         if (isTextSizeEnabled()) {
             applyTextSize(styledText, text)
         }
 
-        // 2. Apply letter spacing
         if (isLetterSpacingEnabled()) {
             applyLetterSpacing(styledText, text)
         }
 
-        // 3. Apply font color
         if (isTextColorEnabled()) {
             applyTextColor(styledText, text)
         }
 
-        // 4. Apply font style
-        if (isTextBoldEnabled()) {
-            applyTextStyle(styledText, text)
-        }
+        applyTextStyle(styledText, text)
 
         return styledText
     }
@@ -310,15 +301,20 @@ class CustomControlCenterDate : AppHookModule() {
         }
     }
 
-    /**
-     * Apply font style
-     */
     private fun applyTextStyle(styledText: SpannableString, text: String) {
+        if (text.isEmpty()) return
         try {
             val isBold = isTextBold()
-            if (isBold) {
+            val isItalic = isTextItalic()
+            val style = when {
+                isBold && isItalic -> Typeface.BOLD_ITALIC
+                isBold -> Typeface.BOLD
+                isItalic -> Typeface.ITALIC
+                else -> Typeface.NORMAL
+            }
+            if (style != Typeface.NORMAL) {
                 styledText.setSpan(
-                    StyleSpan(Typeface.BOLD),
+                    StyleSpan(style),
                     0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
             }
@@ -368,39 +364,24 @@ class CustomControlCenterDate : AppHookModule() {
         return getCustomDateInt()
     }
 
-    /**
-     * Get bold config
-     */
     private fun isTextBold(): Boolean {
         return getCustomDateBoolean(PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_BOLD.name)
     }
 
-    /**
-     * Check whether font size is enabled
-     */
+    private fun isTextItalic(): Boolean {
+        return getCustomDateBoolean(PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_ITALIC.name)
+    }
+
     private fun isTextSizeEnabled(): Boolean {
         return getCustomDateBoolean(PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_SIZE_ENABLED.name)
     }
 
-    /**
-     * Check whether letter spacing is enabled
-     */
     private fun isLetterSpacingEnabled(): Boolean {
         return getCustomDateBoolean(PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_LETTER_SPACING_ENABLED.name)
     }
 
-    /**
-     * Check whether font color is enabled
-     */
     private fun isTextColorEnabled(): Boolean {
         return getCustomDateBoolean(PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_COLOR_ENABLED.name)
-    }
-
-    /**
-     * Check whether bold is enabled
-     */
-    private fun isTextBoldEnabled(): Boolean {
-        return getCustomDateBoolean(PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_BOLD.name)
     }
 
     /**

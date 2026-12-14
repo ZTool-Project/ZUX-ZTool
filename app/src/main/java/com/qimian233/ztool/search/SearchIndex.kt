@@ -547,6 +547,12 @@ object SearchIndex {
             parentKey = "status_bar_custom_clock"
         ),
         systemUiStatusBar.item(
+            id = "status_bar_clock_text_italic",
+            titleRes = R.string.system_ui_status_bar_text_italic_title,
+            parentTitleRes = R.string.system_ui_status_bar_custom_clock_title,
+            parentKey = "status_bar_custom_clock"
+        ),
+        systemUiStatusBar.item(
             id = "status_bar_notification_icon_limit",
             titleRes = R.string.system_ui_status_bar_notification_icon_limit_title
         ),
@@ -1159,6 +1165,12 @@ object SearchIndex {
         systemUiControlCenter.item(
             id = "control_center_custom_clock_text_bold",
             titleRes = R.string.system_ui_control_center_custom_clock_text_bold_title,
+            parentTitleRes = R.string.system_ui_control_center_custom_date_setting_title,
+            parentKey = "control_center_custom_date_setting"
+        ),
+        systemUiControlCenter.item(
+            id = "control_center_custom_clock_text_italic",
+            titleRes = R.string.system_ui_control_center_custom_clock_text_italic_title,
             parentTitleRes = R.string.system_ui_control_center_custom_date_setting_title,
             parentKey = "control_center_custom_date_setting"
         ),

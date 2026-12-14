@@ -148,6 +148,7 @@ fun ControlCenterSettingsRoute(
             onControlCenterClockColorChange = viewModel::setControlCenterClockColorText,
             onFinishControlCenterClockTextColorEditing = viewModel::finishControlCenterClockColorEditing,
             onTextBoldChanged = viewModel::setTextBold,
+            onTextItalicChanged = viewModel::setTextItalic,
             onNotificationCenterBlurEnabledChanged = viewModel::setNotificationCenterBlurEnabled,
             onNotificationCenterBlurPercentChanged = viewModel::setNotificationCenterBlurPercent,
             onBrightnessSliderPercentageChanged = viewModel::setBrightnessSliderPercentageEnabled,
@@ -238,6 +239,7 @@ private fun ControlCenterSettingsScreen(
     onLetterSpacingChanged: (Float) -> Unit,
     onTextColorEnabledChanged: (Boolean) -> Unit,
     onTextBoldChanged: (Boolean) -> Unit,
+    onTextItalicChanged: (Boolean) -> Unit,
     onNotificationCenterBlurEnabledChanged: (Boolean) -> Unit,
     onNotificationCenterBlurPercentChanged: (Int) -> Unit,
     onControlCenterClockColorChange: (String) -> Unit,
@@ -305,6 +307,7 @@ private fun ControlCenterSettingsScreen(
                         onLetterSpacingChanged = onLetterSpacingChanged,
                         onTextColorEnabledChanged = onTextColorEnabledChanged,
                         onTextBoldChanged = onTextBoldChanged,
+                        onTextItalicChanged = onTextItalicChanged,
                         onNotificationCenterBlurEnabledChanged = onNotificationCenterBlurEnabledChanged,
                         onNotificationCenterBlurPercentChanged = onNotificationCenterBlurPercentChanged,
                         onFinishControlCenterClockTextColorEditing = onFinishControlCenterClockTextColorEditing,
@@ -344,6 +347,7 @@ private fun controlCenterSettingsSections(
     onFinishControlCenterClockTextColorEditing: () -> Unit,
     onControlCenterClockColorChange: (String) -> Unit,
     onTextBoldChanged: (Boolean) -> Unit,
+    onTextItalicChanged: (Boolean) -> Unit,
     onNotificationCenterBlurEnabledChanged: (Boolean) -> Unit,
     onNotificationCenterBlurPercentChanged: (Int) -> Unit,
     onVolumeSliderPercentageChanged: (Boolean) -> Unit,
@@ -542,6 +546,7 @@ private fun controlCenterSettingsSections(
                                 onSaveDateFormat = onSaveDateFormat,
                                 onShowFormatHelp = onShowFormatHelp,
                                 onTextBoldChanged = onTextBoldChanged,
+                                onTextItalicChanged = onTextItalicChanged,
                                 onLetterSpacingEnabledChanged = onLetterSpacingEnabledChanged,
                                 onTextColorEnabledChanged = onTextColorEnabledChanged,
                                 onTextSizeEnabledChanged = onTextSizeEnabledChanged
@@ -628,6 +633,7 @@ private fun CustomDateSettingsContent(
     onSaveDateFormat: () -> Unit,
     onShowFormatHelp: () -> Unit,
     onTextBoldChanged: (Boolean) -> Unit,
+    onTextItalicChanged: (Boolean) -> Unit,
     onLetterSpacingEnabledChanged: (Boolean) -> Unit,
     onTextColorEnabledChanged: (Boolean) -> Unit,
     onTextSizeEnabledChanged: (Boolean) -> Unit
@@ -653,6 +659,14 @@ private fun CustomDateSettingsContent(
                     R.string.system_ui_control_center_custom_clock_text_bold_title
                 ),
                 highlightKey = "control_center_custom_clock_text_bold"
+            ),
+            italic = ZToolFormatStyleToggle(
+                checked = state.textItalic,
+                onCheckedChange = onTextItalicChanged,
+                contentDescription = stringResource(
+                    R.string.system_ui_control_center_custom_clock_text_italic_title
+                ),
+                highlightKey = "control_center_custom_clock_text_italic"
             ),
             letterSpacing = ZToolFormatStyleToggle(
                 checked = state.letterSpacingEnabled,

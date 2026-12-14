@@ -148,6 +148,7 @@ fun StatusBarSettingsRoute(
             onClockTextColorChanged = viewModel::setTextColorText,
             onClockTextColorEditingFinished = viewModel::finishTextColorEditing,
             onTextBoldChanged = viewModel::setTextBold,
+            onTextItalicChanged = viewModel::setTextItalic,
             onNotificationIconLimitEnabledChanged = viewModel::setNotificationIconLimitEnabled,
             onNotificationIconLimitChanged = { option ->
                 if (!viewModel.setNotificationIconLimit(option)) {
@@ -264,6 +265,7 @@ private fun StatusBarSettingsScreen(
     onClockTextColorChanged: (String) -> Unit,
     onClockTextColorEditingFinished: () -> Unit,
     onTextBoldChanged: (Boolean) -> Unit,
+    onTextItalicChanged: (Boolean) -> Unit,
     onNotificationIconLimitEnabledChanged: (Boolean) -> Unit,
     onNotificationIconLimitChanged: (String) -> Unit,
     onNativeNotificationIconChanged: (Boolean) -> Unit,
@@ -356,6 +358,7 @@ private fun StatusBarSettingsScreen(
                         onClockTextColorChanged = onClockTextColorChanged,
                         onClockTextColorEditingFinished = onClockTextColorEditingFinished,
                         onTextBoldChanged = onTextBoldChanged,
+                        onTextItalicChanged = onTextItalicChanged,
                         onNotificationIconLimitEnabledChanged = onNotificationIconLimitEnabledChanged,
                         onNotificationIconLimitChanged = onNotificationIconLimitChanged,
                         onNativeNotificationIconChanged = onNativeNotificationIconChanged,
@@ -418,6 +421,7 @@ private fun statusBarSettingsSections(
     onClockTextColorChanged: (String) -> Unit,
     onClockTextColorEditingFinished: () -> Unit,
     onTextBoldChanged: (Boolean) -> Unit,
+    onTextItalicChanged: (Boolean) -> Unit,
     onNotificationIconLimitEnabledChanged: (Boolean) -> Unit,
     onNotificationIconLimitChanged: (String) -> Unit,
     onNativeNotificationIconChanged: (Boolean) -> Unit,
@@ -510,6 +514,14 @@ private fun statusBarSettingsSections(
                                             R.string.system_ui_status_bar_text_bold_title
                                         ),
                                         highlightKey = "status_bar_clock_text_bold"
+                                    ),
+                                    italic = ZToolFormatStyleToggle(
+                                        checked = state.textItalic,
+                                        onCheckedChange = onTextItalicChanged,
+                                        contentDescription = stringResource(
+                                            R.string.system_ui_status_bar_text_italic_title
+                                        ),
+                                        highlightKey = "status_bar_clock_text_italic"
                                     ),
                                     letterSpacing = ZToolFormatStyleToggle(
                                         checked = state.letterSpacingEnabled,

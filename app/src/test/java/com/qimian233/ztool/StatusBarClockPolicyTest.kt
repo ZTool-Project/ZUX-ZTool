@@ -208,6 +208,16 @@ class StatusBarClockPolicyTest {
 
         assertEquals("HH:mm", StatusBarClockOptions(customFormat = "").effectiveCustomFormat)
         assertEquals("HH:mm", StatusBarClockOptions(customFormat = "   ").effectiveCustomFormat)
+
+        assertFalse(StatusBarClockOptions().textItalic)
+        assertFalse(
+            StatusBarClockOptions(
+                displaySeconds = false,
+                redOneHour = false,
+                customClock = false,
+                textItalic = true
+            ).enabled
+        )
     }
 
     @Test

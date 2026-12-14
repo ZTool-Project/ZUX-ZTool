@@ -128,6 +128,11 @@ class StatusBarSettingsViewModel(
         repository.saveTextBold(enabled)
     }
 
+    fun setTextItalic(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(textItalic = enabled)
+        repository.saveTextItalic(enabled)
+    }
+
     fun setNotificationIconLimitEnabled(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(notificationIconLimitEnabled = enabled)
         repository.saveNotificationIconLimitEnabled(enabled)
@@ -456,6 +461,7 @@ data class StatusBarSettingsUiState(
     val textColor: Int = 0xFFFFFFFF.toInt(),
     val textColorText: String = "",
     val textBold: Boolean = false,
+    val textItalic: Boolean = false,
     val notificationIconLimitEnabled: Boolean = false,
     val notificationIconLimitOption: String = "",
     val hideNotificationOverflowDot: Boolean = false,

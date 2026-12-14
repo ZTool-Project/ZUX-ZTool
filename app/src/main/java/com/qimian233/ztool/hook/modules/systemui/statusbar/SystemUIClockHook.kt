@@ -372,13 +372,21 @@ class SystemUIClockHook : AppHookModule() {
             }
         }
 
-        if (options.textBold) {
+        val typefaceStyle = resolveTypefaceStyle(options.textBold, options.textItalic)
+        if (typefaceStyle != Typeface.NORMAL) {
             try {
                 clockClass.getDeclaredMethod("setTypeface", Typeface::class.java)
-                    .invoke(clockInstance, Typeface.create(Typeface.DEFAULT, Typeface.BOLD))
+                    .invoke(clockInstance, Typeface.create(Typeface.DEFAULT, typefaceStyle))
             } catch (_: Throwable) {
             }
         }
+    }
+
+    private fun resolveTypefaceStyle(bold: Boolean, italic: Boolean): Int = when {
+        bold && italic -> Typeface.BOLD_ITALIC
+        bold -> Typeface.BOLD
+        italic -> Typeface.ITALIC
+        else -> Typeface.NORMAL
     }
 
     private fun applyLegacyAlternativeLetterSpacing(clockInstance: Any, letterSpacing: Float) {
@@ -433,8 +441,9 @@ class SystemUIClockHook : AppHookModule() {
             }
         }
 
-        if (options.textBold) {
-            builder.setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val typefaceStyle = resolveTypefaceStyle(options.textBold, options.textItalic)
+        if (typefaceStyle != Typeface.NORMAL) {
+            builder.setSpan(StyleSpan(typefaceStyle), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
         if (options.effectiveCustomTextColorEnabled) {
@@ -531,6 +540,10 @@ class SystemUIClockHook : AppHookModule() {
             textBold = prefs.getBoolean(
                 PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_BOLD.name,
                 PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_BOLD.default
+            ),
+            textItalic = prefs.getBoolean(
+                PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_ITALIC.name,
+                PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_ITALIC.default
             )
         )
     } catch (_: Throwable) {

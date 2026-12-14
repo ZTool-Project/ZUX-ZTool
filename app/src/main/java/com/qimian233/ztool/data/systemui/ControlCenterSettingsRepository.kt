@@ -40,6 +40,7 @@ class ControlCenterSettingsRepository(
             controlCenterTextColorText = String.format(Locale.US, "%08X", loadedTextColor),
             controlCenterTextColorEnabled = prefsUtils.loadBooleanSetting(KEY_TEXT_COLOR_ENABLED, false),
             textBold = prefsUtils.loadBooleanSetting(KEY_TEXT_BOLD, false),
+            textItalic = prefsUtils.loadBooleanSetting(KEY_TEXT_ITALIC, false),
             sliderRoundCorner = loadSliderRoundCorner(),
             sliderRoundCornerRadius = loadSliderRoundCornerRadius(),
             notificationCenterBlurEnabled = prefsUtils.loadBooleanSetting(KEY_NOTIFICATION_CENTER_BLUR_ENABLED, false),
@@ -126,6 +127,10 @@ class ControlCenterSettingsRepository(
 
     fun saveTextBold(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_TEXT_BOLD, enabled)
+    }
+
+    fun saveTextItalic(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_TEXT_ITALIC, enabled)
     }
 
     fun saveNotificationCenterBlurEnabled(enabled: Boolean) {
@@ -238,6 +243,7 @@ class ControlCenterSettingsRepository(
         private val KEY_TEXT_COLOR = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_COLOR.name
         private val KEY_TEXT_COLOR_ENABLED = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_COLOR_ENABLED.name
         private val KEY_TEXT_BOLD = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_BOLD.name
+        private val KEY_TEXT_ITALIC = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_ITALIC.name
         private val KEY_QS_ROUND_CORNER = PreferenceKeys.QS_ROUND_CORNER.name
         private val KEY_HEAD_UP_QS_ROUND_CORNER_RADIUS = PreferenceKeys.HEAD_UP_ROUND_CORNER_RADIUS.name
         private val KEY_SLIDER_ROUND_CORNER = PreferenceKeys.SLIDER_ROUND_CORNER.name

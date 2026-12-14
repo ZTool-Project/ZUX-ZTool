@@ -134,6 +134,7 @@ class StatusBarSettingsRepository(
             textColor = prefsUtils.loadIntegerSetting(KEY_CLOCK_TEXT_COLOR, 0xFFFFFFFF.toInt()),
             textColorEnabled = prefsUtils.loadBooleanSetting(KEY_CLOCK_TEXT_COLOR_ENABLED, false),
             textBold = prefsUtils.loadBooleanSetting(KEY_CLOCK_TEXT_BOLD, false),
+            textItalic = prefsUtils.loadBooleanSetting(KEY_CLOCK_TEXT_ITALIC, false),
             notificationIconLimitEnabled = prefsUtils.loadBooleanSetting(
                 KEY_NOTIFICATION_ICON_LIMIT,
                 PreferenceKeys.NOTIFICATION_ICON_LIMIT.default
@@ -231,6 +232,10 @@ class StatusBarSettingsRepository(
 
     fun saveTextBold(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_CLOCK_TEXT_BOLD, enabled)
+    }
+
+    fun saveTextItalic(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_CLOCK_TEXT_ITALIC, enabled)
     }
 
     fun saveNativeNotificationIcon(enabled: Boolean) {
@@ -462,6 +467,7 @@ class StatusBarSettingsRepository(
         private val KEY_CLOCK_TEXT_COLOR = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_COLOR.name
         private val KEY_CLOCK_TEXT_COLOR_ENABLED = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_COLOR_ENABLED.name
         private val KEY_CLOCK_TEXT_BOLD = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_BOLD.name
+        private val KEY_CLOCK_TEXT_ITALIC = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_ITALIC.name
         private val KEY_NOTIFICATION_ICON_LIMIT = PreferenceKeys.NOTIFICATION_ICON_LIMIT.name
         private val KEY_HIDE_NOTIFICATION_OVERFLOW_DOT = PreferenceKeys.HIDE_NOTIFICATION_OVERFLOW_DOT.name
         private val KEY_NATIVE_NOTIFICATION_ICON = PreferenceKeys.NATIVE_NOTIFICATION_ICON.name

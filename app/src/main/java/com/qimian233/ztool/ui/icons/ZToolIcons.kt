@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FormatBold
 import androidx.compose.material.icons.rounded.FormatColorFill
+import androidx.compose.material.icons.rounded.FormatItalic
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.HideSource
@@ -402,6 +403,9 @@ object ZToolIcons {
 
     val FormatBold: ImageVector
         get() = Icons.Rounded.FormatBold
+
+    val FormatItalic: ImageVector
+        get() = Icons.Rounded.FormatItalic
 
     val FormatSize: ImageVector
         get() = Icons.Rounded.FormatSize

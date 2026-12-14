@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -53,6 +55,7 @@ fun ZToolFormatStyleEditor(
     previewFallbackText: String,
     previewFormattedText: String?,
     bold: ZToolFormatStyleToggle,
+    italic: ZToolFormatStyleToggle,
     letterSpacing: ZToolFormatStyleToggle,
     textColor: ZToolFormatStyleToggle,
     textSize: ZToolFormatStyleToggle,
@@ -117,6 +120,7 @@ fun ZToolFormatStyleEditor(
         }
         if (previewFormattedText != null) {
             val effectiveBold = bold.checked && bold.enabled
+            val effectiveItalic = italic.checked && italic.enabled
             val effectiveLetterSpacing = letterSpacing.checked && letterSpacing.enabled
             val effectiveTextColor = textColor.checked && textColor.enabled
             val effectiveTextSize = textSize.checked && textSize.enabled
@@ -163,6 +167,7 @@ fun ZToolFormatStyleEditor(
                         text = previewFormattedText,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = if (effectiveBold) FontWeight.Bold else FontWeight.Normal,
+                            fontStyle = if (effectiveItalic) FontStyle.Italic else FontStyle.Normal,
                             fontSize = if (effectiveTextSize) {
                                 textSizeValue.sp
                             } else {
@@ -188,15 +193,17 @@ fun ZToolFormatStyleEditor(
         }
         val toggleEntries = listOf(
             ZToolIcons.FormatBold to bold,
+            ZToolIcons.FormatItalic to italic,
             ZToolIcons.FormatLetterSpacing to letterSpacing,
             ZToolIcons.Colorize to textColor,
             ZToolIcons.FormatSize to textSize
         )
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             toggleEntries.forEach { (icon, option) ->
                 HighlightableSettingRow(

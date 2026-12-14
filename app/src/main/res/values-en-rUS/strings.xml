@@ -810,6 +810,7 @@
     <string name="system_ui_control_center_custom_clock_letter_spacing_title">Modify letter spacing</string>
     <string name="system_ui_control_center_custom_clock_text_color_title">Modify text color</string>
     <string name="system_ui_control_center_custom_clock_text_bold_title">Use bold fonts</string>
+    <string name="system_ui_control_center_custom_clock_text_italic_title">Use italic fonts</string>
     <string name="system_ui_common_letter_spacing_label">Letter spacing</string>
     <string name="system_ui_common_text_size_label">Text size</string>
     <string name="system_ui_control_center_controller_date_format">Enter time format</string>
@@ -828,6 +829,7 @@
     <string name="system_ui_status_bar_text_color_title">Modify text color</string>
     <string name="system_ui_status_bar_text_color_disabled_by_red_one_summary">Disabled while Red 1 in hour is enabled</string>
     <string name="system_ui_status_bar_text_bold_title">Use bold fonts</string>
+    <string name="system_ui_status_bar_text_italic_title">Use italic fonts</string>
     <string name="system_ui_common_save_success_title">Success</string>
     <string name="system_ui_status_bar_clock_format_saved_message">Custom clock format saved</string>
     <string name="system_ui_common_select_font_color_title">Select text color</string>
