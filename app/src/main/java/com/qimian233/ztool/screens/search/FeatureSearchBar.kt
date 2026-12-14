@@ -14,13 +14,18 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -28,11 +33,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
@@ -49,6 +58,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -56,6 +69,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -68,8 +82,10 @@ import com.qimian233.ztool.search.SearchEntry
 import com.qimian233.ztool.search.SearchParentMode
 import com.qimian233.ztool.search.SearchUiState
 import com.qimian233.ztool.search.SearchViewModel
+import com.qimian233.ztool.ui.components.BiosDoubleBorderBox
 import com.qimian233.ztool.ui.components.LocalSearchOverlayState
 import com.qimian233.ztool.ui.components.searchOverlayCutout
+import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
@@ -134,8 +150,15 @@ fun FeatureSearchBar(
                     onOpenEntry = onOpenEntry,
                     modifier = Modifier.fillMaxWidth()
                 )
-                FrontendStyle.Material3Expressive,
-                FrontendStyle.Bios -> Material3FeatureSearchBar(
+                FrontendStyle.Material3Expressive -> Material3FeatureSearchBar(
+                    expanded = expanded,
+                    onExpandedChange = onExpandedChange,
+                    uiState = uiState,
+                    onQueryChanged = viewModel::setQuery,
+                    onOpenEntry = onOpenEntry,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                FrontendStyle.Bios -> BiosFeatureSearchBar(
                     expanded = expanded,
                     onExpandedChange = onExpandedChange,
                     uiState = uiState,
@@ -304,6 +327,94 @@ private fun MiuixFeatureSearchBar(
     )
 }
 
+@Composable
+private fun BiosFeatureSearchBar(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    uiState: SearchUiState,
+    onQueryChanged: (String) -> Unit,
+    onOpenEntry: (SearchEntry) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hintText = stringResource(R.string.search_hint)
+    Column(
+        modifier = modifier
+            .zIndex(1f)
+            .pointerInput(Unit) { detectTapGestures {} }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .searchOverlayCutout(shape = RectangleShape)
+                .background(BiosColors.Blue)
+                .border(1.5.dp, if (expanded) BiosColors.Yellow else BiosColors.LightGray)
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "[SEARCH]",
+                style = MaterialTheme.typography.labelLarge,
+                color = BiosColors.Yellow
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(modifier = Modifier.weight(1f)) {
+                if (uiState.query.isEmpty()) {
+                    Text(
+                        text = hintText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BiosColors.LightGray,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    value = uiState.query,
+                    onValueChange = {
+                        onQueryChanged(it)
+                        if (!expanded) onExpandedChange(true)
+                    },
+                    singleLine = true,
+                    textStyle = LocalTextStyle.current.merge(
+                        MaterialTheme.typography.bodyMedium.copy(color = BiosColors.Yellow)
+                    ),
+                    cursorBrush = SolidColor(BiosColors.Yellow),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onExpandedChange(false) }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { if (it.isFocused && !expanded) onExpandedChange(true) }
+                )
+            }
+            if (expanded || uiState.query.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (uiState.query.isNotEmpty()) "[CLR]" else "[ESC]",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = BiosColors.Yellow,
+                    modifier = Modifier.clickable {
+                        if (uiState.query.isNotEmpty()) onQueryChanged("") else onExpandedChange(false)
+                    }
+                )
+            }
+        }
+        if (expanded) {
+            Spacer(modifier = Modifier.height(6.dp))
+            BiosDoubleBorderBox(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .searchOverlayCutout(shape = RectangleShape),
+                containerColor = BiosColors.Blue,
+                borderColor = BiosColors.White,
+                dropShadow = true,
+                contentPadding = PaddingValues(vertical = 6.dp)
+            ) {
+                ResultsContent(uiState, onOpenEntry)
+            }
+        }
+    }
+    BackHandler(enabled = expanded) { onExpandedChange(false) }
+}
+
 /** Result area shared by both styles: hint / no-results / grouped results. */
 @Composable
 private fun ResultsContent(
@@ -383,10 +494,26 @@ private fun SearchResultRow(
         }
     } ?: entry.conditionNoteRes?.let { stringResource(it) }
 
+    val isBios = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .then(
+                if (isBios) {
+                    Modifier
+                        .background(if (isPressed) BiosColors.Red else Color.Transparent)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = onClick
+                        )
+                } else {
+                    Modifier.clickable(onClick = onClick)
+                }
+            )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -394,7 +521,7 @@ private fun SearchResultRow(
             Text(
                 text = stringResource(entry.titleRes),
                 style = MaterialTheme.typography.titleMedium,
-                color = LocalZToolColorScheme.current.onSurface,
+                color = if (isBios && isPressed) BiosColors.Yellow else LocalZToolColorScheme.current.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -411,17 +538,25 @@ private fun SearchResultRow(
                 Text(
                     text = note,
                     style = MaterialTheme.typography.bodySmall,
-                    color = LocalZToolColorScheme.current.error,
+                    color = if (isBios) BiosColors.Yellow else LocalZToolColorScheme.current.error,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Icon(
-            imageVector = ZToolIcons.ArrowForward,
-            contentDescription = null,
-            tint = LocalZToolColorScheme.current.onSurfaceVariant
-        )
+        if (isBios) {
+            Text(
+                text = "▶",
+                style = MaterialTheme.typography.bodyMedium,
+                color = BiosColors.Yellow
+            )
+        } else {
+            Icon(
+                imageVector = ZToolIcons.ArrowForward,
+                contentDescription = null,
+                tint = LocalZToolColorScheme.current.onSurfaceVariant
+            )
+        }
     }
 }

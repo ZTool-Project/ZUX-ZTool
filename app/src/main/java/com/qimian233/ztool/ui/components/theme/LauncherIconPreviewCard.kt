@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -37,7 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.qimian233.ztool.R
 import com.qimian233.ztool.ui.components.ZToolCard
+import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 
 /** Preview of the launcher icon choice; the unselected candidate is dimmed by a scrim. */
 @Composable
@@ -90,8 +93,9 @@ private fun LauncherIconSample(
     iconSize: Dp
 ) {
     val colors = LocalZToolColorScheme.current
+    val isBios = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
     val bitmap = rememberLauncherIcon(iconRes, iconSize)
-    val shape = RoundedCornerShape(iconSize * 0.23f)
+    val shape = if (isBios) RectangleShape else RoundedCornerShape(iconSize * 0.23f)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
             Image(

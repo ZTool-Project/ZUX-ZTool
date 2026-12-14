@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -54,16 +56,19 @@ import com.qimian233.ztool.data.home.HomeRepository
 import com.qimian233.ztool.data.home.HomeTipRepository
 import com.qimian233.ztool.data.home.ZToolSource
 import com.qimian233.ztool.screens.home.HomeViewModelFactory
+import com.qimian233.ztool.ui.components.BiosDoubleBorderBox
 import com.qimian233.ztool.ui.components.ExpressiveSectionItems
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightContainerMarker
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.HighlightableSettingRow
+import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.ZListItem
 import com.qimian233.ztool.ui.components.ZToolCard
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolScaffold
+import com.qimian233.ztool.ui.components.ZToolSettingItem
 import com.qimian233.ztool.ui.components.ZToolSettingLeadingAvatar
 import com.qimian233.ztool.ui.components.ZToolSettingLeadingIcon
 import com.qimian233.ztool.ui.components.ZToolSettingsSectionHeader
@@ -518,7 +523,20 @@ internal fun AboutSectionCard(
     @Suppress("SameParameterValue") itemCount: Int,
     content: @Composable ColumnScope.(getModifier: (Int) -> Modifier) -> Unit
 ) {
-    val isExpressive = LocalZToolThemeSpec.current.style == FrontendStyle.Material3Expressive
+    val style = LocalZToolThemeSpec.current.style
+    if (style == FrontendStyle.Bios) {
+        BiosDoubleBorderBox(
+            modifier = Modifier.fillMaxWidth(),
+            title = title,
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ExpressiveSectionItems(count = itemCount, content = content)
+            }
+        }
+        return
+    }
+    val isExpressive = style == FrontendStyle.Material3Expressive
     Column(modifier = Modifier.fillMaxWidth()) {
         ZToolSettingsSectionHeader(title = title)
         if (isExpressive) {
@@ -539,10 +557,10 @@ internal fun AboutSectionCard(
 
 @Composable
 private fun resolveAboutHighlightShape(modifier: Modifier): Shape? =
-    if (LocalZToolThemeSpec.current.style == FrontendStyle.Material3Expressive) {
-        expressiveListShapes(modifier).shape
-    } else {
-        null
+    when (LocalZToolThemeSpec.current.style) {
+        FrontendStyle.Material3Expressive -> expressiveListShapes(modifier).shape
+        FrontendStyle.Bios -> RectangleShape
+        FrontendStyle.Miuix -> null
     }
 
 @Composable
@@ -557,6 +575,38 @@ internal fun AboutActionRow(
     trailingLabel: String? = null,
     highlightKey: String? = null
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val rowKey = highlightKey ?: title
+        val displayTitle = if (trailingLabel != null) "$title [$trailingLabel]" else title
+        HighlightableSettingRow(
+            highlightKey = highlightKey,
+            shape = RectangleShape,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            ZToolSettingItem(
+                item = if (showTrailingArrow) {
+                    SettingItem.Entry(
+                        key = rowKey,
+                        title = displayTitle,
+                        summary = summary,
+                        onClick = { onClick?.invoke() },
+                        enabled = onClick != null
+                    )
+                } else {
+                    SettingItem.Action(
+                        key = rowKey,
+                        title = displayTitle,
+                        summary = summary,
+                        onClick = { onClick?.invoke() },
+                        enabled = onClick != null
+                    )
+                },
+                modifier = modifier
+            )
+        }
+        return
+    }
+
     HighlightableSettingRow(
         highlightKey = highlightKey,
         shape = resolveAboutHighlightShape(modifier),
@@ -609,6 +659,27 @@ private fun AboutSwitchRow(
     icon: ImageVector? = null,
     highlightKey: String? = null
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val rowKey = highlightKey ?: title
+        HighlightableSettingRow(
+            highlightKey = highlightKey,
+            shape = RectangleShape,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            ZToolSettingItem(
+                item = SettingItem.Switch(
+                    key = rowKey,
+                    title = title,
+                    summary = summary,
+                    checked = checked,
+                    onCheckedChange = onCheckedChange
+                ),
+                modifier = modifier
+            )
+        }
+        return
+    }
+
     HighlightableSettingRow(
         highlightKey = highlightKey,
         shape = resolveAboutHighlightShape(modifier),

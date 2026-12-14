@@ -27,12 +27,15 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.R
+import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import top.yukonga.miuix.kmp.basic.ColorPalette
 import top.yukonga.miuix.kmp.basic.ColorPicker
 import top.yukonga.miuix.kmp.basic.ColorSpace
@@ -75,7 +78,11 @@ internal fun ZToolColorPreviewSwatch(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 8.dp
 ) {
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        RectangleShape
+    } else {
+        RoundedCornerShape(cornerRadius)
+    }
     Box(
         modifier = modifier
             .clip(shape)

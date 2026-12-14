@@ -29,7 +29,7 @@ Baseline branch: `dev` (HEAD `d54cc805`, compatible with `d601f0a7`)
 - [x] **Stage 6: POST Self-Test Animation & BIOS Exit Parody**
   - `BiosPostOverlay`: black-screen Award Modular BIOS v4.51PG parody with animated RAM count-up, device/LSPosed detection, tap-to-skip, `rememberSaveable` session-once guard.
   - `BiosExitConfirmDialog`: red CMOS exit confirmation (`Save & Exit Setup` / `Exit Without Saving`) in `ThemeSettingsContent` when leaving `Bios` (pure parody, no rollback).
-- [ ] **Stage 7: Non-Settings Pages, Search Overlay, Narrow Window & TalkBack**
+- [x] **Stage 7: Non-Settings Pages, Search Overlay, Narrow Window & TalkBack**
   - Adapt `ZToolSearchField` & `FeatureSearchBar` (`BiosFeatureSearchBar` with rectangular `SearchOverlay` cutouts).
   - Adapt `HomeCards.kt`, `FeatureCardItem.kt`, `SettingsAboutRoute.kt`, `ThemePreviewCard.kt`, `LauncherIconPreviewCard.kt`, and `ZToolColorPickerDialog.kt` for crisp zero-radius BIOS presentation.
   - Audit emoji fallback, 360dp narrow stacking, and TalkBack semantics.

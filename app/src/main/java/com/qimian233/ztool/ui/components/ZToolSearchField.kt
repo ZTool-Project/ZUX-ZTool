@@ -1,6 +1,17 @@
 package com.qimian233.ztool.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -8,6 +19,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
@@ -16,10 +29,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.R
+import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.ui.theme.ZToolFontFamilyTextStyle
@@ -34,6 +54,68 @@ fun ZToolSearchField(
     onSearch: (String) -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        var focused by remember { mutableStateOf(false) }
+        val borderColor = if (focused) BiosColors.Yellow else BiosColors.LightGray
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(BiosColors.Blue)
+                .border(1.dp, borderColor)
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "[/",
+                style = MaterialTheme.typography.bodyMedium,
+                color = BiosColors.Yellow
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Box(modifier = Modifier.weight(1f)) {
+                if (state.text.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BiosColors.LightGray,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    state = state,
+                    textStyle = LocalTextStyle.current.merge(
+                        MaterialTheme.typography.bodyMedium.copy(color = BiosColors.Yellow)
+                    ),
+                    cursorBrush = SolidColor(BiosColors.Yellow),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    onKeyboardAction = {
+                        focusManager.clearFocus()
+                        onSearch(state.text.toString())
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focused = it.isFocused }
+                )
+            }
+            if (state.text.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "[X]",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = BiosColors.Yellow,
+                    modifier = Modifier.clickable { state.setTextAndPlaceCursorAtEnd("") }
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "]",
+                style = MaterialTheme.typography.bodyMedium,
+                color = BiosColors.Yellow
+            )
+        }
+        return
+    }
+
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         var expanded by remember { mutableStateOf(false) }
         top.yukonga.miuix.kmp.basic.InputField(

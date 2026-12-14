@@ -326,7 +326,7 @@ private fun BiosKeyValueRow(
         }
         .padding(horizontal = 10.dp, vertical = 8.dp)
 
-    if (isNarrow && valueText != null && valueText.length > 3) {
+    if (valueText != null && (valueText.length > 22 || (isNarrow && valueText.length > 3))) {
         Column(modifier = rowModifier) {
             Text(
                 text = title,

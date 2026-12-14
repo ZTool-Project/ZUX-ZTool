@@ -3,6 +3,7 @@ package com.qimian233.ztool.screens.home
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.BuildConfig
 import com.qimian233.ztool.R
+import com.qimian233.ztool.ui.components.BiosDoubleBorderBox
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolButton
@@ -58,7 +61,10 @@ import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.ui.theme.BiosColors
+import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.ui.theme.moduleStatusPalette
 import com.qimian233.ztool.viewmodel.HomeUiState
 import com.qimian233.ztool.viewmodel.UpdateInfo
@@ -434,6 +440,21 @@ private fun ApiVersionBadge(
     apiVersion: Int,
     colorOnContainer: Color
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        Box(
+            modifier = Modifier
+                .border(1.dp, colorOnContainer)
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = "[${stringResource(R.string.page_home_api_badge_format, apiVersion)}]",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = colorOnContainer
+            )
+        }
+        return
+    }
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
@@ -504,6 +525,68 @@ private fun SystemInfoCard(state: HomeUiState) {
         )
     )
 
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
+        BiosDoubleBorderBox(
+            modifier = Modifier
+                .fillMaxWidth()
+                .homeCardGutter(),
+            title = "Standard CMOS Features",
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                infoRows.forEach { row ->
+                    val displayValue = "[${row.value.ifBlank { unknownText }}]"
+                    if (isNarrow || displayValue.length > 24) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = row.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BiosColors.White
+                            )
+                            Text(
+                                text = displayValue,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = BiosColors.Yellow,
+                                modifier = Modifier.align(Alignment.End)
+                            )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = row.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BiosColors.White,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = displayValue,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = BiosColors.Yellow,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
     ZToolSettingsList(
         sections = listOf(
             SettingSection(
@@ -538,6 +621,9 @@ internal fun Modifier.cardPressScale(
     clipShape: Shape = RoundedCornerShape(16.dp),
     pressedScale: Float = 0.98f
 ): Modifier {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        return this
+    }
     val isPressed = remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (isPressed.value) pressedScale else 1f,
