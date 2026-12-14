@@ -84,6 +84,7 @@ fun ZToolFabPopupMenu(
                 containerColor = if (isPressed || isPrimary) BiosColors.Red else BiosColors.Blue,
                 borderColor = BiosColors.Yellow,
                 dropShadow = true,
+                fillMaxWidth = false,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 Text(

@@ -30,6 +30,7 @@ fun BiosDoubleBorderBox(
     borderColor: Color = BiosColors.LightGray,
     titleColor: Color = BiosColors.Yellow,
     dropShadow: Boolean = false,
+    fillMaxWidth: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(12.dp),
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -53,7 +54,7 @@ fun BiosDoubleBorderBox(
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
+                .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier)
                 .padding(top = topHeaderOffset)
                 .background(containerColor)
                 .drawBiosDoubleBorder(borderColor = borderColor)

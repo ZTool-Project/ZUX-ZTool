@@ -211,6 +211,7 @@ fun ZToolExtendedFloatingActionButton(
             containerColor = fill,
             borderColor = BiosColors.Yellow,
             dropShadow = true,
+            fillMaxWidth = false,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
         ) {
             CompositionLocalProvider(LocalContentColor provides BiosColors.Yellow) {
@@ -275,6 +276,7 @@ fun ZToolFloatingActionButton(
             containerColor = fill,
             borderColor = BiosColors.Yellow,
             dropShadow = true,
+            fillMaxWidth = false,
             contentPadding = PaddingValues(10.dp)
         ) {
             CompositionLocalProvider(LocalContentColor provides BiosColors.Yellow) {
