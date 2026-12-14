@@ -1,6 +1,10 @@
 package com.qimian233.ztool.ui.theme
 
 import android.graphics.Typeface
+import android.graphics.fonts.Font as NativeFont
+import android.graphics.fonts.FontFamily as NativeFontFamily
+import android.os.Build
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -8,9 +12,14 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.InternalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Typeface as ComposeTypeface
 import androidx.compose.ui.text.font.emptyCacheFontFamilyResolver
+import androidx.compose.ui.unit.sp
+import androidx.core.content.res.ResourcesCompat
+import com.qimian233.ztool.R
 import top.yukonga.miuix.kmp.theme.TextStyles
 import top.yukonga.miuix.kmp.theme.defaultTextStyles
 
@@ -18,6 +27,37 @@ import top.yukonga.miuix.kmp.theme.defaultTextStyles
 // Must stay SansSerif: Default resolves to a stale Typeface.DEFAULT on ZUI theme fonts.
 // See docs/research/zui_theme_font_compose_bridge.md
 val ZToolDefaultFontFamily: FontFamily = FontFamily.SansSerif
+
+/** Pure-Kotlin fallback pixel family for JVM tests and non-Context call sites. */
+internal val ZToolBiosFallbackFontFamily: FontFamily = FontFamily(
+    Font(R.font.blockzone),
+    Font(R.font.ztool_bios_pixel_cjk)
+)
+
+/** Builds the native VGA + CJK pixel fallback chain so Latin and Hanzi glyphs chain cleanly. */
+@Composable
+internal fun rememberBiosFontFamily(): FontFamily {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            val nativeTypeface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val primary = NativeFontFamily.Builder(
+                    NativeFont.Builder(context.resources, R.font.blockzone).build()
+                ).build()
+                val cjk = NativeFontFamily.Builder(
+                    NativeFont.Builder(context.resources, R.font.ztool_bios_pixel_cjk).build()
+                ).build()
+                Typeface.CustomFallbackBuilder(primary)
+                    .addCustomFallback(cjk)
+                    .setSystemFallback("monospace")
+                    .build()
+            } else {
+                ResourcesCompat.getFont(context, R.font.ztool_bios_pixel_cjk) ?: Typeface.MONOSPACE
+            }
+            FontFamily(ComposeTypeface(nativeTypeface))
+        }.getOrElse { ZToolBiosFallbackFontFamily }
+    }
+}
 
 /** Returns a font resolver that is replaced whenever the ZUI theme font changes. */
 // Compose's shared resolver caches typefaces process-wide, so a theme font switch would
@@ -64,10 +104,70 @@ internal fun buildZToolMiuixTextStyles(
 internal fun buildZToolTypography(
     style: FrontendStyle,
     miuixTextStyles: TextStyles,
-    fontFamily: FontFamily = ZToolDefaultFontFamily
+    fontFamily: FontFamily = ZToolDefaultFontFamily,
+    biosFontFamily: FontFamily = ZToolBiosFallbackFontFamily
 ): Typography = when (style) {
-    FrontendStyle.Material3Expressive, FrontendStyle.Bios -> Typography(fontFamily = fontFamily)
+    FrontendStyle.Material3Expressive -> Typography(fontFamily = fontFamily)
     FrontendStyle.Miuix -> miuixTextStyles.toMaterialTypography()
+    FrontendStyle.Bios -> buildBiosTypography(biosFontFamily)
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun buildBiosTypography(fontFamily: FontFamily): Typography {
+    fun pixel(sizeSp: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
+        fontFamily = fontFamily,
+        fontWeight = weight,
+        fontSize = sizeSp.sp,
+        lineHeight = (sizeSp * 3 / 2).sp,
+        letterSpacing = 0.sp
+    )
+    val displayLarge = pixel(24, FontWeight.Bold)
+    val displayMedium = pixel(24)
+    val displaySmall = pixel(20, FontWeight.Bold)
+    val headlineLarge = pixel(20, FontWeight.Bold)
+    val headlineMedium = pixel(18, FontWeight.Bold)
+    val headlineSmall = pixel(16, FontWeight.Bold)
+    val titleLarge = pixel(18, FontWeight.Bold)
+    val titleMedium = pixel(16)
+    val titleSmall = pixel(14, FontWeight.Bold)
+    val bodyLarge = pixel(16)
+    val bodyMedium = pixel(14)
+    val bodySmall = pixel(12)
+    val labelLarge = pixel(14, FontWeight.Bold)
+    val labelMedium = pixel(12)
+    val labelSmall = pixel(12)
+    return Typography(
+        displayLarge = displayLarge,
+        displayMedium = displayMedium,
+        displaySmall = displaySmall,
+        headlineLarge = headlineLarge,
+        headlineMedium = headlineMedium,
+        headlineSmall = headlineSmall,
+        titleLarge = titleLarge,
+        titleMedium = titleMedium,
+        titleSmall = titleSmall,
+        bodyLarge = bodyLarge,
+        bodyMedium = bodyMedium,
+        bodySmall = bodySmall,
+        labelLarge = labelLarge,
+        labelMedium = labelMedium,
+        labelSmall = labelSmall,
+        displayLargeEmphasized = displayLarge,
+        displayMediumEmphasized = displayMedium,
+        displaySmallEmphasized = displaySmall,
+        headlineLargeEmphasized = headlineLarge,
+        headlineMediumEmphasized = headlineMedium,
+        headlineSmallEmphasized = headlineSmall,
+        titleLargeEmphasized = titleLarge,
+        titleMediumEmphasized = titleMedium,
+        titleSmallEmphasized = titleSmall,
+        bodyLargeEmphasized = bodyLarge,
+        bodyMediumEmphasized = bodyMedium,
+        bodySmallEmphasized = bodySmall,
+        labelLargeEmphasized = labelLarge,
+        labelMediumEmphasized = labelMedium,
+        labelSmallEmphasized = labelSmall
+    )
 }
 
 private fun TextStyles.toMaterialTypography(): Typography = Typography(

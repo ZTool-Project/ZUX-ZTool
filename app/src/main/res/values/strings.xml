@@ -334,6 +334,7 @@
     <string name="page_settings_about_acknowledgements_license_bsd_2_clause" translatable="false">BSD-2-Clause</string>
     <string name="page_settings_about_acknowledgements_license_isc" translatable="false">ISC</string>
     <string name="page_settings_about_acknowledgements_license_mit" translatable="false">MIT</string>
+    <string name="page_settings_about_acknowledgements_license_ofl_1_1" translatable="false">SIL OFL 1.1</string>
     <string name="page_settings_about_acknowledgements_license_unstated_label">未声明许可证</string>
     <string name="page_settings_about_acknowledgements_oss_androidx_name" translatable="false">AndroidX / Jetpack Compose</string>
     <string name="page_settings_about_acknowledgements_oss_androidx_summary">Android 官方基础库，提供 Compose UI、Navigation、Lifecycle 等组件</string>
@@ -363,6 +364,10 @@
     <string name="page_settings_about_acknowledgements_oss_koa_api_summary">锁屏随机签名默认一言 API 的服务端实现（api.xygeng.cn/one）</string>
     <string name="page_settings_about_acknowledgements_oss_leakcanary_name" translatable="false">LeakCanary</string>
     <string name="page_settings_about_acknowledgements_oss_leakcanary_summary">Debug 构建使用的 Android 内存泄漏检测工具</string>
+    <string name="page_settings_about_acknowledgements_oss_blockzone_name" translatable="false">BlockZone</string>
+    <string name="page_settings_about_acknowledgements_oss_blockzone_summary">用于 CMOS Setup 彩蛋界面的 IBM VGA 像素等宽字体</string>
+    <string name="page_settings_about_acknowledgements_oss_fusion_pixel_name" translatable="false">Fusion Pixel Font (缝合像素字体)</string>
+    <string name="page_settings_about_acknowledgements_oss_fusion_pixel_summary">用于 CMOS Setup 彩蛋界面中文显示与字形回退的 12px 像素字体（子集化）</string>
     <string name="page_settings_final_confirmation_title">最后一次确认</string>
     <string name="page_settings_restore_default_confirmation">你确定要恢复默认配置吗？这将重置所有设置到初始状态。</string>
     <string name="page_settings_default_config_restored">已恢复默认配置</string>

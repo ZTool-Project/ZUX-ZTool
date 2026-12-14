@@ -1404,6 +1404,8 @@
     <string name="page_settings_about_acknowledgements_oss_koa_api_summary">Server implementation of the default lock-screen quote API (api.xygeng.cn/one)</string>
 
     <string name="page_settings_about_acknowledgements_oss_leakcanary_summary">Android memory-leak detection tool used in debug builds</string>
+    <string name="page_settings_about_acknowledgements_oss_blockzone_summary">IBM VGA monospaced pixel font used in the CMOS Setup easter egg UI</string>
+    <string name="page_settings_about_acknowledgements_oss_fusion_pixel_summary">12px CJK pixel font (subsetted) used for Chinese text in the CMOS Setup easter egg UI</string>
     <string name="ztool_ram_formatter" tools:ignore="UnusedResources">%1$s Used | %2$s</string>
     <string name="ztool_media_output_label" tools:ignore="UnusedResources">Media output</string>
     <string name="launcher_beautify_ram_info">Beautify total RAM info</string>

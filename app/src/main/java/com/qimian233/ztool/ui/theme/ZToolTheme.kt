@@ -88,36 +88,40 @@ fun ZToolTheme(
             loadedSettings
         }
     }
-    val effectiveDarkTheme = when (effectiveSettings.themeMode) {
-        ThemeMode.FollowSystem -> systemDarkTheme
-        ThemeMode.Light -> false
-        ThemeMode.Dark -> true
+    val isMiuixStyle = effectiveSettings.frontendStyle == FrontendStyle.Miuix
+    val isBiosStyle = effectiveSettings.frontendStyle == FrontendStyle.Bios
+
+    val effectiveDarkTheme = when {
+        isBiosStyle -> true
+        effectiveSettings.themeMode == ThemeMode.FollowSystem -> systemDarkTheme
+        effectiveSettings.themeMode == ThemeMode.Light -> false
+        else -> true
     }
 
-    val systemSeed = if (effectiveSettings.dynamicColorEnabled && !effectiveSettings.manualColorEnabled) {
+    val systemSeed = if (!isBiosStyle && effectiveSettings.dynamicColorEnabled && !effectiveSettings.manualColorEnabled) {
         remember(context) { readSystemPaletteSeed(context) }
     } else {
         null
     }
 
-    val isMiuixStyle = effectiveSettings.frontendStyle == FrontendStyle.Miuix
-
     val miuixBreakerActive = isMiuixStyle && !effectiveSettings.dynamicColorEnabled
     val colorScheme = remember(effectiveSettings, effectiveDarkTheme, systemSeed) {
-        if (miuixBreakerActive) {
-            val miuixDefault = if (effectiveDarkTheme) {
-                miuixDarkColorScheme()
-            } else {
-                miuixLightColorScheme()
+        when {
+            isBiosStyle -> buildBiosColorScheme()
+            miuixBreakerActive -> {
+                val miuixDefault = if (effectiveDarkTheme) {
+                    miuixDarkColorScheme()
+                } else {
+                    miuixLightColorScheme()
+                }
+                val m3Scheme = miuixDefault.toMaterialColorScheme(darkTheme = effectiveDarkTheme)
+                if (effectiveDarkTheme && effectiveSettings.amoledBlackEnabled) {
+                    m3Scheme.withAmoledBlackSurfaces()
+                } else {
+                    m3Scheme
+                }
             }
-            val m3Scheme = miuixDefault.toMaterialColorScheme(darkTheme = effectiveDarkTheme)
-            if (effectiveDarkTheme && effectiveSettings.amoledBlackEnabled) {
-                m3Scheme.withAmoledBlackSurfaces()
-            } else {
-                m3Scheme
-            }
-        } else {
-            buildZToolColorScheme(
+            else -> buildZToolColorScheme(
                 settings = effectiveSettings,
                 darkTheme = effectiveDarkTheme,
                 systemSeed = systemSeed
@@ -127,7 +131,7 @@ fun ZToolTheme(
 
     val themeSpec = ZToolThemeSpec(
         style = effectiveSettings.frontendStyle,
-        useExpressiveMotion = !isMiuixStyle,
+        useExpressiveMotion = !isMiuixStyle && !isBiosStyle,
         dynamicColorEnabled = effectiveSettings.dynamicColorEnabled,
         manualColorEnabled = effectiveSettings.manualColorEnabled
     )
@@ -145,11 +149,13 @@ fun ZToolTheme(
     // The Miuix Scaffold stretches platform dialog windows; apply only its theme there.
     val useMiuixScaffold = isMiuixStyle && !isPlatformDialog
     val fontFamilyResolver = rememberThemeFontFamilyResolver()
+    val biosFontFamily = if (isBiosStyle) rememberBiosFontFamily() else ZToolBiosFallbackFontFamily
     val miuixTextStyles = remember { buildZToolMiuixTextStyles() }
-    val materialTypography = remember(effectiveSettings.frontendStyle, miuixTextStyles) {
+    val materialTypography = remember(effectiveSettings.frontendStyle, miuixTextStyles, biosFontFamily) {
         buildZToolTypography(
             style = effectiveSettings.frontendStyle,
-            miuixTextStyles = miuixTextStyles
+            miuixTextStyles = miuixTextStyles,
+            biosFontFamily = biosFontFamily
         )
     }
 
@@ -184,8 +190,8 @@ fun ZToolTheme(
     CompositionLocalProvider(
         LocalZToolThemeSpec provides themeSpec,
         LocalIsPlatformDialog provides isPlatformDialog,
-        LocalEnableFloatingBottomBar provides effectiveSettings.enableFloatingBottomBar,
-        LocalEnableFloatingBottomBarBlur provides effectiveSettings.enableFloatingBottomBarBlur,
+        LocalEnableFloatingBottomBar provides (effectiveSettings.enableFloatingBottomBar && !isBiosStyle),
+        LocalEnableFloatingBottomBarBlur provides (effectiveSettings.enableFloatingBottomBarBlur && !isBiosStyle),
         LocalUseAlternativeIcon provides effectiveSettings.useAlternativeIcon,
         content = themedContent
     )

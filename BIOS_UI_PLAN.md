@@ -12,7 +12,7 @@ Baseline branch: `dev` (HEAD `d54cc805`, compatible with `d601f0a7`)
   - Append `FrontendStyle.Bios` (preserving existing enum order/names).
   - Harden `ThemePreferencesRepository.getEnum` + add unit test for unknown/downgrade fallback.
   - Add independent easter-egg unlock pref (`ztool_easter_egg_preferences` / `bios_style_unlocked`), hidden 7-tap version unlock on `SettingsAboutRoute`, and gated `"CMOS Setup (1998)"` option in `ThemeSettingsContent` (never shown in `FirstrunThemePage`).
-- [ ] **Stage 2: Theme Layer (CGA Palette, OFL Pixel Fonts & Typography)**
+- [x] **Stage 2: Theme Layer (CGA Palette, OFL Pixel Fonts & Typography)**
   - Add `BlockZone.ttf` (SIL OFL 1.1) + subsetted `Fusion Pixel 12px Monospaced (zh_hans)` (`ztool_bios_pixel_cjk.ttf`, SIL OFL 1.1) and credit both in `SettingsAcknowledgementsRoute`.
   - Add `BiosPalette.kt` (`#0000AA` blue, `#FFFFFF` white, `#FFFF55` yellow, `#AA0000` red, `#AAAAAA` light gray), `ZToolTheme` `isBiosStyle` branch (`useExpressiveMotion = false`, `useMiuixScaffold = false`, floating bar disabled), and `ZToolTypography` integer-size/3:2 line-height pixel typography + `CustomFallbackBuilder` glyph chain.
 - [ ] **Stage 3: BIOS Settings List Renderer (`BiosSettings.kt` & `ZToolSettingsModel.kt`)**

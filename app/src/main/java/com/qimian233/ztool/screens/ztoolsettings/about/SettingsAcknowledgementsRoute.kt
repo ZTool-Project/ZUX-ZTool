@@ -133,6 +133,18 @@ private val openSourceProjects = listOf(
         licenseRes = R.string.page_settings_about_acknowledgements_license_apache_2_0,
         summaryRes = R.string.page_settings_about_acknowledgements_oss_leakcanary_summary,
         url = "https://github.com/square/leakcanary"
+    ),
+    OpenSourceProject(
+        nameRes = R.string.page_settings_about_acknowledgements_oss_blockzone_name,
+        licenseRes = R.string.page_settings_about_acknowledgements_license_ofl_1_1,
+        summaryRes = R.string.page_settings_about_acknowledgements_oss_blockzone_summary,
+        url = "https://github.com/ansilove/BlockZone"
+    ),
+    OpenSourceProject(
+        nameRes = R.string.page_settings_about_acknowledgements_oss_fusion_pixel_name,
+        licenseRes = R.string.page_settings_about_acknowledgements_license_ofl_1_1,
+        summaryRes = R.string.page_settings_about_acknowledgements_oss_fusion_pixel_summary,
+        url = "https://github.com/TakWolf/fusion-pixel-font"
     )
 )
 
