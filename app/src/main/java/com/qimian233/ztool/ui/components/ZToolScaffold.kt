@@ -1,19 +1,32 @@
 package com.qimian233.ztool.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.ShortNavigationBarItemDefaults
@@ -39,14 +52,21 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.qimian233.ztool.R
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
@@ -67,6 +87,8 @@ private val LocalMiuixNavigationRowScope = staticCompositionLocalOf<RowScope?> {
 private val LocalMaterialRailExpanded = staticCompositionLocalOf { false }
 
 private val LocalMiuixTopAppBarScrollBehavior = staticCompositionLocalOf<MiuixScrollBehaviorType?> { null }
+
+private val LocalBiosNavigationRowScope = staticCompositionLocalOf<RowScope?> { null }
 
 enum class ZToolNavigationRailValue {
     Collapsed,
@@ -123,7 +145,51 @@ fun ZToolScaffold(
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
-    val useMiuix = LocalZToolThemeSpec.current.style == FrontendStyle.Miuix
+    val style = LocalZToolThemeSpec.current.style
+    if (style == FrontendStyle.Bios) {
+        val biosHelpState = remember { BiosHelpState(hostedByScaffold = true) }
+        CompositionLocalProvider(LocalBiosHelpState provides biosHelpState) {
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .background(BiosColors.Blue)
+            ) {
+                SubcomposeLayout(modifier = Modifier.fillMaxWidth()) { constraints ->
+                    val topPlaceables = subcompose("topBar", topBar).map { it.measure(constraints) }
+                    val hasTopBar = topPlaceables.any { it.height > 0 && it.width > 0 }
+                    val effectivePlaceables = if (hasTopBar) {
+                        topPlaceables
+                    } else {
+                        subcompose("defaultBanner") {
+                            BiosDefaultTopBanner()
+                        }.map { it.measure(constraints) }
+                    }
+                    val totalHeight = effectivePlaceables.maxOfOrNull { it.height } ?: 0
+                    layout(constraints.maxWidth, totalHeight) {
+                        effectivePlaceables.forEach { it.placeRelative(0, 0) }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    content(PaddingValues(0.dp))
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(12.dp)
+                    ) {
+                        floatingActionButton()
+                    }
+                }
+                BiosHelpBar(state = biosHelpState, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        return
+    }
+
+    val useMiuix = style == FrontendStyle.Miuix
     val scrollBehavior = if (useMiuix) MiuixScrollBehavior() else null
     val scaffoldModifier = scrollBehavior?.let {
         modifier.nestedScroll(it.nestedScrollConnection)
@@ -167,6 +233,108 @@ fun ZToolTopAppBar(
     addNavIcon : Boolean = true
 ) {
     val layoutSpec = LocalZToolLayoutSpec.current
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val banner = stringResource(
+            if (layoutSpec.tier == Tier.Narrow) R.string.common_bios_setup_banner_narrow
+            else R.string.common_bios_setup_banner_wide
+        )
+        val escLabel = stringResource(R.string.common_bios_esc_button)
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(BiosColors.Blue)
+                .statusBarsPadding()
+        ) {
+            Text(
+                text = banner,
+                style = MaterialTheme.typography.labelSmall,
+                color = BiosColors.Cyan,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 40.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (addNavIcon) {
+                    SubcomposeLayout { constraints ->
+                        val navPlaceables = subcompose("navIcon", navigationIcon).map {
+                            it.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                        }
+                        val hasNav = navPlaceables.any { it.width > 0 && it.height > 0 }
+                        if (!hasNav) {
+                            layout(0, 0) {}
+                        } else {
+                            val badgePlaceables = subcompose("escBadge") {
+                                Box(
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 32.dp)
+                                        .background(BiosColors.Blue)
+                                        .border(1.dp, BiosColors.LightGray)
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = escLabel,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = BiosColors.Yellow,
+                                        maxLines = 1
+                                    )
+                                }
+                            }.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+                            val w = maxOf(
+                                navPlaceables.maxOf { it.width },
+                                badgePlaceables.maxOf { it.width }
+                            )
+                            val h = maxOf(
+                                navPlaceables.maxOf { it.height },
+                                badgePlaceables.maxOf { it.height }
+                            )
+                            val hiddenNav = subcompose("hiddenNav") {
+                                Box(
+                                    modifier = Modifier
+                                        .size(w.toDp(), h.toDp())
+                                        .alpha(0f),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    navigationIcon()
+                                }
+                            }.map { it.measure(constraints.copy(minWidth = w, minHeight = h, maxWidth = w, maxHeight = h)) }
+                            layout(w, h) {
+                                badgePlaceables.forEach {
+                                    it.placeRelative((w - it.width) / 2, (h - it.height) / 2)
+                                }
+                                hiddenNav.forEach { it.placeRelative(0, 0) }
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = BiosColors.Yellow,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp)
+                )
+                CompositionLocalProvider(LocalContentColor provides BiosColors.Yellow) {
+                    Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+                }
+            }
+            BiosDoubleHorizontalRule()
+        }
+        return
+    }
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         val scrollBehavior = LocalMiuixTopAppBarScrollBehavior.current
         if (layoutSpec.tier == Tier.Narrow) {
@@ -234,6 +402,54 @@ fun ZToolNavigationRail(
     state: ZToolNavigationRailState? = null,
     content: @Composable () -> Unit,
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val menuHeader = stringResource(R.string.common_bios_menu_title)
+        Row(
+            modifier = modifier
+                .width(128.dp)
+                .fillMaxHeight()
+                .background(BiosColors.Blue)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "╡ $menuHeader ╞",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = BiosColors.Yellow,
+                    modifier = Modifier.padding(bottom = 10.dp)
+                )
+                content()
+            }
+            Box(
+                modifier = Modifier
+                    .width(1.5.dp)
+                    .fillMaxHeight()
+                    .background(BiosColors.LightGray)
+            )
+            Box(
+                modifier = Modifier
+                    .width(2.dp)
+                    .fillMaxHeight()
+                    .background(BiosColors.Blue)
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.5.dp)
+                    .fillMaxHeight()
+                    .background(BiosColors.LightGray)
+            )
+        }
+        return
+    }
+
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         val railState = state ?: rememberZToolNavigationRailState()
         val miuixRailState = rememberNavigationRailState(railState.currentValue.toMiuixValue())
@@ -330,6 +546,39 @@ fun ZToolNavigationRailItem(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val highlighted = selected || isPressed
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 44.dp)
+                .background(if (highlighted) BiosColors.Red else Color.Transparent)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    onClick = onClick
+                )
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(
+                text = if (selected) "▶ $label" else "  $label",
+                style = MaterialTheme.typography.labelLarge,
+                color = when {
+                    !enabled -> BiosColors.LightGray
+                    highlighted -> BiosColors.Yellow
+                    else -> BiosColors.White
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        return
+    }
+
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         MiuixNavigationRailItem(
             selected = selected,
@@ -371,6 +620,23 @@ fun ZToolNavigationBar(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(BiosColors.Blue)
+                .navigationBarsPadding()
+        ) {
+            BiosDoubleHorizontalRule()
+            Row(modifier = Modifier.fillMaxWidth()) {
+                CompositionLocalProvider(LocalBiosNavigationRowScope provides this) {
+                    content()
+                }
+            }
+        }
+        return
+    }
+
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         top.yukonga.miuix.kmp.basic.NavigationBar(
             modifier = modifier.navigationBarsPadding().height(64.dp),
@@ -402,6 +668,47 @@ fun ZToolNavigationBarItem(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val rowScope = LocalBiosNavigationRowScope.current ?: return
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val highlighted = selected || isPressed
+        val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
+        with(rowScope) {
+            Box(
+                modifier = modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 44.dp)
+                    .background(if (highlighted) BiosColors.Red else Color.Transparent)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        enabled = enabled,
+                        onClick = onClick
+                    )
+                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = when {
+                        selected && !isNarrow -> "► $label ◄"
+                        selected -> "[$label]"
+                        else -> label
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = when {
+                        !enabled -> BiosColors.LightGray
+                        highlighted -> BiosColors.Yellow
+                        else -> BiosColors.White
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        return
+    }
+
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         val rowScope = LocalMiuixNavigationRowScope.current ?: return
         with(rowScope) {
@@ -442,4 +749,31 @@ fun ZToolNavigationBarItem(
             unselectedTextColor = LocalZToolColorScheme.current.onSurfaceVariant
         )
     )
+}
+
+@Composable
+private fun BiosDefaultTopBanner() {
+    val banner = stringResource(
+        if (LocalZToolLayoutSpec.current.tier == Tier.Narrow) R.string.common_bios_setup_banner_narrow
+        else R.string.common_bios_setup_banner_wide
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(BiosColors.Blue)
+            .statusBarsPadding()
+    ) {
+        Text(
+            text = banner,
+            style = MaterialTheme.typography.titleSmall,
+            color = BiosColors.Yellow,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        )
+        BiosDoubleHorizontalRule()
+    }
 }

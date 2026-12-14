@@ -3,7 +3,12 @@ package com.qimian233.ztool.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -15,12 +20,16 @@ import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +37,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
@@ -130,6 +140,34 @@ fun ZToolExtendedFloatingActionButton(
     modifier: Modifier = Modifier,
     isPrimary: Boolean = true
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val fill = if (isPressed || isPrimary) BiosColors.Red else BiosColors.Blue
+        BiosDoubleBorderBox(
+            modifier = modifier.clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            ),
+            containerColor = fill,
+            borderColor = BiosColors.Yellow,
+            dropShadow = true,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            CompositionLocalProvider(LocalContentColor provides BiosColors.Yellow) {
+                ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = "[ ", color = BiosColors.Yellow)
+                        text()
+                        Text(text = " ]", color = BiosColors.Yellow)
+                    }
+                }
+            }
+        }
+        return
+    }
+
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         val colors = if (isPrimary) MiuixButtonDefaults.buttonColorsPrimary() else MiuixButtonDefaults.buttonColors()
         MiuixButton(
@@ -166,6 +204,28 @@ fun ZToolFloatingActionButton(
     isPrimary: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val fill = if (isPressed || isPrimary) BiosColors.Red else BiosColors.Blue
+        BiosDoubleBorderBox(
+            modifier = modifier.clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            ),
+            containerColor = fill,
+            borderColor = BiosColors.Yellow,
+            dropShadow = true,
+            contentPadding = PaddingValues(10.dp)
+        ) {
+            CompositionLocalProvider(LocalContentColor provides BiosColors.Yellow) {
+                content()
+            }
+        }
+        return
+    }
+
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         val colors = if (isPrimary) MiuixButtonDefaults.buttonColorsPrimary() else MiuixButtonDefaults.buttonColors()
         MiuixButton(

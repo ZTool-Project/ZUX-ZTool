@@ -54,6 +54,7 @@ import com.qimian233.ztool.screens.home.EnvironmentStateListener
 import com.qimian233.ztool.service.LogServiceManager
 import com.qimian233.ztool.ui.components.FloatingBottomBar
 import com.qimian233.ztool.ui.components.FloatingBottomBarItem
+import com.qimian233.ztool.ui.components.LocalBiosBottomNavPresent
 import com.qimian233.ztool.ui.components.LocalSearchOverlayState
 import com.qimian233.ztool.ui.components.SearchOverlayState
 import com.qimian233.ztool.ui.components.SearchScrim
@@ -394,7 +395,9 @@ private fun MainTabletShell(
         val navigationRailState = rememberZToolNavigationRailState()
         val density = LocalDensity.current
         // AndroidX uses a 96dp collapsed rail; subsequent layout reports its actual width.
-        var materialRailWidth by remember(ztoolThemeSpec.style, density) { mutableStateOf(96.dp) }
+        var materialRailWidth by remember(ztoolThemeSpec.style, density) {
+            mutableStateOf(if (ztoolThemeSpec.style == FrontendStyle.Bios) 128.dp else 96.dp)
+        }
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
@@ -493,11 +496,14 @@ private fun MainTabletShell(
                     }
                     FrontendStyle.Material3Expressive,
                     FrontendStyle.Bios -> {
-                        Scaffold(
-                            bottomBar = bottomBar,
-                            contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
-                        ) { innerPadding ->
-                            routeNavHost(contentModifier.padding(innerPadding), true)
+                        CompositionLocalProvider(LocalBiosBottomNavPresent provides environmentReady) {
+                            Scaffold(
+                                bottomBar = bottomBar,
+                                containerColor = LocalZToolColorScheme.current.background,
+                                contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
+                            ) { innerPadding ->
+                                routeNavHost(contentModifier.padding(innerPadding), true)
+                            }
                         }
                     }
                 }

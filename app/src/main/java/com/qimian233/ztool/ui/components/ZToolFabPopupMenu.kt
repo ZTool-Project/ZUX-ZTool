@@ -1,12 +1,17 @@
 package com.qimian233.ztool.ui.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults
@@ -21,8 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.qimian233.ztool.R
 import com.qimian233.ztool.ui.icons.ZToolIcons
+import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
@@ -61,6 +69,46 @@ fun ZToolFabPopupMenu(
     var internalExpanded by rememberSaveable { mutableStateOf(false) }
     val isExpanded = expanded ?: internalExpanded
     val setExpanded: (Boolean) -> Unit = onExpandedChange ?: { internalExpanded = it }
+
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val triggerLabel = contentDescription ?: stringResource(R.string.common_bios_menu_title)
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        Box(modifier = modifier) {
+            BiosDoubleBorderBox(
+                modifier = Modifier.clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = { setExpanded(!isExpanded) }
+                ),
+                containerColor = if (isPressed || isPrimary) BiosColors.Red else BiosColors.Blue,
+                borderColor = BiosColors.Yellow,
+                dropShadow = true,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = "[ $triggerLabel ]",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = BiosColors.Yellow
+                )
+            }
+            if (isExpanded) {
+                BiosOptionDialog(
+                    title = triggerLabel,
+                    options = items,
+                    selectedPredicate = { false },
+                    optionLabel = { it.label },
+                    optionSupportingText = { it.supportingText },
+                    onOptionSelected = { selected ->
+                        setExpanded(false)
+                        selected.onClick()
+                    },
+                    onDismissRequest = { setExpanded(false) }
+                )
+            }
+        }
+        return
+    }
 
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         Box(modifier = modifier) {

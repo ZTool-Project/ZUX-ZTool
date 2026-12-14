@@ -28,6 +28,9 @@ import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.theme.BiosColors
 
+/** Indicates whether a bottom navigation bar sits beneath the current BIOS scaffold. */
+internal val LocalBiosBottomNavPresent = compositionLocalOf { false }
+
 /** Tracks the active BIOS setting row and its summary for the bottom help bar. */
 @Stable
 class BiosHelpState(val hostedByScaffold: Boolean = false) {
@@ -66,11 +69,12 @@ fun BiosHelpBar(
         if (isNarrow) R.string.common_bios_help_keys_narrow else R.string.common_bios_help_keys_wide
     )
 
+    val bottomNavPresent = LocalBiosBottomNavPresent.current
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(BiosColors.Blue)
-            .navigationBarsPadding()
+            .let { if (!bottomNavPresent) it.navigationBarsPadding() else it }
     ) {
         BiosDoubleHorizontalRule()
         Column(
