@@ -33,6 +33,6 @@ Baseline branch: `dev` (HEAD `d54cc805`, compatible with `d601f0a7`)
   - Adapt `ZToolSearchField` & `FeatureSearchBar` (`BiosFeatureSearchBar` with rectangular `SearchOverlay` cutouts).
   - Adapt `HomeCards.kt`, `FeatureCardItem.kt`, `SettingsAboutRoute.kt`, `ThemePreviewCard.kt`, `LauncherIconPreviewCard.kt`, and `ZToolColorPickerDialog.kt` for crisp zero-radius BIOS presentation.
   - Audit emoji fallback, 360dp narrow stacking, and TalkBack semantics.
-- [ ] **Stage 8: On-Device ADB Verification & Archival**
-  - Install `app-dev.apk` on `HA2FDACM`, verify unlock, POST, all `SettingItem` subtypes + persistence, SDK-unsupported gray-out, search highlight jump, narrow + tablet screenshots, and clean restore to `Material3Expressive` / `Miuix`.
-  - Archive this plan to `docs/archive/bios_ui/bios_ui_plan.md`.
+- [x] **Stage 8: On-Device ADB Verification & Archival**
+  - Installed `app-dev.apk` on `HA2FDACM`, verified hidden 7-tap unlock (`ztool_easter_egg_preferences`), `FirstrunThemePage` exclusion, POST self-test overlay + memory count-up, all 9 `SettingItem` subtypes + persistence across `am force-stop`, SDK-unsupported gray-out, `FeatureSearchBar` / `SearchOverlay` + highlight jump, `360dp` narrow + tablet screenshots, compact double-bordered FABs (`03fed70f`), red CMOS exit confirmation dialog, and clean restore to `Miuix`.
+  - Archived this plan to `docs/archive/bios_ui/bios_ui_plan.md`.
