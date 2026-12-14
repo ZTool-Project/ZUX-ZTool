@@ -2047,4 +2047,10 @@
     </plurals>
     <string name="page_settings_about_bios_unlocked_message">已解锁隐藏主题风格：CMOS Setup (1998)</string>
     <string name="page_settings_about_bios_already_unlocked_message">CMOS Setup (1998) 已解锁，请前往应用主题模式切换</string>
+    <string name="common_bios_value_enabled" translatable="false">Enabled</string>
+    <string name="common_bios_value_disabled" translatable="false">Disabled</string>
+    <string name="common_bios_esc_button" translatable="false">[ ESC ]</string>
+    <string name="common_bios_help_default_summary">选择或点击设置项以查看详细说明。</string>
+    <string name="common_bios_help_keys_wide" translatable="false">↑↓: Select Item   Enter: Select   Esc: Exit   F10: Save &amp; Exit Setup</string>
+    <string name="common_bios_help_keys_narrow" translatable="false">↑↓:Item  Enter:Select  ESC:Exit  F10:Save</string>
 </resources>

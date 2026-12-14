@@ -15,7 +15,7 @@ Baseline branch: `dev` (HEAD `d54cc805`, compatible with `d601f0a7`)
 - [x] **Stage 2: Theme Layer (CGA Palette, OFL Pixel Fonts & Typography)**
   - Add `BlockZone.ttf` (SIL OFL 1.1) + subsetted `Fusion Pixel 12px Monospaced (zh_hans)` (`ztool_bios_pixel_cjk.ttf`, SIL OFL 1.1) and credit both in `SettingsAcknowledgementsRoute`.
   - Add `BiosPalette.kt` (`#0000AA` blue, `#FFFFFF` white, `#FFFF55` yellow, `#AA0000` red, `#AAAAAA` light gray), `ZToolTheme` `isBiosStyle` branch (`useExpressiveMotion = false`, `useMiuixScaffold = false`, floating bar disabled), and `ZToolTypography` integer-size/3:2 line-height pixel typography + `CustomFallbackBuilder` glyph chain.
-- [ ] **Stage 3: BIOS Settings List Renderer (`BiosSettings.kt` & `ZToolSettingsModel.kt`)**
+- [x] **Stage 3: BIOS Settings List Renderer (`BiosSettings.kt` & `ZToolSettingsModel.kt`)**
   - Add `BiosBorder.kt` (double-line border + `╡ Title ╞` header) and `BiosHelpBar.kt` (shared `BiosHelpState` for item summary + key legend).
   - Implement `BiosSettingItem` covering `Switch`, `Checkbox`, `Dropdown`, `Slider` (block bar + `[-]`/`[+]`), `TextInput`, `Entry`, `Action`, `ColorPreview`, and `Custom` (double-bordered inset), preserving SDK-gate enforcement and narrow-tier stacking.
   - Adapt `HighlightableSettingRow` (`SettingHighlight.kt`) to crisp red/yellow stepped blink in `Bios` mode.

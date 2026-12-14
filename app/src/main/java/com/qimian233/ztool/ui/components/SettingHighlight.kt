@@ -24,11 +24,15 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
+import com.qimian233.ztool.ui.theme.BiosColors
+import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.withFrameNanos
@@ -248,6 +252,7 @@ fun HighlightableSettingRow(
         pulseAlpha = 0f
     }
 
+    val isBiosStyle = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
     val pulseColor = if (isActive) {
         LocalZToolColorScheme.current.primaryContainer
     } else {
@@ -269,8 +274,15 @@ fun HighlightableSettingRow(
                 }
             }
             .drawWithContent {
-
-                if (pulseAlpha > 0f) {
+                if (isBiosStyle) {
+                    if (pulseAlpha >= 0.35f) {
+                        drawRect(color = BiosColors.Red.copy(alpha = 0.85f))
+                        drawRect(
+                            color = BiosColors.Yellow,
+                            style = Stroke(width = 2.dp.toPx())
+                        )
+                    }
+                } else if (pulseAlpha > 0f) {
                     val corner = CornerRadius(12.dp.toPx(), 12.dp.toPx())
                     val color = pulseColor.copy(alpha = pulseAlpha * 0.5f)
                     when (shape) {
@@ -287,8 +299,13 @@ fun HighlightableSettingRow(
                 drawContent()
             }
     ) {
+        val tint = if (isBiosStyle) {
+            if (pulseAlpha >= 0.35f) BiosColors.Red.copy(alpha = 0.45f) else Color.Transparent
+        } else {
+            pulseColor.copy(alpha = pulseAlpha * 0.5f)
+        }
         CompositionLocalProvider(
-            LocalSettingHighlightTint provides pulseColor.copy(alpha = pulseAlpha * 0.5f),
+            LocalSettingHighlightTint provides tint,
             content = content
         )
     }

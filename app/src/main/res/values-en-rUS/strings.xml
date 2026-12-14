@@ -1990,4 +1990,5 @@
     </plurals>
     <string name="page_settings_about_bios_unlocked_message">Unlocked hidden theme style: CMOS Setup (1998)</string>
     <string name="page_settings_about_bios_already_unlocked_message">CMOS Setup (1998) is already unlocked in Theme settings</string>
+    <string name="common_bios_help_default_summary">Select or tap an item to view its description.</string>
 </resources>

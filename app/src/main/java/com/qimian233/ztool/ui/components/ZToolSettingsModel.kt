@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,6 +55,7 @@ import com.qimian233.ztool.R
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
@@ -215,17 +217,30 @@ fun ZToolSettingsList(
 
     gutter: Dp? = null
 ) {
+    val isBios = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
+    val parentBiosHelp = LocalBiosHelpState.current
+    val localBiosHelp = if (isBios && parentBiosHelp == null) {
+        remember { BiosHelpState(hostedByScaffold = false) }
+    } else {
+        null
+    }
+    val effectiveBiosHelp = parentBiosHelp ?: localBiosHelp
+
     androidx.compose.runtime.CompositionLocalProvider(
-        LocalHighlightRegistry provides highlightRegistry
+        LocalHighlightRegistry provides highlightRegistry,
+        LocalBiosHelpState provides effectiveBiosHelp
     ) {
         ZToolSettingsNavigationEventProvider {
             Column(
                 modifier = modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(sectionSpacing)
+                verticalArrangement = Arrangement.spacedBy(if (isBios) 12.dp else sectionSpacing)
             ) {
                 HighlightContainerMarker(registry = highlightRegistry)
                 sections.forEach { section ->
                     ZToolSettingsSection(section = section, gutter = gutter)
+                }
+                if (localBiosHelp != null) {
+                    BiosHelpBar(state = localBiosHelp, modifier = Modifier.fillMaxWidth())
                 }
                 if (bottomPadding > 0.dp) {
                     Spacer(modifier = Modifier.height(bottomPadding))
@@ -261,21 +276,32 @@ fun ZToolSettingsSectionHeader(
     titlePadding: PaddingValues? = null
 ) {
     val rowPadding = LocalZToolLayoutSpec.current.rowHorizontalPadding
-    if (LocalZToolThemeSpec.current.style == FrontendStyle.Material3Expressive) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = LocalZToolColorScheme.current.onSurface,
-            modifier = modifier.padding(titlePadding ?: PaddingValues(horizontal = rowPadding, vertical = 8.dp))
-        )
-    } else {
-        val miuixPadding = titlePadding ?: PaddingValues(start = rowPadding, bottom = 8.dp)
-        Text(
-            text = title,
-            style = MiuixTheme.textStyles.subtitle,
-            color = LocalZToolColorScheme.current.onSurfaceVariant,
-            modifier = modifier.padding(miuixPadding)
-        )
+    when (LocalZToolThemeSpec.current.style) {
+        FrontendStyle.Bios -> {
+            Text(
+                text = "╡ $title ╞",
+                style = MaterialTheme.typography.titleSmall,
+                color = BiosColors.Yellow,
+                modifier = modifier.padding(titlePadding ?: PaddingValues(horizontal = rowPadding, vertical = 6.dp))
+            )
+        }
+        FrontendStyle.Material3Expressive -> {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = LocalZToolColorScheme.current.onSurface,
+                modifier = modifier.padding(titlePadding ?: PaddingValues(horizontal = rowPadding, vertical = 8.dp))
+            )
+        }
+        FrontendStyle.Miuix -> {
+            val miuixPadding = titlePadding ?: PaddingValues(start = rowPadding, bottom = 8.dp)
+            Text(
+                text = title,
+                style = MiuixTheme.textStyles.subtitle,
+                color = LocalZToolColorScheme.current.onSurfaceVariant,
+                modifier = modifier.padding(miuixPadding)
+            )
+        }
     }
 }
 
@@ -291,6 +317,30 @@ fun ZToolSettingsSection(
         modifier.padding(horizontal = horizontalGutter)
     } else {
         modifier
+    }
+
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        BiosDoubleBorderBox(
+            modifier = sectionModifier.fillMaxWidth(),
+            title = section.title,
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                section.items.forEach { item ->
+                    HighlightableSettingRow(
+                        highlightKey = item.key,
+                        shape = RectangleShape,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        ZToolSettingItem(
+                            item = item,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+        return
     }
 
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Material3Expressive) {
@@ -428,11 +478,29 @@ fun ZToolSettingItem(
 
     val showLeadingIcon = LocalZToolLayoutSpec.current.showLeadingIcon
 
+    if (item is SettingItem.Switch) {
+        LaunchedEffect(item.key, supported, item.checked) {
+            if (!supported && item.checked) item.onCheckedChange(false)
+        }
+    } else if (item is SettingItem.Checkbox) {
+        LaunchedEffect(item.key, supported, item.checked) {
+            if (!supported && item.checked) item.onCheckedChange(false)
+        }
+    }
+
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        BiosSettingItem(
+            item = item,
+            supported = supported,
+            effectiveEnabled = effectiveEnabled,
+            unsupportedSummary = unsupportedSummary,
+            modifier = modifier
+        )
+        return
+    }
+
     when (item) {
         is SettingItem.Switch -> {
-            LaunchedEffect(item.key, supported, item.checked) {
-                if (!supported && item.checked) item.onCheckedChange(false)
-            }
             ZToolSwitchRow(
                 title = item.title,
                 summary = unsupportedSummary ?: item.summary,
@@ -446,9 +514,6 @@ fun ZToolSettingItem(
         }
 
         is SettingItem.Checkbox -> {
-            LaunchedEffect(item.key, supported, item.checked) {
-                if (!supported && item.checked) item.onCheckedChange(false)
-            }
             ZToolCheckboxRow(
                 title = item.title,
                 summary = unsupportedSummary ?: item.summary,
@@ -655,8 +720,8 @@ fun ZToolSlider(
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null
 ) {
-    if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
-        MiuixSlider(
+    when (LocalZToolThemeSpec.current.style) {
+        FrontendStyle.Bios -> BiosBlockSlider(
             value = value,
             onValueChange = onValueChange,
             modifier = modifier,
@@ -665,18 +730,28 @@ fun ZToolSlider(
             steps = steps,
             onValueChangeFinished = onValueChangeFinished
         )
-    } else {
-        val sliderState = remember(steps, valueRange) {
-            SliderState(value = value, steps = steps, trackRange = valueRange)
-        }
-        sliderState.value = value
-        Slider(
-            state = sliderState,
+        FrontendStyle.Miuix -> MiuixSlider(
+            value = value,
             onValueChange = onValueChange,
             modifier = modifier,
             enabled = enabled,
+            valueRange = valueRange,
+            steps = steps,
             onValueChangeFinished = onValueChangeFinished
         )
+        FrontendStyle.Material3Expressive -> {
+            val sliderState = remember(steps, valueRange) {
+                SliderState(value = value, steps = steps, trackRange = valueRange)
+            }
+            sliderState.value = value
+            Slider(
+                state = sliderState,
+                onValueChange = onValueChange,
+                modifier = modifier,
+                enabled = enabled,
+                onValueChangeFinished = onValueChangeFinished
+            )
+        }
     }
 }
 
@@ -695,8 +770,22 @@ fun ZToolOutlinedTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
-    if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
-        MiuixTextField(
+    when (LocalZToolThemeSpec.current.style) {
+        FrontendStyle.Bios -> BiosOutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            label = label,
+            placeholder = placeholder,
+            singleLine = singleLine,
+            enabled = enabled,
+            readOnly = readOnly,
+            isError = isError,
+            supportingText = supportingText,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions
+        )
+        FrontendStyle.Miuix -> MiuixTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = modifier,
@@ -708,8 +797,7 @@ fun ZToolOutlinedTextField(
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions
         )
-    } else {
-        OutlinedTextField(
+        FrontendStyle.Material3Expressive -> OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = modifier,
