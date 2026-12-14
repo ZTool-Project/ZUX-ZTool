@@ -18,6 +18,7 @@ class ThemePreferencesRepository(
 ) {
     private val appContext: Context = context.applicationContext
     private val prefs = appContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+    private val easterEggPrefs = appContext.getSharedPreferences(PREF_EASTER_EGG_NAME, Context.MODE_PRIVATE)
 
     fun loadSettings(): ZToolThemeSettings {
         val legacyPaletteMode = prefs.getString(KEY_MATERIAL_PALETTE_MODE, null)
@@ -112,6 +113,14 @@ class ThemePreferencesRepository(
         prefs.edit { putBoolean(KEY_ENABLE_FLOATING_BOTTOM_BAR_BLUR, enabled) }
     }
 
+    fun isBiosStyleUnlocked(): Boolean {
+        return easterEggPrefs.getBoolean(KEY_BIOS_STYLE_UNLOCKED, false)
+    }
+
+    fun setBiosStyleUnlocked(unlocked: Boolean) {
+        easterEggPrefs.edit { putBoolean(KEY_BIOS_STYLE_UNLOCKED, unlocked) }
+    }
+
     fun observeSettings(onChanged: (ZToolThemeSettings) -> Unit): () -> Unit {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key in THEME_KEYS) {
@@ -195,8 +204,8 @@ class ThemePreferencesRepository(
         key: String,
         defaultValue: T
     ): T {
-        val value = getString(key, null) ?: return defaultValue
-        return enumValues<T>().firstOrNull { it.name == value } ?: defaultValue
+        val value = runCatching { getString(key, null) }.getOrNull()
+        return parseEnumOrDefault(value, enumEntries<T>(), defaultValue)
     }
 
     private fun legacyColorSpec(value: String?): MaterialColorSpec {
@@ -214,6 +223,8 @@ class ThemePreferencesRepository(
     companion object {
         private const val TAG = "ThemePreferencesRepository"
         private const val PREF_NAME = "ztool_ui_theme_preferences"
+        private const val PREF_EASTER_EGG_NAME = "ztool_easter_egg_preferences"
+        private const val KEY_BIOS_STYLE_UNLOCKED = "bios_style_unlocked"
         private const val KEY_FRONTEND_STYLE = "frontend_style"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_MATERIAL_COLOR_SPEC = "material_color_spec"
@@ -243,4 +254,13 @@ class ThemePreferencesRepository(
             KEY_ENABLE_FLOATING_BOTTOM_BAR_BLUR
         )
     }
+}
+
+internal fun <T : Enum<T>> parseEnumOrDefault(
+    raw: String?,
+    entries: List<T>,
+    defaultValue: T
+): T {
+    if (raw == null) return defaultValue
+    return entries.firstOrNull { it.name == raw } ?: defaultValue
 }

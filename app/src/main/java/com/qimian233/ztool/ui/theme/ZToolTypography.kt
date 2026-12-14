@@ -66,7 +66,7 @@ internal fun buildZToolTypography(
     miuixTextStyles: TextStyles,
     fontFamily: FontFamily = ZToolDefaultFontFamily
 ): Typography = when (style) {
-    FrontendStyle.Material3Expressive -> Typography(fontFamily = fontFamily)
+    FrontendStyle.Material3Expressive, FrontendStyle.Bios -> Typography(fontFamily = fontFamily)
     FrontendStyle.Miuix -> miuixTextStyles.toMaterialTypography()
 }
 

@@ -169,7 +169,9 @@ private fun ThemeSettingsScreen(
                     onManualColorChanged = onManualColorChanged,
                     onManualSeedColorTextChanged = onManualSeedColorTextChanged,
                     onManualSeedColorEditingFinished = onManualSeedColorEditingFinished,
-                    highlightRegistry = highlightRegistry
+                    highlightRegistry = highlightRegistry,
+                    showBiosStyleOption = state.isBiosStyleUnlocked ||
+                        state.themeSettings.frontendStyle == FrontendStyle.Bios
                 )
             }
         }

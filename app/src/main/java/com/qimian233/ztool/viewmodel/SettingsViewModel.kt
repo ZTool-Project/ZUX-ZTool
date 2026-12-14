@@ -212,6 +212,11 @@ class SettingsViewModel(
         )
     }
 
+    fun unlockBiosStyle() {
+        repository.unlockBiosStyle()
+        _uiState.value = _uiState.value.copy(isBiosStyleUnlocked = true)
+    }
+
     fun exportFileName(): String = repository.exportFileName()
 
     fun exportLogsToUri(
@@ -267,4 +272,5 @@ data class SettingsUiState(
     val isAutoCheckUpdateEnabled: Boolean = true,
     val isGhProxyUpdateEnabled: Boolean = false,
     val isPrereleaseUpdateEnabled: Boolean = false,
+    val isBiosStyleUnlocked: Boolean = false,
 )

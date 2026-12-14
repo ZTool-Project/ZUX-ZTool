@@ -134,7 +134,8 @@ fun FeatureSearchBar(
                     onOpenEntry = onOpenEntry,
                     modifier = Modifier.fillMaxWidth()
                 )
-                FrontendStyle.Material3Expressive -> Material3FeatureSearchBar(
+                FrontendStyle.Material3Expressive,
+                FrontendStyle.Bios -> Material3FeatureSearchBar(
                     expanded = expanded,
                     onExpandedChange = onExpandedChange,
                     uiState = uiState,

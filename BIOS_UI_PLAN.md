@@ -8,7 +8,7 @@ Baseline branch: `dev` (HEAD `d54cc805`, compatible with `d601f0a7`)
 - [x] **Stage 0: Baseline Verification & Reference Screenshots**
   - Confirmed all 11 glue-layer files and signatures (`FrontendStyle`, `ZToolThemeSettings`, `ThemePreferencesRepository`, `ZToolTheme`, `ZToolTypography`, `ZToolSettingsModel`, `ZToolSettings`, `ZToolScaffold`, `ZToolDialog`, `ZToolButtons`, `ZToolSurfaces`, `ThemeSettingsContent`).
   - Installed `dev` APK on `HA2FDACM` and archived 4 baseline screenshots (long-summary switch page, dropdown page, slider page, theme settings page).
-- [ ] **Stage 1: FrontendStyle.Bios, Persistence Fallback & Hidden Unlock**
+- [x] **Stage 1: FrontendStyle.Bios, Persistence Fallback & Hidden Unlock**
   - Append `FrontendStyle.Bios` (preserving existing enum order/names).
   - Harden `ThemePreferencesRepository.getEnum` + add unit test for unknown/downgrade fallback.
   - Add independent easter-egg unlock pref (`ztool_easter_egg_preferences` / `bios_style_unlocked`), hidden 7-tap version unlock on `SettingsAboutRoute`, and gated `"CMOS Setup (1998)"` option in `ThemeSettingsContent` (never shown in `FirstrunThemePage`).

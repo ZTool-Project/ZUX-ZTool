@@ -122,7 +122,7 @@ internal inline fun resolveZToolIcon(
     material: () -> ImageVector,
     miuix: () -> ImageVector
 ): ImageVector = when (style) {
-    FrontendStyle.Material3Expressive -> material()
+    FrontendStyle.Material3Expressive, FrontendStyle.Bios -> material()
     FrontendStyle.Miuix -> miuix()
 }
 

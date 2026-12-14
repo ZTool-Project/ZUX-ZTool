@@ -1264,6 +1264,7 @@
     <string name="page_settings_frontend_style_title">主题风格</string>
     <string name="page_settings_frontend_style_material3">Material</string>
     <string name="page_settings_frontend_style_miuix">Miuix</string>
+    <string name="page_settings_frontend_style_bios_label" translatable="false">CMOS Setup (1998)</string>
     <string name="page_settings_theme_mode_title">主题模式</string>
     <string name="page_settings_theme_mode_follow_system">跟随系统</string>
     <string name="page_settings_theme_mode_light">亮色</string>
@@ -2036,4 +2037,9 @@
     <string name="ztool_screen_record_recording_busy_message" tools:ignore="UnusedResources">正在录屏，无法修改设置</string>
     <string name="launcher_liquid_glass_title">启用液态玻璃</string>
     <string name="launcher_liquid_glass_summary">开启实验性液态玻璃特性位；非最终效果，后续版本随时可能移除</string>
+    <plurals name="page_settings_about_bios_unlock_progress_message">
+        <item quantity="other">再点击 %1$d 次即可解锁隐藏的主题风格</item>
+    </plurals>
+    <string name="page_settings_about_bios_unlocked_message">已解锁隐藏主题风格：CMOS Setup (1998)</string>
+    <string name="page_settings_about_bios_already_unlocked_message">CMOS Setup (1998) 已解锁，请前往应用主题模式切换</string>
 </resources>

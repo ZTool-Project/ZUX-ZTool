@@ -49,6 +49,7 @@ fun ThemeSettingsContent(
     modifier: Modifier = Modifier,
     highlightRegistry: HighlightAnchorRegistry? = null,
     showSectionTitle: Boolean = true,
+    showBiosStyleOption: Boolean = false,
     bottomPadding: Dp = 32.dp
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -80,7 +81,8 @@ fun ThemeSettingsContent(
                 onEnableFloatingBottomBarBlurChanged = onEnableFloatingBottomBarBlurChanged,
                 onManualColorChanged = onManualColorChanged,
                 onManualSeedColorTextChanged = onManualSeedColorTextChanged,
-                onManualSeedColorEditingFinished = onManualSeedColorEditingFinished
+                onManualSeedColorEditingFinished = onManualSeedColorEditingFinished,
+                showBiosStyleOption = showBiosStyleOption
             ),
             bottomPadding = bottomPadding
         )
@@ -106,18 +108,31 @@ fun themeSettingsSections(
     onEnableFloatingBottomBarBlurChanged: (Boolean) -> Unit,
     onManualColorChanged: (Boolean) -> Unit,
     onManualSeedColorTextChanged: (String) -> Unit,
-    onManualSeedColorEditingFinished: () -> Unit
+    onManualSeedColorEditingFinished: () -> Unit,
+    showBiosStyleOption: Boolean = false
 ) : List<SettingSection> {
-    val frontendStyleOptions: List<LabeledOption<FrontendStyle>> = listOf(
-        LabeledOption(
-            value = FrontendStyle.Material3Expressive,
-            label = stringResource(R.string.page_settings_frontend_style_material3)
-        ),
-        LabeledOption(
-            value = FrontendStyle.Miuix,
-            label = stringResource(R.string.page_settings_frontend_style_miuix)
+    val frontendStyleOptions: List<LabeledOption<FrontendStyle>> = buildList {
+        add(
+            LabeledOption(
+                value = FrontendStyle.Material3Expressive,
+                label = stringResource(R.string.page_settings_frontend_style_material3)
+            )
         )
-    )
+        add(
+            LabeledOption(
+                value = FrontendStyle.Miuix,
+                label = stringResource(R.string.page_settings_frontend_style_miuix)
+            )
+        )
+        if (showBiosStyleOption) {
+            add(
+                LabeledOption(
+                    value = FrontendStyle.Bios,
+                    label = stringResource(R.string.page_settings_frontend_style_bios_label)
+                )
+            )
+        }
+    }
     val themeModeOptions: List<LabeledOption<ThemeMode>> = listOf(
         LabeledOption(
             value = ThemeMode.FollowSystem,
@@ -193,7 +208,10 @@ fun themeSettingsSections(
                     SettingItem.Dropdown(
                         key = "theme_frontend_style",
                         label = stringResource(R.string.page_settings_frontend_style_title),
-                        value = frontendStyleOptions.first { it.value == settings.frontendStyle }.label,
+                        value = frontendStyleOptions
+                            .firstOrNull { it.value == settings.frontendStyle }
+                            ?.label
+                            ?: frontendStyleOptions.first().label,
                         options = frontendStyleOptions,
                         optionLabel = { it.label },
                         onOptionSelected = { onFrontendStyleChanged(it.value) },

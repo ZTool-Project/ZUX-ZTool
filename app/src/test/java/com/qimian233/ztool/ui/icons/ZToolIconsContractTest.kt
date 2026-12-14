@@ -79,6 +79,23 @@ class ZToolIconsContractTest {
         assertEquals(0, materialCalls)
         assertFalse(miuixCalls == 0)
         assertEquals(1, miuixCalls)
+
+        materialCalls = 0
+        miuixCalls = 0
+        val resolvedBios = resolveZToolIcon(
+            style = FrontendStyle.Bios,
+            material = {
+                materialCalls++
+                materialIcon
+            },
+            miuix = {
+                miuixCalls++
+                miuixIcon
+            }
+        )
+        assertEquals(materialIcon, resolvedBios)
+        assertEquals(1, materialCalls)
+        assertEquals(0, miuixCalls)
     }
 
     private fun testVector(name: String): ImageVector = ImageVector.Builder(

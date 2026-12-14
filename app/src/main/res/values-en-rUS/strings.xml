@@ -1131,6 +1131,7 @@
     <string name="page_settings_frontend_style_title">Theme style</string>
     <string name="page_settings_frontend_style_material3">Material</string>
     <string name="page_settings_frontend_style_miuix">Miuix</string>
+    <string name="page_settings_frontend_style_bios_label" translatable="false">CMOS Setup (1998)</string>
     <string name="page_settings_theme_mode_title">Theme mode</string>
     <string name="page_settings_theme_mode_follow_system">Follow system</string>
     <string name="page_settings_theme_mode_light">Light</string>
@@ -1981,4 +1982,10 @@
     <string name="ztool_screen_record_recording_busy_message" tools:ignore="UnusedResources">Cannot change settings while recording</string>
     <string name="launcher_liquid_glass_title">Enable Liquid Glass</string>
     <string name="launcher_liquid_glass_summary">Enable experimental Liquid Glass flags; non-final design and may be removed anytime.</string>
+    <plurals name="page_settings_about_bios_unlock_progress_message">
+        <item quantity="one">Tap %1$d more time to unlock the hidden theme style</item>
+        <item quantity="other">Tap %1$d more times to unlock the hidden theme style</item>
+    </plurals>
+    <string name="page_settings_about_bios_unlocked_message">Unlocked hidden theme style: CMOS Setup (1998)</string>
+    <string name="page_settings_about_bios_already_unlocked_message">CMOS Setup (1998) is already unlocked in Theme settings</string>
 </resources>

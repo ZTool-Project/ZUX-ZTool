@@ -297,13 +297,14 @@ class MainActivity : ComponentActivity(),
     }
 
     private fun resolveDarkTheme(settings: ZToolThemeSettings): Boolean {
-        return when (settings.themeMode) {
-            ThemeMode.FollowSystem -> (
+        return when {
+            settings.frontendStyle == FrontendStyle.Bios -> true
+            settings.themeMode == ThemeMode.FollowSystem -> (
                     resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
                     ) == Configuration.UI_MODE_NIGHT_YES
 
-            ThemeMode.Light -> false
-            ThemeMode.Dark -> true
+            settings.themeMode == ThemeMode.Light -> false
+            else -> true
         }
     }
 
@@ -447,6 +448,8 @@ private fun MainTabletShell(
                             )
                         }
                     }
+                    FrontendStyle.Material3Expressive,
+                    FrontendStyle.Bios -> Unit
                 }
 
                 if (environmentReady) {
@@ -488,7 +491,8 @@ private fun MainTabletShell(
                             routeNavHost(contentModifier.padding(innerPadding), true)
                         }
                     }
-                    FrontendStyle.Material3Expressive -> {
+                    FrontendStyle.Material3Expressive,
+                    FrontendStyle.Bios -> {
                         Scaffold(
                             bottomBar = bottomBar,
                             contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
