@@ -41,6 +41,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.qimian233.ztool.service.EdgeBubbleService
@@ -360,7 +361,7 @@ private fun MainTabletShell(
             navController.navigate(targetRoute.name) {
                 launchSingleTop = true
                 restoreState = true
-                popUpTo(navController.graph.startDestinationId) {
+                popUpTo(navController.graph.findStartDestination().id) {
                     saveState = true
                 }
             }
@@ -387,15 +388,17 @@ private fun MainTabletShell(
             null
         }
 
+    val predictiveBackGestureEnabledState = rememberUpdatedState(themeSettings.predictiveBackGestureEnabled)
+    val onEnvironmentStateChangedState = rememberUpdatedState(onEnvironmentStateChanged)
     // Hoist the NavHost across rail/bottom-bar branches so resizing preserves scroll and back stack.
-    val routeNavHost = remember(navController, themeSettings.predictiveBackGestureEnabled) {
+    val routeNavHost = remember(navController) {
         movableContentOf<Modifier, Boolean> { hostModifier, useHorizontalAnimation ->
             MainRouteNavHost(
                 useHorizontalAnimation = useHorizontalAnimation,
                 modifier = hostModifier,
                 navController = navController,
-                predictiveBackGestureEnabled = themeSettings.predictiveBackGestureEnabled,
-                onEnvironmentStateChanged = onEnvironmentStateChanged
+                predictiveBackGestureEnabled = predictiveBackGestureEnabledState.value,
+                onEnvironmentStateChanged = onEnvironmentStateChangedState.value
             )
         }
     }

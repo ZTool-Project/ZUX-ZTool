@@ -1,7 +1,6 @@
 package com.qimian233.ztool.navigation
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -66,8 +65,6 @@ import com.qimian233.ztool.screens.zuisetting.FontManagerRoute
 import com.qimian233.ztool.screens.zuisetting.SettingsDetailRoute
 import com.qimian233.ztool.screens.zuisetting.magicwindowsearch.SearchPageRoute
 import com.qimian233.ztool.screens.zuiui.ZuiUiComponentsRoute
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.collect
 
 private const val SettingsNavigationAnimationMillis = 320
 
@@ -1258,7 +1255,7 @@ internal fun MainRouteNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = MainRoute.Home.name,
+        startDestination = routeWithTarget(MainRoute.Home.name),
         modifier = modifier,
         predictivePopEnterTransition = predictiveHorizontalPopEnter,
         predictivePopExitTransition = predictiveHorizontalPopExit,
@@ -1266,18 +1263,33 @@ internal fun MainRouteNavHost(
     )
 
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val canNavigateBack = backStackEntry?.destination?.route != MainRoute.Home.name
-    BackHandler(enabled = !predictiveBackGestureEnabled && canNavigateBack) {
-        navController.popBackStack()
-    }
-    PredictiveBackHandler(enabled = !predictiveBackGestureEnabled && canNavigateBack) { progress ->
-        try {
-            progress.collect()
+    val interceptNonPredictiveBack = shouldInterceptNonPredictiveBack(
+        predictiveBackGestureEnabled = predictiveBackGestureEnabled,
+        hasCurrentBackStackEntry = backStackEntry != null,
+        hasPreviousBackStackEntry = navController.previousBackStackEntry != null
+    )
+    // Placed after NavHost so it intercepts edge-swipe back without driving NavHost's
+    // seekable transition; re-check previousBackStackEntry so rapid double-back cannot pop root.
+    BackHandler(enabled = interceptNonPredictiveBack) {
+        if (navController.previousBackStackEntry != null) {
             navController.popBackStack()
-        } catch (_: CancellationException) {
         }
     }
 }
+
+internal fun canPopNavigationBackStack(
+    hasCurrentBackStackEntry: Boolean,
+    hasPreviousBackStackEntry: Boolean
+): Boolean = hasCurrentBackStackEntry && hasPreviousBackStackEntry
+
+internal fun shouldInterceptNonPredictiveBack(
+    predictiveBackGestureEnabled: Boolean,
+    hasCurrentBackStackEntry: Boolean,
+    hasPreviousBackStackEntry: Boolean
+): Boolean = !predictiveBackGestureEnabled && canPopNavigationBackStack(
+    hasCurrentBackStackEntry = hasCurrentBackStackEntry,
+    hasPreviousBackStackEntry = hasPreviousBackStackEntry
+)
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isForwardNavigation(): Boolean {
     return navigationRouteIndex(targetState.destination.route) >
