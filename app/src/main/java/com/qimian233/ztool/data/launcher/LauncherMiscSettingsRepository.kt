@@ -63,16 +63,16 @@ class LauncherMiscSettingsRepository(
         )
     }
 
-    fun saveCleanSearch(enabled: Boolean) {
-        prefsUtils.saveBooleanSetting(KEY_CLEAN_GLOBAL_SEARCH, enabled)
+    fun saveCleanSearch(@Suppress("UNUSED_PARAMETER") enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_CLEAN_GLOBAL_SEARCH, false)
     }
 
-    fun saveRemoveSearchRecommend(enabled: Boolean) {
-        prefsUtils.saveBooleanSetting(KEY_REMOVE_HOT_WORD_IN_SEARCH_BOX, enabled)
+    fun saveRemoveSearchRecommend(@Suppress("UNUSED_PARAMETER") enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_REMOVE_HOT_WORD_IN_SEARCH_BOX, false)
     }
 
-    fun saveRemoveHotWordView(enabled: Boolean) {
-        prefsUtils.saveBooleanSetting(KEY_REMOVE_HOT_WORD_VIEW, enabled)
+    fun saveRemoveHotWordView(@Suppress("UNUSED_PARAMETER") enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_REMOVE_HOT_WORD_VIEW, false)
     }
 
     fun saveCloudFolderAutoDismiss(enabled: Boolean) {

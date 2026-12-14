@@ -46,17 +46,17 @@ class LauncherMiscSettingsViewModel(
     }
 
     fun setCleanSearch(value: Boolean) {
-        _uiState.value = _uiState.value.copy(cleanGlobalSearch = value)
+        _uiState.value = _uiState.value.copy(cleanGlobalSearch = false)
         repository.saveCleanSearch(value)
     }
 
     fun setRemoveSearchRecommend(value: Boolean) {
-        _uiState.value = _uiState.value.copy(removeSearchRecommend = value)
+        _uiState.value = _uiState.value.copy(removeSearchRecommend = false)
         repository.saveRemoveSearchRecommend(value)
     }
 
     fun setRemoveHotWordView(value: Boolean) {
-        _uiState.value = _uiState.value.copy(removeHotWordView = value)
+        _uiState.value = _uiState.value.copy(removeHotWordView = false)
         repository.saveRemoveHotWordView(value)
     }
 

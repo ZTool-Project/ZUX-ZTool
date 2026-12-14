@@ -1354,9 +1354,6 @@
     <string name="system_framework_screen_on_off_animation_duration">设置亮灭屏动画时长</string>
     <string name="safe_center_disable_all_virus_scan">禁止病毒提示</string>
     <string name="safe_center_disable_all_virus_scan_summary">屏蔽安全中心病毒提示（暂不含桌面）；启用后需清除安全中心数据</string>
-    <string name="launcher_clean_search">净化全局搜索</string>
-    <string name="launcher_remove_search_recommend">移除搜索栏的搜索推荐</string>
-    <string name="launcher_remove_hot_word_view">移除热门搜索卡片</string>
     <string name="launcher_show_ram_info">显示内存信息</string>
     <string name="launcher_show_ram_info_summary">内存信息不能完全反映设备真实安装的物理内存量</string>
     <string name="system_update_hide_ota_update_hint">隐藏设置内的新版本提示红点</string>

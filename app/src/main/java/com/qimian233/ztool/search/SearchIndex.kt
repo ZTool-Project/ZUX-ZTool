@@ -2424,22 +2424,6 @@ object SearchIndex {
             parentKey = "launcher_force_stop_mode"
         ),
         launcherMisc.item(
-            id = "launcher_clean_search",
-            titleRes = R.string.launcher_clean_search
-        ),
-        launcherMisc.item(
-            id = "launcher_remove_search_recommend",
-            titleRes = R.string.launcher_remove_search_recommend,
-            parentTitleRes = R.string.launcher_clean_search,
-            parentKey = "launcher_clean_search"
-        ),
-        launcherMisc.item(
-            id = "launcher_remove_hot_word_view",
-            titleRes = R.string.launcher_remove_hot_word_view,
-            parentTitleRes = R.string.launcher_clean_search,
-            parentKey = "launcher_clean_search"
-        ),
-        launcherMisc.item(
             id = "launcher_cloud_folder_auto_dismiss",
             titleRes = R.string.launcher_cloud_folder_auto_dismiss_title
         ),

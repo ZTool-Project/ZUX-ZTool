@@ -112,9 +112,6 @@ fun LauncherMiscSettingsRoute(
                     )
                 }
             },
-            onCleanSearchChanged = viewModel::setCleanSearch,
-            onRemoveSearchRecommendationChanged = viewModel::setRemoveSearchRecommend,
-            onRemoveHotWordViewChanged = viewModel::setRemoveHotWordView,
             onCloudFolderDismissChanged = viewModel::setCloudFolderAutoDismiss,
             onLauncherBatchUninstallChanged = viewModel::setLauncherBatchUninstall,
             onLauncherLiquidGlassChanged = viewModel::setLauncherLiquidGlass,
@@ -154,9 +151,6 @@ private fun LauncherMiscSettingsScreen(
     onRestart: () -> Unit,
     onForceStopModeChanged: (ForceStopMode) -> Unit,
     onSelectForceStopWhitelist: () -> Unit,
-    onCleanSearchChanged: (Boolean) -> Unit,
-    onRemoveSearchRecommendationChanged: (Boolean) -> Unit,
-    onRemoveHotWordViewChanged: (Boolean) -> Unit,
     onCloudFolderDismissChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
     onLauncherLiquidGlassChanged: (Boolean) -> Unit,
@@ -203,9 +197,6 @@ private fun LauncherMiscSettingsScreen(
                         state = state,
                         onForceStopModeChanged = onForceStopModeChanged,
                         onSelectForceStopWhitelist = onSelectForceStopWhitelist,
-                        onCleanSearchChanged = onCleanSearchChanged,
-                        onRemoveSearchRecommendationChanged = onRemoveSearchRecommendationChanged,
-                        onRemoveHotWordViewChanged = onRemoveHotWordViewChanged,
                         onCloudFolderDismissChanged = onCloudFolderDismissChanged,
                         onLauncherBatchUninstallChanged = onLauncherBatchUninstallChanged,
                         onLauncherLiquidGlassChanged = onLauncherLiquidGlassChanged,
@@ -223,9 +214,6 @@ private fun launcherMiscSettingsSections(
     state: LauncherMiscSettingsUiState,
     onForceStopModeChanged: (ForceStopMode) -> Unit,
     onSelectForceStopWhitelist: () -> Unit,
-    onCleanSearchChanged: (Boolean) -> Unit,
-    onRemoveSearchRecommendationChanged: (Boolean) -> Unit,
-    onRemoveHotWordViewChanged: (Boolean) -> Unit,
     onCloudFolderDismissChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
     onLauncherLiquidGlassChanged: (Boolean) -> Unit,
@@ -252,32 +240,6 @@ private fun launcherMiscSettingsSections(
                             onClick = onSelectForceStopWhitelist
                         )
                     }
-                )
-            )
-        }
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_clean_search),
-                checked = state.cleanGlobalSearch,
-                onCheckedChange = onCleanSearchChanged,
-                key = "launcher_clean_search"
-            )
-        )
-        if (state.cleanGlobalSearch) {
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_remove_search_recommend),
-                    checked = state.removeSearchRecommend,
-                    onCheckedChange = onRemoveSearchRecommendationChanged,
-                    key = "launcher_remove_search_recommend"
-                )
-            )
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_remove_hot_word_view),
-                    checked = state.removeHotWordView,
-                    onCheckedChange = onRemoveHotWordViewChanged,
-                    key = "launcher_remove_hot_word_view"
                 )
             )
         }
