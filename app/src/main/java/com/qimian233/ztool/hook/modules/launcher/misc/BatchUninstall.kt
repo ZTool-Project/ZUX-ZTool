@@ -1,5 +1,9 @@
 package com.qimian233.ztool.hook.modules.launcher.misc
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
@@ -57,6 +61,11 @@ class BatchUninstall : AppHookModule() {
             ?.getAsJsonObject(DexIndexConstants.ModuleKeys.LAUNCHER_BATCH_UNINSTALL)
 
         val updateUiName = readString(module, DexIndexConstants.Keys.BATCH_UNINSTALL_UPDATE_UI_METHOD)
+        val switchAnimName = readString(module, DexIndexConstants.Keys.BATCH_UNINSTALL_SWITCH_ANIM_METHOD)
+        val switchAnimSetFieldName = readString(
+            module,
+            DexIndexConstants.Keys.BATCH_UNINSTALL_SWITCH_ANIM_SET_FIELD
+        )
         val clearName = readString(module, DexIndexConstants.Keys.BATCH_UNINSTALL_CLEAR_METHOD)
         val selectedFieldName = readString(module, DexIndexConstants.Keys.BATCH_UNINSTALL_SELECTED_FIELD)
         val launcherFieldName = readString(module, DexIndexConstants.Keys.BATCH_UNINSTALL_LAUNCHER_FIELD)
@@ -108,19 +117,84 @@ class BatchUninstall : AppHookModule() {
                 }
             }
 
-            val updateUiMethod = updateUiName?.let { tryDeclaredMethod(panelClass, it) }
-            if (updateUiMethod != null) {
-                hookWithId(updateUiMethod, "batch_uninstall_update_ui") { chain ->
+            tryDeclaredMethod(panelClass, "setTextColor", Int::class.javaPrimitiveType!!)?.let { m ->
+                hookWithId(m, "batch_uninstall_set_text_color") { chain ->
+                    val result = chain.proceed()
+                    runCatching {
+                        val panel = chain.thisObject as? View ?: return@runCatching
+                        val color = chain.args.firstOrNull() as? Int ?: return@runCatching
+                        panel.findViewWithTag<TextView>(BUTTON_TAG)?.setTextColor(color)
+                    }.onFailure { logger.warn("BatchUninstall: failed to sync text color: " + it.message) }
+                    result
+                }
+            }
+
+            tryDeclaredMethod(panelClass, "onUiModeChange")?.let { m ->
+                hookWithId(m, "batch_uninstall_on_ui_mode_change") { chain ->
+                    val result = chain.proceed()
+                    runCatching {
+                        val panel = chain.thisObject as? View ?: return@runCatching
+                        val button = panel.findViewWithTag<TextView>(BUTTON_TAG) ?: return@runCatching
+                        val resources = panel.context.resources
+                        val packageName = panel.context.packageName
+                        val combineText = findViewByIdOrNull(
+                            panel, resources, packageName, "drop_combine_folder"
+                        ) as? TextView
+                        val removeTarget = findViewByIdOrNull(
+                            panel, resources, packageName, "drop_remove_icon"
+                        )
+                        val styleSource = combineText ?: (removeTarget as? TextView) ?: return@runCatching
+                        styleSource.textColors?.let { button.setTextColor(it) }
+                        applyIcon(button, styleSource, removeTarget, resources, packageName)
+                    }.onFailure { logger.warn("BatchUninstall: failed to sync ui mode change: " + it.message) }
+                    result
+                }
+            }
+
+            val switchAnimMethod = switchAnimName?.let {
+                tryDeclaredMethod(panelClass, it, Boolean::class.javaPrimitiveType!!)
+            }
+            val switchAnimSetField = switchAnimSetFieldName?.let {
+                runCatching { findField(panelClass, it) }.getOrNull()
+            }
+            if (switchAnimMethod != null && switchAnimSetField != null) {
+                hookWithId(switchAnimMethod, "batch_uninstall_switch_anim") { chain ->
+                    val panel = chain.thisObject as? View
+                    val prevAnimSet = if (panel != null) {
+                        runCatching { switchAnimSetField.get(panel) }.getOrNull()
+                    } else null
                     val result = chain.proceed()
                     try {
-                        syncButtonVisibility(chain.thisObject as? View, handles)
+                        if (panel != null) {
+                            val newAnimSet = switchAnimSetField.get(panel) as? AnimatorSet
+                            val showActions = chain.args.firstOrNull() as? Boolean
+                            if (newAnimSet != null && newAnimSet !== prevAnimSet && showActions != null) {
+                                val button = panel.findViewWithTag<View>(BUTTON_TAG)
+                                if (button != null) {
+                                    attachButtonToSwitchAnimation(button, newAnimSet, showActions)
+                                }
+                            }
+                        }
                     } catch (t: Throwable) {
-                        logger.error("BatchUninstall: failed to sync after updateUi", t)
+                        logger.error("BatchUninstall: failed to attach button to switch anim", t)
                     }
                     result
                 }
             } else {
-                installLegacySelectionSyncHooks(panelClass, handles)
+                val updateUiMethod = updateUiName?.let { tryDeclaredMethod(panelClass, it) }
+                if (updateUiMethod != null) {
+                    hookWithId(updateUiMethod, "batch_uninstall_update_ui") { chain ->
+                        val result = chain.proceed()
+                        try {
+                            syncButtonVisibility(chain.thisObject as? View, handles)
+                        } catch (t: Throwable) {
+                            logger.error("BatchUninstall: failed to sync after updateUi", t)
+                        }
+                        result
+                    }
+                } else {
+                    installLegacySelectionSyncHooks(panelClass, handles)
+                }
             }
 
             logger.info("BatchUninstall hooks installed")
@@ -162,12 +236,6 @@ class BatchUninstall : AppHookModule() {
         val resources = context.resources
         val packageName = context.packageName
 
-        // Measured on ZUI tablet 18.1.9: under bottom_panel there are two RelativeLayout
-        // containers, drop_combine_folder (icon+text, visible at rest) and
-        // drop_remove_icon_container (GONE at rest; the "remove" target appears only
-        // while dragging). The button must attach to bottom_panel, between the two
-        // containers, and never inside the remove container or it would overlap the
-        // drag state.
         val combineContainer = findViewByIdOrNull(panel, resources, packageName, "drop_combine_folder_container")
         val combineText = findViewByIdOrNull(panel, resources, packageName, "drop_combine_folder") as? TextView
         val removeTarget = findViewByIdOrNull(panel, resources, packageName, "drop_remove_icon")
@@ -181,31 +249,63 @@ class BatchUninstall : AppHookModule() {
             return
         }
 
-        val button = TextView(context)
-        button.tag = BUTTON_TAG
-        button.id = View.generateViewId()
-        button.text = moduleString(context, STRING_BUTTON, FALLBACK_BUTTON)
-        button.isAllCaps = false
+        val button = TextView(context).apply {
+            tag = BUTTON_TAG
+            id = View.generateViewId()
+            text = moduleString(context, STRING_BUTTON, FALLBACK_BUTTON)
+            isAllCaps = false
+            isClickable = true
+            isFocusable = true
+            visibility = View.INVISIBLE
+        }
         copyStyle(button, styleSource)
         applyIcon(button, styleSource, removeTarget, resources, packageName)
+        button.setOnClickListener { handleClicked(panel, handles) }
 
-        val layoutParams = buildLayoutParams(button.id, anchor, combineContainer)
-        if (layoutParams == null) {
+        val host = combineContainer?.parent as? ViewGroup
+            ?: anchor.parent as? ViewGroup
+            ?: panel
+
+        val attached = if (
+            combineContainer != null &&
+            combineContainer.layoutParams?.javaClass?.name == CONSTRAINT_LAYOUT_LP
+        ) {
+            val uninstallContainer = RelativeLayout(context).apply {
+                id = View.generateViewId()
+                clipChildren = false
+                clipToPadding = false
+            }
+            val buttonLp = RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                addRule(RelativeLayout.CENTER_IN_PARENT, RelativeLayout.TRUE)
+            }
+            uninstallContainer.addView(button, buttonLp)
+            attachContainerToConstraintChain(
+                host,
+                uninstallContainer,
+                combineContainer,
+                removeContainer,
+                resources,
+                packageName
+            )
+        } else {
+            val fallbackLp = cloneLayoutParams(anchor.layoutParams)
+            if (fallbackLp != null) {
+                host.addView(button, fallbackLp)
+                true
+            } else {
+                false
+            }
+        }
+
+        if (!attached) {
             logger.warn("BatchUninstall: cannot build layout params, button skipped")
             return
         }
-        // Edit mode visibility is driven by panel alpha and translationY animations;
-        // in-row views never call setVisibility, so visibility only toggles between
-        // VISIBLE/GONE (following the selected count)
-        button.visibility = View.GONE
         syncButtonVisibility(panel, handles)
-
-        (anchor.parent as? ViewGroup ?: panel).addView(button, layoutParams)
-        button.setOnClickListener { handleClicked(panel, handles) }
-        logger.info(
-            "BatchUninstall: edit mode button injected into " +
-                anchor.parent.javaClass.name
-        )
+        logger.info("BatchUninstall: edit mode button injected into ${host.javaClass.name}")
     }
 
     private fun copyStyle(button: TextView, styleSource: TextView) {
@@ -315,40 +415,80 @@ class BatchUninstall : AppHookModule() {
         return if (id != 0) panel.findViewById(id) else null
     }
 
-    /**
-     * Shows the button only when items are selected and aligns it symmetrically with combine-folder.
-     */
+    /** Joins the host's two-stage selection-mode switch AnimatorSet on ZuiEditModePanel. */
+    private fun attachButtonToSwitchAnimation(
+        button: View,
+        animSet: AnimatorSet,
+        showActions: Boolean
+    ) {
+        val targetAnim = animSet.childAnimations.getOrNull(if (showActions) 1 else 0) as? ValueAnimator
+        if (targetAnim == null || (!animSet.isStarted && !animSet.isRunning)) {
+            // Animator duration scale = 0 finishes AnimatorSet.start() synchronously before returning
+            applySwitchEndState(button, showActions)
+            return
+        }
+        if (showActions) {
+            targetAnim.addUpdateListener { anim ->
+                val v = anim.animatedValue as? Float ?: return@addUpdateListener
+                val scale = 0.8f + 0.2f * v
+                button.scaleX = scale
+                button.scaleY = scale
+                if (button.isEnabled) button.alpha = v
+            }
+            targetAnim.addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationStart(animation: Animator) {
+                    button.scaleX = 0.8f
+                    button.scaleY = 0.8f
+                    if (button.isEnabled) button.alpha = 0f
+                    button.visibility = View.VISIBLE
+                }
+
+                override fun onAnimationCancel(animation: Animator) {
+                    onAnimationEnd(animation)
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    applySwitchEndState(button, visible = true)
+                }
+            })
+        } else {
+            targetAnim.addUpdateListener { anim ->
+                val v = anim.animatedValue as? Float ?: return@addUpdateListener
+                val scale = 1.0f - 0.2f * v
+                button.scaleX = scale
+                button.scaleY = scale
+                if (button.isEnabled) button.alpha = 1.0f - v
+            }
+            targetAnim.addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: Animator) {
+                    onAnimationEnd(animation)
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    applySwitchEndState(button, visible = false)
+                }
+            })
+        }
+    }
+
+    private fun applySwitchEndState(button: View, visible: Boolean) {
+        button.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+        button.scaleX = 1.0f
+        button.scaleY = 1.0f
+        if (button.isEnabled) button.alpha = 1.0f
+    }
+
+    /** Fallback visibility sync used when switchAnimMethod/switchAnimSetField are unavailable. */
     private fun syncButtonVisibility(panel: View?, handles: PanelHandles) {
         val button = panel?.findViewWithTag<View>(BUTTON_TAG) ?: return
         try {
             val count = (handles.getSelectedCountMethod
                 ?: panel.javaClass.getMethod("getSelectedCount"))
                 .invoke(panel) as? Int ?: 0
-            val visible = count > 0
-            if (button.visibility != (if (visible) View.VISIBLE else View.GONE)) {
-                button.visibility = if (visible) View.VISIBLE else View.GONE
-                logger.debug("BatchUninstall: button visibility -> $visible (selected=$count)")
-            }
-            val context = panel.context
-            val combine = findViewByIdOrNull(
-                panel, context.resources, context.packageName, "drop_combine_folder_container"
-            ) ?: return
-            if (panel.width == 0 || combine.width == 0) return
-            if (visible) {
-                val centerX = panel.width / 2f
-                val slotOffset = panel.width * SLOT_OFFSET_RATIO
-                // Combine folder container is natively centered in the center slot
-                combine.translationX =
-                    (centerX - slotOffset) - (combine.left + combine.width / 2f)
-                // Button layout position is decided by the cloned params (right slot); zero it and offset after layout
-                button.translationX = 0f
-                button.post {
-                    button.translationX =
-                        (centerX + slotOffset) - (button.left + button.width / 2f)
-                }
-            } else {
-                combine.translationX = 0f
-                button.translationX = 0f
+            val targetVisibility = if (count > 0) View.VISIBLE else View.INVISIBLE
+            if (button.visibility != targetVisibility) {
+                button.visibility = targetVisibility
+                logger.debug("BatchUninstall: button visibility -> ${count > 0} (selected=$count)")
             }
         } catch (t: Throwable) {
             logger.warn("BatchUninstall: failed to sync button visibility: " + t.message)
@@ -381,73 +521,93 @@ class BatchUninstall : AppHookModule() {
     }
 
     /**
-     * Build button layout params: in a ConstraintLayout host, anchor between the
-     * combine container and the remove anchor; in a RelativeLayout host (measured
-     * ZUI tablet bottom_panel), center vertically and place left of the remove
-     * container; other layouts keep the cloned values.
+     * Inserts the uninstall container at the tail of ZuiEditModePanel's packed action chain:
+     * single-layer keeps 2 spaced slots (combine + uninstall); drawer uses 3 unmargined slots.
      */
-    private fun buildLayoutParams(
-        buttonId: Int,
-        anchor: View,
-        combineContainer: View?
-    ): ViewGroup.LayoutParams? {
-        val source = anchor.layoutParams ?: return null
-        if (source.javaClass.name == CONSTRAINT_LAYOUT_LP) {
-            val layoutParams = cloneLayoutParams(source) ?: return null
-            adjustConstraintLayoutParams(layoutParams, anchor, combineContainer, buttonId)
-            layoutParams.width = ViewGroup.LayoutParams.WRAP_CONTENT
-            layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
-            return layoutParams
-        }
-        if (source is RelativeLayout.LayoutParams) {
-            // Layout position takes the center slot; visual symmetry is done by syncButtonVisibility's translationX
-            val layoutParams = RelativeLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            layoutParams.addRule(RelativeLayout.CENTER_IN_PARENT, RelativeLayout.TRUE)
-            return layoutParams
-        }
-        return cloneLayoutParams(source)
-    }
-
-    private fun adjustConstraintLayoutParams(
-        layoutParams: ViewGroup.LayoutParams,
-        anchor: View,
-        combineContainer: View?,
-        buttonId: Int
-    ) {
-        try {
-            val lpClass = layoutParams.javaClass
+    private fun attachContainerToConstraintChain(
+        host: ViewGroup,
+        uninstallContainer: RelativeLayout,
+        combineContainer: View,
+        removeContainer: View?,
+        resources: Resources,
+        packageName: String
+    ): Boolean {
+        return try {
+            val combineLp = combineContainer.layoutParams
+            val lpClass = combineLp.javaClass
             val unset = runCatching { lpClass.getField("UNSET").getInt(null) }.getOrDefault(-1)
-            val source = anchor.layoutParams
-            val sourceClass = source.javaClass
+            val parentId = runCatching { lpClass.getField("PARENT_ID").getInt(null) }.getOrDefault(0)
+            val chainPacked = runCatching { lpClass.getField("CHAIN_PACKED").getInt(null) }.getOrDefault(2)
 
-            for (field in listOf("topToTop", "topToBottom", "bottomToTop", "bottomToBottom")) {
-                lpClass.getField(field).setInt(layoutParams, sourceClass.getField(field).getInt(source))
-            }
-            lpClass.getField("verticalBias").setFloat(
-                layoutParams,
-                sourceClass.getField("verticalBias").getFloat(source)
-            )
-            lpClass.getField("startToStart").setInt(layoutParams, unset)
-            lpClass.getField("endToEnd").setInt(layoutParams, unset)
+            val startToStartField = lpClass.getField("startToStart")
+            val startToEndField = lpClass.getField("startToEnd")
+            val endToStartField = lpClass.getField("endToStart")
+            val endToEndField = lpClass.getField("endToEnd")
+            val topToTopField = lpClass.getField("topToTop")
+            val bottomToBottomField = lpClass.getField("bottomToBottom")
+            val horizontalChainStyleField = lpClass.getField("horizontalChainStyle")
 
-            if (combineContainer != null && combineContainer !== anchor) {
-                lpClass.getField("startToEnd").setInt(layoutParams, combineContainer.id)
-                lpClass.getField("endToStart").setInt(layoutParams, anchor.id)
-                val combineLp = combineContainer.layoutParams
-                if (combineLp.javaClass == lpClass &&
-                    combineLp.javaClass.getField("endToStart").getInt(combineLp) == anchor.id
-                ) {
-                    combineLp.javaClass.getField("endToStart").setInt(combineLp, buttonId)
-                    combineContainer.layoutParams = combineLp
+            val combineEndToStart = endToStartField.getInt(combineLp)
+            val isSingleLayer = removeContainer == null || combineEndToStart != removeContainer.id
+
+            val uninstallLp = cloneLayoutParams(removeContainer?.layoutParams ?: combineLp)
+                ?: return false
+            uninstallLp.width = combineLp.width
+            uninstallLp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+
+            if (isSingleLayer) {
+                if (removeContainer == null && uninstallLp is ViewGroup.MarginLayoutParams) {
+                    val spaceId = resources.getIdentifier(
+                        "edit_panel_bottom_button_space",
+                        "dimen",
+                        packageName
+                    )
+                    if (spaceId != 0) {
+                        uninstallLp.marginStart = resources.getDimensionPixelSize(spaceId)
+                    }
                 }
+                startToStartField.setInt(uninstallLp, unset)
+                startToEndField.setInt(uninstallLp, combineContainer.id)
+                endToStartField.setInt(uninstallLp, unset)
+                endToEndField.setInt(uninstallLp, parentId)
+                topToTopField.setInt(uninstallLp, combineContainer.id)
+                bottomToBottomField.setInt(uninstallLp, unset)
+
+                endToEndField.setInt(combineLp, unset)
+                endToStartField.setInt(combineLp, uninstallContainer.id)
+                horizontalChainStyleField.setInt(combineLp, chainPacked)
+                combineContainer.layoutParams = combineLp
             } else {
-                lpClass.getField("endToStart").setInt(layoutParams, anchor.id)
+                val removeLp = removeContainer.layoutParams
+                if (removeLp is ViewGroup.MarginLayoutParams) {
+                    removeLp.marginStart = 0
+                    removeLp.marginEnd = 0
+                    removeLp.leftMargin = 0
+                    removeLp.rightMargin = 0
+                }
+                if (uninstallLp is ViewGroup.MarginLayoutParams) {
+                    uninstallLp.marginStart = 0
+                    uninstallLp.marginEnd = 0
+                    uninstallLp.leftMargin = 0
+                    uninstallLp.rightMargin = 0
+                }
+                endToEndField.setInt(removeLp, unset)
+                endToStartField.setInt(removeLp, uninstallContainer.id)
+                removeContainer.layoutParams = removeLp
+
+                startToStartField.setInt(uninstallLp, unset)
+                startToEndField.setInt(uninstallLp, removeContainer.id)
+                endToStartField.setInt(uninstallLp, unset)
+                endToEndField.setInt(uninstallLp, parentId)
+                topToTopField.setInt(uninstallLp, combineContainer.id)
+                bottomToBottomField.setInt(uninstallLp, unset)
             }
+
+            host.addView(uninstallContainer, uninstallLp)
+            true
         } catch (t: Throwable) {
-            logger.warn("BatchUninstall: failed to adjust constraint params: " + t.message)
+            logger.warn("BatchUninstall: failed to attach container to constraint chain: " + t.message)
+            false
         }
     }
 
@@ -929,9 +1089,6 @@ class BatchUninstall : AppHookModule() {
         private const val CONSTRAINT_LAYOUT_LP =
             $$"androidx.constraintlayout.widget.ConstraintLayout$LayoutParams"
         private const val ITEM_TYPE_APPLICATION = 0
-
-        /** Slot distance of the three-slot bottom bar layout as a ratio of panel width (measured 550/3200). */
-        private const val SLOT_OFFSET_RATIO = 0.086f
 
         private const val STRING_BUTTON = "ztool_batch_uninstall_button"
         private const val STRING_NO_APPS = "ztool_batch_uninstall_no_apps"

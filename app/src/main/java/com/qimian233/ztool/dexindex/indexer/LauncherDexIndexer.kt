@@ -743,6 +743,45 @@ class LauncherDexIndexer : DexIndexer {
         }
 
         try {
+            val switchAnimMethod = bridge.findMethod {
+                matcher {
+                    declaredClass = panelClassName
+                    paramTypes("boolean")
+                    returnType = "void"
+                    addInvoke {
+                        declaredClass = "android.animation.AnimatorSet"
+                        name = "start"
+                        paramTypes()
+                    }
+                }
+            }.singleOrNull { isNormalInstanceMethod(it) }
+            if (switchAnimMethod != null) {
+                out.addProperty(
+                    DexIndexConstants.Keys.BATCH_UNINSTALL_SWITCH_ANIM_METHOD,
+                    switchAnimMethod.name
+                )
+                Log.i(TAG, "BatchUninstall: switchAnimMethod = ${switchAnimMethod.name}")
+                val switchAnimSetField = switchAnimMethod.usingFields
+                    .map { it.field }
+                    .distinctBy { "${it.className}#${it.name}" }
+                    .singleOrNull {
+                        it.className == panelClassName &&
+                            !Modifier.isStatic(it.modifiers) &&
+                            it.typeName == "android.animation.AnimatorSet"
+                    }
+                if (switchAnimSetField != null) {
+                    out.addProperty(
+                        DexIndexConstants.Keys.BATCH_UNINSTALL_SWITCH_ANIM_SET_FIELD,
+                        switchAnimSetField.name
+                    )
+                    Log.i(TAG, "BatchUninstall: switchAnimSetField = ${switchAnimSetField.name}")
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "BatchUninstall: switchAnim query failed", t)
+        }
+
+        try {
             val clearMethod = bridge.findMethod {
                 matcher {
                     declaredClass = panelClassName
