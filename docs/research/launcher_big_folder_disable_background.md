@@ -34,3 +34,13 @@ Every hook in `BigFolderDisableBackgroundHook` gates on `spanX > 1 || spanY > 1`
 - `PreviewBackground.getFolderIconStokeColor()` is spelled `Stoke` (missing `r`) in the host APK.
 - `BigFolderExternalTitleHook` also hooks `FolderIcon.setFolderNameTextColor(int)` with the same wallpaper-adaptive logic; when both are enabled, either order produces the identical `TextView.setTextColor(color)` outcome.
 - `LauncherBigFolderBlurGuardHook` guards `FolderIcon.updateBlurAreaData$1`; when `BlurUtils.isBigFolderIconDynamicBlurEnable()` returns `false`, that code path is naturally inactive while the guard remains safe if active.
+
+## 4. Animation End Overshoot & Initial Static Blur Pop
+
+1. **`EndBounceInterpolator` alpha wraparound in `FolderAnimationManager.b(...)`**:
+   - For big folders, `FolderAnimationManager.getZuiFolderAnimator()` drives the main background/bounds `ValueAnimator` (`0f -> 1f`) through `EndBounceInterpolator`: open (`f32405l`, `0.6f, 0.02f`) overshoots to `1.02f` and close (`f32406m`, `0.6f, 0.04f`) overshoots to `1.04f` around `t = 0.6` before settling back to `1.0f`.
+   - In `com.zui.launcher` `18.6.0.0895`, `FolderAnimationManager.b(...)` passes the unclamped `fFloatValue` to `ArgbEvaluator.evaluate(fFloatValue, startFill, endFill)` (and in both `18.6.0.0895` and `18.6.0`, `strokeColor` is also passed unclamped). Android's `ArgbEvaluator.evaluate` does not clamp `fraction`; when the collapsed endpoint alpha is `0x00`, `fraction = 1.04f` computes a negative alpha (`-0.04f * startA`), whose 8-bit shift wraps to `0xFD`–`0xFF` and flashes a solid grey fill/stroke for 1+ frames near the end of closing.
+   - Replacing `args[argbIdx]` with a `ArgbEvaluator` subclass that clamps `fraction` into `[0f, 1f]` fixes both fill and stroke colors across both normal and interrupted (`FolderAnimationManager.L() == true`) animations without extra host reflection.
+2. **Initial static blur pop on open**:
+   - In `Folder.h0()`, immediately after `animatorSet.setCurrentPlayTime(1 frame)` and `animatorSet.start()`, `Folder.F0()` (`18.6.0.0895`) / `Folder.L0()` (`18.6.0`) calls `Launcher.updateStaticWallpaperBlurFolder(staticBlurView, 1.0f)`, temporarily forcing `staticBlurView.alpha = 1.0f` before the next `updateFolderAnimBlurParams` frame.
+   - An after-hook on `Launcher.updateStaticWallpaperBlurFolder(StaticBlurView, float)` lets `chain.proceed()` attach the blurred wallpaper bitmap (`depth > 0f`), then lowers `staticBlurView.alpha` to the latest big-folder progress alpha captured in `updateFolderAnimBlurParams`. Changing `depth` to `0f` before `chain.proceed()` must be avoided because the host calls `setImageBitmap(null)` whenever `depth <= 0f`.

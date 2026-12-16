@@ -42,6 +42,15 @@ class BigFolderDisableBackgroundHook : AppHookModule() {
     private val isOpeningByFam: MutableMap<Any, Boolean> =
         Collections.synchronizedMap(WeakHashMap())
 
+    // EndBounceInterpolator overshoots > 1f; unclamped ArgbEvaluator wraps alpha negative (~0xFE).
+    private val clampingArgbEvaluator = object : ArgbEvaluator() {
+        override fun evaluate(fraction: Float, startValue: Any, endValue: Any): Any =
+            super.evaluate(fraction.coerceIn(0f, 1f), startValue, endValue)
+    }
+
+    @Volatile
+    private var pendingOpenStaticBlurAlpha: Float? = null
+
     @Throws(Throwable::class)
     override fun handleLoadPackage(param: PackageLoadedParam) {
         val classLoader = param.defaultClassLoader
@@ -212,12 +221,29 @@ class BigFolderDisableBackgroundHook : AppHookModule() {
                 null
             }
 
+            val updateStaticBlur = if (launcherClass != null && staticBlurViewClass != null) {
+                runCatching {
+                    findMethod(
+                        launcherClass,
+                        "updateStaticWallpaperBlurFolder",
+                        staticBlurViewClass,
+                        floatType
+                    )
+                }.getOrNull()
+            } else {
+                null
+            }
+
             hookWithId(updateMethod, "big_folder_disable_bg_folder_anim_blur") { chain ->
                 chain.proceed()
                 try {
                     val folder = chain.thisObject ?: return@hookWithId null
-                    if (!isBigFolderInfo(folderInfoField.get(folder))) return@hookWithId null
+                    if (!isBigFolderInfo(folderInfoField.get(folder))) {
+                        pendingOpenStaticBlurAlpha = null
+                        return@hookWithId null
+                    }
                     val alpha = (chain.args[0] as Float).coerceIn(0f, 1f)
+                    pendingOpenStaticBlurAlpha = alpha
 
                     if (folderBlurDataField != null && blurAlphaField != null && blurRadiusField != null) {
                         val blurData = folderBlurDataField.get(folder)
@@ -246,6 +272,24 @@ class BigFolderDisableBackgroundHook : AppHookModule() {
                     logger.debug("BigFolderDisableBackground: updateFolderAnimBlurParams sync failed: ${t.message}")
                 }
                 null
+            }
+
+            updateStaticBlur?.let { method ->
+                hookWithId(method, "big_folder_disable_bg_static_blur_init") { chain ->
+                    chain.proceed()
+                    val depth = chain.args.getOrNull(1) as? Float ?: return@hookWithId null
+                    if (depth > 0f) {
+                        val pendingAlpha = pendingOpenStaticBlurAlpha
+                        if (pendingAlpha != null) {
+                            pendingOpenStaticBlurAlpha = null
+                            val view = chain.args.getOrNull(0) as? View
+                            if (view != null && view.alpha > pendingAlpha) {
+                                view.alpha = pendingAlpha
+                            }
+                        }
+                    }
+                    null
+                }
             }
             true
         } catch (t: Throwable) {
@@ -307,6 +351,7 @@ class BigFolderDisableBackgroundHook : AppHookModule() {
                     }
                     val isOpening = isOpeningByFam[fam] ?: return@hookWithId chain.proceed()
                     val args = chain.args.toTypedArray()
+                    args[argbIdx] = clampingArgbEvaluator
                     if (isOpening) {
                         val openFill = args[argbIdx + 2] as Int
                         val openStroke = args[argbIdx + 4] as Int
