@@ -113,6 +113,11 @@ class LauncherIconSettingsViewModel(
         repository.saveIconPackPackage(packageName)
     }
 
+    fun setSmallFolderDisableBackground(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(smallFolderDisableBackground = enabled)
+        repository.saveSmallFolderDisableBackground(enabled)
+    }
+
     fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
         _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
@@ -190,6 +195,7 @@ data class LauncherIconSettingsUiState(
     val iconPackEnabled: Boolean = false,
     /** Selected icon pack package name; empty means "no icon pack". */
     val iconPackPackage: String = "",
+    val smallFolderDisableBackground: Boolean = false,
     val iconPacks: List<IconPackInfo> = emptyList(),
     val restartState: ScopeRestartUiState = ScopeRestartUiState(),
 )

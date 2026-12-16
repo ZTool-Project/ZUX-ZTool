@@ -2266,6 +2266,12 @@ object SearchIndex {
             parentTitleRes = R.string.launcher_icon_pack_title,
             parentKey = "launcher_icon_pack"
         ),
+        launcherIcon.item(
+            id = "launcher_small_folder_disable_background",
+            titleRes = R.string.launcher_small_folder_disable_background_title,
+            summaryRes = R.string.launcher_small_folder_disable_background_summary,
+            keywords = listOf("小文件夹", "文件夹背景", "透明文件夹", "small folder")
+        ),
 
         launcherBigFolder.item(
             id = "launcher_big_folder_align",

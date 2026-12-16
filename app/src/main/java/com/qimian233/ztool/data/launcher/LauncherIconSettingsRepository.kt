@@ -40,6 +40,10 @@ class LauncherIconSettingsRepository(
             appIconUnmaskDynamic = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_APP_ICON_UNMASK_DYNAMIC, false),
             iconPackEnabled = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_ICON_PACK, false),
             iconPackPackage = prefsUtils.loadStringSetting(KEY_LAUNCHER_ICON_PACK_PACKAGE, ""),
+            smallFolderDisableBackground = prefsUtils.loadBooleanSetting(
+                KEY_LAUNCHER_SMALL_FOLDER_DISABLE_BACKGROUND,
+                PreferenceKeys.LAUNCHER_SMALL_FOLDER_DISABLE_BACKGROUND.default
+            ),
         )
     }
 
@@ -104,6 +108,10 @@ class LauncherIconSettingsRepository(
         prefsUtils.saveStringSetting(KEY_LAUNCHER_ICON_PACK_PACKAGE, packageName.trim())
     }
 
+    fun saveSmallFolderDisableBackground(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_LAUNCHER_SMALL_FOLDER_DISABLE_BACKGROUND, enabled)
+    }
+
     /** Installed ADW / CandyBar icon packs, one entry per package, sorted by label. */
     fun loadInstalledIconPacks(): List<IconPackInfo> {
         val packageManager = context.packageManager
@@ -160,6 +168,8 @@ class LauncherIconSettingsRepository(
             PreferenceKeys.LAUNCHER_APP_ICON_UNMASK_DYNAMIC.name
         private val KEY_LAUNCHER_ICON_PACK = PreferenceKeys.LAUNCHER_ICON_PACK.name
         private val KEY_LAUNCHER_ICON_PACK_PACKAGE = PreferenceKeys.LAUNCHER_ICON_PACK_PACKAGE.name
+        private val KEY_LAUNCHER_SMALL_FOLDER_DISABLE_BACKGROUND =
+            PreferenceKeys.LAUNCHER_SMALL_FOLDER_DISABLE_BACKGROUND.name
     }
 }
 

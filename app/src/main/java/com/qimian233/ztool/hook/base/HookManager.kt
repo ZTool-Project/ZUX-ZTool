@@ -27,6 +27,7 @@ import com.qimian233.ztool.hook.modules.launcher.dockbar.ZuiLauncherHotseatHook
 import com.qimian233.ztool.hook.modules.launcher.grid.BluePointRemovalHook
 import com.qimian233.ztool.hook.modules.launcher.grid.BigFolderAlignHook
 import com.qimian233.ztool.hook.modules.launcher.grid.BigFolderDisableBackgroundHook
+import com.qimian233.ztool.hook.modules.launcher.grid.SmallFolderDisableBackgroundHook
 import com.qimian233.ztool.hook.modules.launcher.grid.BigFolderExternalTitleHook
 import com.qimian233.ztool.hook.modules.launcher.grid.CustomGridSize
 import com.qimian233.ztool.hook.modules.launcher.grid.DismissCloudFolderConfirmation
@@ -405,6 +406,7 @@ object HookManager {
         registerHookModule(BigFolderAlignHook())
         registerHookModule(BigFolderExternalTitleHook())
         registerHookModule(BigFolderDisableBackgroundHook())
+        registerHookModule(SmallFolderDisableBackgroundHook())
         registerHookModule(LauncherBigFolderBlurGuardHook())
         registerHookModule(DisableRecentAppsDisplay())
         registerHookModule(BatchUninstall())

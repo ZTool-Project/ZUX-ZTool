@@ -97,6 +97,7 @@ fun LauncherIconSettingsRoute(
             onAppIconUnmaskDynamicChanged = viewModel::setAppIconUnmaskDynamic,
             onIconPackEnabledChanged = viewModel::setIconPackEnabled,
             onIconPackPackageChanged = viewModel::setIconPackPackage,
+            onSmallFolderDisableBackgroundChanged = viewModel::setSmallFolderDisableBackground,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -144,6 +145,7 @@ private fun LauncherIconSettingsScreen(
     onAppIconUnmaskDynamicChanged: (Boolean) -> Unit,
     onIconPackEnabledChanged: (Boolean) -> Unit,
     onIconPackPackageChanged: (String) -> Unit,
+    onSmallFolderDisableBackgroundChanged: (Boolean) -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry,
 ) {
@@ -198,6 +200,7 @@ private fun LauncherIconSettingsScreen(
                         onAppIconUnmaskDynamicChanged = onAppIconUnmaskDynamicChanged,
                         onIconPackEnabledChanged = onIconPackEnabledChanged,
                         onIconPackPackageChanged = onIconPackPackageChanged,
+                        onSmallFolderDisableBackgroundChanged = onSmallFolderDisableBackgroundChanged,
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -223,6 +226,7 @@ private fun launcherIconSettingsSections(
     onAppIconUnmaskDynamicChanged: (Boolean) -> Unit,
     onIconPackEnabledChanged: (Boolean) -> Unit,
     onIconPackPackageChanged: (String) -> Unit,
+    onSmallFolderDisableBackgroundChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
     val labelAndBadgeItems = buildList {
         add(
@@ -374,6 +378,15 @@ private fun launcherIconSettingsSections(
                 )
             )
         }
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_small_folder_disable_background_title),
+                summary = stringResource(R.string.launcher_small_folder_disable_background_summary),
+                checked = state.smallFolderDisableBackground,
+                onCheckedChange = onSmallFolderDisableBackgroundChanged,
+                key = "launcher_small_folder_disable_background"
+            )
+        )
     }
     return listOf(
         SettingSection(items = labelAndBadgeItems),
