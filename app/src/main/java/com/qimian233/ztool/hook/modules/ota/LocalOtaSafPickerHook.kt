@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Process
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
@@ -81,11 +83,16 @@ class LocalOtaSafPickerHook : AppHookModule() {
                     return@hookWithId result
                 }
                 val resultCode = chain.args[1] as? Int ?: return@hookWithId result
+                val dataIntent = chain.args[2] as? Intent
+                val uri = dataIntent?.data
+                logger.info(
+                    "SAF result: resultCode=$resultCode, uri=$uri, authority=${uri?.authority}, flags=${dataIntent?.flags}"
+                )
                 if (resultCode != Activity.RESULT_OK) {
                     logger.debug("SAF picker cancelled (resultCode=$resultCode)")
                     return@hookWithId result
                 }
-                val uri = (chain.args[2] as? Intent)?.data ?: run {
+                if (uri == null) {
                     logger.warn("SAF picker returned RESULT_OK without a URI")
                     return@hookWithId result
                 }
@@ -97,6 +104,13 @@ class LocalOtaSafPickerHook : AppHookModule() {
                         uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
+                    val callerGranted = activity.checkUriPermission(
+                        uri,
+                        Process.myPid(),
+                        Process.myUid(),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    ) == PackageManager.PERMISSION_GRANTED
+                    logger.info("grantUriPermission -> tbengine done (callerHasRead=$callerGranted)")
                     activity.getSharedPreferences(PREF_OTA_PACKAGE_BRIEF, Context.MODE_PRIVATE)
                         .edit()
                         .putBoolean(KEY_PACKAGE_VERIFIED, true)
@@ -124,6 +138,7 @@ class LocalOtaSafPickerHook : AppHookModule() {
         } catch (t: Throwable) {
             logger.error("Failed to hook onActivityResult", t)
         }
+        logger.info("LocalOtaSafPickerHook installed (enabled=${isEnabled()})")
     }
 
     companion object {
