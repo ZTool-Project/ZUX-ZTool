@@ -14,6 +14,7 @@ object ConfigBackupFilter {
         PreferenceKeys.TB_ENGINE_OTA_PRIVATE_KEY.name,
         PreferenceKeys.TB_ENGINE_OTA_PUBLIC_KEY.name,
         PreferenceKeys.TB_ENGINE_OTA_CERT.name,
+        PreferenceKeys.TB_ENGINE_OTA_SIGN_ONESHOT_TOKEN.name,
         PreferenceKeys.IS_CONFIG_UPGRADED.name,
         PreferenceKeys.IS_SYSTEMUI_PERMISSION_CONFIRMED.name,
         PreferenceKeys.FIX_NIGHT_MODE_OVERRIDE.name,

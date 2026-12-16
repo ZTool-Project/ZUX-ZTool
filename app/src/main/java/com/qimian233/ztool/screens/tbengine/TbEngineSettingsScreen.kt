@@ -75,6 +75,7 @@ fun TbEngineSettingsRoute(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
+    val certUnmountSuccessString = stringResource(R.string.tb_engine_cert_unmount_success)
 
     HighlightController(
         highlightTargetId = targetId,
@@ -91,7 +92,19 @@ fun TbEngineSettingsRoute(
             onDisableAppUpdateChanged = viewModel::setDisableAppUpdate,
             onDisablePushChanged = viewModel::setDisablePush,
             onDisableReportingChanged = viewModel::setDisableReporting,
-            onSignLocalOtaChanged = viewModel::setSignLocalOta,
+            onSignLocalOtaChanged = { enabled ->
+                if (enabled) {
+                    viewModel.requestEnableSignLocalOta()
+                } else {
+                    viewModel.disarmLocalOtaSign { error ->
+                        Toast.makeText(
+                            context,
+                            error ?: certUnmountSuccessString,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            },
             onCustomVersionChanged = viewModel::setCustomVersion,
             onCustomDeviceIdChanged = viewModel::setCustomDeviceId,
             onRestartScope = viewModel::showRestartDialog,
@@ -151,29 +164,29 @@ fun TbEngineSettingsRoute(
         )
     }
 
-    if (uiState.showCertModuleDialog) {
-        val certInstallSuccessString = stringResource(R.string.tb_engine_cert_module_success)
+    if (uiState.showCertMountDialog) {
+        val certMountSuccessString = stringResource(R.string.tb_engine_cert_mount_success)
         ZToolDialog(
-            onDismissRequest = viewModel::dismissCertModuleDialog,
-            title = { Text(stringResource(R.string.tb_engine_cert_module_required_title)) },
-            text = { Text(stringResource(R.string.tb_engine_cert_module_required_message)) },
+            onDismissRequest = viewModel::dismissCertMountDialog,
+            title = { Text(stringResource(R.string.tb_engine_cert_mount_confirm_title)) },
+            text = { Text(stringResource(R.string.tb_engine_cert_mount_confirm_message)) },
             confirmButton = {
                 ZToolTextButton(
                     onClick = {
-                        viewModel.confirmInstallCertModule { error ->
+                        viewModel.confirmArmLocalOtaSign { error ->
                             Toast.makeText(
                                 context,
-                                error ?: certInstallSuccessString,
+                                error ?: certMountSuccessString,
                                 Toast.LENGTH_LONG
                             ).show()
                         }
                     },
-                    text = stringResource(R.string.tb_engine_cert_module_required_install)
+                    text = stringResource(R.string.tb_engine_cert_mount_confirm_action)
                 )
             },
             dismissButton = {
                 ZToolTextButton(
-                    onClick = viewModel::dismissCertModuleDialog,
+                    onClick = viewModel::dismissCertMountDialog,
                     text = stringResource(R.string.common_cancel),
                     isPrimary = false
                 )
@@ -319,6 +332,7 @@ private fun tbEngineSettingsSections(
                     summary = stringResource(R.string.tb_engine_sign_local_ota_summary),
                     checked = state.signLocalOta,
                     onCheckedChange = onSignLocalOtaChanged,
+                    enabled = !state.isBusyWithOtaCert,
                     key = "tb_engine_sign_local_ota"
                 )
             )

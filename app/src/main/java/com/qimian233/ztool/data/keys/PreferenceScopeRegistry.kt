@@ -693,7 +693,11 @@ object PreferenceScopeRegistry {
             PreferenceKeys.IS_CONFIG_UPGRADED
         )
         register(ScopeRule.None, PreferenceKeys.LOG_LEVEL)
-        register(ScopeRule.None, PreferenceKeys.CHARGE_WATTS_SELECTED_OPTION)
+        register(
+            ScopeRule.None,
+            PreferenceKeys.CHARGE_WATTS_SELECTED_OPTION,
+            PreferenceKeys.TB_ENGINE_OTA_SIGN_ONESHOT_TOKEN
+        )
     }
 
     /** Returns the [ScopeRule] registered for [key], or null if [key] is unregistered. */

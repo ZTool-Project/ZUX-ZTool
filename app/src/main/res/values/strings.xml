@@ -193,15 +193,17 @@
     <string name="tb_engine_disable_push_summary">阻止引擎向联想推送服务注册本机；已经注册过的设备不会被注销</string>
     <string name="tb_engine_disable_reporting_title">禁用数据上报</string>
     <string name="tb_engine_disable_reporting_summary">阻止引擎上报更新埋点、推送回执与设备注册信息</string>
-    <string name="tb_engine_sign_local_ota_title">本地安装包重签</string>
-    <string name="tb_engine_sign_local_ota_summary">允许安装根目录未签名 ota.zip（需先装证书模块）；降级会格式化</string>
-    <string name="tb_engine_cert_module_success">证书信任模块安装成功，重启后生效</string>
+    <string name="tb_engine_sign_local_ota_title">单次本地安装包重签</string>
+    <string name="tb_engine_sign_local_ota_summary">按需临时挂载证书并为下一次本地安装重签，用后自动失效；降级会格式化</string>
+    <string name="tb_engine_cert_mount_success">OTA 证书已临时挂载并就绪，可直接安装本地包</string>
+    <string name="tb_engine_cert_unmount_success">已卸载临时 OTA 证书并解除重签</string>
     <string name="tb_engine_cert_missing">签名证书尚未生成，请重新进入本页后重试</string>
-    <string name="tb_engine_cert_module_build_failed">证书模块打包失败：%1$s</string>
-    <string name="tb_engine_cert_module_install_failed">证书模块安装失败：%1$s</string>
-    <string name="tb_engine_cert_module_required_title">需要安装证书信任模块</string>
-    <string name="tb_engine_cert_module_required_message">本地安装包重签依赖 OTA 证书信任模块：系统更新引擎只验证 otacerts.zip 中证书签名的包。是否现在生成并安装该模块？安装完成后需重启设备生效。</string>
-    <string name="tb_engine_cert_module_required_install">安装</string>
+    <string name="tb_engine_cert_mount_prepare_failed">准备 OTA 证书失败：%1$s</string>
+    <string name="tb_engine_cert_mount_failed">临时挂载 OTA 证书失败：%1$s</string>
+    <string name="tb_engine_cert_unmount_failed">卸载临时 OTA 证书失败：%1$s</string>
+    <string name="tb_engine_cert_mount_confirm_title">启用单次本地 OTA 重签</string>
+    <string name="tb_engine_cert_mount_confirm_message">将为更新引擎临时挂载 ZTool OTA 证书，并授权 Hook 为下一次本地安装包自动重签。无需 Root 模块，即时生效，安装完成后重签授权自动消耗，系统重启后挂载自动消失。</string>
+    <string name="tb_engine_cert_mount_confirm_action">临时挂载并启用</string>
     <string name="page_features_app_list_permission_warning">无法读取已安装的应用，请检查是否已授权本应用读取应用列表，然后重启 APP 。</string>
     <string name="page_features_all_filtered_warning">全部应用包都被过滤！</string>
     <!--日志页资源值-->

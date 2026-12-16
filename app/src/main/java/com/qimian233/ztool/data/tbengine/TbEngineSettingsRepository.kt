@@ -2,10 +2,12 @@ package com.qimian233.ztool.data.tbengine
 
 import android.content.Context
 import android.os.Build
+import android.provider.Settings
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.R
-import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.utils.LocalOtaOneshotToken
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.utils.OtaCertBuilder
 import com.qimian233.ztool.utils.ScopeUtils
@@ -24,10 +26,8 @@ class TbEngineSettingsRepository(
     }
 
     /**
-     * Generate the RSA-2048 key pair for local OTA re-signing when the page is first entered.
-     * The private key (PKCS#8) and public key (X509) are stored Base64-encoded in
-     * xposed_module_config; the hook side reads them via remotePreferences.
-     * The private key is generated only on the local device and never uploaded.
+     * Generates the RSA-2048 key pair for local OTA re-signing when first needed.
+     * Keys are stored Base64-encoded in `xposed_module_config` and never leave the device.
      */
     fun ensureOtaSigningKeys() {
         if (prefsUtils.loadStringSetting(KEY_OTA_PRIVATE_KEY, "").isNotEmpty() &&
@@ -55,14 +55,13 @@ class TbEngineSettingsRepository(
             )
             ensureOtaCertificate()
         } catch (e: Exception) {
-            android.util.Log.e("TbEngineSettings", "Failed to generate OTA signing keys", e)
+            android.util.Log.e(TAG, "Failed to generate OTA signing keys", e)
         }
     }
 
     /**
-     * Generate a self-signed X.509 certificate from the existing key pair (for the otacerts.zip trust chain).
-     * The certificate DER is stored Base64-encoded in preferences; after generation it is immediately
-     * read back and verified with CertificateFactory to ensure the DER construction is correct.
+     * Generates a self-signed X.509 certificate from the existing key pair and
+     * verifies DER parsing via `CertificateFactory` before persisting.
      */
     private fun ensureOtaCertificate() {
         val existingCertB64 = prefsUtils.loadStringSetting(KEY_OTA_CERT, "")
@@ -97,140 +96,199 @@ class TbEngineSettingsRepository(
                 )
             )
             val cert = OtaCertBuilder.buildSelfSignedCertificate(private, public)
-            OtaCertBuilder.toX509Certificate(cert) // Read back for verification; throw and skip persisting on failure
+            OtaCertBuilder.toX509Certificate(cert)
             prefsUtils.saveStringSetting(
                 KEY_OTA_CERT,
                 android.util.Base64.encodeToString(cert, android.util.Base64.NO_WRAP)
             )
         } catch (e: Exception) {
-            android.util.Log.e("TbEngineSettings", "Failed to generate OTA certificate", e)
+            android.util.Log.e(TAG, "Failed to generate OTA certificate", e)
         }
     }
 
-    /** Whether the certificate and keys are already present on the device (controls frontend button availability). */
-    fun hasOtaCertificate(): Boolean =
-        prefsUtils.loadStringSetting(KEY_OTA_CERT, "").isNotEmpty()
+    /** Returns true when the current boot has an active oneshot token and matching live mount. */
+    fun isLocalOtaSignArmed(): Boolean {
+        val token = prefsUtils.loadStringSetting(KEY_OTA_SIGN_ONESHOT_TOKEN, "")
+        if (token.isBlank()) return false
 
-    /**
-     * Checks whether the OTA certificate module is active and embeds the current ZTool cert.
-     */
-    fun isOtaCertModuleInstalled(): Boolean {
-        val certB64 = prefsUtils.loadStringSetting(KEY_OTA_CERT, "")
-        if (certB64.isBlank()) return false
-        val expectedCertDer = try {
-            android.util.Base64.decode(certB64, android.util.Base64.DEFAULT)
-        } catch (_: IllegalArgumentException) {
+        if (!LocalOtaOneshotToken.isArmedForBoot(token, currentBootCount())) {
+            prefsUtils.saveStringSetting(KEY_OTA_SIGN_ONESHOT_TOKEN, "")
             return false
         }
 
+        val certDer = decodeStoredCertDer() ?: return false
+        return isOtaCertMountedInUpdateEngine(certDer)
+    }
+
+    /**
+     * Merges ZTool's OTA cert with the device's original `otacerts.zip`, bind-mounts it
+     * inside `update_engine`'s mount namespace for the current boot, and arms a oneshot token.
+     *
+     * @return null on success, or a localized error message on failure.
+     */
+    fun armLocalOtaSigning(): String? {
+        val certDer = decodeStoredCertDer()
+            ?: return context.getString(R.string.tb_engine_cert_missing)
+
+        val originalTmp = File.createTempFile("otacerts_orig", ".zip", context.cacheDir)
+        val mergedTmp = File.createTempFile("otacerts_merged", ".zip", context.cacheDir)
+        try {
+            val pull = shellExecutor.executeRootScript(
+                "cat \"$SYSTEM_OTACERTS_PATH\" > \"${originalTmp.absolutePath}\"",
+                30
+            )
+            if (!pull.isSuccess) {
+                return context.getString(
+                    R.string.tb_engine_cert_mount_prepare_failed,
+                    formatShellError(pull)
+                )
+            }
+
+            try {
+                mergeOtacerts(originalTmp, mergedTmp, certDer)
+            } catch (e: Exception) {
+                android.util.Log.e(TAG, "Failed to prepare merged otacerts.zip", e)
+                return context.getString(
+                    R.string.tb_engine_cert_mount_prepare_failed,
+                    e.message ?: e.javaClass.simpleName
+                )
+            }
+
+            val mountScript = buildString {
+                append(RESOLVE_UPDATE_ENGINE_AND_NSENTER)
+                append("mkdir -p /data/ota_package || exit 1\n")
+                append("cp -f \"${mergedTmp.absolutePath}\" \"$STAGED_OTACERTS_PATH\" || exit 1\n")
+                append("chown 0:0 \"$STAGED_OTACERTS_PATH\" || exit 1\n")
+                append("chmod 0644 \"$STAGED_OTACERTS_PATH\" || exit 1\n")
+                append(
+                    "(chcon --reference=\"$SYSTEM_OTACERTS_PATH\" \"$STAGED_OTACERTS_PATH\" 2>/dev/null || " +
+                        "chcon u:object_r:system_file:s0 \"$STAGED_OTACERTS_PATH\") || exit 1\n"
+                )
+                append("if grep -q \" $SYSTEM_OTACERTS_PATH \" \"/proc/\$UE_PID/mountinfo\"; then\n")
+                append("  \$NSENTER -t \"\$UE_PID\" -m -- umount \"$SYSTEM_OTACERTS_PATH\" || true\n")
+                append("fi\n")
+                append(
+                    "\$NSENTER -t \"\$UE_PID\" -m -- mount -o bind " +
+                        "\"$STAGED_OTACERTS_PATH\" \"$SYSTEM_OTACERTS_PATH\" || exit 1\n"
+                )
+                // Toybox remount,bind,ro hits EBUSY on /data dm-block; busybox handles MS_BIND|MS_RDONLY.
+                append("set +e\n")
+                append("for bb in $BUSYBOX_CANDIDATES; do\n")
+                append("  if command -v \"\$bb\" >/dev/null 2>&1; then\n")
+                append(
+                    "    \$NSENTER -t \"\$UE_PID\" -m -- \"\$bb\" mount -o remount,ro,bind " +
+                        "\"$SYSTEM_OTACERTS_PATH\" 2>/dev/null && break\n"
+                )
+                append("  fi\n")
+                append("done\n")
+                append("exit 0\n")
+            }
+
+            val mountResult = shellExecutor.executeRootScript(mountScript, 30)
+            if (!mountResult.isSuccess || !isOtaCertMountedInUpdateEngine(certDer)) {
+                return context.getString(
+                    R.string.tb_engine_cert_mount_failed,
+                    formatShellError(mountResult)
+                )
+            }
+
+            val token = LocalOtaOneshotToken.create(currentBootCount())
+            prefsUtils.saveStringSetting(KEY_OTA_SIGN_ONESHOT_TOKEN, token)
+            return null
+        } finally {
+            originalTmp.delete()
+            mergedTmp.delete()
+        }
+    }
+
+    /**
+     * Clears the oneshot arming token, unmounts `/system/etc/security/otacerts.zip` from
+     * `update_engine` if mounted, and removes temporary staged files in `/data/ota_package`.
+     *
+     * @return null on success, or a localized error message on failure.
+     */
+    fun disarmLocalOtaSigning(): String? {
+        prefsUtils.saveStringSetting(KEY_OTA_SIGN_ONESHOT_TOKEN, "")
+
+        val unmountScript = buildString {
+            append("set -- \$(pidof update_engine)\n")
+            append("UE_PID=\"\$1\"\n")
+            append("if [ -n \"\$UE_PID\" ] && grep -q \" $SYSTEM_OTACERTS_PATH \" \"/proc/\$UE_PID/mountinfo\"; then\n")
+            append(RESOLVE_NSENTER_ONLY)
+            append("  \$NSENTER -t \"\$UE_PID\" -m -- umount \"$SYSTEM_OTACERTS_PATH\" || exit 1\n")
+            append("fi\n")
+            append("rm -f \"$STAGED_OTACERTS_PATH\" \"$STAGED_PUBKEY_PEM_PATH\" || exit 1\n")
+        }
+
+        val result = shellExecutor.executeRootScript(unmountScript, 30)
+        return if (result.isSuccess) {
+            null
+        } else {
+            context.getString(R.string.tb_engine_cert_unmount_failed, formatShellError(result))
+        }
+    }
+
+    private fun isOtaCertMountedInUpdateEngine(expectedCertDer: ByteArray): Boolean {
         val tmpOtacerts = File.createTempFile("otacerts_check", ".zip", context.cacheDir)
         return try {
-            val updateDir = "/data/adb/modules_update/$MODULE_ID"
-            val activeDir = "/data/adb/modules/$MODULE_ID"
-            val cmd = buildString {
-                append("if [ -f \"$updateDir/system/etc/security/otacerts.zip\" ] && ")
-                append("[ ! -f \"$updateDir/disable\" ] && [ ! -f \"$updateDir/remove\" ]; then ")
-                append("cat \"$updateDir/system/etc/security/otacerts.zip\" > \"${tmpOtacerts.absolutePath}\" && echo FOUND; ")
-                append("elif [ -f \"$activeDir/module.prop\" ] && ")
-                append("[ ! -f \"$activeDir/disable\" ] && [ ! -f \"$activeDir/remove\" ] && ")
-                append("[ -f \"$activeDir/system/etc/security/otacerts.zip\" ]; then ")
-                append("cat \"$activeDir/system/etc/security/otacerts.zip\" > \"${tmpOtacerts.absolutePath}\" && echo FOUND; ")
-                append("fi")
+            val verifyScript = buildString {
+                append(RESOLVE_UPDATE_ENGINE_AND_NSENTER)
+                append("grep -q \" $SYSTEM_OTACERTS_PATH \" \"/proc/\$UE_PID/mountinfo\" || exit 0\n")
+                append(
+                    "\$NSENTER -t \"\$UE_PID\" -m -- cat \"$SYSTEM_OTACERTS_PATH\" > " +
+                        "\"${tmpOtacerts.absolutePath}\" && echo MOUNTED\n"
+                )
             }
-            val result = shellExecutor.executeRootCommand(cmd, 10)
+            val result = shellExecutor.executeRootScript(verifyScript, 15)
             result.isSuccess &&
-                result.output.contains("FOUND") &&
-                OtaCertBuilder.otacertsZipMatchesCertDer(tmpOtacerts, expectedCertDer, ZTOOL_CERT_ENTRY_NAME)
+                result.output.contains("MOUNTED") &&
+                OtaCertBuilder.otacertsZipMatchesCertDer(
+                    tmpOtacerts,
+                    expectedCertDer,
+                    ZTOOL_CERT_ENTRY_NAME
+                )
         } catch (e: Exception) {
-            android.util.Log.w(TAG, "Failed to verify OTA cert module", e)
+            android.util.Log.w(TAG, "Failed to verify mounted otacerts.zip", e)
             false
         } finally {
             tmpOtacerts.delete()
         }
     }
 
-    /**
-     * Generate and install the OTA certificate trust module:
-     * 1. Read the device's original /system/etc/security/otacerts.zip as root;
-     * 2. Append the ZTool self-signed certificate (OEM certificates are preserved, adding trust on top);
-     * 3. Package as a Magisk/KSU-format module (systemless overlay of otacerts.zip);
-     * 4. Prefer `magisk --install-module`, falling back to `ksud module install` on failure.
-     * Returns null on success, otherwise the failure reason.
-     */
-    fun installOtaCertModule(): String? {
+    private fun decodeStoredCertDer(): ByteArray? {
         val certB64 = prefsUtils.loadStringSetting(KEY_OTA_CERT, "")
-        if (certB64.isEmpty()) return context.getString(R.string.tb_engine_cert_missing)
-        val certDer = try {
+        if (certB64.isBlank()) return null
+        return try {
             android.util.Base64.decode(certB64, android.util.Base64.DEFAULT)
-        } catch (e: IllegalArgumentException) {
-            return context.getString(R.string.tb_engine_cert_missing)
-        }
-
-        val moduleZip = try {
-            buildOtaCertModuleZip(certDer)
-        } catch (e: Exception) {
-            android.util.Log.e(TAG, "Failed to build otacerts module", e)
-            return context.getString(R.string.tb_engine_cert_module_build_failed, e.message)
-        }
-
-        // Prefer Magisk, fall back to KernelSU (ksud) on failure
-        val magiskResult = shellExecutor.executeRootCommand(
-            "magisk --install-module \"${moduleZip.absolutePath}\"", 120
-        )
-        if (magiskResult.isSuccess) {
-            return null
-        }
-        val ksuResult = shellExecutor.executeRootCommand(
-            "ksud module install \"${moduleZip.absolutePath}\"", 120
-        )
-        return if (ksuResult.isSuccess) {
+        } catch (_: IllegalArgumentException) {
             null
+        }
+    }
+
+    private fun currentBootCount(): Int =
+        runCatching {
+            Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
+        }.getOrDefault(0).coerceAtLeast(0)
+
+    private fun formatShellError(result: EnhancedShellExecutor.ShellResult): String {
+        val combined = listOf(result.output, result.error)
+            .filter { it.isNotBlank() }
+            .joinToString(" | ")
+            .trim()
+        return if (combined.isNotEmpty()) {
+            combined.take(400)
         } else {
-            context.getString(
-                R.string.tb_engine_cert_module_install_failed,
-                (magiskResult.output + ksuResult.output).take(400)
-            )
+            "exit=${result.exitCode}"
         }
     }
 
-    /**
-     * Build the module zip: read the device's original otacerts.zip (root cat), append the ZTool
-     * certificate entry, and place it at system/etc/security/otacerts.zip inside the module.
-     */
-    private fun buildOtaCertModuleZip(certDer: ByteArray): File {
-        val original = File.createTempFile("otacerts_orig", ".zip", context.cacheDir)
-        try {
-            val pull = shellExecutor.executeRootCommand(
-                "cat /system/etc/security/otacerts.zip > \"${original.absolutePath}\"", 30
-            )
-            if (!pull.isSuccess) {
-                throw IllegalStateException("Failed to read device otacerts.zip: ${pull.output}")
-            }
-            val moduleDir = File(context.filesDir, "ota_cert_module").apply {
-                deleteRecursively()
-                mkdirs()
-            }
-            val moduleSystemDir = File(moduleDir, "system/etc/security").apply { mkdirs() }
-            mergeOtacerts(original, File(moduleSystemDir, "otacerts.zip"), certDer)
-            writeModuleProp(moduleDir)
-            writeCustomizeSh(moduleDir)
-            val moduleZip = File(context.filesDir, "ztool_ota_cert_module.zip")
-            zipDirectory(moduleDir, moduleZip)
-            return moduleZip
-        } finally {
-            original.delete()
-        }
-    }
-
-    /** All original otacerts entries are preserved; the ZTool certificate is appended (STORED PEM entry). */
+    /** Preserves all original entries and appends the ZTool certificate as a STORED PEM entry. */
     private fun mergeOtacerts(original: File, target: File, certDer: ByteArray) {
         java.util.zip.ZipOutputStream(java.io.FileOutputStream(target)).use { zos ->
             val source = if (original.length() > 0) java.util.zip.ZipFile(original) else null
             try {
                 if (source != null) {
                     for (entry in source.entries()) {
-                        // When a previous ZTool certificate module overwrote the system otacerts.zip,
-                        // the read source already contains the old ZTool entry; skip it to avoid duplicate entry names
                         if (entry.name == ZTOOL_CERT_ENTRY_NAME) {
                             continue
                         }
@@ -248,7 +306,6 @@ class TbEngineSettingsRepository(
                         zos.closeEntry()
                     }
                 }
-                // otacerts.zip entries are PEM-encoded (matching OEM entries); update_engine parses PEM
                 val pem = buildString {
                     append("-----BEGIN CERTIFICATE-----\n")
                     android.util.Base64.encodeToString(certDer, android.util.Base64.NO_WRAP)
@@ -271,52 +328,6 @@ class TbEngineSettingsRepository(
         }
     }
 
-    private fun writeModuleProp(moduleDir: File) {
-        File(moduleDir, "module.prop").writeText(
-            """
-            id=ztool_ota_cert
-            name=ZTool OTA Local Signing Certificate
-            version=v1.0.0
-            versionCode=1
-            author=ZTool
-            description=Appends the ZTool local-signing certificate to /system/etc/security/otacerts.zip (systemless). Enables local OTA packages re-signed by ZTool to pass update_engine verification. Reboot required after install.
-            """.trimIndent() + "\n"
-        )
-    }
-
-    private fun writeCustomizeSh(moduleDir: File) {
-        File(moduleDir, "customize.sh").writeText(
-            """
-            #!/system/bin/sh
-            SKIPUNZIP=0
-            ui_print "- Overlaying /system/etc/security/otacerts.zip"
-            ui_print "- OEM certificates are preserved, ZTool cert appended"
-            ui_print "- Reboot required to take effect"
-            """.trimIndent() + "\n"
-        )
-    }
-
-    private fun zipDirectory(sourceDir: File, target: File) {
-        java.util.zip.ZipOutputStream(java.io.FileOutputStream(target)).use { zos ->
-            sourceDir.walkTopDown().filter { it.isFile }.forEach { file ->
-                val entryName = file.relativeTo(sourceDir).path.replace('\\', '/')
-                val bytes = file.readBytes()
-                val entry = java.util.zip.ZipEntry(entryName).apply {
-                    time = file.lastModified()
-                    if (entryName.endsWith(".zip")) {
-                        // Embedded zips need no further compression
-                        method = java.util.zip.ZipEntry.STORED
-                        size = bytes.size.toLong()
-                        crc = java.util.zip.CRC32().apply { update(bytes) }.value
-                    }
-                }
-                zos.putNextEntry(entry)
-                zos.write(bytes)
-                zos.closeEntry()
-            }
-        }
-    }
-
     fun loadState(): TbEngineSettingsUiState {
         return TbEngineSettingsUiState(
             disableAutoDownload = prefsUtils.loadBooleanSetting(KEY_DISABLE_AUTO_DOWNLOAD, false),
@@ -324,7 +335,7 @@ class TbEngineSettingsRepository(
             disableAppUpdate = prefsUtils.loadBooleanSetting(KEY_DISABLE_APP_UPDATE, false),
             disablePush = prefsUtils.loadBooleanSetting(KEY_DISABLE_PUSH, false),
             disableReporting = prefsUtils.loadBooleanSetting(KEY_DISABLE_REPORTING, false),
-            signLocalOta = prefsUtils.loadBooleanSetting(KEY_SIGN_LOCAL_OTA, false),
+            signLocalOta = false,
             customVersion = prefsUtils.loadStringSetting(KEY_CUSTOM_OTA_TARGET_VERSION, ""),
             customDeviceId = prefsUtils.loadStringSetting(KEY_CUSTOM_OTA_TARGET_DEVICE_ID, ""),
             currentVersion = context.getString(R.string.system_update_loading_ellipsis),
@@ -352,10 +363,6 @@ class TbEngineSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_DISABLE_REPORTING, enabled)
     }
 
-    fun saveSignLocalOta(enabled: Boolean) {
-        prefsUtils.saveBooleanSetting(KEY_SIGN_LOCAL_OTA, enabled)
-    }
-
     fun saveCustomVersion(value: String) {
         prefsUtils.saveStringSetting(KEY_CUSTOM_OTA_TARGET_VERSION, value)
     }
@@ -365,9 +372,8 @@ class TbEngineSettingsRepository(
     }
 
     /**
-     * Returns the firmware version as the OTA request sees it: the engine sends
-     * `Build.VERSION.INCREMENTAL` as `curfirmwarever`, so the disguise hint must show
-     * that value rather than `Build.DISPLAY` (DISPLAY only as a fallback).
+     * Returns `Build.VERSION.INCREMENTAL` (`curfirmwarever` sent by tbengine),
+     * falling back to `Build.DISPLAY`.
      */
     fun loadCurrentDeviceInfo(): TbEngineCurrentDeviceInfo {
         val version = Build.VERSION.INCREMENTAL?.takeIf { it.isNotEmpty() }
@@ -405,17 +411,34 @@ class TbEngineSettingsRepository(
     companion object {
         private const val TAG = "TbEngineSettings"
         private const val ZTOOL_CERT_ENTRY_NAME = "ztool_ota.x509.pem"
-        const val MODULE_ID = "ztool_ota_cert"
+        private const val SYSTEM_OTACERTS_PATH = "/system/etc/security/otacerts.zip"
+        private const val STAGED_OTACERTS_PATH = "/data/ota_package/ztool_otacerts.zip"
+        private const val STAGED_PUBKEY_PEM_PATH = "/data/ota_package/ztool_ota_pub.pem"
+        private const val BUSYBOX_CANDIDATES =
+            "/data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox busybox"
+        private const val RESOLVE_NSENTER_ONLY =
+            "NSENTER=\$(command -v nsenter 2>/dev/null)\n" +
+                "if [ -z \"\$NSENTER\" ]; then\n" +
+                "  for bb in $BUSYBOX_CANDIDATES; do\n" +
+                "    if command -v \"\$bb\" >/dev/null 2>&1; then NSENTER=\"\$bb nsenter\"; break; fi\n" +
+                "  done\n" +
+                "fi\n" +
+                "[ -n \"\$NSENTER\" ] || { echo NO_NSENTER; exit 1; }\n"
+        private const val RESOLVE_UPDATE_ENGINE_AND_NSENTER =
+            "set -- \$(pidof update_engine)\n" +
+                "UE_PID=\"\$1\"\n" +
+                "[ -n \"\$UE_PID\" ] || { echo NO_UPDATE_ENGINE; exit 1; }\n" +
+                RESOLVE_NSENTER_ONLY
         private val KEY_CUSTOM_OTA_PARAMETERS = PreferenceKeys.CUSTOM_OTA_PARAMETERS.name
         private val KEY_OTA_PRIVATE_KEY = PreferenceKeys.TB_ENGINE_OTA_PRIVATE_KEY.name
         private val KEY_OTA_PUBLIC_KEY = PreferenceKeys.TB_ENGINE_OTA_PUBLIC_KEY.name
         private val KEY_OTA_CERT = PreferenceKeys.TB_ENGINE_OTA_CERT.name
+        private val KEY_OTA_SIGN_ONESHOT_TOKEN = PreferenceKeys.TB_ENGINE_OTA_SIGN_ONESHOT_TOKEN.name
         private val KEY_DISABLE_AUTO_DOWNLOAD = PreferenceKeys.DISABLE_TB_ENGINE_AUTO_DOWNLOAD.name
         private val KEY_DISABLE_AUTO_INSTALL = PreferenceKeys.DISABLE_TB_ENGINE_AUTO_INSTALL.name
         private val KEY_DISABLE_APP_UPDATE = PreferenceKeys.DISABLE_TB_ENGINE_APP_UPDATE.name
         private val KEY_DISABLE_PUSH = PreferenceKeys.DISABLE_TB_ENGINE_PUSH.name
         private val KEY_DISABLE_REPORTING = PreferenceKeys.DISABLE_TB_ENGINE_REPORTING.name
-        private val KEY_SIGN_LOCAL_OTA = PreferenceKeys.SIGN_TB_ENGINE_LOCAL_OTA.name
         private val KEY_CUSTOM_OTA_TARGET_VERSION = PreferenceKeys.CUSTOM_OTA_TARGET_VERSION_NAME.name
         private val KEY_CUSTOM_OTA_TARGET_DEVICE_ID = PreferenceKeys.CUSTOM_OTA_TARGET_DEVICE_ID.name
     }

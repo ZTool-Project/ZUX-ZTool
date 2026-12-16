@@ -19,6 +19,7 @@ class ConfigBackupFilterTest {
             PreferenceKeys.TB_ENGINE_OTA_PRIVATE_KEY.name to "priv-b64",
             PreferenceKeys.TB_ENGINE_OTA_PUBLIC_KEY.name to "pub-b64",
             PreferenceKeys.TB_ENGINE_OTA_CERT.name to "cert-b64",
+            PreferenceKeys.TB_ENGINE_OTA_SIGN_ONESHOT_TOKEN.name to "42:nonce-1",
             PreferenceKeys.IS_CONFIG_UPGRADED.name to true,
             PreferenceKeys.FIX_SOC_TEMP_ZONE_INDEX_HINT.name to 12,
             "module_enabled_${PreferenceKeys.TB_ENGINE_OTA_PRIVATE_KEY.name}" to "legacy-priv",
@@ -38,6 +39,7 @@ class ConfigBackupFilterTest {
         assertEquals(expected, exported)
         assertEquals(expected, imported)
         assertFalse(exported.containsKey(PreferenceKeys.TB_ENGINE_OTA_CERT.name))
+        assertFalse(exported.containsKey(PreferenceKeys.TB_ENGINE_OTA_SIGN_ONESHOT_TOKEN.name))
     }
 
     @Test

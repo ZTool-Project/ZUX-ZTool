@@ -3,12 +3,14 @@ package com.qimian233.ztool.hook.modules.tbengine
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Environment
+import android.provider.Settings
 import android.system.Os
 import android.util.Base64
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import com.qimian233.ztool.hook.modules.ota.LocalOtaSafContract
+import com.qimian233.ztool.utils.LocalOtaOneshotToken
 import com.qimian233.ztool.utils.OtaCertBuilder
 import io.github.libxposed.api.XposedModuleInterface
 import java.io.File
@@ -17,10 +19,12 @@ import java.security.PrivateKey
 import java.security.PublicKey
 import java.security.spec.PKCS8EncodedKeySpec
 import java.security.spec.X509EncodedKeySpec
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Re-signs local `/sdcard/ota.zip` packages inside tbengine before install.
- * Injects `public_key` into `UpdateEngine.applyPayload` when enabled.
+ * Re-signs local OTA archives inside `tbengine` once per armed oneshot token
+ * and injects `public_key` for that single `UpdateEngine.applyPayload` call.
  */
 @SuppressLint("PrivateApi")
 class SignTbEngineLocalOta : AppHookModule() {
@@ -29,39 +33,54 @@ class SignTbEngineLocalOta : AppHookModule() {
 
     override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.TB_ENGINE.packageName)
 
+    /**
+     * Always install the lightweight hooks in persistent `tbengine` so a live
+     * oneshot token in `remotePreferences` takes effect without restarting `tbengine`.
+     */
+    override fun isEnabled(): Boolean = true
+
+    private val consumedTokenCache = AtomicReference<String?>(null)
+    private val pendingApplyPayloadPubKey = AtomicBoolean(false)
+
     companion object {
         private const val PUBLIC_KEY_PROPERTY = "public_key"
         private const val PUBLIC_KEY_PEM_PATH = "/data/ota_package/ztool_ota_pub.pem"
         private const val SYSTEM_OTACERTS_PATH = "/system/etc/security/otacerts.zip"
-        private const val ZTOOL_CERT_ENTRY_NAME = "ztool_ota.x509.pem"
         private const val OTA_PACKAGE_MANAGER_CLASS = "com.lenovo.tbengine.core.otapackage.OtaPackageManager"
         private const val OTA_PACKAGE_INFO_CLASS = "com.lenovo.tbengine.core.otapackage.OtaPackageInfo"
+        private const val PREF_SIGN_STATE = "ztool_local_ota_sign_state"
+        private const val KEY_LAST_CONSUMED_TOKEN = "last_consumed_oneshot_token"
     }
 
     @Throws(Throwable::class)
     override fun handleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
         val classLoader = param.defaultClassLoader
 
-        // 1. Intercept the local install workflow: re-sign before the copy
+        // 1. Intercept the local install workflow: re-sign only when an armed oneshot token exists
         try {
             val swfAbInstallingClass = classLoader.loadClass(
                 "com.lenovo.tbengine.core.services.SwfABInstalling"
             )
             val doMyPrimaryJob = findMethod(swfAbInstallingClass, "doMyPrimaryJob")
             hookWithId(doMyPrimaryJob, "tbengine_local_ota_sign") { chain ->
-                if (isEnabled()) {
-                    try {
-                        val instance = chain.thisObject
-                        val context = extractContext(instance)
-                        if (context != null && instance != null) {
-                            interceptLocalInstall(context, swfAbInstallingClass, instance, classLoader)
-                        } else {
-                            logger.warn("Unable to resolve Context from SwfABInstalling instance")
+                try {
+                    val instance = chain.thisObject
+                    val context = extractContext(instance)
+                    if (context != null && instance != null) {
+                        val activeToken = readActiveOneshotToken(context)
+                        if (activeToken != null) {
+                            interceptLocalInstall(
+                                context,
+                                swfAbInstallingClass,
+                                instance,
+                                classLoader,
+                                activeToken
+                            )
                         }
-                    } catch (t: Throwable) {
-                        // Never throw into the host: tbengine has a crash-based self-fuse
-                        logger.error("Local OTA sign interception failed", t)
                     }
+                } catch (t: Throwable) {
+                    // Never throw into the host: tbengine has a crash-based self-fuse
+                    logger.error("Local OTA sign interception failed", t)
                 }
                 chain.proceed()
             }
@@ -70,7 +89,7 @@ class SignTbEngineLocalOta : AppHookModule() {
             logger.error("Failed to hook SwfABInstalling.doMyPrimaryJob", t)
         }
 
-        // 2. UpdateEngine.applyPayload: inject the public_key property
+        // 2. UpdateEngine.applyPayload: inject public_key only for the armed session
         try {
             val updateEngineClass = classLoader.loadClass("android.os.UpdateEngine")
             val applyPayload = findMethod(
@@ -79,7 +98,7 @@ class SignTbEngineLocalOta : AppHookModule() {
                 Long::class.javaPrimitiveType, Array<String>::class.java
             )
             hookWithId(applyPayload, "tbengine_apply_payload_pubkey") { chain ->
-                if (isEnabled()) {
+                if (pendingApplyPayloadPubKey.compareAndSet(true, false)) {
                     val args = chain.args.toMutableList()
                     @Suppress("UNCHECKED_CAST")
                     val props = (args[3] as? Array<String>)?.toMutableList() ?: mutableListOf()
@@ -99,6 +118,34 @@ class SignTbEngineLocalOta : AppHookModule() {
         }
     }
 
+    private fun readActiveOneshotToken(context: Context): String? {
+        val token = runCatching {
+            remotePreferences.getString(PreferenceKeys.TB_ENGINE_OTA_SIGN_ONESHOT_TOKEN.name, "")
+        }.getOrNull().orEmpty()
+        if (token.isBlank()) return null
+
+        val bootCount = runCatching {
+            Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+        }.getOrDefault(-1)
+        var lastConsumed = consumedTokenCache.get()
+        if (lastConsumed == null) {
+            lastConsumed = context.getSharedPreferences(PREF_SIGN_STATE, Context.MODE_PRIVATE)
+                .getString(KEY_LAST_CONSUMED_TOKEN, null)
+            if (lastConsumed != null) {
+                consumedTokenCache.compareAndSet(null, lastConsumed)
+            }
+        }
+        return token.takeIf { LocalOtaOneshotToken.isArmedForBoot(it, bootCount, lastConsumed) }
+    }
+
+    private fun markTokenConsumed(context: Context, token: String) {
+        consumedTokenCache.set(token)
+        context.getSharedPreferences(PREF_SIGN_STATE, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_LAST_CONSUMED_TOKEN, token)
+            .commit()
+    }
+
     private fun extractContext(thisObject: Any?): Context? {
         if (thisObject == null) return null
         return try {
@@ -114,7 +161,8 @@ class SignTbEngineLocalOta : AppHookModule() {
         context: Context,
         swfAbInstallingClass: Class<*>,
         instance: Any,
-        classLoader: ClassLoader
+        classLoader: ClassLoader,
+        activeToken: String
     ) {
         val isActiveSession = try {
             val done = findField(swfAbInstallingClass, "mDone").getBoolean(instance)
@@ -124,15 +172,15 @@ class SignTbEngineLocalOta : AppHookModule() {
             false
         }
         if (isActiveSession) {
-            logger.debug("Active UpdateEngine session detected; skipping re-sign")
+            logger.debug("Active UpdateEngine session detected; skipping re-sign without consuming token")
             return
         }
 
         val targetZip = resolveLocalInstallZip(context, classLoader) ?: return
         val isStagedPackage = targetZip.absolutePath == LocalOtaSafContract.STAGED_LOCAL_OTA_PATH
-        logger.info("Local install flow detected: $targetZip")
+        logger.info("Local install flow detected (oneshot armed): $targetZip")
         ensurePublicKeyPem()
-        verifySystemOtacertsTrust()
+        logLocalOtacertsVisibility()
 
         val privateKey = loadSigningKey() ?: run {
             logger.warn("Signing not performed; original package will be used as-is")
@@ -157,12 +205,19 @@ class SignTbEngineLocalOta : AppHookModule() {
                 if (isStagedPackage) {
                     restoreStagedFilePermissions(targetZip)
                 }
-                logger.info("OTA package signed, original flow will continue with the signed package")
+                markTokenConsumed(context, activeToken)
+                pendingApplyPayloadPubKey.set(true)
+                logger.info("OTA package signed and oneshot token consumed")
             }
-            OtaPayloadSigner.SignOutcome.ALREADY_SIGNED ->
-                logger.info("OTA package already signed by ZTool, skipping re-sign")
-            OtaPayloadSigner.SignOutcome.FAILED ->
-                logger.warn("Signing not performed; original package will be used as-is")
+            OtaPayloadSigner.SignOutcome.ALREADY_SIGNED -> {
+                markTokenConsumed(context, activeToken)
+                pendingApplyPayloadPubKey.set(true)
+                logger.info("OTA package already signed by ZTool; oneshot token consumed")
+            }
+            OtaPayloadSigner.SignOutcome.FAILED -> {
+                pendingApplyPayloadPubKey.set(false)
+                logger.warn("Signing failed; oneshot token retained and original package left as-is")
+            }
         }
     }
 
@@ -238,28 +293,21 @@ class SignTbEngineLocalOta : AppHookModule() {
         }
     }
 
-    private fun verifySystemOtacertsTrust() {
+    private fun logLocalOtacertsVisibility() {
         try {
             val pubKeyDer = loadPublicKey()?.encoded ?: return
             val expectedFp = OtaCertBuilder.sha256Hex(pubKeyDer).take(16)
             val otacerts = File(SYSTEM_OTACERTS_PATH)
             if (OtaCertBuilder.otacertsZipContainsPublicKey(otacerts, pubKeyDer)) {
-                logger.info("Verified ZTool key ($expectedFp...) is present in $SYSTEM_OTACERTS_PATH")
+                logger.info("ZTool key ($expectedFp...) visible in $SYSTEM_OTACERTS_PATH")
             } else {
-                val installedPubKeyDer = OtaCertBuilder.readOtacertsEntryPublicKeyDer(
-                    otacerts,
-                    ZTOOL_CERT_ENTRY_NAME
-                )
-                val installedFp = installedPubKeyDer?.let { OtaCertBuilder.sha256Hex(it).take(16) }
-                    ?: "absent"
-                logger.warn(
-                    "ZTool key ($expectedFp...) is NOT trusted by $SYSTEM_OTACERTS_PATH " +
-                        "(mounted $ZTOOL_CERT_ENTRY_NAME=$installedFp); " +
-                        "install/reinstall the certificate module and reboot"
+                logger.debug(
+                    "ZTool key ($expectedFp...) is not in tbengine's $SYSTEM_OTACERTS_PATH view " +
+                        "(isolated update_engine namespace mounts are not exposed to app processes)"
                 )
             }
         } catch (t: Throwable) {
-            logger.warn("Failed to check $SYSTEM_OTACERTS_PATH: ${t.message}")
+            logger.debug("Skipped $SYSTEM_OTACERTS_PATH check: ${t.message}")
         }
     }
 
