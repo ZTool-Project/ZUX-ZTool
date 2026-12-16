@@ -33,6 +33,10 @@ class LauncherBigFolderSettingsRepository(
                 KEY_BIG_FOLDER_EXTERNAL_TITLE,
                 PreferenceKeys.LAUNCHER_BIG_FOLDER_EXTERNAL_TITLE.default
             ),
+            bigFolderDisableBackground = prefsUtils.loadBooleanSetting(
+                KEY_BIG_FOLDER_DISABLE_BACKGROUND,
+                PreferenceKeys.LAUNCHER_BIG_FOLDER_DISABLE_BACKGROUND.default
+            ),
             bigFolderBlurGuard = prefsUtils.loadBooleanSetting(KEY_LAUNCHER_BIG_FOLDER_BLUR_GUARD, true),
         )
     }
@@ -57,6 +61,10 @@ class LauncherBigFolderSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_BIG_FOLDER_EXTERNAL_TITLE, enabled)
     }
 
+    fun saveBigFolderDisableBackground(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BIG_FOLDER_DISABLE_BACKGROUND, enabled)
+    }
+
     fun saveBigFolderBlurGuard(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_BIG_FOLDER_BLUR_GUARD, enabled)
     }
@@ -73,6 +81,8 @@ class LauncherBigFolderSettingsRepository(
         val KEY_BIG_FOLDER_STRIP_STYLE = PreferenceKeys.LAUNCHER_BIG_FOLDER_STRIP_STYLE.name
         val KEY_BIG_FOLDER_WIDE_STYLE = PreferenceKeys.LAUNCHER_BIG_FOLDER_WIDE_STYLE.name
         val KEY_BIG_FOLDER_EXTERNAL_TITLE = PreferenceKeys.LAUNCHER_BIG_FOLDER_EXTERNAL_TITLE.name
+        val KEY_BIG_FOLDER_DISABLE_BACKGROUND =
+            PreferenceKeys.LAUNCHER_BIG_FOLDER_DISABLE_BACKGROUND.name
         val KEY_LAUNCHER_BIG_FOLDER_BLUR_GUARD = PreferenceKeys.LAUNCHER_BIG_FOLDER_BLUR_GUARD.name
     }
 }

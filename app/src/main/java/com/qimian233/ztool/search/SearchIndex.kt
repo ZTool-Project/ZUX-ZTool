@@ -2299,6 +2299,11 @@ object SearchIndex {
             summaryRes = R.string.launcher_big_folder_external_title_summary
         ),
         launcherBigFolder.item(
+            id = "launcher_big_folder_disable_background",
+            titleRes = R.string.launcher_big_folder_disable_background_title,
+            summaryRes = R.string.launcher_big_folder_disable_background_summary
+        ),
+        launcherBigFolder.item(
             id = "launcher_big_folder_blur_guard",
             titleRes = R.string.launcher_big_folder_blur_guard_title,
             summaryRes = R.string.launcher_big_folder_blur_guard_summary

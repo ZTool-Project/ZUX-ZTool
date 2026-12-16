@@ -86,6 +86,7 @@ fun LauncherBigFolderSettingsRoute(
             onBigFolderStripStyleChanged = viewModel::setBigFolderStripStyle,
             onBigFolderWideStyleChanged = viewModel::setBigFolderWideStyle,
             onBigFolderExternalTitleChanged = viewModel::setBigFolderExternalTitle,
+            onBigFolderDisableBackgroundChanged = viewModel::setBigFolderDisableBackground,
             onBigFolderBlurGuardChanged = viewModel::setBigFolderBlurGuard,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -126,6 +127,7 @@ private fun LauncherBigFolderSettingsScreen(
     onBigFolderStripStyleChanged: (Boolean) -> Unit,
     onBigFolderWideStyleChanged: (Boolean) -> Unit,
     onBigFolderExternalTitleChanged: (Boolean) -> Unit,
+    onBigFolderDisableBackgroundChanged: (Boolean) -> Unit,
     onBigFolderBlurGuardChanged: (Boolean) -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry,
@@ -173,6 +175,7 @@ private fun LauncherBigFolderSettingsScreen(
                         onBigFolderStripStyleChanged = onBigFolderStripStyleChanged,
                         onBigFolderWideStyleChanged = onBigFolderWideStyleChanged,
                         onBigFolderExternalTitleChanged = onBigFolderExternalTitleChanged,
+                        onBigFolderDisableBackgroundChanged = onBigFolderDisableBackgroundChanged,
                         onBigFolderBlurGuardChanged = onBigFolderBlurGuardChanged,
                     ),
                     bottomPadding = 96.dp,
@@ -191,6 +194,7 @@ private fun launcherBigFolderSettingsSections(
     onBigFolderStripStyleChanged: (Boolean) -> Unit,
     onBigFolderWideStyleChanged: (Boolean) -> Unit,
     onBigFolderExternalTitleChanged: (Boolean) -> Unit,
+    onBigFolderDisableBackgroundChanged: (Boolean) -> Unit,
     onBigFolderBlurGuardChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
     val items = buildList {
@@ -239,6 +243,15 @@ private fun launcherBigFolderSettingsSections(
                 checked = state.bigFolderExternalTitle,
                 onCheckedChange = onBigFolderExternalTitleChanged,
                 key = "launcher_big_folder_external_title"
+            )
+        )
+        add(
+            SettingItem.Switch(
+                title = stringResource(R.string.launcher_big_folder_disable_background_title),
+                summary = stringResource(R.string.launcher_big_folder_disable_background_summary),
+                checked = state.bigFolderDisableBackground,
+                onCheckedChange = onBigFolderDisableBackgroundChanged,
+                key = "launcher_big_folder_disable_background"
             )
         )
         add(

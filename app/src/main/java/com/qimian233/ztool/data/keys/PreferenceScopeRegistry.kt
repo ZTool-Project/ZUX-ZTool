@@ -466,6 +466,7 @@ object PreferenceScopeRegistry {
             PreferenceKeys.LAUNCHER_BIG_FOLDER_STRIP_STYLE,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_WIDE_STYLE,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_EXTERNAL_TITLE,
+            PreferenceKeys.LAUNCHER_BIG_FOLDER_DISABLE_BACKGROUND,
             PreferenceKeys.LAUNCHER_BIG_FOLDER_BLUR_GUARD,
             PreferenceKeys.LAUNCHER_APP_ICON_UNMASK,
             PreferenceKeys.LAUNCHER_APP_ICON_UNMASK_DYNAMIC,

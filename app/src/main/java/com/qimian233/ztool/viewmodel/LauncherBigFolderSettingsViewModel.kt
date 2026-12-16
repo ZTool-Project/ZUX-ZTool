@@ -53,6 +53,11 @@ class LauncherBigFolderSettingsViewModel(
         repository.saveBigFolderExternalTitle(enabled)
     }
 
+    fun setBigFolderDisableBackground(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(bigFolderDisableBackground = enabled)
+        repository.saveBigFolderDisableBackground(enabled)
+    }
+
     fun setBigFolderBlurGuard(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(bigFolderBlurGuard = enabled)
         repository.saveBigFolderBlurGuard(enabled)
@@ -126,6 +131,7 @@ data class LauncherBigFolderSettingsUiState(
     val bigFolderStripStyle: Boolean = false,
     val bigFolderWideStyle: Boolean = false,
     val bigFolderExternalTitle: Boolean = false,
+    val bigFolderDisableBackground: Boolean = false,
     /** Host big-folder blur crash guard; on by default (key launcher_big_folder_blur_guard). */
     val bigFolderBlurGuard: Boolean = true,
     val restartState: ScopeRestartUiState = ScopeRestartUiState(),

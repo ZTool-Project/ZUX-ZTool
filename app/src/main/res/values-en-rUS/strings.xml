@@ -897,6 +897,8 @@
     <string name="launcher_big_folder_wide_style_summary">Match 2x2 height with a 3x4 grid; stacks last slot at 13+ apps.</string>
     <string name="launcher_big_folder_external_title_title">Change big folder title position</string>
     <string name="launcher_big_folder_external_title_summary">Move collapsed big folder titles outside beneath the folder background</string>
+    <string name="launcher_big_folder_disable_background_title">Disable big folder background</string>
+    <string name="launcher_big_folder_disable_background_summary">Removes only the collapsed big folder plate, border, and blur background while keeping icons and touch bounds</string>
     <string name="launcher_big_folder_blur_guard_title">Big folder blur crash guard</string>
     <string name="launcher_big_folder_blur_guard_summary">Works around a launcher defect: long-pressing a big folder crashes when dynamic blur is on</string>
     <string name="launcher_app_icon_unmask_title">Remove desktop icon mask</string>
