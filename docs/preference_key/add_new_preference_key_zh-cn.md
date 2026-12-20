@@ -7,7 +7,9 @@
 所有 Hook 和应用设置共用同一个 SharedPreferences 文件 `xposed_module_config`。偏好键的**名称**、**数据类型**、**默认值**现在统一在单一可信源中定义：
 
 ```text
-app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt           ← 所有键的权威定义
+app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeyTypes.kt       ← 共享类型化键原语（Bool/Int/Long/Float/StringKey）
+app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt           ← xposed_module_config 所有键的权威定义
+app/src/main/java/com/qimian233/ztool/data/keys/ThemePreferenceKeys.kt      ← ztool_ui_theme_preferences 本地主题键的权威定义
 app/src/main/java/com/qimian233/ztool/data/keys/PreferenceScopeRegistry.kt  ← 键到重启作用域的纯函数规则映射
 app/src/main/java/com/qimian233/ztool/utils/ModulePreferencesUtils.kt       ← 应用侧读写工具
 app/src/main/java/com/qimian233/ztool/utils/DirtyScopeStore.kt              ← 全局脏作用域状态存储
@@ -15,14 +17,17 @@ app/src/main/java/com/qimian233/ztool/utils/DirtyScopeStore.kt              ← 
 
 ### 数据类
 
-`PreferenceKeys.kt` 中定义了四种类型化键：
+`PreferenceKeyTypes.kt` 中定义了 `PreferenceKey<T>` 及其五种类型化键：
 
 | 类型      | Kotlin 类                   | 示例                                                 |
 |---------|----------------------------|----------------------------------------------------|
 | Boolean | `BoolKey(name, default)`   | `BoolKey("disable_force_stop", false)`             |
 | Int     | `IntKey(name, default)`    | `IntKey("CustomLauncherRow", 4)`                   |
+| Long    | `LongKey(name, default)`   | `LongKey("manual_seed_color", 0xFF1D5FA8L)`        |
 | Float   | `FloatKey(name, default)`  | `FloatKey("Custom_StatusBarClockTextSize", 16.0f)` |
 | String  | `StringKey(name, default)` | `StringKey("ForceStopWhiteList", "")`              |
+
+应用 UI 主题设置存放在独立的本地文件 `ztool_ui_theme_preferences`（不同步到 LSPosed `RemotePreferences`，不参与作用域标脏），其键定义在独立的 `ThemePreferenceKeys.kt` 中，由 `ThemePreferencesRepository` 与 `PreferenceEditorRepository` 共同消费。
 
 每个键同时作为 `PreferenceKeys` object 的 `val` 常量暴露，在 Kotlin 中通过 `PreferenceKeys.CONSTANT_NAME.name` 访问。
 
@@ -213,7 +218,9 @@ class NewFeatureHook : AppHookModule() {
 
 | 文件                                | 作用                                                     |
 |-----------------------------------|--------------------------------------------------------|
-| `data/keys/PreferenceKeys.kt`           | 所有键的单一可信源，按类型分列表                                         |
+| `data/keys/PreferenceKeyTypes.kt`       | 共享 `PreferenceKey<T>` 及各类型键数据类                                    |
+| `data/keys/PreferenceKeys.kt`           | `xposed_module_config` 所有键的单一可信源，按类型分列表                        |
+| `data/keys/ThemePreferenceKeys.kt`      | `ztool_ui_theme_preferences` 本地主题键的单一可信源                           |
 | `data/keys/PreferenceScopeRegistry.kt`  | 所有键到重启 `ScopeRule` 的集中映射（零 I/O）                          |
 | `utils/ModulePreferencesUtils.kt`       | 应用侧 SharedPreferences 读写工具                               |
 | `utils/DirtyScopeStore.kt`              | 进程级全局脏作用域状态存储，由写入引擎自动标脏并由 `ScopeUtils` 清脏         |

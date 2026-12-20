@@ -3,114 +3,152 @@ package com.qimian233.ztool.data.theme
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.core.content.edit
 import com.google.gson.Gson
+import com.qimian233.ztool.data.keys.BoolKey
+import com.qimian233.ztool.data.keys.LongKey
+import com.qimian233.ztool.data.keys.StringKey
+import com.qimian233.ztool.data.keys.ThemePreferenceKeys
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.MaterialColorSpec
 import com.qimian233.ztool.ui.theme.MaterialPalette
 import com.qimian233.ztool.ui.theme.ThemeMode
 import com.qimian233.ztool.ui.theme.ZToolThemeSettings
-import androidx.core.content.edit
 import java.io.File
 import kotlin.enums.enumEntries
 
-class ThemePreferencesRepository(
-    context: Context
+/** Persistence repository for app-local UI theme settings (`ztool_ui_theme_preferences`). */
+class ThemePreferencesRepository internal constructor(
+    private val prefs: SharedPreferences,
+    private val easterEggPrefs: SharedPreferences,
+    private val deleteBackingFile: () -> Unit
 ) {
-    private val appContext: Context = context.applicationContext
-    private val prefs = appContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-    private val easterEggPrefs = appContext.getSharedPreferences(PREF_EASTER_EGG_NAME, Context.MODE_PRIVATE)
+    constructor(context: Context) : this(
+        prefs = context.applicationContext.getSharedPreferences(
+            ThemePreferenceKeys.PREF_NAME,
+            Context.MODE_PRIVATE
+        ),
+        easterEggPrefs = context.applicationContext.getSharedPreferences(
+            PREF_EASTER_EGG_NAME,
+            Context.MODE_PRIVATE
+        ),
+        deleteBackingFile = {
+            val appContext = context.applicationContext
+            val prefsFile = File(
+                appContext.filesDir.parentFile,
+                "shared_prefs/${ThemePreferenceKeys.PREF_NAME}.xml"
+            )
+            if (prefsFile.exists()) {
+                Log.d(TAG, "Deleted theme prefs file: ${prefsFile.delete()}")
+            }
+        }
+    )
 
     fun loadSettings(): ZToolThemeSettings {
-        val legacyPaletteMode = prefs.getString(KEY_MATERIAL_PALETTE_MODE, null)
+        val legacyPaletteMode = runCatching {
+            prefs.getString(ThemePreferenceKeys.MATERIAL_PALETTE_MODE.name, null)
+        }.getOrNull()
         return ZToolThemeSettings(
-            frontendStyle = prefs.getEnum(KEY_FRONTEND_STYLE, FrontendStyle.Material3Expressive),
-            themeMode = prefs.getEnum(KEY_THEME_MODE, ThemeMode.FollowSystem),
+            frontendStyle = prefs.getEnum(
+                ThemePreferenceKeys.FRONTEND_STYLE,
+                FrontendStyle.Material3Expressive
+            ),
+            themeMode = prefs.getEnum(
+                ThemePreferenceKeys.THEME_MODE,
+                ThemeMode.FollowSystem
+            ),
             materialColorSpec = prefs.getEnum(
-                KEY_MATERIAL_COLOR_SPEC,
+                ThemePreferenceKeys.MATERIAL_COLOR_SPEC,
                 legacyColorSpec(legacyPaletteMode)
             ),
             materialPalette = prefs.getEnum(
-                KEY_MATERIAL_PALETTE,
+                ThemePreferenceKeys.MATERIAL_PALETTE,
                 legacyPalette(legacyPaletteMode)
             ),
-            dynamicColorEnabled = prefs.getBoolean(KEY_DYNAMIC_COLOR_ENABLED, false),
-            amoledBlackEnabled = prefs.getBoolean(KEY_AMOLED_BLACK_ENABLED, false),
-            useAlternativeIcon = prefs.getBoolean(KEY_USE_ALTERNATIVE_ICON, false),
-            predictiveBackGestureEnabled = prefs.getBoolean(KEY_PREDICTIVE_BACK_GESTURE_ENABLED, true),
-            manualColorEnabled = prefs.getBoolean(KEY_MANUAL_COLOR_ENABLED, false),
-            manualSeedColor = prefs.getLong(
-                KEY_MANUAL_SEED_COLOR,
-                ZToolThemeSettings.DEFAULT_MANUAL_SEED_COLOR
-            ),
-            enableFloatingBottomBar = prefs.getBoolean(KEY_ENABLE_FLOATING_BOTTOM_BAR, false),
-            enableFloatingBottomBarBlur = prefs.getBoolean(KEY_ENABLE_FLOATING_BOTTOM_BAR_BLUR, false)
+            dynamicColorEnabled = prefs.get(ThemePreferenceKeys.DYNAMIC_COLOR_ENABLED),
+            amoledBlackEnabled = prefs.get(ThemePreferenceKeys.AMOLED_BLACK_ENABLED),
+            useAlternativeIcon = prefs.get(ThemePreferenceKeys.USE_ALTERNATIVE_ICON),
+            predictiveBackGestureEnabled = prefs.get(ThemePreferenceKeys.PREDICTIVE_BACK_GESTURE_ENABLED),
+            manualColorEnabled = prefs.get(ThemePreferenceKeys.MANUAL_COLOR_ENABLED),
+            manualSeedColor = prefs.get(ThemePreferenceKeys.MANUAL_SEED_COLOR),
+            enableFloatingBottomBar = prefs.get(ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR),
+            enableFloatingBottomBarBlur = prefs.get(ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR_BLUR)
         )
     }
 
     @Suppress("unused")
     fun saveSettings(settings: ZToolThemeSettings) {
         prefs.edit {
-            putString(KEY_FRONTEND_STYLE, settings.frontendStyle.name)
-                .putString(KEY_THEME_MODE, settings.themeMode.name)
-                .putString(KEY_MATERIAL_COLOR_SPEC, settings.materialColorSpec.name)
-                .putString(KEY_MATERIAL_PALETTE, settings.materialPalette.name)
-                .putBoolean(KEY_DYNAMIC_COLOR_ENABLED, settings.dynamicColorEnabled)
-                .putBoolean(KEY_AMOLED_BLACK_ENABLED, settings.amoledBlackEnabled)
-                .putBoolean(KEY_USE_ALTERNATIVE_ICON, settings.useAlternativeIcon)
-                .putBoolean(KEY_PREDICTIVE_BACK_GESTURE_ENABLED, settings.predictiveBackGestureEnabled)
-                .putBoolean(KEY_MANUAL_COLOR_ENABLED, settings.manualColorEnabled)
-                .putLong(KEY_MANUAL_SEED_COLOR, settings.manualSeedColor)
-                .putBoolean(KEY_ENABLE_FLOATING_BOTTOM_BAR, settings.enableFloatingBottomBar)
-                .putBoolean(KEY_ENABLE_FLOATING_BOTTOM_BAR_BLUR, settings.enableFloatingBottomBarBlur)
+            putString(ThemePreferenceKeys.FRONTEND_STYLE.name, settings.frontendStyle.name)
+                .putString(ThemePreferenceKeys.THEME_MODE.name, settings.themeMode.name)
+                .putString(ThemePreferenceKeys.MATERIAL_COLOR_SPEC.name, settings.materialColorSpec.name)
+                .putString(ThemePreferenceKeys.MATERIAL_PALETTE.name, settings.materialPalette.name)
+                .putBoolean(ThemePreferenceKeys.DYNAMIC_COLOR_ENABLED.name, settings.dynamicColorEnabled)
+                .putBoolean(ThemePreferenceKeys.AMOLED_BLACK_ENABLED.name, settings.amoledBlackEnabled)
+                .putBoolean(ThemePreferenceKeys.USE_ALTERNATIVE_ICON.name, settings.useAlternativeIcon)
+                .putBoolean(
+                    ThemePreferenceKeys.PREDICTIVE_BACK_GESTURE_ENABLED.name,
+                    settings.predictiveBackGestureEnabled
+                )
+                .putBoolean(ThemePreferenceKeys.MANUAL_COLOR_ENABLED.name, settings.manualColorEnabled)
+                .putLong(ThemePreferenceKeys.MANUAL_SEED_COLOR.name, settings.manualSeedColor)
+                .putBoolean(
+                    ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR.name,
+                    settings.enableFloatingBottomBar
+                )
+                .putBoolean(
+                    ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR_BLUR.name,
+                    settings.enableFloatingBottomBarBlur
+                )
         }
     }
 
     fun saveFrontendStyle(style: FrontendStyle) {
-        prefs.edit { putString(KEY_FRONTEND_STYLE, style.name) }
+        prefs.edit { putString(ThemePreferenceKeys.FRONTEND_STYLE.name, style.name) }
     }
 
     fun saveThemeMode(mode: ThemeMode) {
-        prefs.edit { putString(KEY_THEME_MODE, mode.name) }
+        prefs.edit { putString(ThemePreferenceKeys.THEME_MODE.name, mode.name) }
     }
 
     fun saveMaterialColorSpec(spec: MaterialColorSpec) {
-        prefs.edit { putString(KEY_MATERIAL_COLOR_SPEC, spec.name) }
+        prefs.edit { putString(ThemePreferenceKeys.MATERIAL_COLOR_SPEC.name, spec.name) }
     }
 
     fun saveMaterialPalette(palette: MaterialPalette) {
-        prefs.edit { putString(KEY_MATERIAL_PALETTE, palette.name) }
+        prefs.edit { putString(ThemePreferenceKeys.MATERIAL_PALETTE.name, palette.name) }
     }
 
     fun saveDynamicColorEnabled(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_DYNAMIC_COLOR_ENABLED, enabled) }
+        prefs.edit { putBoolean(ThemePreferenceKeys.DYNAMIC_COLOR_ENABLED.name, enabled) }
     }
 
     fun saveAmoledBlackEnabled(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_AMOLED_BLACK_ENABLED, enabled) }
+        prefs.edit { putBoolean(ThemePreferenceKeys.AMOLED_BLACK_ENABLED.name, enabled) }
     }
 
     fun saveUseAlternativeIcon(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_USE_ALTERNATIVE_ICON, enabled) }
+        prefs.edit { putBoolean(ThemePreferenceKeys.USE_ALTERNATIVE_ICON.name, enabled) }
     }
 
     fun savePredictiveBackGestureEnabled(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_PREDICTIVE_BACK_GESTURE_ENABLED, enabled) }
+        prefs.edit { putBoolean(ThemePreferenceKeys.PREDICTIVE_BACK_GESTURE_ENABLED.name, enabled) }
     }
 
     fun saveManualColorEnabled(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_MANUAL_COLOR_ENABLED, enabled) }
+        prefs.edit { putBoolean(ThemePreferenceKeys.MANUAL_COLOR_ENABLED.name, enabled) }
     }
 
     fun saveManualSeedColor(color: Long) {
-        prefs.edit { putLong(KEY_MANUAL_SEED_COLOR, color) }
+        prefs.edit { putLong(ThemePreferenceKeys.MANUAL_SEED_COLOR.name, color) }
     }
 
     fun saveEnableFloatingBottomBar(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_ENABLE_FLOATING_BOTTOM_BAR, enabled) }
+        prefs.edit { putBoolean(ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR.name, enabled) }
     }
 
     fun saveEnableFloatingBottomBarBlur(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_ENABLE_FLOATING_BOTTOM_BAR_BLUR, enabled) }
+        prefs.edit { putBoolean(ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR_BLUR.name, enabled) }
     }
 
     fun isBiosStyleUnlocked(): Boolean {
@@ -123,7 +161,7 @@ class ThemePreferencesRepository(
 
     fun observeSettings(onChanged: (ZToolThemeSettings) -> Unit): () -> Unit {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key in THEME_KEYS) {
+            if (key == null || key in ThemePreferenceKeys.allKeyNames) {
                 onChanged(loadSettings())
             }
         }
@@ -133,26 +171,21 @@ class ThemePreferencesRepository(
         }
     }
 
-    /**
-     * Serialize current theme settings for the in-app config backup. Unknown
-     * future fields are tolerated on import via the defaults-merge there.
-     */
+    /** Serializes current theme settings for the in-app config backup. */
     fun exportSettingsJson(): String {
         return Gson().toJson(loadSettings())
     }
 
     /**
-     * Apply theme settings from a backup. Missing or unknown fields fall back
-     * to defaults; the write fires [observeSettings] listeners so the running
-     * UI picks the restored theme up immediately.
+     * Applies theme settings from a backup, falling back to defaults for
+     * missing or unknown fields.
      */
     fun importSettingsJson(json: String): Boolean {
         return try {
             val defaults = ZToolThemeSettings()
             val parsed = Gson().fromJson(json, ZToolThemeSettings::class.java) ?: return false
             saveSettings(
-                // Gson bypasses constructors, so "non-null" fields of [parsed] can
-                // still be null at runtime — widen them explicitly before the merge.
+                // Gson bypasses constructors, so non-null Kotlin fields may still be null at runtime.
                 defaults.copy(
                     frontendStyle = (parsed.frontendStyle as FrontendStyle?) ?: defaults.frontendStyle,
                     themeMode = (parsed.themeMode as ThemeMode?) ?: defaults.themeMode,
@@ -184,27 +217,26 @@ class ThemePreferencesRepository(
         }
     }
 
-    /**
-     * Wipe theme settings entirely so every key falls back to its default on
-     * next read ("restore default config"). Deletes the backing prefs file
-     * after clearing, mirroring [com.qimian233.ztool.utils.ModulePreferencesUtils].
-     */
+    /** Clears all theme preferences and removes the backing file. */
     fun deleteAll() {
         val cleared = prefs.edit().clear().commit()
         if (cleared) {
-            val prefsFile = File(appContext.filesDir.parentFile, "shared_prefs/$PREF_NAME.xml")
-            if (prefsFile.exists()) {
-                Log.d(TAG, "Deleted theme prefs file: ${prefsFile.delete()}")
-            }
+            deleteBackingFile()
         }
         Log.d(TAG, "Cleared theme preferences, success: $cleared")
     }
 
+    private fun SharedPreferences.get(key: BoolKey): Boolean =
+        runCatching { getBoolean(key.name, key.default) }.getOrDefault(key.default)
+
+    private fun SharedPreferences.get(key: LongKey): Long =
+        runCatching { getLong(key.name, key.default) }.getOrDefault(key.default)
+
     private inline fun <reified T : Enum<T>> SharedPreferences.getEnum(
-        key: String,
+        key: StringKey,
         defaultValue: T
     ): T {
-        val value = runCatching { getString(key, null) }.getOrNull()
+        val value = runCatching { getString(key.name, null) }.getOrNull()
         return parseEnumOrDefault(value, enumEntries<T>(), defaultValue)
     }
 
@@ -222,37 +254,8 @@ class ThemePreferencesRepository(
 
     companion object {
         private const val TAG = "ThemePreferencesRepository"
-        private const val PREF_NAME = "ztool_ui_theme_preferences"
         private const val PREF_EASTER_EGG_NAME = "ztool_easter_egg_preferences"
         private const val KEY_BIOS_STYLE_UNLOCKED = "bios_style_unlocked"
-        private const val KEY_FRONTEND_STYLE = "frontend_style"
-        private const val KEY_THEME_MODE = "theme_mode"
-        private const val KEY_MATERIAL_COLOR_SPEC = "material_color_spec"
-        private const val KEY_MATERIAL_PALETTE = "material_palette"
-        private const val KEY_MATERIAL_PALETTE_MODE = "material_palette_mode"
-        private const val KEY_DYNAMIC_COLOR_ENABLED = "dynamic_color_enabled"
-        private const val KEY_AMOLED_BLACK_ENABLED = "amoled_black_enabled"
-        private const val KEY_USE_ALTERNATIVE_ICON = "use_alternative_icon"
-        private const val KEY_PREDICTIVE_BACK_GESTURE_ENABLED = "predictive_back_gesture_enabled"
-        private const val KEY_MANUAL_COLOR_ENABLED = "manual_color_enabled"
-        private const val KEY_MANUAL_SEED_COLOR = "manual_seed_color"
-        private const val KEY_ENABLE_FLOATING_BOTTOM_BAR = "enable_floating_bottom_bar"
-        private const val KEY_ENABLE_FLOATING_BOTTOM_BAR_BLUR = "enable_floating_bottom_bar_blur"
-        private val THEME_KEYS = setOf(
-            KEY_FRONTEND_STYLE,
-            KEY_THEME_MODE,
-            KEY_MATERIAL_COLOR_SPEC,
-            KEY_MATERIAL_PALETTE,
-            KEY_MATERIAL_PALETTE_MODE,
-            KEY_DYNAMIC_COLOR_ENABLED,
-            KEY_AMOLED_BLACK_ENABLED,
-            KEY_USE_ALTERNATIVE_ICON,
-            KEY_PREDICTIVE_BACK_GESTURE_ENABLED,
-            KEY_MANUAL_COLOR_ENABLED,
-            KEY_MANUAL_SEED_COLOR,
-            KEY_ENABLE_FLOATING_BOTTOM_BAR,
-            KEY_ENABLE_FLOATING_BOTTOM_BAR_BLUR
-        )
     }
 }
 

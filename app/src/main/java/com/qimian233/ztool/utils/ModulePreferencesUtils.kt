@@ -240,6 +240,46 @@ class ModulePreferencesUtils(
             }
         }
 
+        fun coerceLongValue(value: Any?): Long? {
+            return when (value) {
+                is Long -> value
+                is Int -> value.toLong()
+                is Short -> value.toLong()
+                is Byte -> value.toLong()
+                is Number -> {
+                    val doubleValue = value.toDouble()
+                    if (
+                        doubleValue.isFinite() &&
+                        doubleValue % 1.0 == 0.0 &&
+                        doubleValue >= Long.MIN_VALUE.toDouble() &&
+                        doubleValue <= Long.MAX_VALUE.toDouble()
+                    ) {
+                        doubleValue.toLong()
+                    } else {
+                        null
+                    }
+                }
+                is Boolean -> if (value) 1L else 0L
+                is String -> {
+                    val trimmed = value.trim()
+                    trimmed.toLongOrNull()
+                        ?: trimmed.toDoubleOrNull()?.let {
+                            if (
+                                it.isFinite() &&
+                                it % 1.0 == 0.0 &&
+                                it >= Long.MIN_VALUE.toDouble() &&
+                                it <= Long.MAX_VALUE.toDouble()
+                            ) {
+                                it.toLong()
+                            } else {
+                                null
+                            }
+                        }
+                }
+                else -> null
+            }
+        }
+
         fun coerceBooleanValue(value: Any?): Boolean? {
             return when (value) {
                 is Boolean -> value

@@ -1,11 +1,5 @@
 package com.qimian233.ztool.data.keys
 
-/** A boolean preference key and its default value. */
-data class BoolKey(val name: String, val default: Boolean)
-data class IntKey(val name: String, val default: Int)
-data class FloatKey(val name: String, val default: Float)
-data class StringKey(val name: String, val default: String)
-
 object PreferenceKeys {
 
     // Boolean keys (hook enable switches + sub-feature switches + app settings)
@@ -821,21 +815,24 @@ object PreferenceKeys {
         HEAD_UP_TILE_SLOT_2
     )
 
-    private val defaultValuesByName: Map<String, Any> by lazy {
+    private val keysByName: Map<String, PreferenceKey<*>> by lazy {
         buildMap(booleanKeys.size + intKeys.size + floatKeys.size + stringKeys.size) {
-            booleanKeys.forEach { put(it.name, it.default) }
-            intKeys.forEach { put(it.name, it.default) }
-            floatKeys.forEach { put(it.name, it.default) }
-            stringKeys.forEach { put(it.name, it.default) }
+            booleanKeys.forEach { put(it.name, it) }
+            intKeys.forEach { put(it.name, it) }
+            floatKeys.forEach { put(it.name, it) }
+            stringKeys.forEach { put(it.name, it) }
         }
     }
 
     /** Names of every typed key declared in [PreferenceKeys]. */
     val allKeyNames: Set<String>
-        get() = defaultValuesByName.keys
+        get() = keysByName.keys
+
+    /** Returns the typed key matching [name], or null if [name] is unregistered. */
+    fun findKey(name: String): PreferenceKey<*>? = keysByName[name]
 
     /** Returns the typed default value for [name], or null if [name] is unregistered. */
-    fun defaultValueOf(name: String): Any? = defaultValuesByName[name]
+    fun defaultValueOf(name: String): Any? = keysByName[name]?.default
 
     // Lookup helpers
 

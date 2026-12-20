@@ -3,7 +3,13 @@ package com.qimian233.ztool.data.preferences
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.qimian233.ztool.data.keys.BoolKey
+import com.qimian233.ztool.data.keys.FloatKey
+import com.qimian233.ztool.data.keys.IntKey
+import com.qimian233.ztool.data.keys.LongKey
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.StringKey
+import com.qimian233.ztool.data.keys.ThemePreferenceKeys
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 
 /**
@@ -13,7 +19,7 @@ import com.qimian233.ztool.utils.ModulePreferencesUtils
  */
 enum class PreferenceEditorTarget(val prefsFileName: String) {
     XPOSED_MODULE_CONFIG("xposed_module_config"),
-    UI_THEME_PREFERENCES("ztool_ui_theme_preferences")
+    UI_THEME_PREFERENCES(ThemePreferenceKeys.PREF_NAME)
 }
 
 enum class PreferenceEditorFailureReason { TYPE_ERROR, KEY_NOT_FOUND, OTHER }
@@ -61,21 +67,35 @@ interface PreferenceEditorDataSource {
     fun listAll(target: PreferenceEditorTarget): PreferenceEditOutcome
 }
 
-/**
- * Read/write/list/delete access to the editor target preference files.
- */
-class PreferenceEditorRepository(context: Context) : PreferenceEditorDataSource {
+/** Read/write/list/delete access to the editor target preference files. */
+class PreferenceEditorRepository internal constructor(
+    private val moduleUtilsProvider: () -> ModulePreferencesUtils?,
+    private val themePrefsProvider: () -> SharedPreferences?
+) : PreferenceEditorDataSource {
 
-    private val appContext = context.applicationContext ?: context
-    private val moduleUtils = ModulePreferencesUtils(appContext)
+    constructor(context: Context) : this(
+        moduleUtilsProvider = { ModulePreferencesUtils(context.applicationContext ?: context) },
+        themePrefsProvider = {
+            try {
+                (context.applicationContext ?: context).getSharedPreferences(
+                    PreferenceEditorTarget.UI_THEME_PREFERENCES.prefsFileName,
+                    Context.MODE_PRIVATE
+                )
+            } catch (_: Exception) {
+                null
+            }
+        }
+    )
+
+    private val moduleUtils: ModulePreferencesUtils? by lazy { moduleUtilsProvider() }
 
     /** True when LSPosed remote sync is currently reachable for xposed_module_config. */
     val xposedViaRemote: Boolean
-        get() = moduleUtils.isRemoteSyncAvailable
+        get() = moduleUtils?.isRemoteSyncAvailable == true
 
     override fun isRegisteredKey(target: PreferenceEditorTarget, key: String): Boolean = when (target) {
-        PreferenceEditorTarget.XPOSED_MODULE_CONFIG -> isXposedKeyRegistered(key)
-        PreferenceEditorTarget.UI_THEME_PREFERENCES -> THEME_KEY_TYPES.containsKey(key)
+        PreferenceEditorTarget.XPOSED_MODULE_CONFIG -> PreferenceKeys.findKey(key) != null
+        PreferenceEditorTarget.UI_THEME_PREFERENCES -> ThemePreferenceKeys.findKey(key) != null
     }
 
     override fun read(target: PreferenceEditorTarget, key: String): PreferenceEditOutcome = when (target) {
@@ -111,118 +131,129 @@ class PreferenceEditorRepository(context: Context) : PreferenceEditorDataSource 
 
     // Xposed module config (local SSOT + remote sync via ModulePreferencesUtils)
 
-    private fun readXposed(key: String): PreferenceEditOutcome = try {
-        if (!moduleUtils.containsSetting(key)) {
-            PreferenceEditOutcome.Failure(
-                PreferenceEditorFailureReason.KEY_NOT_FOUND,
-                "key \"$key\" does not exist"
-            )
-        } else {
-            val value = moduleUtils.readRawSetting(key)
-            PreferenceEditOutcome.Read(
-                key = key,
-                value = value,
-                typeName = value?.javaClass?.simpleName ?: "null",
-                viaRemote = moduleUtils.isRemoteSyncAvailable
-            )
+    private fun readXposed(key: String): PreferenceEditOutcome {
+        val utils = moduleUtils ?: return storageFailure(PreferenceEditorTarget.XPOSED_MODULE_CONFIG)
+        return try {
+            if (!utils.containsSetting(key)) {
+                PreferenceEditOutcome.Failure(
+                    PreferenceEditorFailureReason.KEY_NOT_FOUND,
+                    "key \"$key\" does not exist"
+                )
+            } else {
+                val value = utils.readRawSetting(key)
+                PreferenceEditOutcome.Read(
+                    key = key,
+                    value = value,
+                    typeName = value?.javaClass?.simpleName ?: "null",
+                    viaRemote = utils.isRemoteSyncAvailable
+                )
+            }
+        } catch (e: Exception) {
+            PreferenceEditOutcome.Failure(PreferenceEditorFailureReason.OTHER, e.message)
         }
-    } catch (e: Exception) {
-        PreferenceEditOutcome.Failure(PreferenceEditorFailureReason.OTHER, e.message)
     }
 
     private fun writeXposedOutcome(
         key: String,
         rawValue: String,
         allowUnregisteredAsString: Boolean
-    ): PreferenceEditOutcome = try {
-        val writtenType = writeXposed(key, rawValue, allowUnregisteredAsString)
-            ?: return PreferenceEditOutcome.Failure(
-                PreferenceEditorFailureReason.TYPE_ERROR,
-                "value \"$rawValue\" does not match the registered type of \"$key\""
-            )
-        if (!moduleUtils.containsSetting(key)) {
-            PreferenceEditOutcome.Failure(
-                PreferenceEditorFailureReason.OTHER,
-                "commit did not persist the key"
-            )
-        } else {
-            PreferenceEditOutcome.Write(
-                key = key,
-                writtenTypeName = writtenType,
-                viaRemote = moduleUtils.isRemoteSyncAvailable
-            )
+    ): PreferenceEditOutcome {
+        val utils = moduleUtils ?: return storageFailure(PreferenceEditorTarget.XPOSED_MODULE_CONFIG)
+        return try {
+            val writtenType = writeXposed(utils, key, rawValue, allowUnregisteredAsString)
+                ?: return PreferenceEditOutcome.Failure(
+                    PreferenceEditorFailureReason.TYPE_ERROR,
+                    "value \"$rawValue\" does not match the registered type of \"$key\""
+                )
+            if (!utils.containsSetting(key)) {
+                PreferenceEditOutcome.Failure(
+                    PreferenceEditorFailureReason.OTHER,
+                    "commit did not persist the key"
+                )
+            } else {
+                PreferenceEditOutcome.Write(
+                    key = key,
+                    writtenTypeName = writtenType,
+                    viaRemote = utils.isRemoteSyncAvailable
+                )
+            }
+        } catch (e: Exception) {
+            PreferenceEditOutcome.Failure(PreferenceEditorFailureReason.OTHER, e.message)
         }
-    } catch (e: Exception) {
-        PreferenceEditOutcome.Failure(PreferenceEditorFailureReason.OTHER, e.message)
     }
 
-    private fun deleteXposed(key: String): PreferenceEditOutcome = try {
-        if (!moduleUtils.containsSetting(key)) {
-            PreferenceEditOutcome.Failure(
-                PreferenceEditorFailureReason.KEY_NOT_FOUND,
-                "key \"$key\" does not exist"
-            )
-        } else if (moduleUtils.removeSetting(key)) {
-            PreferenceEditOutcome.Delete(
-                key = key,
-                viaRemote = moduleUtils.isRemoteSyncAvailable
-            )
-        } else {
-            PreferenceEditOutcome.Failure(
-                PreferenceEditorFailureReason.OTHER,
-                "commit returned false"
-            )
+    private fun deleteXposed(key: String): PreferenceEditOutcome {
+        val utils = moduleUtils ?: return storageFailure(PreferenceEditorTarget.XPOSED_MODULE_CONFIG)
+        return try {
+            if (!utils.containsSetting(key)) {
+                PreferenceEditOutcome.Failure(
+                    PreferenceEditorFailureReason.KEY_NOT_FOUND,
+                    "key \"$key\" does not exist"
+                )
+            } else if (utils.removeSetting(key)) {
+                PreferenceEditOutcome.Delete(
+                    key = key,
+                    viaRemote = utils.isRemoteSyncAvailable
+                )
+            } else {
+                PreferenceEditOutcome.Failure(
+                    PreferenceEditorFailureReason.OTHER,
+                    "commit returned false"
+                )
+            }
+        } catch (e: Exception) {
+            PreferenceEditOutcome.Failure(PreferenceEditorFailureReason.OTHER, e.message)
         }
-    } catch (e: Exception) {
-        PreferenceEditOutcome.Failure(PreferenceEditorFailureReason.OTHER, e.message)
     }
 
-    private fun listAllXposed(): PreferenceEditOutcome = try {
-        PreferenceEditOutcome.ListAll(java.util.TreeMap(moduleUtils.getAllSettings()))
-    } catch (e: Exception) {
-        PreferenceEditOutcome.Failure(PreferenceEditorFailureReason.OTHER, e.message)
+    private fun listAllXposed(): PreferenceEditOutcome {
+        val utils = moduleUtils ?: return storageFailure(PreferenceEditorTarget.XPOSED_MODULE_CONFIG)
+        return try {
+            PreferenceEditOutcome.ListAll(java.util.TreeMap(utils.getAllSettings()))
+        } catch (e: Exception) {
+            PreferenceEditOutcome.Failure(PreferenceEditorFailureReason.OTHER, e.message)
+        }
     }
-
-    private fun isXposedKeyRegistered(key: String): Boolean =
-        PreferenceKeys.isBooleanKey(key) || PreferenceKeys.isIntKey(key) ||
-            PreferenceKeys.isFloatKey(key) ||
-            PreferenceKeys.findStringKey(key) != null
 
     private fun writeXposed(
+        utils: ModulePreferencesUtils,
         key: String,
         rawValue: String,
         allowUnregisteredAsString: Boolean
-    ): String? = when {
-        PreferenceKeys.isBooleanKey(key) -> {
+    ): String? = when (PreferenceKeys.findKey(key)) {
+        is BoolKey -> {
             val coerced = ModulePreferencesUtils.coerceBooleanValue(rawValue) ?: return null
-            moduleUtils.saveBooleanSetting(key, coerced)
+            utils.saveBooleanSetting(key, coerced)
             "Boolean"
         }
-        PreferenceKeys.isIntKey(key) -> {
+        is IntKey -> {
             val coerced = ModulePreferencesUtils.coerceIntegerValue(rawValue) ?: return null
-            moduleUtils.saveIntegerSetting(key, coerced)
+            utils.saveIntegerSetting(key, coerced)
             "Int"
         }
-        PreferenceKeys.isFloatKey(key) -> {
+        is LongKey -> null
+        is FloatKey -> {
             val coerced = ModulePreferencesUtils.coerceFloatValue(rawValue) ?: return null
-            moduleUtils.saveFloatSetting(key, coerced)
+            utils.saveFloatSetting(key, coerced)
             "Float"
         }
-        isXposedKeyRegistered(key) -> {
-            moduleUtils.saveStringSetting(key, rawValue)
+        is StringKey -> {
+            utils.saveStringSetting(key, rawValue)
             "String"
         }
-        allowUnregisteredAsString -> {
-            moduleUtils.saveStringSetting(key, rawValue)
+        null -> if (allowUnregisteredAsString) {
+            utils.saveStringSetting(key, rawValue)
             "String"
+        } else {
+            null
         }
-        else -> null
     }
 
-    // Theme local prefs (shim type map)
+    // Theme local prefs (backed by ThemePreferenceKeys)
 
     private fun readTheme(key: String): PreferenceEditOutcome {
-        val prefs = themePrefs() ?: return storageFailure(PreferenceEditorTarget.UI_THEME_PREFERENCES)
+        val prefs = themePrefsProvider()
+            ?: return storageFailure(PreferenceEditorTarget.UI_THEME_PREFERENCES)
         return try {
             if (!prefs.all.containsKey(key)) {
                 PreferenceEditOutcome.Failure(
@@ -248,7 +279,8 @@ class PreferenceEditorRepository(context: Context) : PreferenceEditorDataSource 
         rawValue: String,
         allowUnregisteredAsString: Boolean
     ): PreferenceEditOutcome {
-        val prefs = themePrefs() ?: return storageFailure(PreferenceEditorTarget.UI_THEME_PREFERENCES)
+        val prefs = themePrefsProvider()
+            ?: return storageFailure(PreferenceEditorTarget.UI_THEME_PREFERENCES)
         return try {
             val writtenType = writeTheme(prefs, key, rawValue, allowUnregisteredAsString)
                 ?: return PreferenceEditOutcome.Failure(
@@ -273,7 +305,8 @@ class PreferenceEditorRepository(context: Context) : PreferenceEditorDataSource 
     }
 
     private fun deleteTheme(key: String): PreferenceEditOutcome {
-        val prefs = themePrefs() ?: return storageFailure(PreferenceEditorTarget.UI_THEME_PREFERENCES)
+        val prefs = themePrefsProvider()
+            ?: return storageFailure(PreferenceEditorTarget.UI_THEME_PREFERENCES)
         return try {
             if (!prefs.all.containsKey(key)) {
                 PreferenceEditOutcome.Failure(
@@ -298,7 +331,8 @@ class PreferenceEditorRepository(context: Context) : PreferenceEditorDataSource 
     }
 
     private fun listAllTheme(): PreferenceEditOutcome {
-        val prefs = themePrefs() ?: return storageFailure(PreferenceEditorTarget.UI_THEME_PREFERENCES)
+        val prefs = themePrefsProvider()
+            ?: return storageFailure(PreferenceEditorTarget.UI_THEME_PREFERENCES)
         return try {
             PreferenceEditOutcome.ListAll(java.util.TreeMap(prefs.all))
         } catch (e: Exception) {
@@ -311,39 +345,37 @@ class PreferenceEditorRepository(context: Context) : PreferenceEditorDataSource 
         key: String,
         rawValue: String,
         allowUnregisteredAsString: Boolean
-    ): String? {
-        val declaredType = THEME_KEY_TYPES[key]
-            ?: return if (allowUnregisteredAsString) {
-                prefs.edit(commit = true) { putString(key, rawValue) }
-                "String"
-            } else {
-                null
-            }
-        return when (declaredType) {
-            ThemeKeyType.STRING -> {
-                prefs.edit(commit = true) { putString(key, rawValue) }
-                "String"
-            }
-            ThemeKeyType.BOOLEAN -> {
-                val coerced = ModulePreferencesUtils.coerceBooleanValue(rawValue) ?: return null
-                prefs.edit(commit = true) { putBoolean(key, coerced) }
-                "Boolean"
-            }
-            ThemeKeyType.LONG -> {
-                val coerced = ModulePreferencesUtils.coerceIntegerValue(rawValue) ?: return null
-                prefs.edit(commit = true) { putLong(key, coerced.toLong()) }
-                "Long"
-            }
+    ): String? = when (ThemePreferenceKeys.findKey(key)) {
+        is BoolKey -> {
+            val coerced = ModulePreferencesUtils.coerceBooleanValue(rawValue) ?: return null
+            prefs.edit(commit = true) { putBoolean(key, coerced) }
+            "Boolean"
         }
-    }
-
-    private fun themePrefs(): SharedPreferences? = try {
-        appContext.getSharedPreferences(
-            PreferenceEditorTarget.UI_THEME_PREFERENCES.prefsFileName,
-            Context.MODE_PRIVATE
-        )
-    } catch (_: Exception) {
-        null
+        is IntKey -> {
+            val coerced = ModulePreferencesUtils.coerceIntegerValue(rawValue) ?: return null
+            prefs.edit(commit = true) { putInt(key, coerced) }
+            "Int"
+        }
+        is LongKey -> {
+            val coerced = ModulePreferencesUtils.coerceLongValue(rawValue) ?: return null
+            prefs.edit(commit = true) { putLong(key, coerced) }
+            "Long"
+        }
+        is FloatKey -> {
+            val coerced = ModulePreferencesUtils.coerceFloatValue(rawValue) ?: return null
+            prefs.edit(commit = true) { putFloat(key, coerced) }
+            "Float"
+        }
+        is StringKey -> {
+            prefs.edit(commit = true) { putString(key, rawValue) }
+            "String"
+        }
+        null -> if (allowUnregisteredAsString) {
+            prefs.edit(commit = true) { putString(key, rawValue) }
+            "String"
+        } else {
+            null
+        }
     }
 
     private fun storageFailure(target: PreferenceEditorTarget): PreferenceEditOutcome =
@@ -351,28 +383,4 @@ class PreferenceEditorRepository(context: Context) : PreferenceEditorDataSource 
             PreferenceEditorFailureReason.OTHER,
             "cannot open preference file \"${target.prefsFileName}\""
         )
-
-    private enum class ThemeKeyType { STRING, BOOLEAN, LONG }
-
-    companion object {
-        /**
-         * Shim registry of every theme key written by ThemePreferencesRepository,
-         * mapped to its stored type. Keep in sync when theme settings add fields.
-         */
-        private val THEME_KEY_TYPES: Map<String, ThemeKeyType> = mapOf(
-            "frontend_style" to ThemeKeyType.STRING,
-            "theme_mode" to ThemeKeyType.STRING,
-            "material_color_spec" to ThemeKeyType.STRING,
-            "material_palette" to ThemeKeyType.STRING,
-            "material_palette_mode" to ThemeKeyType.STRING,
-            "dynamic_color_enabled" to ThemeKeyType.BOOLEAN,
-            "amoled_black_enabled" to ThemeKeyType.BOOLEAN,
-            "use_alternative_icon" to ThemeKeyType.BOOLEAN,
-            "predictive_back_gesture_enabled" to ThemeKeyType.BOOLEAN,
-            "manual_color_enabled" to ThemeKeyType.BOOLEAN,
-            "manual_seed_color" to ThemeKeyType.LONG,
-            "enable_floating_bottom_bar" to ThemeKeyType.BOOLEAN,
-            "enable_floating_bottom_bar_blur" to ThemeKeyType.BOOLEAN
-        )
-    }
 }

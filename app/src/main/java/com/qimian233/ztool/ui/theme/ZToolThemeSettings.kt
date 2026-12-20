@@ -22,7 +22,7 @@ data class ZToolThemeSettings(
     val themeMode: ThemeMode = ThemeMode.FollowSystem,
     val materialColorSpec: MaterialColorSpec = MaterialColorSpec.Spec2025,
     val materialPalette: MaterialPalette = MaterialPalette.TonalSpot,
-    val dynamicColorEnabled: Boolean = true,
+    val dynamicColorEnabled: Boolean = false,
     val amoledBlackEnabled: Boolean = false,
     /** Use the alternative brand artwork for the launcher icon and the in-app logo. */
     val useAlternativeIcon: Boolean = false,

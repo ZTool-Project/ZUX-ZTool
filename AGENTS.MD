@@ -41,6 +41,7 @@ Do not rely on a memorized file tree; explore the repository directly when neede
 - Keystore/signing files (`*.jks`, `*.keystore`) are gitignored and intentionally not stored in the repository — never commit them.
 - Single sources of truth in code:
   - `app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt` — every key in `xposed_module_config`.
+  - `app/src/main/java/com/qimian233/ztool/data/keys/ThemePreferenceKeys.kt` — every key in `ztool_ui_theme_preferences` (local-only app UI theme config, sharing `PreferenceKeyTypes.kt`).
   - `app/src/main/java/com/qimian233/ztool/data/keys/ScopeKeys.kt` — every scope package name and its preferred restart method.
   - `app/src/main/java/com/qimian233/ztool/data/keys/PreferenceScopeRegistry.kt` — pure-Kotlin, zero-I/O mapping from every `PreferenceKeys` entry to its restart `ScopeRule`, driving `DirtyScopeStore`.
   - `app/src/main/java/com/qimian233/ztool/data/features/FeatureCatalog.kt` — every Features-grid card's icon source, scope source, and availability.
