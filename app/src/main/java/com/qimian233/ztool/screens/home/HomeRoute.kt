@@ -142,15 +142,6 @@ fun HomeMainRoute(
         DexIndexProgressDialog(progress = dexIndexState.progress)
     }
 
-    if (uiState.appUpgradeNoticeDialogVisible &&
-        !dexIndexState.refreshing &&
-        !uiState.configUpgradeDialogVisible
-    ) {
-        AppUpgradeNoticeDialog(
-            onDismiss = viewModel::dismissAppUpgradeNoticeDialog
-        )
-    }
-
     uiState.rebootConfirmation?.let { target ->
         RebootConfirmDialog(
             target = target,
@@ -284,23 +275,6 @@ private fun ConfigUpgradeDialog(
         },
         dismissButton = {
             ZToolTextButton(onClick = onLater, text = stringResource(R.string.page_home_do_not_restart_system_button), isPrimary = false)
-        }
-    )
-}
-
-@Composable
-private fun AppUpgradeNoticeDialog(
-    onDismiss: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.page_home_app_upgraded_notice_title)) },
-        text = { Text(stringResource(R.string.page_home_app_upgraded_notice_message)) },
-        confirmButton = {
-            ZToolTextButton(
-                onClick = onDismiss,
-                text = stringResource(R.string.page_home_app_upgraded_notice_button)
-            )
         }
     )
 }

@@ -353,7 +353,7 @@ private fun previewHomeState() = HomeUiState(
  */
 private fun previewTip() = HomeTip(
     messageRes = R.string.page_home_tip_extreme_refresh_rate,
-    hotReloadWarning = false
+    isWarning = false
 )
 
 private fun previewUpdateLong() = UpdateInfo(

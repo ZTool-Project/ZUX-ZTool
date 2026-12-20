@@ -11,11 +11,11 @@ import kotlin.random.Random
 /**
  * Tip shown by the home tip card.
  *
- * @param hotReloadWarning Selects the warning styling instead of the ordinary tip styling.
+ * @param isWarning Selects the warning styling instead of the ordinary tip styling.
  */
 data class HomeTip(
     @param:StringRes val messageRes: Int,
-    val hotReloadWarning: Boolean
+    val isWarning: Boolean
 )
 
 /** Selects the tip shown on the home card for a launch or an in-app hot reload. */
@@ -40,16 +40,22 @@ class HomeTipRepository(
         return hotReloadWarningTip()
     }
 
+    /** Returns the warning tip shown after upgrading to a newer ZTool version. */
+    fun appUpgradeWarningTip(): HomeTip = HomeTip(
+        messageRes = R.string.page_home_tip_app_upgraded_message,
+        isWarning = true
+    )
+
     private fun hotReloadWarningTip(): HomeTip = HomeTip(
         messageRes = R.string.page_home_tip_hot_reload_warning,
-        hotReloadWarning = true
+        isWarning = true
     )
 
     private fun randomTip(): HomeTip? {
         if (random.nextInt(TIP_ROLL_SPACE) >= TIP_SHOW_PERCENT) return null
         return HomeTip(
             messageRes = TIP_MESSAGES.random(random),
-            hotReloadWarning = false
+            isWarning = false
         )
     }
 

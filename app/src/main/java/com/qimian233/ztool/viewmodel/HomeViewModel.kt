@@ -68,7 +68,7 @@ class HomeViewModel(
         viewModelScope.launch {
             tipRepository.pendingHotReload.collect { notice ->
                 if (notice?.trigger == HotReloadTrigger.MANUAL) {
-                    _uiState.value = _uiState.value.copy(tip = tipRepository.takeHotReloadTip())
+                    _uiState.update { it.copy(tip = tipRepository.takeHotReloadTip()) }
                 }
             }
         }
@@ -201,23 +201,19 @@ class HomeViewModel(
         _uiState.update { it.copy(configUpgradeDialogVisible = false) }
     }
 
-    /** Records the highest launched version on Home entry and opens the notice dialog on upgrade. */
+    /** Records the highest launched version on Home entry and shows a warning tip on upgrade. */
     fun checkAppVersionUpgrade(isFreshInstall: Boolean) {
         if (!appVersionUpgradeChecked.compareAndSet(false, true)) return
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val decision = repository.checkAndUpdateHighestLaunchedVersion(isFreshInstall)
                 if (decision == AppUpgradeNoticeDecision.UPDATE_AND_PROMPT) {
-                    _uiState.update { it.copy(appUpgradeNoticeDialogVisible = true) }
+                    _uiState.update { it.copy(tip = tipRepository.appUpgradeWarningTip()) }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "App version upgrade check failed", e)
             }
         }
-    }
-
-    fun dismissAppUpgradeNoticeDialog() {
-        _uiState.update { it.copy(appUpgradeNoticeDialogVisible = false) }
     }
 
     fun toggleUpdateExpanded() {
@@ -397,7 +393,6 @@ data class HomeUiState(
     val updateInfo: UpdateInfo? = null,
     val isPrereleaseUpdateEnabled: Boolean = false,
     val configUpgradeDialogVisible: Boolean = false,
-    val appUpgradeNoticeDialogVisible: Boolean = false,
     val rebootConfirmation: RebootTarget? = null,
     /** The tip card to show, or null on the launches that show none. */
     val tip: HomeTip? = null
