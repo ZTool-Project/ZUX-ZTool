@@ -3,13 +3,16 @@ package com.qimian233.ztool.screens.systemframework
 import android.os.Build
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,7 +28,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +47,7 @@ import com.qimian233.ztool.R
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemframework.FrameworkSettingsRepository
 import com.qimian233.ztool.data.pen.PenHapticRedirectRule
+import com.qimian233.ztool.data.pen.PenHapticWaveform
 import com.qimian233.ztool.data.pen.PenHapticWaveformCatalog
 import com.qimian233.ztool.ui.components.QuickHelpExample
 import com.qimian233.ztool.ui.components.QuickHelpItem
@@ -48,9 +55,9 @@ import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
+import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
 import com.qimian233.ztool.ui.components.ZToolOutlinedTextField
-import com.qimian233.ztool.ui.components.ZToolPopupDialogField
 import com.qimian233.ztool.ui.components.ZToolQuickHelpDialog
 import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
@@ -58,7 +65,9 @@ import com.qimian233.ztool.ui.components.ZToolSettingsDivider
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolSliderRow
 import com.qimian233.ztool.ui.components.ZToolSwitchRow
+import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.components.ZToolWheelPicker
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
@@ -158,7 +167,7 @@ fun FrameworkSettingsRoute(
             onVolumeKeyNonlinearChanged = viewModel::setVolumeKeyNonlinear,
             onPenHapticRedirectChanged = viewModel::setPenHapticRedirectEnabled,
             onPenHapticRuleAdded = viewModel::addPenHapticRedirectRule,
-            onPenHapticRuleTargetChanged = viewModel::setPenHapticRedirectTarget,
+            onPenHapticRuleUpdated = viewModel::updatePenHapticRedirectRule,
             onPenHapticRuleRemoved = viewModel::removePenHapticRedirectRule,
             onPkgMgrAllowDowngradeChanged = viewModel::setPkgMgrAllowDowngrade,
             onPkgMgrBypassVerificationChanged = viewModel::setPkgMgrBypassVerification,
@@ -229,8 +238,8 @@ private fun FrameworkSettingsScreen(
     onFineVolumeStepsChanged: (Boolean) -> Unit,
     onVolumeKeyNonlinearChanged: (Boolean) -> Unit,
     onPenHapticRedirectChanged: (Boolean) -> Unit,
-    onPenHapticRuleAdded: (Int) -> Unit,
-    onPenHapticRuleTargetChanged: (Int, Int) -> Unit,
+    onPenHapticRuleAdded: (Int, Int) -> Unit,
+    onPenHapticRuleUpdated: (Int, Int, Int) -> Unit,
     onPenHapticRuleRemoved: (Int) -> Unit,
     onPkgMgrAllowDowngradeChanged: (Boolean) -> Unit,
     onPkgMgrBypassVerificationChanged: (Boolean) -> Unit,
@@ -310,7 +319,7 @@ private fun FrameworkSettingsScreen(
                         onVolumeKeyNonlinearChanged = onVolumeKeyNonlinearChanged,
                         onPenHapticRedirectChanged = onPenHapticRedirectChanged,
                         onPenHapticRuleAdded = onPenHapticRuleAdded,
-                        onPenHapticRuleTargetChanged = onPenHapticRuleTargetChanged,
+                        onPenHapticRuleUpdated = onPenHapticRuleUpdated,
                         onPenHapticRuleRemoved = onPenHapticRuleRemoved,
                         onPkgMgrAllowDowngradeChanged = onPkgMgrAllowDowngradeChanged,
                         onPkgMgrBypassVerificationChanged = onPkgMgrBypassVerificationChanged,
@@ -353,8 +362,8 @@ private fun frameworkSettingsSections(
     onFineVolumeStepsChanged: (Boolean) -> Unit,
     onVolumeKeyNonlinearChanged: (Boolean) -> Unit,
     onPenHapticRedirectChanged: (Boolean) -> Unit,
-    onPenHapticRuleAdded: (Int) -> Unit,
-    onPenHapticRuleTargetChanged: (Int, Int) -> Unit,
+    onPenHapticRuleAdded: (Int, Int) -> Unit,
+    onPenHapticRuleUpdated: (Int, Int, Int) -> Unit,
     onPenHapticRuleRemoved: (Int) -> Unit,
     onPkgMgrAllowDowngradeChanged: (Boolean) -> Unit,
     onPkgMgrBypassVerificationChanged: (Boolean) -> Unit,
@@ -696,7 +705,7 @@ private fun frameworkSettingsSections(
                                 PenHapticRedirectEditor(
                                     rules = state.penHapticRedirectRules,
                                     onAddRule = onPenHapticRuleAdded,
-                                    onTargetChanged = onPenHapticRuleTargetChanged,
+                                    onUpdateRule = onPenHapticRuleUpdated,
                                     onRemoveRule = onPenHapticRuleRemoved
                                 )
                             },
@@ -818,13 +827,19 @@ private fun AiInputInfoDialog(
     )
 }
 
+private sealed interface PenHapticDialogMode {
+    data object Add : PenHapticDialogMode
+    data class Edit(val rule: PenHapticRedirectRule) : PenHapticDialogMode
+}
+
 @Composable
 private fun PenHapticRedirectEditor(
     rules: List<PenHapticRedirectRule>,
-    onAddRule: (Int) -> Unit,
-    onTargetChanged: (Int, Int) -> Unit,
+    onAddRule: (Int, Int) -> Unit,
+    onUpdateRule: (Int, Int, Int) -> Unit,
     onRemoveRule: (Int) -> Unit
 ) {
+    val colorScheme = LocalZToolColorScheme.current
     val silentSuffix = stringResource(R.string.system_framework_pen_wave_silent_label)
     val names = LinkedHashMap<Int, String>()
     for (waveform in PenHapticWaveformCatalog.all) {
@@ -833,42 +848,115 @@ private fun PenHapticRedirectEditor(
     }
     val usedSources = rules.mapTo(HashSet()) { it.sourceId }
     val availableSources = PenHapticWaveformCatalog.all.filter { it.id !in usedSources }
+    var dialogMode by remember { mutableStateOf<PenHapticDialogMode?>(null) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+                    end = 8.dp,
+                    top = 10.dp,
+                    bottom = 10.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.system_framework_pen_haptic_rules_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.system_framework_pen_haptic_rules_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+            IconButton(
+                onClick = { dialogMode = PenHapticDialogMode.Add },
+                enabled = availableSources.isNotEmpty()
+            ) {
+                Icon(
+                    imageVector = ZToolIcons.Add,
+                    contentDescription = stringResource(R.string.system_framework_pen_haptic_add_rule_button),
+                    tint = if (availableSources.isNotEmpty()) {
+                        colorScheme.primary
+                    } else {
+                        colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                    }
+                )
+            }
+        }
+        ZToolSettingsDivider()
         if (rules.isEmpty()) {
             Text(
                 text = stringResource(R.string.system_framework_pen_haptic_rules_empty_message),
                 style = MaterialTheme.typography.bodyMedium,
-                color = LocalZToolColorScheme.current.onSurfaceVariant,
+                color = colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(
                     horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
-                    vertical = 12.dp
+                    vertical = 14.dp
                 )
             )
-        }
-        rules.forEachIndexed { index, rule ->
-            if (index > 0) {
-                ZToolSettingsDivider()
+        } else {
+            rules.forEachIndexed { index, rule ->
+                if (index > 0) {
+                    ZToolSettingsDivider()
+                }
+                PenHapticRedirectRuleRow(
+                    rule = rule,
+                    names = names,
+                    onEdit = { dialogMode = PenHapticDialogMode.Edit(rule) },
+                    onRemove = { onRemoveRule(rule.sourceId) }
+                )
             }
-            PenHapticRedirectRuleRow(
-                rule = rule,
+        }
+    }
+
+    when (val mode = dialogMode) {
+        PenHapticDialogMode.Add -> {
+            val initialSource = availableSources.firstOrNull()
+            val initialTarget = initialSource?.let { PenHapticWaveformCatalog.defaultTarget(it.id) }
+            if (initialSource == null || initialTarget == null) {
+                dialogMode = null
+            } else {
+                PenHapticRulePickerDialog(
+                    title = stringResource(R.string.system_framework_pen_haptic_add_rule_button),
+                    sourceOptions = availableSources,
+                    initialSourceId = initialSource.id,
+                    initialTargetId = initialTarget,
+                    names = names,
+                    onConfirm = { sourceId, targetId ->
+                        onAddRule(sourceId, targetId)
+                        dialogMode = null
+                    },
+                    onDismiss = { dialogMode = null }
+                )
+            }
+        }
+
+        is PenHapticDialogMode.Edit -> {
+            val editableSources = PenHapticWaveformCatalog.all.filter {
+                it.id == mode.rule.sourceId || it.id !in usedSources
+            }
+            PenHapticRulePickerDialog(
+                title = stringResource(R.string.system_framework_pen_haptic_edit_rule_title),
+                sourceOptions = editableSources,
+                initialSourceId = mode.rule.sourceId,
+                initialTargetId = mode.rule.targetId,
                 names = names,
-                onTargetChanged = onTargetChanged,
-                onRemoveRule = onRemoveRule
+                onConfirm = { newSourceId, newTargetId ->
+                    onUpdateRule(mode.rule.sourceId, newSourceId, newTargetId)
+                    dialogMode = null
+                },
+                onDismiss = { dialogMode = null }
             )
         }
-        ZToolSettingsDivider()
-        ZToolPopupDialogField(
-            value = stringResource(R.string.system_framework_pen_haptic_add_rule_button),
-            options = availableSources,
-            optionLabel = { names[it.id].orEmpty() },
-            onOptionSelected = { onAddRule(it.id) },
-            enabled = availableSources.isNotEmpty(),
-            dialogTitle = stringResource(R.string.system_framework_pen_haptic_source_title),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-        )
+
+        null -> Unit
     }
 }
 
@@ -876,30 +964,27 @@ private fun PenHapticRedirectEditor(
 private fun PenHapticRedirectRuleRow(
     rule: PenHapticRedirectRule,
     names: Map<Int, String>,
-    onTargetChanged: (Int, Int) -> Unit,
-    onRemoveRule: (Int) -> Unit
+    onEdit: () -> Unit,
+    onRemove: () -> Unit
 ) {
-    val source = PenHapticWaveformCatalog.byId(rule.sourceId)
-    val targets = source
-        ?.let { PenHapticWaveformCatalog.ofKind(it.kind) }
-        ?.filter { it.id != rule.sourceId }
-        .orEmpty()
-
+    val colorScheme = LocalZToolColorScheme.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 52.dp)
+            .clickable(onClick = onEdit)
             .padding(
                 start = LocalZToolLayoutSpec.current.rowHorizontalPadding,
                 end = 8.dp,
-                top = 4.dp,
-                bottom = 4.dp
+                top = 6.dp,
+                bottom = 6.dp
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = names[rule.sourceId] ?: rule.sourceId.toString(),
             style = MaterialTheme.typography.bodyLarge,
-            color = LocalZToolColorScheme.current.onSurface,
+            color = colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
@@ -907,25 +992,159 @@ private fun PenHapticRedirectRuleRow(
         Icon(
             imageVector = ZToolIcons.ArrowForward,
             contentDescription = null,
-            tint = LocalZToolColorScheme.current.onSurfaceVariant,
-            modifier = Modifier.size(18.dp)
+            tint = colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(horizontal = 8.dp)
+                .size(18.dp)
         )
-        ZToolPopupDialogField(
-            value = names[rule.targetId] ?: rule.targetId.toString(),
-            options = targets,
-            optionLabel = { names[it.id].orEmpty() },
-            onOptionSelected = { onTargetChanged(rule.sourceId, it.id) },
-            dialogTitle = stringResource(R.string.system_framework_pen_haptic_target_title),
-            modifier = Modifier.weight(1.4f)
+        Text(
+            text = names[rule.targetId] ?: rule.targetId.toString(),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
         )
-        IconButton(onClick = { onRemoveRule(rule.sourceId) }) {
+        IconButton(onClick = onRemove) {
             Icon(
                 imageVector = ZToolIcons.Delete,
                 contentDescription = stringResource(R.string.system_framework_pen_haptic_remove_rule_button),
-                tint = LocalZToolColorScheme.current.onSurfaceVariant
+                tint = colorScheme.onSurfaceVariant
             )
         }
     }
+}
+
+@Composable
+private fun PenHapticRulePickerDialog(
+    title: String,
+    sourceOptions: List<PenHapticWaveform>,
+    initialSourceId: Int,
+    initialTargetId: Int,
+    names: Map<Int, String>,
+    onConfirm: (Int, Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (sourceOptions.isEmpty()) {
+        onDismiss()
+        return
+    }
+    val colorScheme = LocalZToolColorScheme.current
+    val sourceLabel = stringResource(R.string.system_framework_pen_haptic_source_label)
+    val targetLabel = stringResource(R.string.system_framework_pen_haptic_target_label)
+
+    var selectedSourceId by remember(initialSourceId, sourceOptions) {
+        mutableIntStateOf(
+            sourceOptions.firstOrNull { it.id == initialSourceId }?.id ?: sourceOptions.first().id
+        )
+    }
+    val selectedSource = sourceOptions.firstOrNull { it.id == selectedSourceId } ?: sourceOptions.first()
+    val targetOptions = remember(selectedSource.id) {
+        PenHapticWaveformCatalog.ofKind(selectedSource.kind)
+            .filter { it.id != selectedSource.id }
+    }
+    var selectedTargetId by remember(initialSourceId, initialTargetId) {
+        mutableIntStateOf(initialTargetId)
+    }
+    val effectiveTargetId = if (targetOptions.any { it.id == selectedTargetId }) {
+        selectedTargetId
+    } else {
+        PenHapticWaveformCatalog.defaultTarget(selectedSource.id)
+            ?: targetOptions.firstOrNull()?.id
+            ?: selectedTargetId
+    }
+
+    val sourceLabels = remember(sourceOptions, names) {
+        sourceOptions.map { names[it.id] ?: it.id.toString() }
+    }
+    val targetLabels = remember(targetOptions, names) {
+        targetOptions.map { names[it.id] ?: it.id.toString() }
+    }
+    val sourceIndex = sourceOptions.indexOfFirst { it.id == selectedSource.id }.coerceAtLeast(0)
+    val targetIndex = targetOptions.indexOfFirst { it.id == effectiveTargetId }.coerceAtLeast(0)
+
+    ZToolDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = title) },
+        confirmButton = {
+            ZToolTextButton(
+                text = stringResource(R.string.common_confirm),
+                onClick = { onConfirm(selectedSource.id, effectiveTargetId) },
+                enabled = targetOptions.isNotEmpty()
+            )
+        },
+        dismissButton = {
+            ZToolTextButton(
+                text = stringResource(R.string.common_cancel),
+                onClick = onDismiss,
+                isPrimary = false
+            )
+        },
+        text = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = sourceLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ZToolWheelPicker(
+                        items = sourceLabels,
+                        selectedIndex = sourceIndex,
+                        onSelectedIndexChange = { nextIndex ->
+                            val nextSource = sourceOptions.getOrNull(nextIndex) ?: return@ZToolWheelPicker
+                            selectedSourceId = nextSource.id
+                            val nextTargets = PenHapticWaveformCatalog.ofKind(nextSource.kind)
+                                .filter { it.id != nextSource.id }
+                            if (nextTargets.none { it.id == selectedTargetId }) {
+                                selectedTargetId = PenHapticWaveformCatalog.defaultTarget(nextSource.id)
+                                    ?: nextTargets.firstOrNull()?.id
+                                    ?: selectedTargetId
+                            }
+                        },
+                        contentDescription = sourceLabel,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Icon(
+                    imageVector = ZToolIcons.ArrowForward,
+                    contentDescription = null,
+                    tint = colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(top = 24.dp)
+                        .size(20.dp)
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = targetLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ZToolWheelPicker(
+                        items = targetLabels,
+                        selectedIndex = targetIndex,
+                        onSelectedIndexChange = { nextIndex ->
+                            targetOptions.getOrNull(nextIndex)?.let { selectedTargetId = it.id }
+                        },
+                        contentDescription = targetLabel,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    )
 }
 
 @Composable

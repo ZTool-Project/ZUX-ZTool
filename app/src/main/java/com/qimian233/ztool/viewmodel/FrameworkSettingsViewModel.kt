@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.pen.PenHapticRedirectRule
-import com.qimian233.ztool.data.pen.PenHapticWaveformCatalog
+import com.qimian233.ztool.data.pen.PenHapticWaveformIds
 import com.qimian233.ztool.data.systemframework.FrameworkSettingsRepository
 import com.qimian233.ztool.hook.modules.systemframework.input.HalfWidthPunctRules
 import com.qimian233.ztool.utils.ScopeUtils
@@ -176,20 +176,33 @@ class FrameworkSettingsViewModel(
         repository.savePenHapticRedirect(enabled)
     }
 
-    fun addPenHapticRedirectRule(sourceId: Int) {
-        if (_uiState.value.penHapticRedirectRules.any { it.sourceId == sourceId }) return
-        val targetId = PenHapticWaveformCatalog.defaultTarget(sourceId) ?: return
+    fun addPenHapticRedirectRule(sourceId: Int, targetId: Int) {
+        val current = _uiState.value.penHapticRedirectRules
+        if (!isValidPenHapticPair(sourceId, targetId)) return
+        if (current.any { it.sourceId == sourceId }) return
+        savePenHapticRedirectRules(current + PenHapticRedirectRule(sourceId, targetId))
+    }
+
+    fun updatePenHapticRedirectRule(originalSourceId: Int, newSourceId: Int, newTargetId: Int) {
+        val current = _uiState.value.penHapticRedirectRules
+        if (!isValidPenHapticPair(newSourceId, newTargetId)) return
+        if (current.none { it.sourceId == originalSourceId }) return
+        if (newSourceId != originalSourceId && current.any { it.sourceId == newSourceId }) return
         savePenHapticRedirectRules(
-            _uiState.value.penHapticRedirectRules + PenHapticRedirectRule(sourceId, targetId)
+            current.map { rule ->
+                if (rule.sourceId == originalSourceId) {
+                    PenHapticRedirectRule(newSourceId, newTargetId)
+                } else {
+                    rule
+                }
+            }
         )
     }
 
-    fun setPenHapticRedirectTarget(sourceId: Int, targetId: Int) {
-        savePenHapticRedirectRules(
-            _uiState.value.penHapticRedirectRules.map { rule ->
-                if (rule.sourceId == sourceId) rule.copy(targetId = targetId) else rule
-            }
-        )
+    private fun isValidPenHapticPair(sourceId: Int, targetId: Int): Boolean {
+        if (sourceId == targetId) return false
+        val kind = PenHapticWaveformIds.kindOf(sourceId) ?: return false
+        return kind == PenHapticWaveformIds.kindOf(targetId)
     }
 
     fun removePenHapticRedirectRule(sourceId: Int) {
