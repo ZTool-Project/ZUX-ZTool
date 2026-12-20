@@ -169,6 +169,7 @@ import com.qimian233.ztool.hook.modules.systemui.qs.MediaOutputDialogCenterHook
 import com.qimian233.ztool.hook.modules.systemui.qs.MediaOutputDialogColorHook
 import com.qimian233.ztool.hook.modules.systemui.qs.CustomQsColor
 import com.qimian233.ztool.hook.modules.systemui.qs.CustomQsRoundCorner
+import com.qimian233.ztool.hook.modules.systemui.qs.SliderColorHook
 import com.qimian233.ztool.hook.modules.systemui.qs.SliderRoundCornerHook
 import com.qimian233.ztool.hook.modules.systemui.qs.PortraitSplitShadeHook
 import com.qimian233.ztool.hook.modules.systemui.qs.QsPanelWidthHook
@@ -329,6 +330,7 @@ object HookManager {
         registerHookModule(LockScreenClockColorHook())
         registerHookModule(CustomQsRoundCorner())
         registerHookModule(SliderRoundCornerHook())
+        registerHookModule(SliderColorHook())
         registerHookModule(BrightnessSliderPercentageHook())
         registerHookModule(VolumeSliderPercentageHook())
         registerHookModule(VolumeSliderFidelityHook())

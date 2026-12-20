@@ -1394,6 +1394,9 @@
     <string name="system_ui_control_center_custom_normal_tile_radius_title">自定义小磁贴圆角半径</string>
     <string name="system_ui_control_center_custom_slider_radius_title">自定义滑条圆角半径</string>
     <string name="system_ui_control_center_slider_corner_radius_title">滑条圆角半径</string>
+    <string name="system_ui_control_center_custom_slider_color_title">自定义滑条颜色</string>
+    <string name="system_ui_control_center_custom_slider_color_summary">将控制中心滑条正常与高亮态统一为指定颜色</string>
+    <string name="system_ui_control_center_slider_color_title">滑条颜色</string>
     <string name="system_ui_control_center_custom_control_center_tile_radius_summary">范围 0–96 dp，极端数值可能引起轻微组件显示异常</string>
     <string name="system_ui_control_center_expand_qs_panel_portrait_title">拓宽竖屏控制中心</string>
     <string name="system_ui_control_center_panel_width_percent_title">控制中心宽度</string>

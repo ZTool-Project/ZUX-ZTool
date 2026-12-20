@@ -180,6 +180,31 @@ class ControlCenterSettingsViewModel(
         repository.saveSliderRoundCornerRadius(coercedValue)
     }
 
+    fun setSliderColorEnabled(enabled: Boolean) {
+        val current = _uiState.value
+        _uiState.value = current.copy(sliderColorEnabled = enabled)
+        repository.saveSliderColorEnabled(enabled)
+        if (enabled) {
+            repository.saveSliderColor(current.sliderColor)
+        }
+    }
+
+    fun setSliderColorText(value: String) {
+        _uiState.value = _uiState.value.copy(sliderColorText = value.sanitizeArgbColorText())
+    }
+
+    fun finishSliderColorEditing() {
+        val fallback = ControlCenterSettingsRepository.DEFAULT_SLIDER_COLOR
+        val normalized = _uiState.value.sliderColorText.normalizeArgbColorTextOrNull()
+            ?: ControlCenterSettingsRepository.DEFAULT_SLIDER_COLOR_TEXT
+        val color = normalized.toLongOrNull(16)?.toInt() ?: fallback
+        _uiState.value = _uiState.value.copy(
+            sliderColor = color,
+            sliderColorText = normalized
+        )
+        repository.saveSliderColor(color)
+    }
+
     fun showFormatHelpDialog() {
         _uiState.value = _uiState.value.copy(showFormatHelpDialog = true)
     }
@@ -238,6 +263,9 @@ data class ControlCenterSettingsUiState(
     val showSaveSuccessDialog: Boolean = false,
     val sliderRoundCorner: Boolean = false,
     val sliderRoundCornerRadius: Int = ControlCenterSettingsRepository.DEFAULT_SLIDER_ROUND_CORNER_RADIUS,
+    val sliderColorEnabled: Boolean = false,
+    val sliderColor: Int = ControlCenterSettingsRepository.DEFAULT_SLIDER_COLOR,
+    val sliderColorText: String = ControlCenterSettingsRepository.DEFAULT_SLIDER_COLOR_TEXT,
     val notificationCenterBlurEnabled: Boolean = false,
     val notificationCenterBlurPercent: Int = ControlCenterSettingsRepository.DEFAULT_NOTIFICATION_CENTER_BLUR_PERCENT,
     val volumeSliderPercentageEnabled: Boolean = false,

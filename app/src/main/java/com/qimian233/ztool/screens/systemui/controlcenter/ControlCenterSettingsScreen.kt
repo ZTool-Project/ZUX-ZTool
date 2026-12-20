@@ -43,6 +43,7 @@ import com.qimian233.ztool.ui.components.QuickHelpExample
 import com.qimian233.ztool.ui.components.QuickHelpItem
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
+import com.qimian233.ztool.ui.components.ZToolArgbColorTextFieldRow
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
 import com.qimian233.ztool.ui.components.ZToolFormatStyleEditor
@@ -136,6 +137,16 @@ internal object ControlCenterCatalog : ScreenCatalog(
         pref = PreferenceKeys.SLIDER_ROUND_CORNER_RADIUS,
         titleRes = R.string.system_ui_control_center_slider_corner_radius_title,
         parent = CUSTOM_SLIDER_RADIUS
+    )
+    val CUSTOM_SLIDER_COLOR = prefRow(
+        pref = PreferenceKeys.SLIDER_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_slider_color_title,
+        summaryRes = R.string.system_ui_control_center_custom_slider_color_summary
+    )
+    val SLIDER_COLOR_VALUE = prefRow(
+        pref = PreferenceKeys.SLIDER_COLOR_VALUE,
+        titleRes = R.string.system_ui_control_center_slider_color_title,
+        parent = CUSTOM_SLIDER_COLOR
     )
     val CUSTOM_DATE_SETTING = prefRow(
         pref = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE,
@@ -264,6 +275,9 @@ fun ControlCenterSettingsRoute(
             onSwapSlidersPositionChanged = viewModel::setSwapSlidersPosition,
             onSliderRoundCornerChanged = viewModel::setSliderRoundCorner,
             onSliderRoundCornerRadiusChanged = viewModel::setSliderRoundCornerRadius,
+            onSliderColorEnabledChanged = viewModel::setSliderColorEnabled,
+            onSliderColorTextChanged = viewModel::setSliderColorText,
+            onSliderColorEditingFinished = viewModel::finishSliderColorEditing,
             onRestartScope = viewModel::showRestartDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -357,6 +371,9 @@ private fun ControlCenterSettingsScreen(
     onSwapSlidersPositionChanged: (Boolean) -> Unit,
     onSliderRoundCornerChanged: (Boolean) -> Unit,
     onSliderRoundCornerRadiusChanged: (Int) -> Unit,
+    onSliderColorEnabledChanged: (Boolean) -> Unit,
+    onSliderColorTextChanged: (String) -> Unit,
+    onSliderColorEditingFinished: () -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -424,7 +441,10 @@ private fun ControlCenterSettingsScreen(
                         onSliderStyleValueChanged = onSliderStyleValueChanged,
                         onSwapSlidersPositionChanged = onSwapSlidersPositionChanged,
                         onSliderRoundCornerChanged = onSliderRoundCornerChanged,
-                        onSliderRoundCornerRadiusChanged = onSliderRoundCornerRadiusChanged
+                        onSliderRoundCornerRadiusChanged = onSliderRoundCornerRadiusChanged,
+                        onSliderColorEnabledChanged = onSliderColorEnabledChanged,
+                        onSliderColorTextChanged = onSliderColorTextChanged,
+                        onSliderColorEditingFinished = onSliderColorEditingFinished
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -462,7 +482,10 @@ private fun controlCenterSettingsSections(
     onSliderStyleValueChanged: (Boolean) -> Unit,
     onSwapSlidersPositionChanged: (Boolean) -> Unit,
     onSliderRoundCornerChanged: (Boolean) -> Unit,
-    onSliderRoundCornerRadiusChanged: (Int) -> Unit
+    onSliderRoundCornerRadiusChanged: (Int) -> Unit,
+    onSliderColorEnabledChanged: (Boolean) -> Unit,
+    onSliderColorTextChanged: (String) -> Unit,
+    onSliderColorEditingFinished: () -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -602,6 +625,35 @@ private fun controlCenterSettingsSections(
                                     snapToAccurateRadius(
                                         it
                                     )
+                                )
+                            }
+                        )
+                    )
+                }
+                add(
+                    ControlCenterCatalog.CUSTOM_SLIDER_COLOR.switchItem(
+                        checked = state.sliderColorEnabled,
+                        onCheckedChange = onSliderColorEnabledChanged
+                    )
+                )
+                if (state.sliderColorEnabled) {
+                    add(
+                        ControlCenterCatalog.SLIDER_COLOR_VALUE.customItem(
+                            content = {
+                                ZToolArgbColorTextFieldRow(
+                                    label = stringResource(
+                                        R.string.system_ui_control_center_slider_color_title
+                                    ),
+                                    value = state.sliderColorText,
+                                    onValueChange = onSliderColorTextChanged,
+                                    defaultText = ControlCenterSettingsRepository.DEFAULT_SLIDER_COLOR_TEXT,
+                                    summary = stringResource(
+                                        R.string.system_ui_common_custom_qs_active_color_summary
+                                    ),
+                                    errorText = stringResource(
+                                        R.string.system_ui_common_argb_color_input_error
+                                    ),
+                                    onEditingFinished = onSliderColorEditingFinished
                                 )
                             }
                         )

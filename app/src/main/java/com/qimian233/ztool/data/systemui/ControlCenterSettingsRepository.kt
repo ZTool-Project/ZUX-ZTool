@@ -27,6 +27,7 @@ class ControlCenterSettingsRepository(
             KEY_TEXT_COLOR,
             DEFAULT_CONTROL_CENTER_DATE_COLOR
         )
+        val loadedSliderColor = prefsUtils.load(PreferenceKeys.SLIDER_COLOR_VALUE)
         return ControlCenterSettingsUiState(
             customDate = prefsUtils.loadBooleanSetting(KEY_CUSTOM_DATE, false),
             dateFormat = loadedDateFormat,
@@ -43,6 +44,9 @@ class ControlCenterSettingsRepository(
             textItalic = prefsUtils.loadBooleanSetting(KEY_TEXT_ITALIC, false),
             sliderRoundCorner = loadSliderRoundCorner(),
             sliderRoundCornerRadius = loadSliderRoundCornerRadius(),
+            sliderColorEnabled = prefsUtils.load(PreferenceKeys.SLIDER_COLOR),
+            sliderColor = loadedSliderColor,
+            sliderColorText = String.format(Locale.US, "%08X", loadedSliderColor),
             notificationCenterBlurEnabled = prefsUtils.loadBooleanSetting(KEY_NOTIFICATION_CENTER_BLUR_ENABLED, false),
             notificationCenterBlurPercent = prefsUtils.loadIntegerSetting(
                 KEY_NOTIFICATION_CENTER_BLUR_PERCENT,
@@ -183,6 +187,14 @@ class ControlCenterSettingsRepository(
         )
     }
 
+    fun saveSliderColorEnabled(enabled: Boolean) {
+        prefsUtils.save(PreferenceKeys.SLIDER_COLOR, enabled)
+    }
+
+    fun saveSliderColor(color: Int) {
+        prefsUtils.save(PreferenceKeys.SLIDER_COLOR_VALUE, color)
+    }
+
     private fun loadSliderRoundCorner(): Boolean {
         return if (prefsUtils.containsSetting(KEY_SLIDER_ROUND_CORNER)) {
             prefsUtils.loadBooleanSetting(KEY_SLIDER_ROUND_CORNER, false)
@@ -232,6 +244,8 @@ class ControlCenterSettingsRepository(
         const val SLIDER_ROUND_CORNER_MIN_RADIUS = 0
         const val SLIDER_ROUND_CORNER_MAX_RADIUS = 96
         val DEFAULT_SLIDER_ROUND_CORNER_RADIUS = PreferenceKeys.SLIDER_ROUND_CORNER_RADIUS.default
+        val DEFAULT_SLIDER_COLOR = PreferenceKeys.SLIDER_COLOR_VALUE.default
+        val DEFAULT_SLIDER_COLOR_TEXT: String = String.format(Locale.US, "%08X", DEFAULT_SLIDER_COLOR)
         val DEFAULT_CONTROL_CENTER_DATE_COLOR: Int = Color.argb(0xff, 0xff, 0xff, 0xff)
 
         private val KEY_CUSTOM_DATE = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE.name

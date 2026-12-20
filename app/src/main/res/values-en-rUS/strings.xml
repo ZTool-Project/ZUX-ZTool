@@ -1222,6 +1222,9 @@
     <string name="system_ui_control_center_custom_normal_tile_radius_title">Customize small tile corner radius</string>
     <string name="system_ui_control_center_custom_slider_radius_title">Customize slider corner radius</string>
     <string name="system_ui_control_center_slider_corner_radius_title">Slider corner radius</string>
+    <string name="system_ui_control_center_custom_slider_color_title">Customize slider color</string>
+    <string name="system_ui_control_center_custom_slider_color_summary">Unify normal and high-brightness control center slider fill colors</string>
+    <string name="system_ui_control_center_slider_color_title">Slider color</string>
     <string name="system_ui_control_center_custom_control_center_tile_radius_summary">Range 0-96 dp; extreme values may cause minor component visual glitches.</string>
     <string name="system_ui_control_center_tile_columns_title">Quick switch columns</string>
     <string name="system_ui_control_center_head_up_corner_radius">Head-up tile round corner radius</string>

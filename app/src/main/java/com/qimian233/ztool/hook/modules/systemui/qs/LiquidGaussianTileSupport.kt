@@ -25,6 +25,8 @@ internal const val LIQUID_BG_HOST_CLASS =
     $$"com.android.systemui.qs.LiquidGaussianBackgroundHelper$Host"
 internal const val LIQUID_BORDER_DRAWABLE_CLASS =
     "com.android.systemui.liquid.view.LiquidBorderDrawable"
+internal const val LIQUID_ROUNDED_CLIP_DRAWABLE_CLASS =
+    "com.android.systemui.liquid.view.RoundedClipDrawable"
 
 internal const val HOST_METHOD_GET_GLASS_CORNER_RADIUS = "getGlassCornerRadius"
 internal const val HOST_METHOD_GET_EXTRA_LAYERS = "getExtraLayers"
@@ -36,7 +38,8 @@ internal const val MIN_LIQUID_BORDER_RADIUS = 0.01f
 internal data class LiquidGaussianBackgroundClasses(
     val backgroundHelperClass: Class<*>,
     val backgroundHostInterface: Class<*>,
-    val liquidBorderDrawableClass: Class<*>?
+    val liquidBorderDrawableClass: Class<*>?,
+    val roundedClipDrawableClass: Class<*>? = null
 )
 
 /** Resolved named classes for the ZUI LiquidGaussian Control Center tile path. */
@@ -55,10 +58,12 @@ internal fun probeLiquidGaussianBackgroundClasses(
     val helperClass = loadOptionalClass(classLoader, LIQUID_BG_HELPER_CLASS) ?: return null
     val hostInterface = loadOptionalClass(classLoader, LIQUID_BG_HOST_CLASS) ?: return null
     val borderDrawableClass = loadOptionalClass(classLoader, LIQUID_BORDER_DRAWABLE_CLASS)
+    val roundedClipDrawableClass = loadOptionalClass(classLoader, LIQUID_ROUNDED_CLIP_DRAWABLE_CLASS)
     return LiquidGaussianBackgroundClasses(
         backgroundHelperClass = helperClass,
         backgroundHostInterface = hostInterface,
-        liquidBorderDrawableClass = borderDrawableClass
+        liquidBorderDrawableClass = borderDrawableClass,
+        roundedClipDrawableClass = roundedClipDrawableClass
     )
 }
 
