@@ -42,6 +42,56 @@ import com.qimian233.ztool.viewmodel.LauncherBigFolderSettingsUiState
 import com.qimian233.ztool.viewmodel.LauncherBigFolderSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object LauncherBigFolderCatalog : ScreenCatalog(
+    route = HiddenRoute.LAUNCHER_BIG_FOLDER,
+    groupTitleRes = R.string.launcher_app_name,
+    requiresPackage = ScopeKeys.LAUNCHER.packageName
+) {
+    val BIG_FOLDER_ALIGN = prefRow(
+        pref = PreferenceKeys.LAUNCHER_BIG_FOLDER_ALIGN,
+        titleRes = R.string.launcher_big_folder_align_title,
+        summaryRes = R.string.launcher_big_folder_align_summary
+    )
+    val BIG_FOLDER_SQUARE_STYLE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_BIG_FOLDER_SQUARE_STYLE,
+        titleRes = R.string.launcher_big_folder_square_style_title,
+        summaryRes = R.string.launcher_big_folder_square_style_summary,
+        parent = BIG_FOLDER_ALIGN
+    )
+    val BIG_FOLDER_STRIP_STYLE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_BIG_FOLDER_STRIP_STYLE,
+        titleRes = R.string.launcher_big_folder_strip_style_title,
+        summaryRes = R.string.launcher_big_folder_strip_style_summary,
+        parent = BIG_FOLDER_ALIGN
+    )
+    val BIG_FOLDER_WIDE_STYLE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_BIG_FOLDER_WIDE_STYLE,
+        titleRes = R.string.launcher_big_folder_wide_style_title,
+        summaryRes = R.string.launcher_big_folder_wide_style_summary,
+        parent = BIG_FOLDER_ALIGN
+    )
+    val BIG_FOLDER_EXTERNAL_TITLE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_BIG_FOLDER_EXTERNAL_TITLE,
+        titleRes = R.string.launcher_big_folder_external_title_title,
+        summaryRes = R.string.launcher_big_folder_external_title_summary
+    )
+    val BIG_FOLDER_DISABLE_BACKGROUND = prefRow(
+        pref = PreferenceKeys.LAUNCHER_BIG_FOLDER_DISABLE_BACKGROUND,
+        titleRes = R.string.launcher_big_folder_disable_background_title,
+        summaryRes = R.string.launcher_big_folder_disable_background_summary
+    )
+    val BIG_FOLDER_BLUR_GUARD = prefRow(
+        pref = PreferenceKeys.LAUNCHER_BIG_FOLDER_BLUR_GUARD,
+        titleRes = R.string.launcher_big_folder_blur_guard_title,
+        summaryRes = R.string.launcher_big_folder_blur_guard_summary
+    )
+}
 
 @Composable
 fun LauncherBigFolderSettingsRoute(
@@ -199,69 +249,48 @@ private fun launcherBigFolderSettingsSections(
 ): List<SettingSection> {
     val items = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_big_folder_align_title),
-                summary = stringResource(R.string.launcher_big_folder_align_summary),
+            LauncherBigFolderCatalog.BIG_FOLDER_ALIGN.switchItem(
                 checked = state.bigFolderAlign,
-                onCheckedChange = onBigFolderAlignChanged,
-                key = "launcher_big_folder_align"
+                onCheckedChange = onBigFolderAlignChanged
             )
         )
         if (state.bigFolderAlign) {
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_big_folder_square_style_title),
-                    summary = stringResource(R.string.launcher_big_folder_square_style_summary),
+                LauncherBigFolderCatalog.BIG_FOLDER_SQUARE_STYLE.switchItem(
                     checked = state.bigFolderSquareStyle,
-                    onCheckedChange = onBigFolderSquareStyleChanged,
-                    key = "launcher_big_folder_square_style"
+                    onCheckedChange = onBigFolderSquareStyleChanged
                 )
             )
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_big_folder_strip_style_title),
-                    summary = stringResource(R.string.launcher_big_folder_strip_style_summary),
+                LauncherBigFolderCatalog.BIG_FOLDER_STRIP_STYLE.switchItem(
                     checked = state.bigFolderStripStyle,
-                    onCheckedChange = onBigFolderStripStyleChanged,
-                    key = "launcher_big_folder_strip_style"
+                    onCheckedChange = onBigFolderStripStyleChanged
                 )
             )
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_big_folder_wide_style_title),
-                    summary = stringResource(R.string.launcher_big_folder_wide_style_summary),
+                LauncherBigFolderCatalog.BIG_FOLDER_WIDE_STYLE.switchItem(
                     checked = state.bigFolderWideStyle,
-                    onCheckedChange = onBigFolderWideStyleChanged,
-                    key = "launcher_big_folder_wide_style"
+                    onCheckedChange = onBigFolderWideStyleChanged
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_big_folder_external_title_title),
-                summary = stringResource(R.string.launcher_big_folder_external_title_summary),
+            LauncherBigFolderCatalog.BIG_FOLDER_EXTERNAL_TITLE.switchItem(
                 checked = state.bigFolderExternalTitle,
-                onCheckedChange = onBigFolderExternalTitleChanged,
-                key = "launcher_big_folder_external_title"
+                onCheckedChange = onBigFolderExternalTitleChanged
             )
         )
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_big_folder_disable_background_title),
-                summary = stringResource(R.string.launcher_big_folder_disable_background_summary),
+            LauncherBigFolderCatalog.BIG_FOLDER_DISABLE_BACKGROUND.switchItem(
                 checked = state.bigFolderDisableBackground,
-                onCheckedChange = onBigFolderDisableBackgroundChanged,
-                key = "launcher_big_folder_disable_background"
+                onCheckedChange = onBigFolderDisableBackgroundChanged
             )
         )
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_big_folder_blur_guard_title),
-                summary = stringResource(R.string.launcher_big_folder_blur_guard_summary),
+            LauncherBigFolderCatalog.BIG_FOLDER_BLUR_GUARD.switchItem(
                 checked = state.bigFolderBlurGuard,
                 onCheckedChange = onBigFolderBlurGuardChanged,
-                maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
-                key = "launcher_big_folder_blur_guard"
+                maxSdkVersion = Build.VERSION_CODES.BAKLAVA
             )
         )
     }

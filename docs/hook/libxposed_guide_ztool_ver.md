@@ -38,16 +38,16 @@ XposedInterface.Chain
 禁止直接继承 `BaseHookModule`, 这会对模块用途和 IDE 自动补全造成不便。
 
 ```Kotlin
-// 继承 AppHookModule
-class YourAppHooker: AppHookModule() {
-    // implement methods here...
+// 继承 AppHookModule（推荐直接传入主开关 BoolKey 与目标 Scope，自动推导 getModuleName / getTargetPackages）
+class YourAppHooker : AppHookModule(PreferenceKeys.KEY_VAL_NAME, ScopeKeys.SYSTEM_UI) {
+    // implement handleLoadPackage here...
 }
 ```
 
 ```kotlin
-// 继承 SystemHookModule
-class YourSystemServerHooker: SystemHookModule() {
-    // implement methods here...
+// 继承 SystemHookModule（自动将目标作用域设为 ScopeKeys.SYSTEM_SERVER）
+class YourSystemServerHooker : SystemHookModule(PreferenceKeys.KEY_VAL_NAME) {
+    // implement handleSystemServerStarting here...
 }
 ```
 

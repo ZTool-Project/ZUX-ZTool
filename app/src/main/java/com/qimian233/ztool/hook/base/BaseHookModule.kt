@@ -2,9 +2,14 @@ package com.qimian233.ztool.hook.base
 
 import android.content.SharedPreferences
 import android.util.Log
+import com.qimian233.ztool.data.keys.BoolKey
+import com.qimian233.ztool.data.keys.FloatKey
+import com.qimian233.ztool.data.keys.IntKey
 import com.qimian233.ztool.data.keys.LogLevel
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.data.keys.StringKey
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedInterface.ExceptionMode
 import io.github.libxposed.api.XposedInterface.Hooker
@@ -14,55 +19,36 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 
 /**
- * Hook module base class (libxposed version, Kotlin).
- * <p>
- * All Hook modules extend this class. Access the libxposed API through the
- * [xposed] field: [XposedInterface.hook], [XposedInterface.log],
- * [XposedInterface.getRemotePreferences], etc.
- * <p>
- * Logging concerns are split into [ModuleLog] (Log4j-style six-level API),
- * and reflection helpers are split into [HookReflectionHelper].
- * </p>
- *
- * <h3>Subclass conventions</h3>
- * <ul>
- *   <li>[xposed] / [logger] are plain Kotlin properties, accessed directly by subclasses.</li>
- *   <li>[handleLoadPackage] / [handleSystemServerStarting] carry
- *       [@Throws](Throwable::class), keeping the throws declaration in the JVM
- *       method signature as an error-contract document.</li>
- * </ul>
+ * Base class for all libxposed Hook modules; extend [AppHookModule] or [SystemHookModule].
+ * Passing [moduleKey] and [targetScopes] derives [getModuleName], [getTargetPackages], and
+ * default-aware [isEnabled] automatically.
  */
-abstract class BaseHookModule {
+// See docs/hook/libxposed_guide_ztool_ver.md for priority, exceptionMode, and hot-reload rules.
+abstract class BaseHookModule(
+    protected val moduleKey: BoolKey? = null,
+    vararg targetScopes: Scope
+) {
+    private val defaultTargetPackages: Array<String> =
+        Array(targetScopes.size) { targetScopes[it].packageName }
 
-    /**
-     * libxposed XposedInterface instance, injected by [setXposedInterface].
-     */
     protected lateinit var xposed: XposedInterface
 
-    /**
-     * Log4j-style logger (Kotlin implementation, six levels: trace/debug/info/warn/error/fatal).
-     * <p>Initialized to a real value in [setXposedInterface]; this placeholder initialization keeps the field non-null.</p>
-     * Usage example: {@code logger.info("Hook installed"); logger.debug("detail: " + data);}
-     */
     protected var logger: ModuleLog = ModuleLog("", null)
 
-    abstract fun getModuleName(): String
+    open fun getModuleName(): String =
+        moduleKey?.name
+            ?: error("${javaClass.name} must pass moduleKey or override getModuleName()")
 
-    abstract fun getTargetPackages(): Array<out String>
+    open fun getTargetPackages(): Array<out String> =
+        if (defaultTargetPackages.isNotEmpty()) {
+            defaultTargetPackages
+        } else {
+            error("${javaClass.name} must pass targetScopes or override getTargetPackages()")
+        }
 
-    /**
-     * Performs Hook operations (default no-op).
-     * <p>App-class Hook modules should extend [AppHookModule] for IDE autocompletion;
-     * system framework Hook modules should extend [SystemHookModule].</p>
-     */
     @Throws(Throwable::class)
-    open fun handleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
-        // default no-op
-    }
+    open fun handleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) = Unit
 
-    /**
-     * Injects the XposedInterface and initializes the logger.
-     */
     open fun setXposedInterface(xposed: XposedInterface) {
         this.xposed = xposed
         this.logger = ModuleLog(getModuleName(), xposed)
@@ -72,8 +58,7 @@ abstract class BaseHookModule {
     protected open val allowSecondaryPackage: Boolean = false
 
     open fun supportsPackage(packageName: String?): Boolean {
-        val targets = getTargetPackages()
-        for (target in targets) {
+        for (target in getTargetPackages()) {
             if (target == packageName) {
                 return true
             }
@@ -83,22 +68,19 @@ abstract class BaseHookModule {
 
     open fun isEnabled(): Boolean {
         val moduleName = getModuleName()
-        return moduleName == PreferenceKeys.TEST_HOOK.name || try {
-            val prefs = xposed.getRemotePreferences(PREFS_NAME)
-            prefs.getBoolean(moduleName, false)
+        if (moduleName == PreferenceKeys.TEST_HOOK.name) return true
+        val defaultEnabled = moduleKey?.default
+            ?: PreferenceKeys.findBooleanKey(moduleName)?.default
+            ?: false
+        return try {
+            xposed.getRemotePreferences(PREFS_NAME).getBoolean(moduleName, defaultEnabled)
         } catch (_: Throwable) {
             false
         }
     }
 
-    /**
-     * System server callback (default no-op).
-     * <p>System framework Hook modules should extend [SystemHookModule] for IDE autocompletion.</p>
-     */
     @Throws(Throwable::class)
-    open fun handleSystemServerStarting(param: XposedModuleInterface.SystemServerStartingParam) {
-        // default no-op
-    }
+    open fun handleSystemServerStarting(param: XposedModuleInterface.SystemServerStartingParam) = Unit
 
     fun safeHandleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
         if (!param.isFirstPackage && !allowSecondaryPackage) return
@@ -109,132 +91,61 @@ abstract class BaseHookModule {
             return
         }
         try {
-            if (ModuleLog.shouldLog(LogLevel.DEBUG)) Log.d(TAG, "Executing hook module: " + getModuleName()
-                    + " for package: " + packageName)
+            if (ModuleLog.shouldLog(LogLevel.DEBUG)) {
+                Log.d(TAG, "Executing hook module: " + getModuleName() + " for package: " + packageName)
+            }
             handleLoadPackage(param)
-            if (ModuleLog.shouldLog(LogLevel.DEBUG)) Log.d(TAG, "Hook module executed successfully: " + getModuleName())
+            if (ModuleLog.shouldLog(LogLevel.DEBUG)) {
+                Log.d(TAG, "Hook module executed successfully: " + getModuleName())
+            }
         } catch (t: Throwable) {
             Log.e(TAG, "Error in hook module: " + getModuleName(), t)
         }
     }
 
-    fun safeHandleSystemServerStarting(
-            param: XposedModuleInterface.SystemServerStartingParam) {
+    fun safeHandleSystemServerStarting(param: XposedModuleInterface.SystemServerStartingParam) {
         if (!supportsPackage(ScopeKeys.SYSTEM_SERVER.packageName)) return
         if (!isEnabled()) {
-            if (ModuleLog.shouldLog(LogLevel.DEBUG)) Log.d(TAG, "module disabled for system server: " + getModuleName())
+            if (ModuleLog.shouldLog(LogLevel.DEBUG)) {
+                Log.d(TAG, "module disabled for system server: " + getModuleName())
+            }
             return
         }
         try {
-            if (ModuleLog.shouldLog(LogLevel.DEBUG)) Log.d(TAG, "Executing system server hook module: " + getModuleName())
+            if (ModuleLog.shouldLog(LogLevel.DEBUG)) {
+                Log.d(TAG, "Executing system server hook module: " + getModuleName())
+            }
             handleSystemServerStarting(param)
-            if (ModuleLog.shouldLog(LogLevel.DEBUG)) Log.d(TAG, "System server hook module executed successfully: "
-                    + getModuleName())
+            if (ModuleLog.shouldLog(LogLevel.DEBUG)) {
+                Log.d(TAG, "System server hook module executed successfully: " + getModuleName())
+            }
         } catch (t: Throwable) {
             Log.e(TAG, "Error in system server hook module: " + getModuleName(), t)
         }
     }
 
-    /**
-     * Hook with a stable id for hot-reload atomic replacement.
-     * Equivalent to {@code xposed.hook(target).setId(id).intercept(hooker)}.
-     * <p>
-     * During hot reload, a new hook registered with the same id on the same executable
-     * will atomically replace the old hook in the framework, eliminating the hook vacuum
-     * window.
-     * </p>
-     *
-     * @param target the method or constructor to hook
-     * @param id     a stable, module-unique identifier for the hook
-     * @param hooker the interception callback
-     * @return the hook handle
-     */
+    /** Installs a hook carrying a stable per-scope [id] for atomic hot-reload replacement. */
     protected open fun hookWithId(
-            target: Executable,
-            id: String,
-            hooker: Hooker
-    ): XposedInterface.HookHandle {
-        return hookWithId(
-            target,
-            id,
-            XposedInterface.PRIORITY_DEFAULT,
-            ExceptionMode.DEFAULT,
-            hooker
-        )
-    }
+        target: Executable,
+        id: String,
+        hooker: Hooker
+    ): XposedInterface.HookHandle = hookWithId(
+        target,
+        id,
+        XposedInterface.PRIORITY_DEFAULT,
+        ExceptionMode.DEFAULT,
+        hooker
+    )
 
-    /**
-     * Hook with a stable id and an explicit execution priority.
-     * Equivalent to {@code xposed.hook(target).setId(id).setPriority(priority).intercept(hooker)},
-     * with the exception handling mode left at [ExceptionMode.DEFAULT].
-     *
-     * @param target   the method or constructor to hook
-     * @param id       a stable, module-unique identifier for the hook
-     * @param hooker   the interception callback
-     * @param priority the execution priority, from [Int.MIN_VALUE] to [Int.MAX_VALUE];
-     *                 hooks with a higher priority execute first. Defaults to
-     *                 [XposedInterface.PRIORITY_DEFAULT] (50). Use it to resolve contention
-     *                 when multiple hooks target the same executable; see the full overload
-     *                 for details.
-     * @return the hook handle
-     * @see hookWithId
-     */
+    /** Installs a hook carrying a stable per-scope [id] and explicit interceptor [priority]. */
     protected open fun hookWithId(
         target: Executable,
         id: String,
         priority: Int,
         hooker: Hooker
-    ): XposedInterface.HookHandle {
-        return hookWithId(target, id, priority, ExceptionMode.DEFAULT, hooker)
-    }
+    ): XposedInterface.HookHandle = hookWithId(target, id, priority, ExceptionMode.DEFAULT, hooker)
 
-    /**
-     * Hook with a stable id, an explicit execution priority and an exception handling mode.
-     * Equivalent to {@code xposed.hook(target).setId(id).setPriority(priority)
-     * .setExceptionMode(exceptionMode).intercept(hooker)}.
-     * <p>
-     * During hot reload, a new hook registered with the same id on the same executable
-     * will atomically replace the old hook in the framework, eliminating the hook vacuum
-     * window.
-     * </p>
-     * <h3>Priority and multi-hook contention</h3>
-     * <p>
-     * When multiple hooks (from this module or other modules) are registered on the same
-     * executable, the framework invokes them in descending priority order as an interceptor
-     * chain: the highest-priority hook runs first, and each {@code chain.proceed()} call
-     * hands control to the next hook, with the original method executing last. Every hook
-     * receives the result of its {@code proceed()} call, so earlier hooks can modify
-     * arguments, rewrite the return value, or short-circuit the call entirely. Use an
-     * explicit priority when your hook must run before or after other hooks on the same
-     * method. Reference values: [XposedInterface.PRIORITY_LOWEST]
-     * ({@link Integer#MIN_VALUE}, end of the chain), [XposedInterface.PRIORITY_DEFAULT]
-     * (50), [XposedInterface.PRIORITY_HIGHEST] ({@link Integer#MAX_VALUE}, head of the
-     * chain).
-     * </p>
-     *
-     * @param target        the method or constructor to hook
-     * @param id            a stable, module-unique identifier for the hook
-     * @param hooker        the interception callback
-     * @param priority      the execution priority, from [Int.MIN_VALUE] to [Int.MAX_VALUE];
-     *                      hooks with a higher priority execute first. Defaults to
-     *                      [XposedInterface.PRIORITY_DEFAULT] (50).
-     * @param exceptionMode how the LSPosed framework handles exceptions thrown by the hooker:
-     * <ul>
-     *   <li>[ExceptionMode.DEFAULT] — follow the global exception mode configured in
-     *       {@code module.prop}; defaults to [ExceptionMode.PROTECTIVE] if not specified.</li>
-     *   <li>[ExceptionMode.PROTECTIVE] — any exception thrown by the hooker is caught and
-     *       logged, and the call proceeds as if no hook exists. Recommended for most cases,
-     *       as it prevents crashes caused by hook errors. If the exception is thrown before
-     *       {@code proceed()}, the framework continues the chain without this hook; if
-     *       thrown after {@code proceed()}, the framework returns the proceeded value /
-     *       exception as the result. Exceptions thrown by {@code proceed()} are always
-     *       propagated.</li>
-     *   <li>[ExceptionMode.PASSTHROUGH] — any exception thrown by the hooker propagates to
-     *       the caller as usual. Recommended for debugging, to help find and fix errors in
-     *       your hooks.</li>
-     * </ul>
-     * @return the hook handle
-     */
+    /** Installs a hook with explicit [id], [priority], and [exceptionMode]. */
     protected open fun hookWithId(
         target: Executable,
         id: String,
@@ -249,46 +160,39 @@ abstract class BaseHookModule {
         }
     }
 
-    /**
-     * XposedHelpers-style field finder. Delegates to [HookReflectionHelper.findField].
-     * <p>
-     * Always ensure you have filters to avoid unexpected field hits.
-     * <p>Carries [@Throws](NoSuchFieldException::class) to preserve the Java checked-exception contract.</p>
-     */
+    /** Walks the superclass chain from [startClass] to find and unlock field [name]. */
     @Throws(NoSuchFieldException::class)
     protected open fun findField(startClass: Class<*>?, name: String): Field =
-            HookReflectionHelper.findField(startClass, name)
+        HookReflectionHelper.findField(startClass, name)
 
-    /**
-     * XposedHelpers-style method finder. Delegates to [HookReflectionHelper.findMethod].
-     * <p>
-     * Always ensure you have filters to avoid unexpected method hits.
-     * <p>
-     * Parameter types may be nullable (e.g. {@code Int::class.javaPrimitiveType}),
-     * compatible with the historical Java platform-type signatures.
-     * Carries [@Throws](NoSuchMethodException::class) to preserve the Java checked-exception contract.
-     */
+    /** Walks the superclass chain from [startClass] to find and unlock method [name]. */
     @Throws(NoSuchMethodException::class)
     protected open fun findMethod(
-            startClass: Class<*>?,
-            name: String,
-            vararg parameterTypes: Class<*>?
+        startClass: Class<*>?,
+        name: String,
+        vararg parameterTypes: Class<*>?
     ): Method = HookReflectionHelper.findMethod(startClass, name, *parameterTypes)
 
-    /**
-     * Remote preferences access entry (Kotlin property form; Java callers use {@code getRemotePreferences()}).
-     * Equivalent to {@code xposed.getRemotePreferences("xposed_module_config")}.
-     */
+    /** Read-only remote `xposed_module_config` SharedPreferences handle. */
     open val remotePreferences: SharedPreferences
         get() = xposed.getRemotePreferences(PREFS_NAME)
+
+    protected fun readPref(key: BoolKey): Boolean =
+        remotePreferences.getBoolean(key.name, key.default)
+
+    protected fun readPref(key: IntKey): Int =
+        remotePreferences.getInt(key.name, key.default)
+
+    protected fun readPref(key: FloatKey): Float =
+        remotePreferences.getFloat(key.name, key.default)
+
+    protected fun readPref(key: StringKey): String =
+        remotePreferences.getString(key.name, key.default) ?: key.default
 
     companion object {
         private const val TAG = "ZToolXposedModule"
     }
 
-    /**
-     * Module configuration SharedPreferences file name (Kotlin subclasses access it as an inherited property).
-     */
     @Suppress("PropertyName")
     protected val PREFS_NAME: String = "xposed_module_config"
 }

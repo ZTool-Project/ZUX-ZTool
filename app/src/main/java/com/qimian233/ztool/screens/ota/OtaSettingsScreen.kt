@@ -62,6 +62,62 @@ import com.qimian233.ztool.viewmodel.OtaInfoResult
 import com.qimian233.ztool.viewmodel.OtaSettingsUiState
 import com.qimian233.ztool.viewmodel.OtaSettingsViewModel
 import kotlin.math.roundToInt
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object OtaCatalog : ScreenCatalog(
+    route = FeatureDestination.Ota.route,
+    groupTitleRes = R.string.system_update_app_name,
+    requiresPackage = ScopeKeys.OTA.packageName
+) {
+    val DISABLE_UPDATE = prefRow(
+        pref = PreferenceKeys.DISABLE_OTA_CHECK,
+        titleRes = R.string.system_update_ota_disable_title,
+        summaryRes = R.string.system_update_ota_disable_summary
+    )
+    val LOCAL_INSTALL_SAF = prefRow(
+        pref = PreferenceKeys.OTA_LOCAL_INSTALL_SAF,
+        titleRes = R.string.system_update_local_install_saf_title,
+        summaryRes = R.string.system_update_local_install_saf_summary
+    )
+    val DISABLE_AUTO_INSTALL = prefRow(
+        pref = PreferenceKeys.NO_AUTO_OTA_INSTALL,
+        titleRes = R.string.system_update_disable_ota_auto_install_title
+    )
+    val BLOCK_INSTALL_DIALOG = prefRow(
+        pref = PreferenceKeys.BLOCK_OTA_INSTALL_DIALOG,
+        titleRes = R.string.system_update_block_ota_install_dialog_title
+    )
+    val HIDE_UPDATE_HINT = prefRow(
+        pref = PreferenceKeys.HIDE_OTA_UPDATE_HINT,
+        titleRes = R.string.system_update_hide_ota_update_hint
+    )
+    val DISABLE_NOTIFICATION_AND_RED_DOT = prefRow(
+        pref = PreferenceKeys.HIDE_OTA_NOTIFICATIONS,
+        titleRes = R.string.system_update_disable_ota_notification_and_red_dot_title,
+        summaryRes = R.string.system_update_disable_ota_notification_and_red_dot_summary
+    )
+    val CHANGELOG_LINE_SPACING = prefRow(
+        pref = PreferenceKeys.OTA_CHANGELOG_LINE_SPACING,
+        titleRes = R.string.system_update_changelog_line_spacing_title,
+        summaryRes = R.string.system_update_changelog_line_spacing_summary
+    )
+    val CHANGELOG_LINE_SPACING_DP = prefRow(
+        pref = PreferenceKeys.OTA_CHANGELOG_LINE_SPACING_DP,
+        titleRes = R.string.system_update_changelog_line_spacing_dp_title,
+        summaryRes = R.string.system_update_changelog_line_spacing_dp_summary,
+        parent = CHANGELOG_LINE_SPACING
+    )
+    val INFO_FETCH = row(
+        id = "ota_info_fetch",
+        titleRes = R.string.system_update_ota_info_fetch_title
+    )
+}
 
 @Composable
 fun OtaSettingsRoute(
@@ -258,70 +314,50 @@ private fun otaSettingsSections(
             title = stringResource(R.string.system_update_ota_setting_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_ota_disable_title),
-                        summary = stringResource(R.string.system_update_ota_disable_summary),
+                    OtaCatalog.DISABLE_UPDATE.switchItem(
                         checked = state.disableOtaCheck,
-                        onCheckedChange = onDisableOtaCheckChanged,
-                        key = "ota_disable_update"
+                        onCheckedChange = onDisableOtaCheckChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_local_install_saf_title),
-                        summary = stringResource(R.string.system_update_local_install_saf_summary),
+                    OtaCatalog.LOCAL_INSTALL_SAF.switchItem(
                         checked = state.localInstallSaf,
-                        onCheckedChange = onLocalInstallSafChanged,
-                        key = "ota_local_install_saf"
+                        onCheckedChange = onLocalInstallSafChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_disable_ota_auto_install_title),
+                    OtaCatalog.DISABLE_AUTO_INSTALL.switchItem(
                         checked = state.noAutoOtaInstall,
-                        onCheckedChange = onDisableOtaAutoInstallChanged,
-                        key = "ota_disable_auto_install"
+                        onCheckedChange = onDisableOtaAutoInstallChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_block_ota_install_dialog_title),
+                    OtaCatalog.BLOCK_INSTALL_DIALOG.switchItem(
                         checked = state.blockOtaInstallDialog,
-                        onCheckedChange = onBlockOtaInstallDialogChanged,
-                        key = "ota_block_install_dialog"
+                        onCheckedChange = onBlockOtaInstallDialogChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_hide_ota_update_hint),
+                    OtaCatalog.HIDE_UPDATE_HINT.switchItem(
                         checked = state.hideOtaUpdateHint,
-                        onCheckedChange = onHideOtaUpdateHintChanged,
-                        key = "ota_hide_update_hint"
+                        onCheckedChange = onHideOtaUpdateHintChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_disable_ota_notification_and_red_dot_title),
-                        summary = stringResource(R.string.system_update_disable_ota_notification_and_red_dot_summary),
+                    OtaCatalog.DISABLE_NOTIFICATION_AND_RED_DOT.switchItem(
                         checked = state.disableOtaNotificationAndRedDot,
-                        onCheckedChange = onDisableOtaNotificationAndRedDot,
-                        key = "ota_disable_notification_and_red_dot"
+                        onCheckedChange = onDisableOtaNotificationAndRedDot
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_changelog_line_spacing_title),
-                        summary = stringResource(R.string.system_update_changelog_line_spacing_summary),
+                    OtaCatalog.CHANGELOG_LINE_SPACING.switchItem(
                         checked = state.changelogLineSpacingEnabled,
-                        onCheckedChange = onChangelogLineSpacingEnabledChanged,
-                        key = "ota_changelog_line_spacing"
+                        onCheckedChange = onChangelogLineSpacingEnabledChanged
                     )
                 )
                 if (state.changelogLineSpacingEnabled) {
                     add(
-                        SettingItem.Slider(
-                            title = stringResource(R.string.system_update_changelog_line_spacing_dp_title),
-                            summary = stringResource(R.string.system_update_changelog_line_spacing_dp_summary),
+                        OtaCatalog.CHANGELOG_LINE_SPACING_DP.sliderItem(
                             value = state.changelogLineSpacingDp.toFloat(),
                             onValueChange = { onChangelogLineSpacingDpChanged(it.roundToInt()) },
                             valueRange = OtaSettingsRepository.CHANGELOG_LINE_SPACING_MIN_DP.toFloat()..
@@ -338,8 +374,7 @@ private fun otaSettingsSections(
                                     R.string.system_update_changelog_line_spacing_value_label,
                                     state.changelogLineSpacingDp
                                 )
-                            },
-                            key = "ota_changelog_line_spacing_dp"
+                            }
                         )
                     )
                 }
@@ -348,7 +383,7 @@ private fun otaSettingsSections(
         SettingSection(
             title = stringResource(R.string.system_update_ota_info_fetch_title),
             items = listOf(
-                SettingItem.Custom(
+                OtaCatalog.INFO_FETCH.customItem(
                     content = {
                         OtaInfoContent(
                             isFetching = state.isFetchingOtaInfo,
@@ -357,8 +392,7 @@ private fun otaSettingsSections(
                             onCopyDownloadLink = onCopyDownloadLink,
                             onCopyChangelog = onCopyChangelog
                         )
-                    },
-                    key = "ota_info_fetch"
+                    }
                 )
             )
         ),

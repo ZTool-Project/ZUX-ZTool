@@ -43,6 +43,39 @@ import com.qimian233.ztool.viewmodel.LauncherRecentsSettingsUiState
 import com.qimian233.ztool.viewmodel.LauncherRecentsSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object LauncherRecentsCatalog : ScreenCatalog(
+    route = HiddenRoute.LAUNCHER_RECENTS,
+    groupTitleRes = R.string.launcher_app_name,
+    requiresPackage = ScopeKeys.LAUNCHER.packageName
+) {
+    val SHOW_RAM_INFO = prefRow(
+        pref = PreferenceKeys.LAUNCHER_RECENT_TASK_MEMORY_VIEW,
+        titleRes = R.string.launcher_show_ram_info,
+        summaryRes = R.string.launcher_show_ram_info_summary
+    )
+    val BEAUTIFY_RAM_INFO = prefRow(
+        pref = PreferenceKeys.BEAUTIFY_RAM_INFO,
+        titleRes = R.string.launcher_beautify_ram_info,
+        summaryRes = R.string.launcher_beautify_ram_info_summary,
+        parent = SHOW_RAM_INFO
+    )
+    val QUICKSTEP_WALLPAPER_ZOOM = prefRow(
+        pref = PreferenceKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM,
+        titleRes = R.string.launcher_quickstep_wallpaper_zoom_title,
+        summaryRes = R.string.launcher_quickstep_wallpaper_zoom_summary
+    )
+    val QUICKSTEP_WALLPAPER_ZOOM_MODE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM_MODE,
+        titleRes = R.string.common_wallpaper_zoom_mode_title,
+        parent = QUICKSTEP_WALLPAPER_ZOOM
+    )
+}
 
 @Composable
 fun LauncherRecentsSettingsRoute(
@@ -188,32 +221,23 @@ private fun launcherRecentsSettingsSections(
 ): List<SettingSection> {
     val items = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_show_ram_info),
-                summary = stringResource(R.string.launcher_show_ram_info_summary),
+            LauncherRecentsCatalog.SHOW_RAM_INFO.switchItem(
                 checked = state.showRamInfo,
-                onCheckedChange = onShowRamInfoChanged,
-                key = "launcher_show_ram_info"
+                onCheckedChange = onShowRamInfoChanged
             )
         )
         if (state.showRamInfo) {
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_beautify_ram_info),
-                    summary = stringResource(R.string.launcher_beautify_ram_info_summary),
+                LauncherRecentsCatalog.BEAUTIFY_RAM_INFO.switchItem(
                     checked = state.beautifyRamInfo,
-                    onCheckedChange = onBeautifyRamInfoChanged,
-                    key = "launcher_beautify_ram_info"
+                    onCheckedChange = onBeautifyRamInfoChanged
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_quickstep_wallpaper_zoom_title),
-                summary = stringResource(R.string.launcher_quickstep_wallpaper_zoom_summary),
+            LauncherRecentsCatalog.QUICKSTEP_WALLPAPER_ZOOM.switchItem(
                 checked = state.quickstepWallpaperZoom,
-                onCheckedChange = onQuickstepWallpaperZoomChanged,
-                key = "launcher_quickstep_wallpaper_zoom"
+                onCheckedChange = onQuickstepWallpaperZoomChanged
             )
         )
         if (state.quickstepWallpaperZoom) {
@@ -221,7 +245,7 @@ private fun launcherRecentsSettingsSections(
                 wallpaperZoomModeDropdown(
                     selectedMode = state.quickstepWallpaperZoomMode,
                     onModeSelected = onQuickstepWallpaperZoomModeChanged,
-                    key = "launcher_quickstep_wallpaper_zoom_mode",
+                    key = LauncherRecentsCatalog.QUICKSTEP_WALLPAPER_ZOOM_MODE.id,
                     options = WallpaperZoomModes.quickstepEntries
                 )
             )

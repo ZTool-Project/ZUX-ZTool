@@ -7,11 +7,11 @@
 所有 Hook 和应用设置共用同一个 SharedPreferences 文件 `xposed_module_config`。偏好键的**名称**、**数据类型**、**默认值**现在统一在单一可信源中定义：
 
 ```text
-app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeyTypes.kt       ← 共享类型化键原语（Bool/Int/Long/Float/StringKey）
-app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt           ← xposed_module_config 所有键的权威定义
+app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeyTypes.kt       ← 共享类型化键原语与自注册基类 PreferenceKeyRegistry
+app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt           ← xposed_module_config 所有键及其重启 ScopeRule 的单一可信源
 app/src/main/java/com/qimian233/ztool/data/keys/ThemePreferenceKeys.kt      ← ztool_ui_theme_preferences 本地主题键的权威定义
-app/src/main/java/com/qimian233/ztool/data/keys/PreferenceScopeRegistry.kt  ← 键到重启作用域的纯函数规则映射
-app/src/main/java/com/qimian233/ztool/utils/ModulePreferencesUtils.kt       ← 应用侧读写工具
+app/src/main/java/com/qimian233/ztool/data/keys/PreferenceScopeRegistry.kt  ← 读取键上 ScopeRule 的纯函数门面
+app/src/main/java/com/qimian233/ztool/utils/ModulePreferencesUtils.kt       ← 应用侧读写工具（支持直接传类型化键 load/save）
 app/src/main/java/com/qimian233/ztool/utils/DirtyScopeStore.kt              ← 全局脏作用域状态存储
 ```
 
@@ -39,64 +39,30 @@ app/src/main/java/com/qimian233/ztool/utils/DirtyScopeStore.kt              ← 
 
 ## 添加新偏好键的流程
 
-### 步骤 1：在 PreferenceKeys.kt 中注册
+### 步骤 1：在 `PreferenceKeys.kt` 中用对应作用域 `KeyGroup` 一行自注册
 
-打开 `app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt`，根据键的数据类型在对应区域添加常量，同时将其加入对应的类型列表。
-
-#### Boolean 键（最常见：Hook 启用开关、子功能开关）
+`PreferenceKeys` 继承自 `PreferenceKeyRegistry`，通过文件顶部的 `KeyGroup`（如 `systemUi`、`launcher`、`systemServer`、`userManaged`、`appLocal` 等）**一行同时完成常量声明、默认值绑定、分类型列表收集与重启 `ScopeRule` 登记**——无需再手工维护底部分类型列表，也无需再单独编辑 `PreferenceScopeRegistry.kt`：
 
 ```kotlin
-// 在 Boolean 键区域按作用域分组的适当位置添加：
-val NEW_FEATURE_ENABLED = BoolKey("new_feature_enabled", false)
+// Boolean 键（Hook 主开关 / 子功能开关）
+val NEW_FEATURE_ENABLED = systemUi.bool("new_feature_enabled", false)
 
-// 然后在 booleanKeys 列表末尾加入 NEW_FEATURE_ENABLED
+// Int / Float / String 键
+val NEW_FEATURE_LEVEL = systemUi.int("new_feature_level", 5)
+val NEW_FEATURE_SCALE = systemUi.float("new_feature_scale", 1.0f)
+val NEW_FEATURE_PATTERN = systemUi.string("new_feature_pattern", "")
 ```
 
-**Boolean 键同时也是 Hook 的启用/禁用开关**：如果键名等于某个 Hook 模块的 `getModuleName()` 返回值，前端打开这个开关就会启用该 Hook（无需额外代码）；如果键是子功能开关（非模块名），则需要在 Hook 代码中手动读取。
-
-#### Int 键
-
-```kotlin
-val NEW_FEATURE_LEVEL = IntKey("new_feature_level", 5)
-
-// 加入 intKeys 列表
-```
-
-#### Float 键
-
-```kotlin
-val NEW_FEATURE_SCALE = FloatKey("new_feature_scale", 1.0f)
-
-// 加入 floatKeys 列表
-```
-
-#### String 键
-
-```kotlin
-val NEW_FEATURE_PATTERN = StringKey("new_feature_pattern", "")
-
-// 加入 stringKeys 列表
-```
-
-**关键规则：**
-- 默认值必须与 Hook 侧和 Repository 侧使用的一致
-- 必须将新键加入对应类型的列表（`booleanKeys` / `intKeys` / `floatKeys` / `stringKeys`），否则备份/恢复无法识别
-
----
-
-### 步骤 2：在 `PreferenceScopeRegistry.kt` 中登记作用域规则
-
-打开 `app/src/main/java/com/qimian233/ztool/data/keys/PreferenceScopeRegistry.kt`，在 `rules` 中为新键注册 `ScopeRule`。`ModulePreferencesSyncEngine` 在本地 `commit()` 且有效值发生变化时会自动计算受影响的作用域并写入全局 `DirtyScopeStore`，ViewModel 无需再手动调用 `markDirty`：
-
-| 规则类型 | 适用场景 | 示例 |
+| `KeyGroup` / `ScopeRule` 类型 | 适用场景 | 示例 |
 |---|---|---|
-| `ScopeRule.Fixed(...)` | 固定影响一个或多个作用域（最常见） | `ScopeRule.Fixed(ScopeKeys.SYSTEM_UI)` |
-| `ScopeRule.BySdk(...)` | 仅随 Android SDK 版本变化 | `WORK_MODE_PORTRAIT`（Android 17 以下包含桌面） |
-| `ScopeRule.Conditional(...)` | 随偏好状态动态变化；仅基于内存前后快照 `PreferenceChange` 计算，严禁做任何 I/O | 壁纸缩放仅在涉及 `continuous` 模式时包含 `SYSTEM_SERVER` |
-| `ScopeRule.UserManaged` | 用户在 LSPosed 中自选作用域的跨应用 Hook | `ZUI_DIALOG_*` 等通用 UI 组件键 |
-| `ScopeRule.None` | 应用自身设置或内部状态标记，无需重启任何作用域 | `AUTO_CHECK_UPDATE`、`LOG_LEVEL` 等 |
+| 单作用域 `fixedScope(ScopeKeys.X)`（如 `systemUi`、`launcher`） | 固定影响单个作用域（最常见） | `systemUi.bool("...", false)` |
+| 多作用域 `fixedScope(A, B)`（如 `launcherAndSystemUi`） | 固定影响多个作用域 | `launcherAndSystemUi.bool("...", false)` |
+| `scopeGroup(ScopeRule.BySdk(...))` | 仅随 Android SDK 版本变化 | `workModePortrait.bool("...", false)` |
+| `scopeGroup(ScopeRule.Conditional(...))` | 随内存前后快照 `PreferenceChange` 动态变化（严禁 I/O） | `shadeWallpaperZoom.bool("...", false)` |
+| `userManaged`（`ScopeRule.UserManaged`） | 用户在 LSPosed 中自选作用域的跨应用 Hook | `userManaged.bool("zui_dialog_skin", false)` |
+| `appLocal`（`ScopeRule.None`） | 应用自身设置或内部状态标记，无需重启作用域 | `appLocal.bool("auto_check_update", true)` |
 
-修改后请运行契约单测确认 100% 覆盖、Hook 双向一致及重启弹窗标签完整：
+修改后请运行契约单测确认 100% 自注册覆盖、Hook 双向作用域一致及 `ScopeKeys` 标签完整：
 
 ```powershell
 .\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.keys.PreferenceScopeRegistryTest"
@@ -104,52 +70,41 @@ val NEW_FEATURE_PATTERN = StringKey("new_feature_pattern", "")
 
 ---
 
-### 步骤 3：在 Repository 中使用
+### 步骤 2：在 Repository 中使用
 
-Repository 的 `companion object` 中不再直接写字符串字面量，而是引用 `PreferenceKeys` 常量：
+优先使用 `ModulePreferencesUtils` 的类型化 `load(key)` / `save(key, value)` 重载，自动复用 `PreferenceKeys` 中登记的键名与默认值，避免在 `companion object` 中重复声明 `KEY_*` 和默认字面量：
 
 ```kotlin
 import com.qimian233.ztool.data.keys.PreferenceKeys
 
-class ExampleSettingsRepository(
-    private val context: Context
-) {
+class ExampleSettingsRepository(context: Context) {
     private val prefsUtils = ModulePreferencesUtils(context)
 
-    fun loadState(): ExampleSettingsUiState {
-        return ExampleSettingsUiState(
-            newHookEnabled = prefsUtils.loadBooleanSetting(KEY_NEW_HOOK_ENABLED, false),
-            customLevel = prefsUtils.loadIntegerSetting(KEY_CUSTOM_LEVEL, DEFAULT_LEVEL)
-        )
-    }
+    fun loadState(): ExampleSettingsUiState = ExampleSettingsUiState(
+        newHookEnabled = prefsUtils.load(PreferenceKeys.NEW_FEATURE_ENABLED),
+        customLevel = prefsUtils.load(PreferenceKeys.NEW_FEATURE_LEVEL)
+    )
 
     fun saveNewHookEnabled(enabled: Boolean) {
-        prefsUtils.saveBooleanSetting(KEY_NEW_HOOK_ENABLED, enabled)
+        prefsUtils.save(PreferenceKeys.NEW_FEATURE_ENABLED, enabled)
     }
 
     fun saveCustomLevel(level: Int) {
-        prefsUtils.saveIntegerSetting(KEY_CUSTOM_LEVEL, level.coerceIn(LEVEL_MIN, LEVEL_MAX))
+        prefsUtils.save(PreferenceKeys.NEW_FEATURE_LEVEL, level.coerceIn(LEVEL_MIN, LEVEL_MAX))
     }
 
     companion object {
         const val LEVEL_MIN = 0
         const val LEVEL_MAX = 10
-        private const val DEFAULT_LEVEL = 5
-
-        // 使用 PreferenceKeys 常量而非手写字符串
-        private val KEY_NEW_HOOK_ENABLED = PreferenceKeys.NEW_FEATURE_ENABLED.name
-        private val KEY_CUSTOM_LEVEL = PreferenceKeys.NEW_FEATURE_LEVEL.name
     }
 }
 ```
 
-**注意：** 因为 `PreferenceKeys.CONSTANT.name` 不是编译期常量，companion object 中的声明需从 `const val` 改为 `val`。
-
 ---
 
-### 步骤 4：在 Kotlin Hook 中使用
+### 步骤 3：在 Kotlin Hook 中使用
 
-Kotlin Hook 中通过 `PreferenceKeys` 常量读取偏好键：
+新 Hook 可直接将主开关 `BoolKey` 与目标 `Scope` 传入 `AppHookModule`（或 `SystemHookModule`）构造器，并使用基类提供的 `readPref(...)` 读取子配置：
 
 ```kotlin
 import com.qimian233.ztool.data.keys.PreferenceKeys
@@ -157,40 +112,15 @@ import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
-class NewFeatureHook : AppHookModule() {
-
-    override fun getModuleName(): String = PreferenceKeys.NEW_FEATURE_ENABLED.name
-    override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
-
+class NewFeatureHook : AppHookModule(
+    PreferenceKeys.NEW_FEATURE_ENABLED,
+    ScopeKeys.SYSTEM_UI
+) {
     override fun handleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
-        // 读取主开关（实际上 isEnabled() 已经检查了 getModuleName()，
-        // 但 Hook 内部可能需要读取子功能开关）
-        val prefs = xposed.getRemotePreferences("xposed_module_config")
-
-        // Boolean 子功能
-        val subFeatureEnabled = prefs.getBoolean(
-            PreferenceKeys.SUB_FEATURE_ENABLED.name,
-            PreferenceKeys.SUB_FEATURE_ENABLED.default
-        )
-
-        // Int 配置
-        val level = prefs.getInt(
-            PreferenceKeys.NEW_FEATURE_LEVEL.name,
-            PreferenceKeys.NEW_FEATURE_LEVEL.default
-        )
-
-        // Float 配置
-        val scale = prefs.getFloat(
-            PreferenceKeys.NEW_FEATURE_SCALE.name,
-            PreferenceKeys.NEW_FEATURE_SCALE.default
-        )
-
-        // String 配置
-        val pattern = prefs.getString(
-            PreferenceKeys.NEW_FEATURE_PATTERN.name,
-            PreferenceKeys.NEW_FEATURE_PATTERN.default
-        ) ?: ""
-
+        val subFeatureEnabled = readPref(PreferenceKeys.SUB_FEATURE_ENABLED)
+        val level = readPref(PreferenceKeys.NEW_FEATURE_LEVEL)
+        val scale = readPref(PreferenceKeys.NEW_FEATURE_SCALE)
+        val pattern = readPref(PreferenceKeys.NEW_FEATURE_PATTERN)
         // ... Hook 逻辑 ...
     }
 }
@@ -205,7 +135,7 @@ class NewFeatureHook : AppHookModule() {
 
 ## 关键规则
 
-1. **所有 `xposed_module_config` 中的键必须先在 `PreferenceKeys.kt` 和 `PreferenceScopeRegistry.kt` 注册**，再在 Repository 和 Hook 中使用；`PreferenceScopeRegistryTest` 会在单元测试阶段拦截漏注或与 Hook 声明不一致的键。
+1. **所有 `xposed_module_config` 中的键必须先在 `PreferenceKeys.kt` 中通过对应作用域 `KeyGroup` 自注册**，再在 Repository 和 Hook 中使用；`PreferenceScopeRegistryTest` 会在单元测试阶段拦截裸调 `*Key(...)` 构造器或与 Hook 声明不一致的键。
 2. **键名不得重命名**。已存在的键名必须保持不变，以免破坏用户配置。
 3. **默认值必须一致**：`PreferenceKeys` 中定义的默认值应与 Repository 和 Hook 中使用的默认值完全一致。
 4. **类型必须匹配**：Boolean 键加入 `booleanKeys` 列表，Int 键加入 `intKeys` 列表，以此类推。类型不匹配会导致备份/恢复时数据损坏。

@@ -57,6 +57,118 @@ import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.viewmodel.ZuiComponentScanUiState
 import com.qimian233.ztool.viewmodel.ZuiUiComponentsUiState
 import com.qimian233.ztool.viewmodel.ZuiUiComponentsViewModel
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.dropdownItem
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object ZuiUiComponentsCatalog : ScreenCatalog(
+    route = FeatureDestination.UiComponents.route,
+    groupTitleRes = R.string.ui_components_app_name
+) {
+    val DIALOG_SKIN = prefRow(
+        pref = PreferenceKeys.ZUI_DIALOG_SKIN,
+        titleRes = R.string.ui_components_dialog_skin_title,
+        summaryRes = R.string.ui_components_dialog_skin_summary
+    )
+    val DIALOG_HIDE_DIVIDER = prefRow(
+        pref = PreferenceKeys.ZUI_DIALOG_HIDE_DIVIDER,
+        titleRes = R.string.ui_components_dialog_hide_divider_title,
+        summaryRes = R.string.ui_components_dialog_hide_divider_summary
+    )
+    val DIALOG_FOLLOW_SYSTEM = prefRow(
+        pref = PreferenceKeys.ZUI_DIALOG_FOLLOW_SYSTEM_COLORS,
+        titleRes = R.string.ui_components_dialog_follow_system_title,
+        summaryRes = R.string.ui_components_dialog_follow_system_summary
+    )
+    val DIALOG_RADIUS = prefRow(
+        pref = PreferenceKeys.ZUI_DIALOG_BUTTON_RADIUS,
+        titleRes = R.string.ui_components_dialog_radius_title,
+        summaryRes = R.string.ui_components_dialog_radius_summary
+    )
+    val DIALOG_POSITIVE_COLOR = prefRow(
+        pref = PreferenceKeys.ZUI_DIALOG_POSITIVE_COLOR,
+        titleRes = R.string.ui_components_dialog_positive_color_label,
+        summaryRes = R.string.ui_components_dialog_positive_color_summary
+    )
+    val DIALOG_NEGATIVE_COLOR = prefRow(
+        pref = PreferenceKeys.ZUI_DIALOG_NEGATIVE_COLOR,
+        titleRes = R.string.ui_components_dialog_negative_color_label,
+        summaryRes = R.string.ui_components_dialog_negative_color_summary
+    )
+    val LOADING_INDICATOR = prefRow(
+        pref = PreferenceKeys.ZUI_LOADING_INDICATOR,
+        titleRes = R.string.ui_components_loading_indicator_title,
+        summaryRes = R.string.ui_components_loading_indicator_summary
+    )
+    val LOADING_INDICATOR_STYLE = prefRow(
+        pref = PreferenceKeys.ZUI_LOADING_INDICATOR_STYLE,
+        titleRes = R.string.ui_components_loading_indicator_style_label,
+        summaryRes = R.string.ui_components_loading_indicator_style_summary,
+        parent = LOADING_INDICATOR
+    )
+    val LOADING_INDICATOR_FOLLOW_SYSTEM = prefRow(
+        pref = PreferenceKeys.ZUI_LOADING_INDICATOR_FOLLOW_SYSTEM_COLORS,
+        titleRes = R.string.ui_components_loading_indicator_follow_system_title,
+        summaryRes = R.string.ui_components_loading_indicator_follow_system_summary,
+        parent = LOADING_INDICATOR
+    )
+    val LOADING_INDICATOR_COLOR = prefRow(
+        pref = PreferenceKeys.ZUI_LOADING_INDICATOR_COLOR,
+        titleRes = R.string.ui_components_loading_indicator_color_label,
+        summaryRes = R.string.ui_components_loading_indicator_color_summary,
+        parent = LOADING_INDICATOR
+    )
+    val SWITCH_STYLE = prefRow(
+        pref = PreferenceKeys.ZUI_SWITCH_STYLE,
+        titleRes = R.string.ui_components_switch_title,
+        summaryRes = R.string.ui_components_switch_summary
+    )
+    val SWITCH_STYLE_KIND = prefRow(
+        pref = PreferenceKeys.ZUI_SWITCH_STYLE_KIND,
+        titleRes = R.string.ui_components_switch_style_label,
+        summaryRes = R.string.ui_components_switch_style_summary,
+        parent = SWITCH_STYLE
+    )
+    val SWITCH_MARK = prefRow(
+        pref = PreferenceKeys.ZUI_SWITCH_MARK,
+        titleRes = R.string.ui_components_switch_mark_label,
+        summaryRes = R.string.ui_components_switch_mark_summary,
+        parent = SWITCH_STYLE
+    )
+    val SWITCH_FOLLOW_SYSTEM = prefRow(
+        pref = PreferenceKeys.ZUI_SWITCH_FOLLOW_SYSTEM_COLORS,
+        titleRes = R.string.ui_components_switch_follow_system_title,
+        summaryRes = R.string.ui_components_switch_follow_system_summary,
+        parent = SWITCH_STYLE
+    )
+    val SWITCH_TRACK_COLOR = prefRow(
+        pref = PreferenceKeys.ZUI_SWITCH_TRACK_COLOR,
+        titleRes = R.string.ui_components_switch_color_label,
+        summaryRes = R.string.ui_components_switch_color_summary,
+        parent = SWITCH_STYLE
+    )
+    val SCAN = row(
+        id = "ui_components_scan",
+        titleRes = R.string.ui_components_scan_title,
+        summaryRes = R.string.ui_components_scan_summary_idle
+    )
+    val SCOPE_PENDING = row(
+        id = "ui_components_scope_pending",
+        titleRes = R.string.ui_components_scope_pending_title,
+        summaryRes = R.string.ui_components_scope_pending_summary
+    )
+    val SCAN_CANCEL = row(
+        id = "ui_components_scan_cancel",
+        titleRes = R.string.ui_components_scan_cancel_title,
+        summaryRes = R.string.ui_components_scan_cancel_summary
+    )
+}
 
 @Composable
 fun ZuiUiComponentsRoute(
@@ -338,37 +450,27 @@ private fun zuiUiComponentsSections(
             title = stringResource(R.string.ui_components_dialog_section_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.ui_components_dialog_skin_title),
-                        summary = stringResource(R.string.ui_components_dialog_skin_summary),
+                    ZuiUiComponentsCatalog.DIALOG_SKIN.switchItem(
                         checked = state.dialogSkinEnabled,
-                        onCheckedChange = onDialogSkinChanged,
-                        key = "ui_components_dialog_skin"
+                        onCheckedChange = onDialogSkinChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.ui_components_dialog_hide_divider_title),
-                        summary = stringResource(R.string.ui_components_dialog_hide_divider_summary),
+                    ZuiUiComponentsCatalog.DIALOG_HIDE_DIVIDER.switchItem(
                         checked = state.hideDividerEnabled,
-                        onCheckedChange = onHideDividerChanged,
-                        key = "ui_components_dialog_hide_divider"
+                        onCheckedChange = onHideDividerChanged
                     )
                 )
                 if (state.dialogSkinEnabled) {
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.ui_components_dialog_follow_system_title),
-                            summary = stringResource(R.string.ui_components_dialog_follow_system_summary),
+                        ZuiUiComponentsCatalog.DIALOG_FOLLOW_SYSTEM.switchItem(
                             checked = state.followSystemColors,
-                            onCheckedChange = onFollowSystemColorsChanged,
-                            key = "ui_components_dialog_follow_system"
+                            onCheckedChange = onFollowSystemColorsChanged
                         )
                     )
                     if (!state.followSystemColors) {
                         add(
-                            SettingItem.Custom(
-                                key = "ui_components_dialog_positive_color",
+                            ZuiUiComponentsCatalog.DIALOG_POSITIVE_COLOR.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(
@@ -388,8 +490,7 @@ private fun zuiUiComponentsSections(
                             )
                         )
                         add(
-                            SettingItem.Custom(
-                                key = "ui_components_dialog_negative_color",
+                            ZuiUiComponentsCatalog.DIALOG_NEGATIVE_COLOR.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(
@@ -410,9 +511,7 @@ private fun zuiUiComponentsSections(
                         )
                     }
                     add(
-                        SettingItem.Slider(
-                            title = stringResource(R.string.ui_components_dialog_radius_title),
-                            summary = stringResource(R.string.ui_components_dialog_radius_summary),
+                        ZuiUiComponentsCatalog.DIALOG_RADIUS.sliderItem(
                             value = state.buttonRadiusDp.toFloat(),
                             valueText = stringResource(
                                 R.string.ui_components_dialog_radius_value,
@@ -423,8 +522,7 @@ private fun zuiUiComponentsSections(
                             steps = ZuiUiComponentsRepository.RADIUS_MAX -
                                 ZuiUiComponentsRepository.RADIUS_MIN - 1,
                             onValueChange = { onButtonRadiusChanged(it.toInt()) },
-                            onValueChangeFinished = onButtonRadiusCommit,
-                            key = "ui_components_dialog_radius"
+                            onValueChangeFinished = onButtonRadiusCommit
                         )
                     )
                 }
@@ -434,12 +532,9 @@ private fun zuiUiComponentsSections(
             title = stringResource(R.string.ui_components_loading_dialog_section_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.ui_components_loading_indicator_title),
-                        summary = stringResource(R.string.ui_components_loading_indicator_summary),
+                    ZuiUiComponentsCatalog.LOADING_INDICATOR.switchItem(
                         checked = state.loadingIndicatorEnabled,
-                        onCheckedChange = onLoadingIndicatorChanged,
-                        key = "ui_components_loading_indicator"
+                        onCheckedChange = onLoadingIndicatorChanged
                     )
                 )
                 if (state.loadingIndicatorEnabled) {
@@ -447,33 +542,22 @@ private fun zuiUiComponentsSections(
                         stringResource(it.labelRes)
                     }
                     add(
-                        SettingItem.Dropdown(
-                            label = stringResource(R.string.ui_components_loading_indicator_style_label),
-                            summary = stringResource(R.string.ui_components_loading_indicator_style_summary),
+                        ZuiUiComponentsCatalog.LOADING_INDICATOR_STYLE.dropdownItem(
                             value = styleLabels.getValue(state.loadingIndicatorStyle),
                             options = LoadingIndicatorStyle.entries,
                             optionLabel = { styleLabels.getValue(it) },
-                            onOptionSelected = onLoadingIndicatorStyleChanged,
-                            key = "ui_components_loading_indicator_style"
+                            onOptionSelected = onLoadingIndicatorStyleChanged
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(
-                                R.string.ui_components_loading_indicator_follow_system_title
-                            ),
-                            summary = stringResource(
-                                R.string.ui_components_loading_indicator_follow_system_summary
-                            ),
+                        ZuiUiComponentsCatalog.LOADING_INDICATOR_FOLLOW_SYSTEM.switchItem(
                             checked = state.loadingIndicatorFollowSystemColors,
-                            onCheckedChange = onLoadingIndicatorFollowSystemChanged,
-                            key = "ui_components_loading_indicator_follow_system"
+                            onCheckedChange = onLoadingIndicatorFollowSystemChanged
                         )
                     )
                     if (!state.loadingIndicatorFollowSystemColors) {
                         add(
-                            SettingItem.Custom(
-                                key = "ui_components_loading_indicator_color",
+                            ZuiUiComponentsCatalog.LOADING_INDICATOR_COLOR.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(
@@ -500,12 +584,9 @@ private fun zuiUiComponentsSections(
             title = stringResource(R.string.ui_components_switch_section_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.ui_components_switch_title),
-                        summary = stringResource(R.string.ui_components_switch_summary),
+                    ZuiUiComponentsCatalog.SWITCH_STYLE.switchItem(
                         checked = state.switchStyleEnabled,
-                        onCheckedChange = onSwitchStyleEnabledChanged,
-                        key = "ui_components_switch_style"
+                        onCheckedChange = onSwitchStyleEnabledChanged
                     )
                 )
                 if (state.switchStyleEnabled) {
@@ -516,45 +597,31 @@ private fun zuiUiComponentsSections(
                         stringResource(it.labelRes)
                     }
                     add(
-                        SettingItem.Dropdown(
-                            label = stringResource(R.string.ui_components_switch_style_label),
-                            summary = stringResource(R.string.ui_components_switch_style_summary),
+                        ZuiUiComponentsCatalog.SWITCH_STYLE_KIND.dropdownItem(
                             value = styleLabels.getValue(state.switchStyle),
                             options = SwitchStyle.entries,
                             optionLabel = { styleLabels.getValue(it) },
-                            onOptionSelected = onSwitchStyleChanged,
-                            key = "ui_components_switch_style_kind"
+                            onOptionSelected = onSwitchStyleChanged
                         )
                     )
                     add(
-                        SettingItem.Dropdown(
-                            label = stringResource(R.string.ui_components_switch_mark_label),
-                            summary = stringResource(R.string.ui_components_switch_mark_summary),
+                        ZuiUiComponentsCatalog.SWITCH_MARK.dropdownItem(
                             value = markLabels.getValue(state.switchMark),
                             options = SwitchMark.entries,
                             optionLabel = { markLabels.getValue(it) },
-                            onOptionSelected = onSwitchMarkChanged,
-                            key = "ui_components_switch_mark"
+                            onOptionSelected = onSwitchMarkChanged
                         )
                     )
                     if (state.switchStyle == SwitchStyle.M3) {
                         add(
-                            SettingItem.Switch(
-                                title = stringResource(
-                                    R.string.ui_components_switch_follow_system_title
-                                ),
-                                summary = stringResource(
-                                    R.string.ui_components_switch_follow_system_summary
-                                ),
+                            ZuiUiComponentsCatalog.SWITCH_FOLLOW_SYSTEM.switchItem(
                                 checked = state.switchFollowSystemColors,
-                                onCheckedChange = onSwitchFollowSystemChanged,
-                                key = "ui_components_switch_follow_system"
+                                onCheckedChange = onSwitchFollowSystemChanged
                             )
                         )
                         if (!state.switchFollowSystemColors) {
                             add(
-                                SettingItem.Custom(
-                                    key = "ui_components_switch_track_color",
+                                ZuiUiComponentsCatalog.SWITCH_TRACK_COLOR.customItem(
                                     content = {
                                         ZToolArgbColorTextFieldRow(
                                             label = stringResource(
@@ -582,9 +649,7 @@ private fun zuiUiComponentsSections(
             title = stringResource(R.string.ui_components_scope_section_title),
             items = buildList {
                 add(
-                    SettingItem.Action(
-                        key = "ui_components_scan",
-                        title = stringResource(R.string.ui_components_scan_title),
+                    ZuiUiComponentsCatalog.SCAN.actionItem(
                         summary = scanSummary(scanState),
                         onClick = onScan,
                         enabled = !scanState.running,
@@ -598,18 +663,13 @@ private fun zuiUiComponentsSections(
                 )
                 if (scanState.running) {
                     add(
-                        SettingItem.Action(
-                            key = "ui_components_scan_cancel",
-                            title = stringResource(R.string.ui_components_scan_cancel_title),
-                            summary = stringResource(R.string.ui_components_scan_cancel_summary),
+                        ZuiUiComponentsCatalog.SCAN_CANCEL.actionItem(
                             onClick = onCancelScan
                         )
                     )
                 } else if (scanState.pending.isNotEmpty()) {
                     add(
-                        SettingItem.Action(
-                            key = "ui_components_scope_pending",
-                            title = stringResource(R.string.ui_components_scope_pending_title),
+                        ZuiUiComponentsCatalog.SCOPE_PENDING.actionItem(
                             summary = stringResource(
                                 R.string.ui_components_scope_pending_summary,
                                 scanState.pending.size

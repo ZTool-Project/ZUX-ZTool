@@ -47,6 +47,54 @@ import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.viewmodel.TbEngineSettingsUiState
 import com.qimian233.ztool.viewmodel.TbEngineSettingsViewModel
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object TbEngineCatalog : ScreenCatalog(
+    route = FeatureDestination.TbEngine.route,
+    groupTitleRes = R.string.tb_engine_app_name,
+    requiresPackage = ScopeKeys.TB_ENGINE.packageName
+) {
+    val DISABLE_AUTO_DOWNLOAD = prefRow(
+        pref = PreferenceKeys.DISABLE_TB_ENGINE_AUTO_DOWNLOAD,
+        titleRes = R.string.tb_engine_disable_auto_download_title,
+        summaryRes = R.string.tb_engine_disable_auto_download_summary
+    )
+    val DISABLE_AUTO_INSTALL = prefRow(
+        pref = PreferenceKeys.DISABLE_TB_ENGINE_AUTO_INSTALL,
+        titleRes = R.string.tb_engine_disable_auto_install_title,
+        summaryRes = R.string.tb_engine_disable_auto_install_summary
+    )
+    val DISABLE_APP_UPDATE = prefRow(
+        pref = PreferenceKeys.DISABLE_TB_ENGINE_APP_UPDATE,
+        titleRes = R.string.tb_engine_disable_app_update_title,
+        summaryRes = R.string.tb_engine_disable_app_update_summary
+    )
+    val DISABLE_PUSH = prefRow(
+        pref = PreferenceKeys.DISABLE_TB_ENGINE_PUSH,
+        titleRes = R.string.tb_engine_disable_push_title,
+        summaryRes = R.string.tb_engine_disable_push_summary
+    )
+    val DISABLE_REPORTING = prefRow(
+        pref = PreferenceKeys.DISABLE_TB_ENGINE_REPORTING,
+        titleRes = R.string.tb_engine_disable_reporting_title,
+        summaryRes = R.string.tb_engine_disable_reporting_summary
+    )
+    val SIGN_LOCAL_OTA = prefRow(
+        pref = PreferenceKeys.SIGN_TB_ENGINE_LOCAL_OTA,
+        titleRes = R.string.tb_engine_sign_local_ota_title,
+        summaryRes = R.string.tb_engine_sign_local_ota_summary
+    )
+    val CUSTOM_PARAMS = prefRow(
+        pref = PreferenceKeys.CUSTOM_OTA_PARAMETERS,
+        titleRes = R.string.system_update_custom_params_title
+    )
+}
 
 @Composable
 fun TbEngineSettingsRoute(
@@ -292,63 +340,44 @@ private fun tbEngineSettingsSections(
         SettingSection(
             title = stringResource(R.string.tb_engine_setting_title),
             items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_disable_auto_download_title),
-                    summary = stringResource(R.string.tb_engine_disable_auto_download_summary),
+                TbEngineCatalog.DISABLE_AUTO_DOWNLOAD.switchItem(
                     checked = state.disableAutoDownload,
-                    onCheckedChange = onDisableAutoDownloadChanged,
-                    key = "tb_engine_disable_auto_download"
+                    onCheckedChange = onDisableAutoDownloadChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_disable_auto_install_title),
-                    summary = stringResource(R.string.tb_engine_disable_auto_install_summary),
+                TbEngineCatalog.DISABLE_AUTO_INSTALL.switchItem(
                     checked = state.disableAutoInstall,
-                    onCheckedChange = onDisableAutoInstallChanged,
-                    key = "tb_engine_disable_auto_install"
+                    onCheckedChange = onDisableAutoInstallChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_disable_app_update_title),
-                    summary = stringResource(R.string.tb_engine_disable_app_update_summary),
+                TbEngineCatalog.DISABLE_APP_UPDATE.switchItem(
                     checked = state.disableAppUpdate,
-                    onCheckedChange = onDisableAppUpdateChanged,
-                    key = "tb_engine_disable_app_update"
+                    onCheckedChange = onDisableAppUpdateChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_disable_push_title),
-                    summary = stringResource(R.string.tb_engine_disable_push_summary),
+                TbEngineCatalog.DISABLE_PUSH.switchItem(
                     checked = state.disablePush,
-                    onCheckedChange = onDisablePushChanged,
-                    key = "tb_engine_disable_push"
+                    onCheckedChange = onDisablePushChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_disable_reporting_title),
-                    summary = stringResource(R.string.tb_engine_disable_reporting_summary),
+                TbEngineCatalog.DISABLE_REPORTING.switchItem(
                     checked = state.disableReporting,
-                    onCheckedChange = onDisableReportingChanged,
-                    key = "tb_engine_disable_reporting"
+                    onCheckedChange = onDisableReportingChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_sign_local_ota_title),
-                    summary = stringResource(R.string.tb_engine_sign_local_ota_summary),
+                TbEngineCatalog.SIGN_LOCAL_OTA.switchItem(
                     checked = state.signLocalOta,
                     onCheckedChange = onSignLocalOtaChanged,
-                    enabled = !state.isBusyWithOtaCert,
-                    key = "tb_engine_sign_local_ota"
+                    enabled = !state.isBusyWithOtaCert
                 )
             )
         ),
         SettingSection(
             title = stringResource(R.string.system_update_custom_params_title),
             items = listOf(
-                SettingItem.Custom(
+                TbEngineCatalog.CUSTOM_PARAMS.customItem(
                     content = {
                         TbEngineCustomParamsContent(
                             state = state,
                             onCustomVersionChanged = onCustomVersionChanged,
                             onCustomDeviceIdChanged = onCustomDeviceIdChanged
                         )
-                    },
-                    key = "tb_engine_custom_params"
+                    }
                 )
             )
         )

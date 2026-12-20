@@ -41,6 +41,38 @@ import com.qimian233.ztool.viewmodel.DeviceServiceSettingsUiState
 import com.qimian233.ztool.viewmodel.DeviceServiceSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object DeviceServiceCatalog : ScreenCatalog(
+    route = FeatureDestination.DeviceService.route,
+    groupTitleRes = R.string.device_service_app_name,
+    requiresPackage = ScopeKeys.LENOVO_DEVICE_SERVICE.packageName
+) {
+    val DISABLE_PUSH = prefRow(
+        pref = PreferenceKeys.DISABLE_LSF_DEVICE_PUSH,
+        titleRes = R.string.device_service_disable_push_title,
+        summaryRes = R.string.device_service_disable_push_summary
+    )
+    val DISABLE_AUTO_INSTALL = prefRow(
+        pref = PreferenceKeys.DISABLE_LSF_DEVICE_AUTO_INSTALL,
+        titleRes = R.string.device_service_disable_auto_install_title,
+        summaryRes = R.string.device_service_disable_auto_install_summary
+    )
+    val DISABLE_APP_LIST_REPORTING = prefRow(
+        pref = PreferenceKeys.DISABLE_LSF_DEVICE_APP_LIST_REPORTING,
+        titleRes = R.string.device_service_disable_app_list_reporting_title,
+        summaryRes = R.string.device_service_disable_app_list_reporting_summary
+    )
+    val DISABLE_TAB_PUSHOUT_SDAC = prefRow(
+        pref = PreferenceKeys.DISABLE_TAB_PUSHOUT_SDAC,
+        titleRes = R.string.device_service_disable_tab_pushout_sdac_title,
+        summaryRes = R.string.device_service_disable_tab_pushout_sdac_summary
+    )
+}
 
 @Composable
 fun DeviceServiceSettingsRoute(
@@ -183,33 +215,21 @@ private fun deviceServiceSettingsSections(
         SettingSection(
             title = stringResource(R.string.device_service_setting_title),
             items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.device_service_disable_push_title),
-                    summary = stringResource(R.string.device_service_disable_push_summary),
+                DeviceServiceCatalog.DISABLE_PUSH.switchItem(
                     checked = state.disablePush,
-                    onCheckedChange = onDisablePushChanged,
-                    key = "device_service_disable_push"
+                    onCheckedChange = onDisablePushChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.device_service_disable_auto_install_title),
-                    summary = stringResource(R.string.device_service_disable_auto_install_summary),
+                DeviceServiceCatalog.DISABLE_AUTO_INSTALL.switchItem(
                     checked = state.disableAutoInstall,
-                    onCheckedChange = onDisableAutoInstallChanged,
-                    key = "device_service_disable_auto_install"
+                    onCheckedChange = onDisableAutoInstallChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.device_service_disable_app_list_reporting_title),
-                    summary = stringResource(R.string.device_service_disable_app_list_reporting_summary),
+                DeviceServiceCatalog.DISABLE_APP_LIST_REPORTING.switchItem(
                     checked = state.disableAppListReporting,
-                    onCheckedChange = onDisableAppListReportingChanged,
-                    key = "device_service_disable_app_list_reporting"
+                    onCheckedChange = onDisableAppListReportingChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.device_service_disable_tab_pushout_sdac_title),
-                    summary = stringResource(R.string.device_service_disable_tab_pushout_sdac_summary),
+                DeviceServiceCatalog.DISABLE_TAB_PUSHOUT_SDAC.switchItem(
                     checked = state.disableTabPushoutSdac,
-                    onCheckedChange = onDisableTabPushoutSdacChanged,
-                    key = "device_service_disable_tab_pushout_sdac"
+                    onCheckedChange = onDisableTabPushoutSdacChanged
                 )
             )
         )

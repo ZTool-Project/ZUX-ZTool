@@ -22,12 +22,23 @@
 | `SystemHookModule` | 系统框架 Hook（`android` / `system`） | `handleSystemServerStarting(...)`（`handleLoadPackage` 按需实现） |
 
 ```kotlin
-class ExampleHook : AppHookModule() {
+// 推荐写法：直接向基类构造器传入主开关 BoolKey 与目标 Scope，自动推导 getModuleName()、getTargetPackages() 与默认开关值
+class ExampleHook : AppHookModule(
+    PreferenceKeys.EXAMPLE_HOOK_ENABLED,
+    ScopeKeys.SYSTEM_UI
+) {
+    // ...
+}
+
+// 系统框架 Hook 默认目标作用域即 ScopeKeys.SYSTEM_SERVER，只需传 BoolKey：
+class ExampleSystemHook : SystemHookModule(PreferenceKeys.EXAMPLE_SYSTEM_HOOK) {
     // ...
 }
 ```
 
-## 3. 实现 getModuleName() 与 getTargetPackages()
+## 3. getModuleName() 与 getTargetPackages()（构造器自动推导或手动覆写）
+
+当直接向 `AppHookModule(PreferenceKeys.KEY, ScopeKeys.TARGET)` 或 `SystemHookModule(PreferenceKeys.KEY)` 传参时，基类会自动完成以下工作，**无需再手写 `getModuleName()` 与 `getTargetPackages()` 样板方法**（历史模块或需要自定义逻辑的模块仍可继续 `override`）：
 
 ### getModuleName() —— 利用 PreferenceKeys
 
@@ -50,7 +61,7 @@ override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.pa
 
 如果目标包尚未注册：
 
-1. 在 `app/src/main/java/com/qimian233/ztool/data/keys/ScopeKeys.kt` 注册新 `Scope`（含推荐重启方式 `HowToRestart`）。
+1. 在 `app/src/main/java/com/qimian233/ztool/data/keys/ScopeKeys.kt` 注册新 `Scope`（含推荐重启方式 `HowToRestart` 与显示名资源 `labelRes`）。
 2. 在 `getTargetPackages()` 中引用 `ScopeKeys.CONSTANT.packageName`。
 3. 将包名加入构建期资源 `app/src/main/resources/META-INF/xposed/scope.list`（LSPosed 注入声明，与 `ScopeKeys` 相互独立、两个都要维护）。
 

@@ -45,6 +45,91 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object LauncherIconCatalog : ScreenCatalog(
+    route = HiddenRoute.LAUNCHER_ICON,
+    groupTitleRes = R.string.launcher_app_name,
+    requiresPackage = ScopeKeys.LAUNCHER.packageName
+) {
+    val NO_LABEL_MODE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_NO_LABEL_MODE,
+        titleRes = R.string.launcher_launcher_no_label_mode_title
+    )
+    val LABEL_TEXT_SCALE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_LABEL_TEXT_SCALE,
+        titleRes = R.string.launcher_label_text_scale_title,
+        summaryRes = R.string.launcher_label_text_scale_summary
+    )
+    val LABEL_TEXT_SCALE_VALUE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_LABEL_TEXT_SCALE_VALUE,
+        titleRes = R.string.launcher_label_text_scale_value_title,
+        parent = LABEL_TEXT_SCALE
+    )
+    val DRAWER_NO_LABEL_MODE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_DRAWER_NO_LABEL_MODE,
+        titleRes = R.string.launcher_launcher_drawer_no_label_mode_title
+    )
+    val DRAWER_LABEL_TEXT_SCALE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_DRAWER_LABEL_TEXT_SCALE,
+        titleRes = R.string.launcher_drawer_label_text_scale_title,
+        summaryRes = R.string.launcher_drawer_label_text_scale_summary
+    )
+    val DRAWER_LABEL_TEXT_SCALE_VALUE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_DRAWER_LABEL_TEXT_SCALE_VALUE,
+        titleRes = R.string.launcher_drawer_label_text_scale_value_title,
+        parent = DRAWER_LABEL_TEXT_SCALE
+    )
+    val HIDE_BLUE_POINT = prefRow(
+        pref = PreferenceKeys.LAUNCHER_HIDE_BLUE_POINT,
+        titleRes = R.string.launcher_launcher_hide_blue_point_title
+    )
+    val ICON_SCALE_OVERRIDE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_ICON_SCALE_OVERRIDE,
+        titleRes = R.string.launcher_icon_scale_override_title,
+        summaryRes = R.string.launcher_icon_scale_override_summary
+    )
+    val ICON_SCALE_VALUE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_ICON_SCALE_VALUE,
+        titleRes = R.string.launcher_icon_scale_value_title,
+        parent = ICON_SCALE_OVERRIDE
+    )
+    val APP_ICON_UNMASK = prefRow(
+        pref = PreferenceKeys.LAUNCHER_APP_ICON_UNMASK,
+        titleRes = R.string.launcher_app_icon_unmask_title,
+        summaryRes = R.string.launcher_app_icon_unmask_summary
+    )
+    val APP_ICON_UNMASK_DYNAMIC = prefRow(
+        pref = PreferenceKeys.LAUNCHER_APP_ICON_UNMASK_DYNAMIC,
+        titleRes = R.string.launcher_app_icon_unmask_dynamic_title,
+        summaryRes = R.string.launcher_app_icon_unmask_dynamic_summary,
+        parent = APP_ICON_UNMASK
+    )
+    val ICON_PACK = prefRow(
+        pref = PreferenceKeys.LAUNCHER_ICON_PACK,
+        titleRes = R.string.launcher_icon_pack_title,
+        summaryRes = R.string.launcher_icon_pack_summary,
+        keywords = listOf("图标包", "icon pack", "ADW", "CandyBar")
+    )
+    val ICON_PACK_PACKAGE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_ICON_PACK_PACKAGE,
+        titleRes = R.string.launcher_icon_pack_package_title,
+        summaryRes = R.string.launcher_icon_pack_package_summary,
+        parent = ICON_PACK
+    )
+    val SMALL_FOLDER_DISABLE_BACKGROUND = prefRow(
+        pref = PreferenceKeys.LAUNCHER_SMALL_FOLDER_DISABLE_BACKGROUND,
+        titleRes = R.string.launcher_small_folder_disable_background_title,
+        summaryRes = R.string.launcher_small_folder_disable_background_summary,
+        keywords = listOf("小文件夹", "文件夹背景", "透明文件夹", "small folder")
+    )
+}
 
 @Composable
 fun LauncherIconSettingsRoute(
@@ -230,21 +315,16 @@ private fun launcherIconSettingsSections(
 ): List<SettingSection> {
     val labelAndBadgeItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_launcher_no_label_mode_title),
+            LauncherIconCatalog.NO_LABEL_MODE.switchItem(
                 checked = state.noLabelMode,
-                onCheckedChange = onLauncherNoLabelModeChanged,
-                key = "launcher_no_label_mode"
+                onCheckedChange = onLauncherNoLabelModeChanged
             )
         )
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_label_text_scale_title),
-                summary = stringResource(R.string.launcher_label_text_scale_summary),
+            LauncherIconCatalog.LABEL_TEXT_SCALE.switchItem(
                 checked = state.labelTextScaleEnabled,
                 onCheckedChange = onLabelTextScaleEnabledChanged,
-                enabled = !state.noLabelMode,
-                key = "launcher_label_text_scale"
+                enabled = !state.noLabelMode
             )
         )
         if (state.labelTextScaleEnabled && !state.noLabelMode) {
@@ -260,32 +340,26 @@ private fun launcherIconSettingsSections(
                     onValueChange = {
                         onLabelTextScaleValueChanged((it * 20f).roundToInt() / 20f)
                     },
-                    key = "launcher_label_text_scale_value"
+                    key = LauncherIconCatalog.LABEL_TEXT_SCALE_VALUE.id
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_launcher_drawer_no_label_mode_title),
+            LauncherIconCatalog.DRAWER_NO_LABEL_MODE.switchItem(
                 checked = state.drawerNoLabelMode,
-                onCheckedChange = onLauncherDrawerNoLabelModeChanged,
-                key = "launcher_drawer_no_label_mode"
+                onCheckedChange = onLauncherDrawerNoLabelModeChanged
             )
         )
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_drawer_label_text_scale_title),
-                summary = stringResource(R.string.launcher_drawer_label_text_scale_summary),
+            LauncherIconCatalog.DRAWER_LABEL_TEXT_SCALE.switchItem(
                 checked = state.drawerLabelTextScaleEnabled,
                 onCheckedChange = onDrawerLabelTextScaleEnabledChanged,
-                enabled = !state.drawerNoLabelMode,
-                key = "launcher_drawer_label_text_scale"
+                enabled = !state.drawerNoLabelMode
             )
         )
         if (state.drawerLabelTextScaleEnabled && !state.drawerNoLabelMode) {
             add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.launcher_drawer_label_text_scale_value_title),
+                LauncherIconCatalog.DRAWER_LABEL_TEXT_SCALE_VALUE.sliderItem(
                     value = state.drawerLabelTextScaleValue,
                     valueText = String.format(Locale.US, "%.2fx", state.drawerLabelTextScaleValue),
                     valueRange = LauncherIconSettingsRepository.LABEL_TEXT_SCALE_MIN..
@@ -293,29 +367,23 @@ private fun launcherIconSettingsSections(
                     steps = 29,
                     onValueChange = {
                         onDrawerLabelTextScaleValueChanged((it * 20f).roundToInt() / 20f)
-                    },
-                    key = "launcher_drawer_label_text_scale_value"
+                    }
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_launcher_hide_blue_point_title),
+            LauncherIconCatalog.HIDE_BLUE_POINT.switchItem(
                 checked = state.hideBluePoint,
-                onCheckedChange = onLauncherHideBluePointChanged,
-                key = "launcher_hide_blue_point"
+                onCheckedChange = onLauncherHideBluePointChanged
             )
         )
     }
 
     val iconItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_icon_scale_override_title),
-                summary = stringResource(R.string.launcher_icon_scale_override_summary),
+            LauncherIconCatalog.ICON_SCALE_OVERRIDE.switchItem(
                 checked = state.iconScaleOverride,
-                onCheckedChange = onIconScaleOverrideChanged,
-                key = "launcher_icon_scale_override"
+                onCheckedChange = onIconScaleOverrideChanged
             )
         )
         if (state.iconScaleOverride) {
@@ -331,43 +399,33 @@ private fun launcherIconSettingsSections(
                     onValueChange = {
                         onIconScaleValueChanged((it * 10).toInt() / 10f)
                     },
-                    key = "launcher_icon_scale_value"
+                    key = LauncherIconCatalog.ICON_SCALE_VALUE.id
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_app_icon_unmask_title),
-                summary = stringResource(R.string.launcher_app_icon_unmask_summary),
+            LauncherIconCatalog.APP_ICON_UNMASK.switchItem(
                 checked = state.appIconUnmask,
-                onCheckedChange = onAppIconUnmaskChanged,
-                key = "launcher_app_icon_unmask"
+                onCheckedChange = onAppIconUnmaskChanged
             )
         )
         if (state.appIconUnmask) {
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_app_icon_unmask_dynamic_title),
-                    summary = stringResource(R.string.launcher_app_icon_unmask_dynamic_summary),
+                LauncherIconCatalog.APP_ICON_UNMASK_DYNAMIC.switchItem(
                     checked = state.appIconUnmaskDynamic,
-                    onCheckedChange = onAppIconUnmaskDynamicChanged,
-                    key = "launcher_app_icon_unmask_dynamic"
+                    onCheckedChange = onAppIconUnmaskDynamicChanged
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_icon_pack_title),
-                summary = stringResource(R.string.launcher_icon_pack_summary),
+            LauncherIconCatalog.ICON_PACK.switchItem(
                 checked = state.iconPackEnabled,
-                onCheckedChange = onIconPackEnabledChanged,
-                key = "launcher_icon_pack"
+                onCheckedChange = onIconPackEnabledChanged
             )
         )
         if (state.iconPackEnabled) {
             add(
-                SettingItem.Custom(
-                    key = "launcher_icon_pack_package",
+                LauncherIconCatalog.ICON_PACK_PACKAGE.customItem(
                     content = {
                         IconPackRow(
                             packs = state.iconPacks,
@@ -379,12 +437,9 @@ private fun launcherIconSettingsSections(
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_small_folder_disable_background_title),
-                summary = stringResource(R.string.launcher_small_folder_disable_background_summary),
+            LauncherIconCatalog.SMALL_FOLDER_DISABLE_BACKGROUND.switchItem(
                 checked = state.smallFolderDisableBackground,
-                onCheckedChange = onSmallFolderDisableBackgroundChanged,
-                key = "launcher_small_folder_disable_background"
+                onCheckedChange = onSmallFolderDisableBackgroundChanged
             )
         )
     }

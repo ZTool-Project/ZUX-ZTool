@@ -30,6 +30,30 @@ import com.qimian233.ztool.ui.components.ZToolSettingLeadingAvatar
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+
+/** Searchable setting rows for this screen. */
+internal object SettingsAcknowledgementsCatalog : ScreenCatalog(
+    route = HiddenRoute.SETTINGS_ACKNOWLEDGEMENTS,
+    groupTitleRes = R.string.page_settings_about_acknowledgements_title
+) {
+    val UNFUCK_ZUI = row(
+        id = "about_credit_unfuck_zui",
+        titleRes = R.string.page_settings_credits_unfuck_zui,
+        summaryRes = R.string.page_settings_about_unfuckzui_summary
+    )
+    val ZUXOS_PLUS = row(
+        id = "about_credit_zuxos_plus",
+        titleRes = R.string.page_settings_credits_zuxos_plus,
+        summaryRes = R.string.page_settings_about_zuxos_plus_summary
+    )
+    val ZUOMENGSHU = row(
+        id = "about_credit_zuomengshu",
+        titleRes = R.string.page_settings_credits_zuomengshu,
+        summaryRes = R.string.page_settings_about_zuomengshu_summary
+    )
+}
 
 private data class OpenSourceProject(
     @StringRes val nameRes: Int,
@@ -218,7 +242,7 @@ private fun SettingsAcknowledgementsScreen(
                         summary = stringResource(R.string.page_settings_about_unfuckzui_summary),
                         trailingLabel = stringResource(R.string.page_settings_about_acknowledgements_license_apache_2_0),
                         onClick = { onOpenUrl(UNFUCK_ZUI_URL) },
-                        highlightKey = "about_credit_unfuck_zui",
+                        highlightKey = SettingsAcknowledgementsCatalog.UNFUCK_ZUI.id,
                         modifier = getModifier(0)
                     )
                     AboutActionRow(
@@ -226,7 +250,7 @@ private fun SettingsAcknowledgementsScreen(
                         summary = stringResource(R.string.page_settings_about_zuxos_plus_summary),
                         trailingLabel = stringResource(R.string.page_settings_about_acknowledgements_license_unstated_label),
                         onClick = { onOpenUrl(ZUXOS_PLUS_URL) },
-                        highlightKey = "about_credit_zuxos_plus",
+                        highlightKey = SettingsAcknowledgementsCatalog.ZUXOS_PLUS.id,
                         modifier = getModifier(1)
                     )
                     AboutActionRow(
@@ -235,7 +259,7 @@ private fun SettingsAcknowledgementsScreen(
                         trailingLabel = stringResource(R.string.page_settings_about_social_coolapk_label),
                         leadingContent = { ZToolSettingLeadingAvatar(R.drawable.about_avatar_zuomengshu) },
                         onClick = { onOpenUrl(ZUOMENGSHU_URL) },
-                        highlightKey = "about_credit_zuomengshu",
+                        highlightKey = SettingsAcknowledgementsCatalog.ZUOMENGSHU.id,
                         modifier = getModifier(2)
                     )
                 }

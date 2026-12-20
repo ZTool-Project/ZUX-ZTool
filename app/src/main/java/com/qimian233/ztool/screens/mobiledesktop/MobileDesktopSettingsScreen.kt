@@ -43,6 +43,33 @@ import com.qimian233.ztool.viewmodel.MobileDesktopSettingsUiState
 import com.qimian233.ztool.viewmodel.MobileDesktopSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object MobileDesktopCatalog : ScreenCatalog(
+    route = FeatureDestination.MobileDesktop.route,
+    groupTitleRes = R.string.mobile_desktop_app_name,
+    requiresPackage = ScopeKeys.MOBILE_DESKTOP.packageName
+) {
+    val SKIP_NEARBY_EXPOSURE_WARN = prefRow(
+        pref = PreferenceKeys.BYPASS_SHARE_WARNING,
+        titleRes = R.string.mobile_desktop_skip_nearby_exposure_warn,
+        summaryRes = R.string.mobile_desktop_skip_nearby_exposure_warn_summary
+    )
+    val AUTO_ACCEPT_FILE_TRANSFER = prefRow(
+        pref = PreferenceKeys.AUTO_ACCEPT_FILE_TRANSFER,
+        titleRes = R.string.mobile_desktop_auto_accept_file_transfer,
+        summaryRes = R.string.mobile_desktop_auto_accept_file_transfer_summary
+    )
+    val DISABLE_NEARBY_SHARE_AUTO_SHUTDOWN = prefRow(
+        pref = PreferenceKeys.DISABLE_NEARBY_SHARE_COUNTDOWN,
+        titleRes = R.string.mobile_desktop_disable_nearby_share_auto_shutdown_title
+    )
+}
 
 @Composable
 fun MobileDesktopSettingsRoute(
@@ -179,25 +206,17 @@ private fun MobileDesktopSettingsScreen(
                         SettingSection(
                             title = stringResource(R.string.mobile_desktop_super_connect_scope_title),
                             items = listOf(
-                                SettingItem.Switch(
+                                MobileDesktopCatalog.SKIP_NEARBY_EXPOSURE_WARN.switchItem(
                                     checked = state.skipExposeWarn,
-                                    onCheckedChange = onSkipExposeChanged,
-                                    title = stringResource(R.string.mobile_desktop_skip_nearby_exposure_warn),
-                                    summary = stringResource(R.string.mobile_desktop_skip_nearby_exposure_warn_summary),
-                                    key = "mobile_desktop_skip_nearby_exposure_warn"
+                                    onCheckedChange = onSkipExposeChanged
                                 ),
-                                SettingItem.Switch(
+                                MobileDesktopCatalog.AUTO_ACCEPT_FILE_TRANSFER.switchItem(
                                     checked = state.autoAcceptFileTransfer,
-                                    onCheckedChange = onAutoAcceptFileTransferChanged,
-                                    title = stringResource(R.string.mobile_desktop_auto_accept_file_transfer),
-                                    summary = stringResource(R.string.mobile_desktop_auto_accept_file_transfer_summary),
-                                    key = "mobile_desktop_auto_accept_file_transfer"
+                                    onCheckedChange = onAutoAcceptFileTransferChanged
                                 ),
-                                SettingItem.Switch(
+                                MobileDesktopCatalog.DISABLE_NEARBY_SHARE_AUTO_SHUTDOWN.switchItem(
                                     checked = state.disableNearbyShareAutoShutdown,
-                                    onCheckedChange = onDisableNearbyShareAutoShutdownChanged,
-                                    title = stringResource(R.string.mobile_desktop_disable_nearby_share_auto_shutdown_title),
-                                    key = "mobile_desktop_disable_nearby_share_auto_shutdown"
+                                    onCheckedChange = onDisableNearbyShareAutoShutdownChanged
                                 )
                             )
                         )

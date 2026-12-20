@@ -42,6 +42,54 @@ import com.qimian233.ztool.viewmodel.SettingsDetailUiState
 import com.qimian233.ztool.viewmodel.SettingsDetailViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object ZuiSettingsDetailCatalog : ScreenCatalog(
+    route = FeatureDestination.SettingsDetail.route,
+    groupTitleRes = R.string.settings_app_name,
+    requiresPackage = ScopeKeys.SETTINGS.packageName
+) {
+    val FONT_MANAGER = row(
+        id = "settings_detail_font_manager",
+        titleRes = R.string.settings_font_manager_title,
+        summaryRes = R.string.settings_font_manager_summary,
+        keywords = listOf("font", "ttf", "otf", "字体", "导入字体", "导出字体", "export")
+    )
+    val ABOUT_DEVICE_INFO = row(
+        id = "settings_detail_about_device_info",
+        titleRes = R.string.settings_about_device_info_title,
+        summaryRes = R.string.settings_about_device_info_master_summary,
+        keywords = listOf("关于本机", "关于平板", "设备信息", "about device", "device info")
+    )
+    val NATIVE_PERMISSION_CONTROLLER = prefRow(
+        pref = PreferenceKeys.PERMISSION_CONTROLLER_HOOK,
+        titleRes = R.string.settings_native_permission_controller_enable_title,
+        summaryRes = R.string.settings_native_permission_controller_enable_summary
+    )
+    val ALLOW_ADDING_LANGUAGE = prefRow(
+        pref = PreferenceKeys.ALLOW_ADD_LANGUAGE,
+        titleRes = R.string.settings_allow_adding_language
+    )
+    val ALLOW_DISABLE_DOLBY = prefRow(
+        pref = PreferenceKeys.ALLOW_DISPLAY_DOLBY,
+        titleRes = R.string.settings_allow_disable_dolby,
+        summaryRes = R.string.settings_allow_disable_dolby_summary
+    )
+    val APP_DETAILS_COMPLETION = prefRow(
+        pref = PreferenceKeys.APP_DETAILS,
+        titleRes = R.string.settings_app_details_completion,
+        summaryRes = R.string.settings_app_details_completion_summary
+    )
+    val APP_ICON_UNMASK = prefRow(
+        pref = PreferenceKeys.SETTINGS_APP_ICON_UNMASK,
+        titleRes = R.string.settings_app_icon_unmask_title,
+        summaryRes = R.string.settings_app_icon_unmask_summary
+    )
+}
 
 @Composable
 fun SettingsDetailRoute(
@@ -216,7 +264,7 @@ private fun settingsDetailSections(
                 title = stringResource(R.string.settings_font_settings_title),
                 items = listOf(
                     settingsDetailActionItem(
-                        key = "settings_detail_font_manager",
+                        key = ZuiSettingsDetailCatalog.FONT_MANAGER.id,
                         title = stringResource(R.string.settings_font_manager_title),
                         summary = stringResource(R.string.settings_font_manager_summary),
                         onClick = onOpenFontManager
@@ -230,7 +278,7 @@ private fun settingsDetailSections(
                 title = stringResource(R.string.settings_about_device_info_section_title),
                 items = listOf(
                     settingsDetailActionItem(
-                        key = "settings_detail_about_device_info",
+                        key = ZuiSettingsDetailCatalog.ABOUT_DEVICE_INFO.id,
                         title = stringResource(R.string.settings_about_device_info_title),
                         summary = stringResource(R.string.settings_about_device_info_master_summary),
                         onClick = onOpenAboutDeviceInfo
@@ -243,37 +291,23 @@ private fun settingsDetailSections(
             SettingSection(
                 title = stringResource(R.string.settings_misc),
                 items = listOf(
-                    SettingItem.Switch(
-                        key = "settings_detail_native_permission_controller",
-                        title = stringResource(R.string.settings_native_permission_controller_enable_title),
-                        summary = stringResource(R.string.settings_native_permission_controller_enable_summary),
+                    ZuiSettingsDetailCatalog.NATIVE_PERMISSION_CONTROLLER.switchItem(
                         checked = state.allowNativePermissionController,
                         onCheckedChange = onAllowNativePermissionControllerChanged
                     ),
-                    SettingItem.Switch(
-                        key = "settings_detail_allow_adding_language",
-                        title = stringResource(R.string.settings_allow_adding_language),
+                    ZuiSettingsDetailCatalog.ALLOW_ADDING_LANGUAGE.switchItem(
                         checked = state.allowAddingLanguages,
                         onCheckedChange = onAllowAddingLanguageChanged
                     ),
-                    SettingItem.Switch(
-                        key = "settings_detail_allow_disable_dolby",
-                        title = stringResource(R.string.settings_allow_disable_dolby),
-                        summary = stringResource(R.string.settings_allow_disable_dolby_summary),
+                    ZuiSettingsDetailCatalog.ALLOW_DISABLE_DOLBY.switchItem(
                         checked = state.allowDisableDolby,
                         onCheckedChange = onAllowDisableDolbyChanged
                     ),
-                    SettingItem.Switch(
-                        key = "settings_detail_app_details_completion",
-                        title = stringResource(R.string.settings_app_details_completion),
-                        summary = stringResource(R.string.settings_app_details_completion_summary),
+                    ZuiSettingsDetailCatalog.APP_DETAILS_COMPLETION.switchItem(
                         checked = state.appDetail,
                         onCheckedChange = onAppDetailsChanged
                     ),
-                    SettingItem.Switch(
-                        key = "settings_detail_app_icon_unmask",
-                        title = stringResource(R.string.settings_app_icon_unmask_title),
-                        summary = stringResource(R.string.settings_app_icon_unmask_summary),
+                    ZuiSettingsDetailCatalog.APP_ICON_UNMASK.switchItem(
                         checked = state.appIconUnmask,
                         onCheckedChange = onAppIconUnmaskChanged
                     ),

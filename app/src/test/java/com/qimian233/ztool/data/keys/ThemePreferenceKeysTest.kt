@@ -7,23 +7,40 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.lang.reflect.Modifier
 
 /** Contract tests for [ThemePreferenceKeys] and shared [PreferenceKey] lookups. */
 class ThemePreferenceKeysTest {
 
     @Test
-    fun `every ThemePreferenceKeys constant is registered in typed lists without duplicates`() {
+    fun `every ThemePreferenceKeys constant is self-registered without duplicates or raw constructors`() {
         val source = File(
             locateAppDir(),
             "src/main/java/com/qimian233/ztool/data/keys/ThemePreferenceKeys.kt"
         ).readText()
-        val declaredKeyNames = Regex(
-            """val\s+[A-Z0-9_]+\s*=\s*(?:BoolKey|IntKey|LongKey|FloatKey|StringKey)\("([^"]+)""""
-        ).findAll(source).map { it.groupValues[1] }.toSet()
+        val rawCtorHits = Regex("""\b(?:BoolKey|IntKey|LongKey|FloatKey|StringKey)\(""").findAll(source)
+            .map { it.value }
+            .toList()
+        assertTrue(
+            "ThemePreferenceKeys.kt must register keys via KeyGroup helpers: $rawCtorHits",
+            rawCtorHits.isEmpty()
+        )
+
+        val declaredKeys = buildList {
+            for (field in ThemePreferenceKeys::class.java.declaredFields) {
+                if (
+                    PreferenceKey::class.java.isAssignableFrom(field.type) &&
+                    Modifier.isStatic(field.modifiers)
+                ) {
+                    field.isAccessible = true
+                    add(field.get(null) as PreferenceKey<*>)
+                }
+            }
+        }
 
         assertEquals(
-            "Every declared key in ThemePreferenceKeys.kt must appear in ThemePreferenceKeys.allKeyNames",
-            declaredKeyNames,
+            "Every PreferenceKey property on ThemePreferenceKeys must appear in allKeyNames",
+            declaredKeys.map { it.name }.toSet(),
             ThemePreferenceKeys.allKeyNames
         )
         assertEquals(
@@ -31,6 +48,9 @@ class ThemePreferenceKeysTest {
             ThemePreferenceKeys.allKeys.size,
             ThemePreferenceKeys.allKeyNames.size
         )
+        for (key in ThemePreferenceKeys.allKeys) {
+            assertSame(ScopeRule.None, key.scopeRule)
+        }
     }
 
     @Test

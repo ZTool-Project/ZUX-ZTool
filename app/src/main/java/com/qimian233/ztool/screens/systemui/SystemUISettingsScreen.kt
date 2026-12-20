@@ -40,6 +40,36 @@ import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.viewmodel.SystemUiSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.search.ScreenCatalog
+
+/** Searchable setting rows for this screen. */
+internal object SystemUiHubCatalog : ScreenCatalog(
+    route = FeatureDestination.SystemUi.route,
+    groupTitleRes = R.string.system_ui_app_name,
+    requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+) {
+    val HUB_STATUS_BAR = row(
+        id = "system_ui_hub_status_bar",
+        titleRes = R.string.system_ui_status_bar_page_title
+    )
+    val HUB_LOCK_SCREEN = row(
+        id = "system_ui_hub_lock_screen",
+        titleRes = R.string.system_ui_lock_screen_page_title
+    )
+    val HUB_CONTROL_CENTER = row(
+        id = "system_ui_hub_control_center",
+        titleRes = R.string.system_ui_control_center_page_title
+    )
+    val HUB_ANIMATION_WALLPAPER = row(
+        id = "system_ui_hub_animation_wallpaper",
+        titleRes = R.string.system_ui_animation_wallpaper_setting_title
+    )
+    val HUB_MISC = row(
+        id = "system_ui_hub_misc",
+        titleRes = R.string.system_ui_common_misc
+    )
+}
 
 @Composable
 fun SystemUiSettingsRoute(
@@ -183,27 +213,27 @@ private fun systemUiSettingsSections(
                 systemUiNavigationItem(
                     title = stringResource(R.string.system_ui_status_bar_page_title),
                     onClick = onOpenStatusBar,
-                    key = "system_ui_hub_status_bar"
+                    key = SystemUiHubCatalog.HUB_STATUS_BAR.id
                 ),
                 systemUiNavigationItem(
                     title = stringResource(R.string.system_ui_lock_screen_page_title),
                     onClick = onOpenLockScreen,
-                    key = "system_ui_hub_lock_screen"
+                    key = SystemUiHubCatalog.HUB_LOCK_SCREEN.id
                 ),
                 systemUiNavigationItem(
                     title = stringResource(R.string.system_ui_control_center_page_title),
                     onClick = onOpenControlCenter,
-                    key = "system_ui_hub_control_center"
+                    key = SystemUiHubCatalog.HUB_CONTROL_CENTER.id
                 ),
                 systemUiNavigationItem(
                     title = stringResource(R.string.system_ui_animation_wallpaper_setting_title),
                     onClick = onOpenAnimationWallpaper,
-                    key = "system_ui_hub_animation_wallpaper"
+                    key = SystemUiHubCatalog.HUB_ANIMATION_WALLPAPER.id
                 ),
                 systemUiNavigationItem(
                     title = stringResource(R.string.system_ui_common_misc),
                     onClick = onOpenMisc,
-                    key = "system_ui_hub_misc"
+                    key = SystemUiHubCatalog.HUB_MISC.id
                 )
             )
         ),

@@ -1,17 +1,21 @@
 package com.qimian233.ztool.data.keys
 
 import com.qimian233.ztool.data.features.FeatureCatalog
+import com.qimian233.ztool.ui.components.scopeRestartLabelRes
 import com.qimian233.ztool.utils.DirtyScopeStore
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.lang.reflect.Modifier
 
-/** Contract and behavior tests for [PreferenceScopeRegistry] and [DirtyScopeStore]. */
+/** Contract and behavior tests for [PreferenceKeys], [PreferenceScopeRegistry], and [DirtyScopeStore]. */
 class PreferenceScopeRegistryTest {
 
     @Before
@@ -21,34 +25,49 @@ class PreferenceScopeRegistryTest {
     }
 
     @Test
-    fun `every PreferenceKeys constant is registered and in typed lists`() {
+    fun `every PreferenceKeys constant is self-registered with a ScopeRule and no raw constructors`() {
         val prefKeysSource = File(
             locateAppDir(),
             "src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt"
         ).readText()
-        val declaredKeyNames = Regex(
-            """val\s+[A-Z0-9_]+\s*=\s*(?:BoolKey|IntKey|FloatKey|StringKey)\("([^"]+)""""
-        ).findAll(prefKeysSource).map { it.groupValues[1] }.toSet()
+        val rawCtorHits = Regex("""\b(?:BoolKey|IntKey|LongKey|FloatKey|StringKey)\(""").findAll(prefKeysSource)
+            .map { it.value }
+            .toList()
+        assertTrue(
+            "PreferenceKeys.kt must register keys via KeyGroup helpers, not raw *Key(...) constructors: $rawCtorHits",
+            rawCtorHits.isEmpty()
+        )
 
+        val reflectedKeys = reflectPreferenceKeys(PreferenceKeys)
+        assertTrue("Expected non-empty reflected PreferenceKeys", reflectedKeys.isNotEmpty())
         assertEquals(
-            "Every declared key in PreferenceKeys.kt must appear in PreferenceKeys.allKeyNames",
-            declaredKeyNames,
+            "Every PreferenceKey property on PreferenceKeys must appear in PreferenceKeys.allKeyNames",
+            reflectedKeys.values.map { it.name }.toSet(),
             PreferenceKeys.allKeyNames
         )
         assertEquals(
-            "PreferenceScopeRegistry.rules must cover every PreferenceKeys entry with no dead keys",
+            "PreferenceKeys.allKeys must have no duplicate names",
+            PreferenceKeys.allKeys.size,
+            PreferenceKeys.allKeyNames.size
+        )
+        assertEquals(
+            "PreferenceScopeRegistry.rules must cover every PreferenceKeys entry",
             PreferenceKeys.allKeyNames,
             PreferenceScopeRegistry.rules.keys
         )
+        for (key in reflectedKeys.values) {
+            assertSame(key, PreferenceKeys.findKey(key.name))
+            assertSame(key.scopeRule, PreferenceScopeRegistry.ruleFor(key.name))
+        }
     }
 
     @Test
     fun `every concrete hook module target package is covered by PreferenceScopeRegistry`() {
         val appDir = locateAppDir()
         val modulesDir = File(appDir, "src/main/java/com/qimian233/ztool/hook/modules")
-        val scopeByConst = readScopeConstants(appDir)
-        val scopeByPkg = scopeByConst.entries.associate { (k, v) -> v.packageName to v }
-        val keyByConst = readPreferenceKeyNameMap(appDir)
+        val scopeByConst = reflectScopes()
+        val scopeByPkg = scopeByConst.values.associateBy { it.packageName }
+        val keyByConst = reflectPreferenceKeys(PreferenceKeys).mapValues { it.value.name }
 
         val violations = mutableListOf<String>()
         modulesDir.walkTopDown()
@@ -63,7 +82,7 @@ class PreferenceScopeRegistryTest {
                 if (moduleName == PreferenceKeys.TEST_HOOK.name) return@forEach
                 val targetScopes = extractTargetScopes(source, scopeByConst, scopeByPkg)
                 if (targetScopes.isEmpty()) {
-                    violations += "$relative: could not parse getTargetPackages()"
+                    violations += "$relative: could not parse target scopes"
                     return@forEach
                 }
 
@@ -88,30 +107,33 @@ class PreferenceScopeRegistryTest {
     }
 
     @Test
-    fun `every scope referenced in PreferenceScopeRegistry has a restart dialog label`() {
-        val dialogSource = File(
-            locateAppDir(),
-            "src/main/java/com/qimian233/ztool/ui/components/RestartScopeDialog.kt"
-        ).readText()
-        val labelBlock = Regex(
-            """fun\s+scopeRestartLabelRes\(scope:\s*Scope\)[\s\S]*?else\s*->"""
-        ).find(dialogSource)?.value
-            ?: error("Could not locate scopeRestartLabelRes in RestartScopeDialog.kt")
+    fun `every ScopeKeys constant is self-registered with a valid restart dialog label`() {
+        val reflectedScopes = reflectScopes().values.toSet()
+        assertEquals(
+            "Every Scope property on ScopeKeys must be registered in ScopeKeys.all",
+            reflectedScopes,
+            ScopeKeys.all.toSet()
+        )
+        assertEquals(
+            "ScopeKeys.all must not contain duplicate packages",
+            ScopeKeys.all.size,
+            ScopeKeys.all.map { it.packageName }.toSet().size
+        )
 
-        val scopeByConst = readScopeConstants(locateAppDir())
-        val labeledScopes = Regex("""ScopeKeys\.([A-Z0-9_]+)\s*->""")
-            .findAll(labelBlock)
-            .mapNotNull { scopeByConst[it.groupValues[1]] }
-            .toSet()
+        for (scope in ScopeKeys.all) {
+            assertTrue("Blank packageName on $scope", scope.packageName.isNotBlank())
+            assertNotEquals("Missing labelRes on ${scope.packageName}", 0, scope.labelRes)
+            assertEquals(scope.labelRes, scopeRestartLabelRes(scope))
+            assertSame(scope, ScopeKeys.findByPackage(scope.packageName))
+        }
 
         val registryScopes = PreferenceScopeRegistry.rules.values
             .flatMap { it.possibleScopes(36) + it.possibleScopes(37) }
             .toSet()
         val catalogScopes = FeatureCatalog.cards.flatMap { it.scopes() }.toSet()
-
-        val missing = (registryScopes + catalogScopes) - labeledScopes
+        val missing = (registryScopes + catalogScopes) - ScopeKeys.all.toSet()
         assertTrue(
-            "Scopes missing from scopeRestartLabelRes: ${missing.map { it.packageName }}",
+            "Scopes referenced outside ScopeKeys.all: ${missing.map { it.packageName }}",
             missing.isEmpty()
         )
     }
@@ -143,7 +165,6 @@ class PreferenceScopeRegistryTest {
         val followKey = PreferenceKeys.SHADE_WALLPAPER_ZOOM_FOLLOW.name
         val modeKey = PreferenceKeys.SHADE_WALLPAPER_ZOOM_MODE.name
 
-        // Toggle follow on with default continuous mode -> requires SYSTEM_SERVER.
         assertEquals(
             setOf(ScopeKeys.SYSTEM_UI, ScopeKeys.SYSTEM_SERVER),
             PreferenceScopeRegistry.resolveDirtyScopes(
@@ -154,7 +175,6 @@ class PreferenceScopeRegistryTest {
             )
         )
 
-        // Toggle follow on with gesture_start mode -> SYSTEM_UI only.
         assertEquals(
             setOf(ScopeKeys.SYSTEM_UI),
             PreferenceScopeRegistry.resolveDirtyScopes(
@@ -165,7 +185,6 @@ class PreferenceScopeRegistryTest {
             )
         )
 
-        // Switch continuous -> gesture_start while enabled -> requires SYSTEM_SERVER.
         assertEquals(
             setOf(ScopeKeys.SYSTEM_UI, ScopeKeys.SYSTEM_SERVER),
             PreferenceScopeRegistry.resolveDirtyScopes(
@@ -176,7 +195,6 @@ class PreferenceScopeRegistryTest {
             )
         )
 
-        // Switch gesture_start -> disable while enabled -> SYSTEM_UI only.
         assertEquals(
             setOf(ScopeKeys.SYSTEM_UI),
             PreferenceScopeRegistry.resolveDirtyScopes(
@@ -187,7 +205,6 @@ class PreferenceScopeRegistryTest {
             )
         )
 
-        // Change mode while follow is disabled -> SYSTEM_UI only.
         assertEquals(
             setOf(ScopeKeys.SYSTEM_UI),
             PreferenceScopeRegistry.resolveDirtyScopes(
@@ -198,7 +215,6 @@ class PreferenceScopeRegistryTest {
             )
         )
 
-        // Batch restore enabling follow alongside gesture_start -> SYSTEM_UI only.
         assertEquals(
             setOf(ScopeKeys.SYSTEM_UI),
             PreferenceScopeRegistry.resolveDirtyScopes(
@@ -280,6 +296,14 @@ class PreferenceScopeRegistryTest {
     }
 
     private fun extractModuleName(source: String, keyByConst: Map<String, String>): String? {
+        val ctorRef = Regex(
+            """:\s*(?:AppHookModule|SystemHookModule)\(\s*PreferenceKeys\.([A-Z0-9_]+)"""
+        ).find(source)
+        if (ctorRef != null) {
+            val resolved = keyByConst[ctorRef.groupValues[1]]
+            assertNotNull("Unknown PreferenceKeys constant in constructor: ${ctorRef.value}", resolved)
+            return resolved
+        }
         val match = Regex("""override\s+fun\s+getModuleName\(\)[^=\n]*=\s*(.+)""").find(source)
             ?: return null
         val expr = match.groupValues[1].trim()
@@ -289,7 +313,7 @@ class PreferenceScopeRegistryTest {
             assertNotNull("Unknown PreferenceKeys constant in $expr", resolved)
             return resolved
         }
-        return Regex(""""([^"]+)"""").find(expr)?.groupValues?.get(1)
+        return Regex(""""([^"]+)"""").find(expr)?.groupValues[1]
     }
 
     private fun extractTargetScopes(
@@ -297,6 +321,18 @@ class PreferenceScopeRegistryTest {
         scopeByConst: Map<String, Scope>,
         scopeByPkg: Map<String, Scope>
     ): Set<Scope> {
+        val ctorApp = Regex(
+            """:\s*AppHookModule\(\s*PreferenceKeys\.[A-Z0-9_]+\s*,([^)]+)\)"""
+        ).find(source)
+        if (ctorApp != null) {
+            return Regex("""ScopeKeys\.([A-Z0-9_]+)""").findAll(ctorApp.groupValues[1])
+                .mapNotNull { scopeByConst[it.groupValues[1]] }
+                .toSet()
+        }
+        if (Regex(""":\s*SystemHookModule\(\s*PreferenceKeys\.[A-Z0-9_]+\s*\)""").containsMatchIn(source)) {
+            return setOf(ScopeKeys.SYSTEM_SERVER)
+        }
+
         val localConsts = mutableMapOf<String, Scope>()
         Regex("""val\s+([A-Z0-9_]+)\s*=\s*ScopeKeys\.([A-Z0-9_]+)\.packageName""")
             .findAll(source)
@@ -328,29 +364,27 @@ class PreferenceScopeRegistryTest {
         }
     }
 
-    private fun readScopeConstants(appDir: File): Map<String, Scope> {
-        val scopeKeysFile = File(appDir, "src/main/java/com/qimian233/ztool/data/keys/ScopeKeys.kt")
-        val text = scopeKeysFile.readText()
-        return Regex("""val\s+([A-Z0-9_]+)\s*=\s*Scope\("([^"]+)",\s*HowToRestart\.(\w+)\)""")
-            .findAll(text)
-            .associate { m ->
-                m.groupValues[1] to Scope(
-                    packageName = m.groupValues[2],
-                    howToRestart = HowToRestart.valueOf(m.groupValues[3])
-                )
+    private fun reflectScopes(): Map<String, Scope> = buildMap {
+        for (field in ScopeKeys::class.java.declaredFields) {
+            if (Scope::class.java.isAssignableFrom(field.type) && Modifier.isStatic(field.modifiers)) {
+                field.isAccessible = true
+                put(field.name, field.get(null) as Scope)
             }
+        }
     }
 
-    private fun readPreferenceKeyNameMap(appDir: File): Map<String, String> {
-        val prefKeysFile = File(
-            appDir,
-            "src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt"
-        )
-        return Regex(
-            """val\s+([A-Z0-9_]+)\s*=\s*(?:BoolKey|IntKey|FloatKey|StringKey)\("([^"]+)""""
-        ).findAll(prefKeysFile.readText())
-            .associate { it.groupValues[1] to it.groupValues[2] }
-    }
+    private fun reflectPreferenceKeys(registry: PreferenceKeyRegistry): Map<String, PreferenceKey<*>> =
+        buildMap {
+            for (field in registry.javaClass.declaredFields) {
+                if (
+                    PreferenceKey::class.java.isAssignableFrom(field.type) &&
+                    Modifier.isStatic(field.modifiers)
+                ) {
+                    field.isAccessible = true
+                    put(field.name, field.get(null) as PreferenceKey<*>)
+                }
+            }
+        }
 
     private fun locateAppDir(): File {
         var dir = File(System.getProperty("user.dir") ?: ".")

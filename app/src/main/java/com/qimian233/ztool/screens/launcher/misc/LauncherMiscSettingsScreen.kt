@@ -53,6 +53,43 @@ import com.qimian233.ztool.utils.AppChooserDialog
 import com.qimian233.ztool.viewmodel.ForceStopMode
 import com.qimian233.ztool.viewmodel.LauncherMiscSettingsUiState
 import com.qimian233.ztool.viewmodel.LauncherMiscSettingsViewModel
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object LauncherMiscCatalog : ScreenCatalog(
+    route = HiddenRoute.LAUNCHER_MISC,
+    groupTitleRes = R.string.launcher_app_name,
+    requiresPackage = ScopeKeys.LAUNCHER.packageName
+) {
+    val FORCE_STOP_MODE = prefRow(
+        pref = PreferenceKeys.DISABLE_FORCE_STOP,
+        titleRes = R.string.launcher_disable_force_stop_enable_title,
+        summaryRes = R.string.launcher_disable_force_stop_enable_summary
+    )
+    val FORCE_STOP_WHITELIST = prefRow(
+        pref = PreferenceKeys.FORCE_STOP_WHITE_LIST,
+        titleRes = R.string.launcher_disable_force_stop_enable_title,
+        summaryRes = R.string.launcher_protected_apps_summary,
+        parent = FORCE_STOP_MODE
+    )
+    val CLOUD_FOLDER_AUTO_DISMISS = prefRow(
+        pref = PreferenceKeys.DISMISS_CLOUD_FOLDER_CONFIRMATION,
+        titleRes = R.string.launcher_cloud_folder_auto_dismiss_title
+    )
+    val BATCH_UNINSTALL = prefRow(
+        pref = PreferenceKeys.LAUNCHER_BATCH_UNINSTALL,
+        titleRes = R.string.launcher_launcher_batch_uninstall
+    )
+    val LIQUID_GLASS = prefRow(
+        pref = PreferenceKeys.LAUNCHER_LIQUID_GLASS,
+        titleRes = R.string.launcher_liquid_glass_title,
+        summaryRes = R.string.launcher_liquid_glass_summary
+    )
+}
 
 @Composable
 fun LauncherMiscSettingsRoute(
@@ -220,20 +257,18 @@ private fun launcherMiscSettingsSections(
 ): List<SettingSection> {
     val items = buildList {
         add(
-            SettingItem.Custom(
+            LauncherMiscCatalog.FORCE_STOP_MODE.customItem(
                 content = {
                     ForceStopModeRow(
                         selectedMode = state.forceStopMode,
                         onModeChanged = onForceStopModeChanged
                     )
-                },
-                key = "launcher_force_stop_mode"
+                }
             )
         )
         if (state.forceStopMode == ForceStopMode.Whitelist) {
             add(
-                SettingItem.Custom(
-                    key = "launcher_force_stop_whitelist",
+                LauncherMiscCatalog.FORCE_STOP_WHITELIST.customItem(
                     content = {
                         WhitelistRow(
                             whitelistCount = state.forceStopWhitelistCount,
@@ -244,28 +279,21 @@ private fun launcherMiscSettingsSections(
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_cloud_folder_auto_dismiss_title),
+            LauncherMiscCatalog.CLOUD_FOLDER_AUTO_DISMISS.switchItem(
                 checked = state.cloudFolderDismiss,
-                onCheckedChange = onCloudFolderDismissChanged,
-                key = "launcher_cloud_folder_auto_dismiss"
+                onCheckedChange = onCloudFolderDismissChanged
             )
         )
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_launcher_batch_uninstall),
+            LauncherMiscCatalog.BATCH_UNINSTALL.switchItem(
                 checked = state.launcherBatchUninstall,
-                onCheckedChange = onLauncherBatchUninstallChanged,
-                key = "launcher_batch_uninstall"
+                onCheckedChange = onLauncherBatchUninstallChanged
             )
         )
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_liquid_glass_title),
-                summary = stringResource(R.string.launcher_liquid_glass_summary),
+            LauncherMiscCatalog.LIQUID_GLASS.switchItem(
                 checked = state.launcherLiquidGlass,
-                onCheckedChange = onLauncherLiquidGlassChanged,
-                key = "launcher_liquid_glass"
+                onCheckedChange = onLauncherLiquidGlassChanged
             )
         )
     }

@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.keys.HowToRestart
 import com.qimian233.ztool.data.keys.Scope
-import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.utils.DirtyScopeStore
 import com.qimian233.ztool.utils.ScopeUtils
@@ -39,32 +38,9 @@ data class RestartScopeOption(
     val modified: Boolean = false
 )
 
-/** Maps a known [Scope] to its localized display name string resource. */
+/** Returns the localized display name string resource declared on [scope]. */
 @StringRes
-fun scopeRestartLabelRes(scope: Scope): Int = when (scope) {
-    ScopeKeys.SETTINGS -> R.string.settings_app_name
-    ScopeKeys.PERMISSION_CONTROLLER -> R.string.common_restart_scope_permission_controller_name
-    ScopeKeys.ZUI_SAFE_CENTER -> R.string.safe_center_app_name
-    ScopeKeys.LENOVO_SAFE_CENTER -> R.string.common_restart_scope_lenovo_safe_center_name
-    ScopeKeys.DOCUMENTS_UI -> R.string.common_restart_scope_documents_ui_name
-    ScopeKeys.OTA -> R.string.system_update_app_name
-    ScopeKeys.TB_ENGINE -> R.string.tb_engine_app_name
-    ScopeKeys.PACKAGE_INSTALLER -> R.string.package_installer_app_name
-    ScopeKeys.SYSTEM_UI -> R.string.system_ui_app_name
-    ScopeKeys.WALLPAPER_SETTINGS -> R.string.common_restart_scope_wallpaper_settings_name
-    ScopeKeys.SYSTEM_SERVER -> R.string.system_framework_app_name
-    ScopeKeys.GAME_SERVICE -> R.string.game_tool_app_name
-    ScopeKeys.LAUNCHER -> R.string.launcher_app_name
-    ScopeKeys.DESKTOP_LAUNCHER -> R.string.common_restart_scope_desktop_launcher_name
-    ScopeKeys.MOBILE_DESKTOP -> R.string.mobile_desktop_app_name
-    ScopeKeys.ZUI_PERFORMANCE -> R.string.zui_pp_app_name
-    ScopeKeys.SOGOU_OEM_IME -> R.string.sogou_ime_app_name
-    ScopeKeys.LENOVO_DEVICE_SERVICE -> R.string.device_service_app_name
-    ScopeKeys.TAB_PUSHOUT -> R.string.common_restart_scope_tab_pushout_name
-    ScopeKeys.FREEFORM_SIDEBAR -> R.string.freeform_sidebar_app_name
-    ScopeKeys.ZUI_RESOLVER -> R.string.resolver_app_name
-    else -> R.string.common_unknown
-}
+fun scopeRestartLabelRes(scope: Scope): Int = scope.labelRes
 
 /**
  * Hosts both [ZToolRestartScopeDialog] and the promoted [ZToolRestartSystemDialog] for

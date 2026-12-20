@@ -41,6 +41,33 @@ import com.qimian233.ztool.viewmodel.SafeCenterSettingsUiState
 import com.qimian233.ztool.viewmodel.SafeCenterSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object SafeCenterCatalog : ScreenCatalog(
+    route = FeatureDestination.SafeCenter.route,
+    groupTitleRes = R.string.safe_center_app_name,
+    requiresPackage = ScopeKeys.ZUI_SAFE_CENTER.packageName
+) {
+    val DEFAULT_ALLOW_AUTORUN = prefRow(
+        pref = PreferenceKeys.DEFAULT_ENABLE_AUTORUN,
+        titleRes = R.string.safe_center_default_allow_autorun_enable_title,
+        summaryRes = R.string.safe_center_default_allow_autorun_enable_summary
+    )
+    val DISABLE_ALL_VIRUS_SCAN = prefRow(
+        pref = PreferenceKeys.DISABLE_ALL_VIRUS_SCANS,
+        titleRes = R.string.safe_center_disable_all_virus_scan,
+        summaryRes = R.string.safe_center_disable_all_virus_scan_summary
+    )
+    val BYPASS_DOCUMENTS_UI = prefRow(
+        pref = PreferenceKeys.DOCUMENTS_UI_BYPASS,
+        titleRes = R.string.safe_center_bypass_docements_ui,
+        summaryRes = R.string.safe_center_bypass_docements_ui_summary
+    )
+}
 
 @Composable
 fun SafeCenterSettingsRoute(
@@ -188,31 +215,22 @@ internal fun safeCenterSettingsSections(
         SettingSection(
             title = stringResource(R.string.safe_center_default_allow_autorun_title),
             items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.safe_center_default_allow_autorun_enable_title),
-                    summary = stringResource(R.string.safe_center_default_allow_autorun_enable_summary),
+                SafeCenterCatalog.DEFAULT_ALLOW_AUTORUN.switchItem(
                     checked = state.defaultEnableAutorun,
-                    onCheckedChange = onDefaultEnableAutorunChanged,
-                    key = "safe_center_default_allow_autorun"
+                    onCheckedChange = onDefaultEnableAutorunChanged
                 ),
             )
         ),
         SettingSection(
             title = stringResource(R.string.common_sec_title_function),
             items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.safe_center_disable_all_virus_scan),
-                    summary = stringResource(R.string.safe_center_disable_all_virus_scan_summary),
+                SafeCenterCatalog.DISABLE_ALL_VIRUS_SCAN.switchItem(
                     checked = state.disableAllVirusScan,
-                    onCheckedChange = onDisableAllVirusScanChanged,
-                    key = "safe_center_disable_all_virus_scan"
+                    onCheckedChange = onDisableAllVirusScanChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.safe_center_bypass_docements_ui),
-                    summary = stringResource(R.string.safe_center_bypass_docements_ui_summary),
+                SafeCenterCatalog.BYPASS_DOCUMENTS_UI.switchItem(
                     checked = state.documentsUiBypass,
-                    onCheckedChange = onDocumentsUiBypassChanged,
-                    key = "safe_center_bypass_documents_ui"
+                    onCheckedChange = onDocumentsUiBypassChanged
                 )
             )
         )

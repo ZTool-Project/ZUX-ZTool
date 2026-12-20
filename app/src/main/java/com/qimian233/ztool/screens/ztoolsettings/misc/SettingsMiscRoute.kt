@@ -76,6 +76,62 @@ import com.qimian233.ztool.viewmodel.MiscSettingsUiState
 import com.qimian233.ztool.viewmodel.MiscSettingsViewModel
 import com.qimian233.ztool.viewmodel.OtaChangelogRecoveryUiState
 import com.qimian233.ztool.viewmodel.PcFlashFirmwareUiState
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+import com.qimian233.ztool.ui.components.customItem
+
+/** Searchable setting rows for this screen. */
+internal object SettingsMiscCatalog : ScreenCatalog(
+    route = HiddenRoute.SETTINGS_MISC,
+    groupTitleRes = R.string.page_settings_misc_title
+) {
+    val DELETE_OTA_PACKAGE = row(
+        id = "misc_delete_ota_package",
+        titleRes = R.string.page_settings_advanced_delete_ota_package_title,
+        summaryRes = R.string.page_settings_advanced_delete_ota_package_summary
+    )
+    val FIX_NIGHT_MODE_OVERRIDE = prefRow(
+        pref = PreferenceKeys.FIX_NIGHT_MODE_OVERRIDE,
+        titleRes = R.string.system_framework_fix_night_mode_title,
+        summaryRes = R.string.system_framework_fix_night_mode_summary
+    )
+    val ENGINEERING_CODES = row(
+        id = "misc_engineering_codes",
+        titleRes = R.string.engineering_codes_title,
+        summaryRes = R.string.engineering_codes_summary
+    )
+    val OPEN_REDUCE_BRIGHT_COLORS = row(
+        id = "misc_open_reduce_bright_colors",
+        titleRes = R.string.page_settings_misc_open_reduce_bright_colors_title,
+        summaryRes = R.string.page_settings_misc_open_reduce_bright_colors_summary
+    )
+    val OPEN_APP_BATTERY_USAGE = row(
+        id = "misc_open_app_battery_usage",
+        titleRes = R.string.page_settings_misc_open_app_battery_usage_title,
+        summaryRes = R.string.page_settings_misc_open_app_battery_usage_summary
+    )
+    val API_VERSION = row(
+        id = "misc_api_version",
+        titleRes = R.string.page_settings_advanced_api_version
+    )
+    val PC_FLASH_FIRMWARE_FETCH = row(
+        id = "misc_pc_flash_firmware_fetch",
+        titleRes = R.string.system_update_pc_flash_firmware_fetch_title,
+        summaryRes = R.string.system_update_pc_flash_firmware_fetch_summary
+    )
+    val OTA_CHANGELOG_ONLINE_FETCH = row(
+        id = "misc_ota_changelog_online_fetch",
+        titleRes = R.string.page_settings_misc_ota_changelog_online_fetch_title,
+        summaryRes = R.string.page_settings_misc_ota_changelog_online_fetch_summary
+    )
+    val OTA_CHANGELOG_MANUAL_IMPORT = row(
+        id = "misc_ota_changelog_manual_import",
+        titleRes = R.string.page_settings_misc_ota_changelog_manual_import_title,
+        summaryRes = R.string.page_settings_misc_ota_changelog_manual_import_summary
+    )
+}
 
 private const val SETTINGS_PACKAGE = "com.android.settings"
 
@@ -339,9 +395,7 @@ private fun miscSettingsSections(
     return listOf(
         SettingSection(
             items = listOf(
-                SettingItem.Action(
-                    key = "misc_delete_ota_package",
-                    title = stringResource(R.string.page_settings_advanced_delete_ota_package_title),
+                SettingsMiscCatalog.DELETE_OTA_PACKAGE.actionItem(
                     summary = if (state.deleteOtaPackageInProgress) {
                         deleteOtaPackageInProgressString
                     } else {
@@ -356,10 +410,7 @@ private fun miscSettingsSections(
                         }
                     } else null
                 ),
-                SettingItem.Action(
-                    key = "misc_fix_night_mode_override",
-                    title = stringResource(R.string.system_framework_fix_night_mode_title),
-                    summary = stringResource(R.string.system_framework_fix_night_mode_summary),
+                SettingsMiscCatalog.FIX_NIGHT_MODE_OVERRIDE.actionItem(
                     onClick = onFixNightModeOverride,
                     enabled = !state.fixNightModeOverrideInProgress,
                     icon = if (state.fixNightModeOverrideInProgress) null else ZToolIcons.Brightness4,
@@ -369,17 +420,11 @@ private fun miscSettingsSections(
                         }
                     } else null
                 ),
-                SettingItem.Action(
-                    key = "misc_engineering_codes",
-                    title = stringResource(R.string.engineering_codes_title),
-                    summary = stringResource(R.string.engineering_codes_summary),
+                SettingsMiscCatalog.ENGINEERING_CODES.actionItem(
                     onClick = onOpenEngineeringCodes,
                     icon = ZToolIcons.BuildCircle
                 ),
-                SettingItem.Action(
-                    key = "misc_open_reduce_bright_colors",
-                    title = stringResource(R.string.page_settings_misc_open_reduce_bright_colors_title),
-                    summary = stringResource(R.string.page_settings_misc_open_reduce_bright_colors_summary),
+                SettingsMiscCatalog.OPEN_REDUCE_BRIGHT_COLORS.actionItem(
                     onClick = {
                         openSettingsActivity(
                             context,
@@ -388,10 +433,7 @@ private fun miscSettingsSections(
                     },
                     icon = ZToolIcons.DarkMode
                 ),
-                SettingItem.Action(
-                    key = "misc_open_app_battery_usage",
-                    title = stringResource(R.string.page_settings_misc_open_app_battery_usage_title),
-                    summary = stringResource(R.string.page_settings_misc_open_app_battery_usage_summary),
+                SettingsMiscCatalog.OPEN_APP_BATTERY_USAGE.actionItem(
                     onClick = {
                         openSettingsActivity(
                             context,
@@ -405,7 +447,7 @@ private fun miscSettingsSections(
         SettingSection(
             title = stringResource(R.string.system_update_pc_flash_firmware_fetch_title),
             items = listOf(
-                SettingItem.Custom(
+                SettingsMiscCatalog.PC_FLASH_FIRMWARE_FETCH.customItem(
                     content = {
                         FirmwareContent(
                             sn = firmwareState.snInput,
@@ -415,28 +457,23 @@ private fun miscSettingsSections(
                             onSnChanged = onFirmwareSnChanged,
                             onFetch = onFetchFirmware
                         )
-                    },
-                    key = "misc_pc_flash_firmware_fetch"
+                    }
                 )
             )
         ),
         SettingSection(
             title = stringResource(R.string.page_settings_misc_ota_changelog_recovery_title),
             items = listOf(
-                SettingItem.Custom(
+                SettingsMiscCatalog.OTA_CHANGELOG_ONLINE_FETCH.customItem(
                     content = {
                         OtaChangelogOnlineFetchContent(
                             state = otaChangelogState,
                             onOldVersionChanged = onOldVersionChanged,
                             onQuery = onQueryOnlineChangelog
                         )
-                    },
-                    key = "misc_ota_changelog_online_fetch"
+                    }
                 ),
-                SettingItem.Action(
-                    key = "misc_ota_changelog_manual_import",
-                    title = stringResource(R.string.page_settings_misc_ota_changelog_manual_import_title),
-                    summary = stringResource(R.string.page_settings_misc_ota_changelog_manual_import_summary),
+                SettingsMiscCatalog.OTA_CHANGELOG_MANUAL_IMPORT.actionItem(
                     onClick = onOpenManualImport,
                     icon = ZToolIcons.Article
                 )
@@ -445,9 +482,7 @@ private fun miscSettingsSections(
         SettingSection(
             title = stringResource(R.string.page_settings_advanced_info_title),
             items = listOf(
-                SettingItem.Action(
-                    key = "misc_api_version",
-                    title = stringResource(R.string.page_settings_advanced_api_version),
+                SettingsMiscCatalog.API_VERSION.actionItem(
                     summary = "${state.apiVersion}",
                     onClick = {},
                     enabled = false,

@@ -47,6 +47,92 @@ import com.qimian233.ztool.viewmodel.AnimationWallpaperSettingsViewModel
 import kotlin.math.roundToInt
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+import com.qimian233.ztool.ui.components.dropdownItem
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object AnimationWallpaperCatalog : ScreenCatalog(
+    route = HiddenRoute.SYSTEM_UI_ANIMATION_WALLPAPER,
+    groupTitleRes = R.string.system_ui_app_name,
+    groupSuffixRes = R.string.system_ui_animation_wallpaper_title_suffix,
+    requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+) {
+    val NO_CHARGING_ANIMATION = prefRow(
+        pref = PreferenceKeys.NO_CHARGE_ANIMATION,
+        titleRes = R.string.system_ui_animation_no_charging_animation_enable_title
+    )
+    val CHARGE_ANIMATION_FIX = prefRow(
+        pref = PreferenceKeys.CHARGE_ANIMATION_FIX,
+        titleRes = R.string.system_ui_animation_charge_animation_fix
+    )
+    val CUSTOM_CHARGE_ANIMATION = prefRow(
+        pref = PreferenceKeys.CUSTOM_CHARGE_ANIMATION,
+        titleRes = R.string.system_ui_animation_custom_charge_animation_title
+    )
+    val CUSTOM_CHARGE_ANIMATION_PORTRAIT = row(
+        id = "animation_custom_charge_animation_portrait",
+        titleRes = R.string.system_ui_animation_custom_charge_animation_portrait_action_title,
+        parent = CUSTOM_CHARGE_ANIMATION
+    )
+    val CUSTOM_CHARGE_ANIMATION_LAND = row(
+        id = "animation_custom_charge_animation_land",
+        titleRes = R.string.system_ui_animation_custom_charge_animation_land_action_title,
+        parent = CUSTOM_CHARGE_ANIMATION
+    )
+    val CHARGE_ANIM_DURATION = prefRow(
+        pref = PreferenceKeys.CHARGE_ANIMATION_DURATION,
+        titleRes = R.string.system_ui_animation_charge_anim_duration_title
+    )
+    val CHARGE_ANIM_DURATION_SLIDER = prefRow(
+        pref = PreferenceKeys.CHARGE_ANIMATION_DURATION_MS,
+        titleRes = R.string.system_ui_animation_charge_anim_duration_slider_title,
+        parent = CHARGE_ANIM_DURATION
+    )
+    val DESKTOP_LIVE_WALLPAPER = prefRow(
+        pref = PreferenceKeys.DESKTOP_LIVE_WALLPAPER,
+        titleRes = R.string.system_ui_animation_desktop_live_wallpaper_title
+    )
+    val DESKTOP_LIVE_WALLPAPER_SCALE_MODE = prefRow(
+        pref = PreferenceKeys.DESKTOP_LIVE_WALLPAPER_SCALE_MODE,
+        titleRes = R.string.system_ui_animation_desktop_live_wallpaper_scale_mode_title,
+        parent = DESKTOP_LIVE_WALLPAPER
+    )
+    val DESKTOP_LIVE_WALLPAPER_PORTRAIT = row(
+        id = "animation_desktop_live_wallpaper_portrait",
+        titleRes = R.string.system_ui_animation_desktop_live_wallpaper_select_portrait,
+        parent = DESKTOP_LIVE_WALLPAPER
+    )
+    val DESKTOP_LIVE_WALLPAPER_LAND = row(
+        id = "animation_desktop_live_wallpaper_land",
+        titleRes = R.string.system_ui_animation_desktop_live_wallpaper_select_land,
+        parent = DESKTOP_LIVE_WALLPAPER
+    )
+    val SHADE_WALLPAPER_ZOOM = prefRow(
+        pref = PreferenceKeys.SHADE_WALLPAPER_ZOOM_FOLLOW,
+        titleRes = R.string.system_ui_animation_shade_wallpaper_zoom_title,
+        summaryRes = R.string.system_ui_animation_shade_wallpaper_zoom_summary
+    )
+    val SHADE_WALLPAPER_ZOOM_MODE = prefRow(
+        pref = PreferenceKeys.SHADE_WALLPAPER_ZOOM_MODE,
+        titleRes = R.string.common_wallpaper_zoom_mode_title,
+        parent = SHADE_WALLPAPER_ZOOM
+    )
+    val WINDOW_CORNER_RADIUS = prefRow(
+        pref = PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS,
+        titleRes = R.string.system_ui_animation_window_corner_radius_title,
+        summaryRes = R.string.system_ui_animation_window_corner_radius_summary
+    )
+    val WINDOW_CORNER_RADIUS_SLIDER = prefRow(
+        pref = PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS_DP,
+        titleRes = R.string.system_ui_animation_window_corner_radius_slider_title,
+        parent = WINDOW_CORNER_RADIUS
+    )
+}
 
 @Composable
 fun AnimationWallpaperSettingsRoute(
@@ -316,33 +402,26 @@ private fun animationWallpaperSettingsSections(
 ): List<SettingSection> {
     val chargeAnimItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_no_charging_animation_enable_title),
+            AnimationWallpaperCatalog.NO_CHARGING_ANIMATION.switchItem(
                 checked = state.noChargeAnimation,
-                onCheckedChange = onNoChargeAnimationChanged,
-                key = "animation_no_charging_animation"
+                onCheckedChange = onNoChargeAnimationChanged
             )
         )
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_charge_animation_fix),
+            AnimationWallpaperCatalog.CHARGE_ANIMATION_FIX.switchItem(
                 checked = state.chargeAnimationFix,
-                onCheckedChange = onChargeAnimationFixChanged,
-                key = "animation_charge_animation_fix"
+                onCheckedChange = onChargeAnimationFixChanged
             )
         )
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_custom_charge_animation_title),
+            AnimationWallpaperCatalog.CUSTOM_CHARGE_ANIMATION.switchItem(
                 checked = state.customChargeAnimation,
-                onCheckedChange = onCustomChargeAnimationChanged,
-                key = "animation_custom_charge_animation"
+                onCheckedChange = onCustomChargeAnimationChanged
             )
         )
         if (state.customChargeAnimation) {
             add(
-                SettingItem.Action(
-                    title = stringResource(R.string.system_ui_animation_custom_charge_animation_portrait_action_title),
+                AnimationWallpaperCatalog.CUSTOM_CHARGE_ANIMATION_PORTRAIT.actionItem(
                     onClick = onSelectPortraitVideo,
                     trailingContent = {
                         Icon(
@@ -350,13 +429,11 @@ private fun animationWallpaperSettingsSections(
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
-                    },
-                    key = "animation_custom_charge_animation_portrait"
+                    }
                 )
             )
             add(
-                SettingItem.Action(
-                    title = stringResource(R.string.system_ui_animation_custom_charge_animation_land_action_title),
+                AnimationWallpaperCatalog.CUSTOM_CHARGE_ANIMATION_LAND.actionItem(
                     onClick = onSelectLandVideo,
                     trailingContent = {
                         Icon(
@@ -364,23 +441,19 @@ private fun animationWallpaperSettingsSections(
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
-                    },
-                    key = "animation_custom_charge_animation_land"
+                    }
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_charge_anim_duration_title),
+            AnimationWallpaperCatalog.CHARGE_ANIM_DURATION.switchItem(
                 checked = state.chargeAnimDurationEnabled,
-                onCheckedChange = onChargeAnimDurationEnabledChanged,
-                key = "animation_charge_anim_duration"
+                onCheckedChange = onChargeAnimDurationEnabledChanged
             )
         )
         if (state.chargeAnimDurationEnabled) {
             add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.system_ui_animation_charge_anim_duration_slider_title),
+                AnimationWallpaperCatalog.CHARGE_ANIM_DURATION_SLIDER.sliderItem(
                     value = state.chargeAnimDurationMs.toFloat(),
                     valueText = stringResource(
                         R.string.system_ui_animation_charge_anim_duration_value,
@@ -388,8 +461,7 @@ private fun animationWallpaperSettingsSections(
                     ),
                     valueRange = 1000f..15000f,
                     steps = 27,
-                    onValueChange = { onChargeAnimDurationMsChanged((it / 500).toInt() * 500) },
-                    key = "animation_charge_anim_duration_slider"
+                    onValueChange = { onChargeAnimDurationMsChanged((it / 500).toInt() * 500) }
                 )
             )
         }
@@ -397,20 +469,17 @@ private fun animationWallpaperSettingsSections(
 
     val desktopWallpaperItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_title),
+            AnimationWallpaperCatalog.DESKTOP_LIVE_WALLPAPER.switchItem(
                 summary = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_rotation_warning),
                 checked = state.desktopLiveWallpaper,
-                onCheckedChange = onDesktopLiveWallpaperChanged,
-                key = "animation_desktop_live_wallpaper"
+                onCheckedChange = onDesktopLiveWallpaperChanged
             )
         )
         if (state.desktopLiveWallpaper) {
             val scaleFitLabel = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_scale_mode_fit)
             val scaleCoverLabel = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_scale_mode_cover)
             add(
-                SettingItem.Dropdown(
-                    label = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_scale_mode_title),
+                AnimationWallpaperCatalog.DESKTOP_LIVE_WALLPAPER_SCALE_MODE.dropdownItem(
                     value = if (state.wallpaperScaleMode == "cover") {
                         scaleCoverLabel
                     } else {
@@ -422,13 +491,11 @@ private fun animationWallpaperSettingsSections(
                         onWallpaperScaleModeChanged(
                             if (selected == scaleCoverLabel) "cover" else "fit"
                         )
-                    },
-                    key = "animation_desktop_live_wallpaper_scale_mode"
+                    }
                 )
             )
             add(
-                SettingItem.Action(
-                    title = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_select_portrait),
+                AnimationWallpaperCatalog.DESKTOP_LIVE_WALLPAPER_PORTRAIT.actionItem(
                     onClick = onSelectWpPortraitVideo,
                     trailingContent = {
                         Icon(
@@ -436,13 +503,11 @@ private fun animationWallpaperSettingsSections(
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
-                    },
-                    key = "animation_desktop_live_wallpaper_portrait"
+                    }
                 )
             )
             add(
-                SettingItem.Action(
-                    title = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_select_land),
+                AnimationWallpaperCatalog.DESKTOP_LIVE_WALLPAPER_LAND.actionItem(
                     onClick = onSelectWpLandVideo,
                     trailingContent = {
                         Icon(
@@ -450,8 +515,7 @@ private fun animationWallpaperSettingsSections(
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
-                    },
-                    key = "animation_desktop_live_wallpaper_land"
+                    }
                 )
             )
         }
@@ -459,12 +523,9 @@ private fun animationWallpaperSettingsSections(
 
     val wallpaperZoomItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_shade_wallpaper_zoom_title),
-                summary = stringResource(R.string.system_ui_animation_shade_wallpaper_zoom_summary),
+            AnimationWallpaperCatalog.SHADE_WALLPAPER_ZOOM.switchItem(
                 checked = state.shadeWallpaperZoomFollow,
-                onCheckedChange = onShadeWallpaperZoomFollowChanged,
-                key = "animation_shade_wallpaper_zoom"
+                onCheckedChange = onShadeWallpaperZoomFollowChanged
             )
         )
         if (state.shadeWallpaperZoomFollow) {
@@ -472,7 +533,7 @@ private fun animationWallpaperSettingsSections(
                 wallpaperZoomModeDropdown(
                     selectedMode = state.shadeWallpaperZoomMode,
                     onModeSelected = onShadeWallpaperZoomModeChanged,
-                    key = "animation_shade_wallpaper_zoom_mode"
+                    key = AnimationWallpaperCatalog.SHADE_WALLPAPER_ZOOM_MODE.id
                 )
             )
         }
@@ -480,18 +541,14 @@ private fun animationWallpaperSettingsSections(
 
     val windowCornerItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_window_corner_radius_title),
-                summary = stringResource(R.string.system_ui_animation_window_corner_radius_summary),
+            AnimationWallpaperCatalog.WINDOW_CORNER_RADIUS.switchItem(
                 checked = state.windowAnimCornerRadiusEnabled,
-                onCheckedChange = onWindowAnimCornerRadiusEnabledChanged,
-                key = "animation_window_corner_radius"
+                onCheckedChange = onWindowAnimCornerRadiusEnabledChanged
             )
         )
         if (state.windowAnimCornerRadiusEnabled) {
             add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.system_ui_animation_window_corner_radius_slider_title),
+                AnimationWallpaperCatalog.WINDOW_CORNER_RADIUS_SLIDER.sliderItem(
                     value = state.windowAnimCornerRadiusDp.toFloat(),
                     valueText = stringResource(
                         R.string.system_ui_animation_window_corner_radius_label,
@@ -501,8 +558,7 @@ private fun animationWallpaperSettingsSections(
                         AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MAX_DP.toFloat(),
                     steps = AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MAX_DP -
                         AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MIN_DP - 1,
-                    onValueChange = { onWindowAnimCornerRadiusDpChanged(it.roundToInt()) },
-                    key = "animation_window_corner_radius_slider"
+                    onValueChange = { onWindowAnimCornerRadiusDpChanged(it.roundToInt()) }
                 )
             )
         }

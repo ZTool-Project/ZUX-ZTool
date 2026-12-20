@@ -42,6 +42,50 @@ import com.qimian233.ztool.viewmodel.ControlCenterPortraitSettingsViewModel
 import kotlin.math.roundToInt
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object ControlCenterPortraitCatalog : ScreenCatalog(
+    route = HiddenRoute.SYSTEM_UI_CONTROL_CENTER_PORTRAIT,
+    groupTitleRes = R.string.system_ui_app_name,
+    groupSuffixRes = R.string.system_ui_control_center_title_suffix,
+    requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+) {
+    val EXPAND_QS_PANEL_PORTRAIT = prefRow(
+        pref = PreferenceKeys.EXPAND_QS_PANEL_PORTRAIT,
+        titleRes = R.string.system_ui_control_center_expand_qs_panel_portrait_title
+    )
+    val PANEL_WIDTH_PERCENT = prefRow(
+        pref = PreferenceKeys.QS_PANEL_WIDTH_PERCENT,
+        titleRes = R.string.system_ui_control_center_panel_width_percent_title,
+        parent = EXPAND_QS_PANEL_PORTRAIT
+    )
+    val TILE_COLUMNS = prefRow(
+        pref = PreferenceKeys.QS_TILE_COLUMNS,
+        titleRes = R.string.system_ui_control_center_tile_columns_title,
+        parent = EXPAND_QS_PANEL_PORTRAIT
+    )
+    val PORTRAIT_SPLIT_SHADE = prefRow(
+        pref = PreferenceKeys.PORTRAIT_SPLIT_SHADE,
+        titleRes = R.string.system_ui_control_center_portrait_split_shade_title,
+        summaryRes = R.string.system_ui_control_center_portrait_split_shade_summary
+    )
+    val PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS = prefRow(
+        pref = PreferenceKeys.PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS,
+        titleRes = R.string.system_ui_control_center_portrait_split_shade_custom_columns_title,
+        summaryRes = R.string.system_ui_control_center_portrait_split_shade_custom_columns_summary,
+        parent = PORTRAIT_SPLIT_SHADE
+    )
+    val PORTRAIT_SPLIT_SHADE_TILE_COLUMNS = prefRow(
+        pref = PreferenceKeys.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS,
+        titleRes = R.string.system_ui_control_center_portrait_split_shade_tile_columns_title,
+        parent = PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS
+    )
+}
 
 private fun snapToAccuratePercent(value: Float): Int {
     return ((value / 5f).roundToInt() * 5).coerceIn(0, 100)
@@ -199,17 +243,14 @@ private fun controlCenterPortraitSettingsSections(
         SettingSection(
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_expand_qs_panel_portrait_title),
+                    ControlCenterPortraitCatalog.EXPAND_QS_PANEL_PORTRAIT.switchItem(
                         checked = state.expandQsPanelPortrait,
-                        onCheckedChange = onExpandQsPanelPortraitChanged,
-                        key = "control_center_expand_qs_panel_portrait"
+                        onCheckedChange = onExpandQsPanelPortraitChanged
                     )
                 )
                 if (state.expandQsPanelPortrait) {
                     add(
-                        SettingItem.Slider(
-                            title = stringResource(R.string.system_ui_control_center_panel_width_percent_title),
+                        ControlCenterPortraitCatalog.PANEL_WIDTH_PERCENT.sliderItem(
                             value = state.qsPanelWidthPercent.toFloat(),
                             valueText = stringResource(
                                 R.string.system_ui_control_center_percent_unit,
@@ -217,19 +258,16 @@ private fun controlCenterPortraitSettingsSections(
                             ),
                             valueRange = 0f..100f,
                             steps = 19,
-                            onValueChange = { onQsPanelWidthPercentChanged(snapToAccuratePercent(it)) },
-                            key = "control_center_panel_width_percent"
+                            onValueChange = { onQsPanelWidthPercentChanged(snapToAccuratePercent(it)) }
                         )
                     )
                     add(
-                        SettingItem.Slider(
-                            title = stringResource(R.string.system_ui_control_center_tile_columns_title),
+                        ControlCenterPortraitCatalog.TILE_COLUMNS.sliderItem(
                             value = state.qsTileColumns.toFloat(),
                             valueText = state.qsTileColumns.toString(),
                             valueRange = 0f..10f,
                             steps = 9,
-                            onValueChange = { onQsTileColumnsChanged(it.toInt()) },
-                            key = "control_center_tile_columns"
+                            onValueChange = { onQsTileColumnsChanged(it.toInt()) }
                         )
                     )
                 }
@@ -238,34 +276,21 @@ private fun controlCenterPortraitSettingsSections(
         SettingSection(
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_portrait_split_shade_title),
-                        summary = stringResource(R.string.system_ui_control_center_portrait_split_shade_summary),
+                    ControlCenterPortraitCatalog.PORTRAIT_SPLIT_SHADE.switchItem(
                         checked = state.portraitSplitShade,
-                        onCheckedChange = onPortraitSplitShadeChanged,
-                        key = "control_center_portrait_split_shade"
+                        onCheckedChange = onPortraitSplitShadeChanged
                     )
                 )
                 if (state.portraitSplitShade) {
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(
-                                R.string.system_ui_control_center_portrait_split_shade_custom_columns_title
-                            ),
-                            summary = stringResource(
-                                R.string.system_ui_control_center_portrait_split_shade_custom_columns_summary
-                            ),
+                        ControlCenterPortraitCatalog.PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS.switchItem(
                             checked = state.portraitSplitShadeCustomColumns,
-                            onCheckedChange = onPortraitSplitShadeCustomColumnsChanged,
-                            key = "control_center_portrait_split_shade_custom_columns"
+                            onCheckedChange = onPortraitSplitShadeCustomColumnsChanged
                         )
                     )
                     if (state.portraitSplitShadeCustomColumns) {
                         add(
-                            SettingItem.Slider(
-                                title = stringResource(
-                                    R.string.system_ui_control_center_portrait_split_shade_tile_columns_title
-                                ),
+                            ControlCenterPortraitCatalog.PORTRAIT_SPLIT_SHADE_TILE_COLUMNS.sliderItem(
                                 value = state.portraitSplitShadeTileColumns.toFloat(),
                                 valueText = state.portraitSplitShadeTileColumns.toString(),
                                 valueRange = ControlCenterPortraitSettingsRepository
@@ -276,8 +301,7 @@ private fun controlCenterPortraitSettingsSections(
                                     .PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MAX -
                                     ControlCenterPortraitSettingsRepository
                                         .PORTRAIT_SPLIT_SHADE_TILE_COLUMNS_MIN - 1,
-                                onValueChange = { onPortraitSplitShadeTileColumnsChanged(it.roundToInt()) },
-                                key = "control_center_portrait_split_shade_tile_columns"
+                                onValueChange = { onPortraitSplitShadeTileColumnsChanged(it.roundToInt()) }
                             )
                         )
                     }

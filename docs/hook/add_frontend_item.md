@@ -124,32 +124,30 @@ fun setNewHookEnabled(enabled: Boolean) {
 }
 ```
 
-### 4. Compose 页面
+### 4. 页面就近 `ScreenCatalog` 与 Compose 渲染
 
-页面中使用 `SettingItem.Switch`。不要直接调用 `prefsUtils`。
+每个可搜索页面都在自身文件顶部维护一个 `internal object XxxCatalog : ScreenCatalog(...)`（并已在 `SearchIndex.catalogs` 中注册）。新增行只需在页面 `XxxCatalog` 中用 `prefRow(...)`（或无偏好键的操作行用 `row(...)`）**声明一次**，然后在下方直接用 `.switchItem(...)` / `.dropdownItem(...)` / `.sliderItem(...)` / `.entryItem(...)` 渲染——**无需再打开 `SearchIndex.kt` 重复登记标题、摘要与 key**：
 
 ```kotlin
-SettingItem.Switch(
-    title = stringResource(R.string.new_hook_title),
-    summary = stringResource(R.string.new_hook_summary),
+// 1. 在目标 Screen 文件的 XxxCatalog 中新增一行：
+val NEW_HOOK = prefRow(
+    pref = PreferenceKeys.NEW_HOOK_ENABLED,
+    titleRes = R.string.new_hook_title,
+    summaryRes = R.string.new_hook_summary
+)
+
+// 2. 在页面 SettingSection 中直接消费该条目（自动绑定 key = id、title 与 summary）：
+ExampleCatalog.NEW_HOOK.switchItem(
     checked = state.newHookEnabled,
-    onCheckedChange = onNewHookEnabledChanged,
-    key = "new_hook"
+    onCheckedChange = onNewHookEnabledChanged
 )
 ```
 
-`key` 是 `SettingItem` 的**必填参数**，用于搜索落地高亮与索引对账：
+- `prefRow` 默认将 `id` 设为 `pref.name` 并记录 `prefKey = pref`；子项通过 `parent = NEW_HOOK` 自动关联父开关的 `id` 与 `titleRes`。
+- 纯装饰/说明行（不参与搜索）可继续使用 `SettingItem.*(..., key = "deco_xxx")`；运行时动态明细行使用 `dyn_` 前缀，二者在 `SearchIndexAudit` 与 `SearchIndexConsistencyTest` 中豁免。
+- 若新增了**全新的页面文件**，在该文件中声明 `internal object NewPageCatalog : ScreenCatalog(...)` 并将其加入 `SearchIndex.catalogs` 列表即可。
 
-- 新增的可见条目必须同时在 `search/SearchIndex.kt` 注册一个 `SearchEntry`，
-  其 `id` 与这里的 `key` 使用**完全相同的字符串**（通常直接复用
-  `PreferenceKeys` 常量名，如 `new_hook`）。
-- 纯装饰/说明行（不参与搜索）用 `deco_` 前缀；运行时动态生成的明细行用
-  `dyn_` 前缀，二者在 debug 索引对账（`SearchIndexAudit`）中豁免。
-- debug 构建下对账会在页面组合后检查"索引有但屏幕没渲染 / 屏幕渲染了但
-  索引没有"两类漂移并打 `Log.w`（tag `SearchIndexAudit`），新增条目时请
-  留意 Logcat 输出。
-
-页面函数参数也需要把事件一路传进来：
+页面函数参数把事件传进来：
 
 ```kotlin
 onNewHookEnabledChanged = viewModel::setNewHookEnabled
@@ -157,13 +155,8 @@ onNewHookEnabledChanged = viewModel::setNewHookEnabled
 
 ### 移动 / 重命名既有条目
 
-迁移功能入口时，**索引与 key 必须在同一笔改动中同步更新**：
-
-1. `SettingItem.key` 与 `search/SearchIndex.kt` 中对应条目的 `id`、`route`
-   一起改；条目换了宿主屏幕时，`route` 必须指向新屏幕的路由。
-2. 提交前运行
-   `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.SearchIndexConsistencyTest"`，
-   索引与屏幕 key 不一致时测试会直接失败。
+迁移功能入口到另一个页面时，将对应的 `val XXX = prefRow(...)` 从旧页面的 `ScreenCatalog` 移入新页面的 `ScreenCatalog`，并更新渲染处的 `NewCatalog.XXX` 引用；提交前运行
+`.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.SearchIndexConsistencyTest"` 验证。
 
 历史教训：OTA 线刷入口从 OTA 屏迁出后索引未跟随，导致"线刷"搜索命中
 错误屏幕且无高亮——这正是该测试要拦截的问题。
@@ -421,23 +414,9 @@ FeatureCard(
 - `CardIcon` 会把 `LocalGlyph` 渲染在 `primaryContainer` 圆角块中，并用 `onPrimaryContainer` 染色，所以图标本身只需提供一个可着色的图形。
 - 应用图标继续走 `FeatureIconLoader`（`data/features/FeatureIconLoader.kt`）的旧路径：卡片只声明 `FeatureIconSource.Package`，加载由屏幕级缓存负责。不要为某张卡片单独写图标加载代码。
 
-### 4. `SearchIndex`
+### 4. `SearchIndex`（功能卡片自动投影，页面行注册 `ScreenCatalog`）
 
-搜索索引仍需手工维护。为卡片新增一条 `SearchEntry`，`id` 使用 `feature_card_<name>`：
-
-```kotlin
-SearchEntry(
-    id = "feature_card_example_hub",
-    route = FeatureDestination.ExampleHub.route,
-    titleRes = R.string.example_hub_app_name,
-    summaryRes = R.string.example_hub_app_description,
-    isFeatureCard = true,
-    featureDestination = FeatureDestination.ExampleHub,
-    groupTitleRes = R.string.search_group_feature_cards
-)
-```
-
-仅当卡片可用性为 `FeatureAvailability.RequiresInstalled` 时才需要 `requiresPackage`；`AlwaysAvailable` 卡片不要填。
+`FeatureCatalog.cards` 会通过 `FeatureCard.toSearchEntry()` **自动投影**进 `SearchIndex.all`，无需手工为卡片编写 `feature_card_*` 搜索条目。只需为新页面在页面文件内声明 `internal object ExampleHubCatalog : ScreenCatalog(...)` 并将其加入 `SearchIndex.catalogs` 列表即可。
 
 ### 5. 字符串
 
@@ -445,7 +424,7 @@ SearchEntry(
 
 ### 6. 作用域注册
 
-卡片的 `Fixed` 作用域若引入新的目标包，先按 [作用域管理](#作用域管理) 注册：在 `ScopeKeys.kt` 中登记（含 `HowToRestart`）、在 `ui/components/RestartScopeDialog.kt` 的 `scopeRestartLabelRes` 中补充显示名、在 `PreferenceScopeRegistry.kt` 中登记相关偏好键的 `ScopeRule`、在 Hook 的 `getTargetPackages()` 中引用 `ScopeKeys`，并加入构建期 `scope.list`。
+卡片的 `Fixed` 作用域若引入新的目标包，先按 [作用域管理](#作用域管理) 注册：在 `ScopeKeys.kt` 中登记（含 `HowToRestart` 与显示名 `@StringRes labelRes`）、在 `PreferenceKeys.kt` 中用对应作用域 `KeyGroup` 登记偏好键、在 Hook 中引用 `ScopeKeys`，并加入构建期 `scope.list`。
 
 ### 7. 重启不属于卡片模型
 
@@ -458,7 +437,7 @@ SearchEntry(
 .\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.FeatureCatalogTest" --tests "com.qimian233.ztool.SearchIndexConsistencyTest" --tests "com.qimian233.ztool.data.keys.PreferenceScopeRegistryTest"
 ```
 
-`FeatureCatalogTest` 校验每个 `FeatureDestination` 恰好对应一张卡片、所有 `Package` 图标的包名非空、`RequiresInstalled` 卡片的图标包与可用性包一致，以及 `UserManaged` 卡片不暴露作用域；`PreferenceScopeRegistryTest` 校验 `PreferenceKeys` 100% 覆盖、Hook 双向作用域一致以及弹窗标签完整。`SearchIndexConsistencyTest` 只校验页面 key 与索引的一致性；`feature_card_*` 条目不会被自动生成或自动补全，必须按第 4 步手工添加。
+`FeatureCatalogTest` 校验每个 `FeatureDestination` 恰好对应一张卡片、所有 `Package` 图标的包名非空、`RequiresInstalled` 卡片的图标包与可用性包一致，以及 `UserManaged` 卡片不暴露作用域；`PreferenceScopeRegistryTest` 校验 `PreferenceKeys` 100% 自注册覆盖、Hook 双向作用域一致以及 `ScopeKeys` 标签完整；`SearchIndexConsistencyTest` 校验所有 `FeatureDestination` 自动投影、所有 `ScreenCatalog` 已注册且所有条目均在页面渲染。
 
 ## 作用域管理
 
@@ -471,10 +450,9 @@ Hook 的作用域包名**统一由 `ScopeKeys` 管理**（`app/src/main/java/com
 
 新增 Hook 目标包时按以下顺序处理：
 
-1. 在 `ScopeKeys.kt` 中注册新包名（含推荐重启方式 `HowToRestart`）。
-2. 在 `ui/components/RestartScopeDialog.kt` 的 `scopeRestartLabelRes` 中补充该 `Scope` 的中英文名称资源映射。
-3. 后端 Hook 的 `getTargetPackages()` 中引用 `ScopeKeys.CONSTANT.packageName`，并在 `PreferenceScopeRegistry.kt` 中为相关偏好键登记 `ScopeRule`（若该包属于页面核心必选作用域，同步加入 `FeatureCatalog.kt`）。
-4. 在构建期资源 `scope.list` 中添加该包名（LSPosed 注入声明）。
+1. 在 `ScopeKeys.kt` 中注册新包名（含推荐重启方式 `HowToRestart` 与中英文名称资源 `labelRes`，`RestartScopeDialog` 直接读取 `scope.labelRes`）。
+2. 后端 Hook 中引用 `ScopeKeys.CONSTANT`，并在 `PreferenceKeys.kt` 中用对应作用域 `KeyGroup` 登记偏好键（若该包属于页面核心必选作用域，同步加入 `FeatureCatalog.kt`）。
+3. 在构建期资源 `scope.list` 中添加该包名（LSPosed 注入声明）。
 
 > 迁移既有 Hook 的作用域时（例如将某 Hook 从输入法迁移至 `SYSTEM_SERVER`），只需更新 Hook 类的 `getTargetPackages()` / `HookManager.kt` 注册位置、`PreferenceScopeRegistry.kt` 中对应键的 `ScopeRule`，以及相关页面 `Route` 的 `restartScopes` / `FeatureCatalog.kt`，无需翻找 ViewModel 中的各处 setter。
 
@@ -497,12 +475,11 @@ Hook 的作用域包名**统一由 `ScopeKeys` 管理**（`app/src/main/java/com
 新增一个 Hook 前端配置时，按以下顺序处理：
 
 1. 确定配置键、类型、默认值，并和 Hook 侧保持一致。
-2. 在 `PreferenceKeys.kt` 中注册新的偏好键（并加入对应类型列表），在 `PreferenceScopeRegistry.kt` 中登记其 `ScopeRule`，并在 Repository 和 Hook 中通过 `PreferenceKeys.CONSTANT_NAME.name` 引用。
+2. 在 `PreferenceKeys.kt` 中通过对应作用域 `KeyGroup` 一行自注册新偏好键（自动加入类型列表并绑定 `ScopeRule`），并在 Repository（`prefsUtils.load/save(PreferenceKeys.CONSTANT)`）和 Hook 中引用。
 3. 在对应 Repository 中加入 `loadState()` 字段读取和保存方法（ViewModel 中不要手写 `markDirty`，仅非 SharedPreferences 写盘操作在 Repository 写盘成功后调用 `DirtyScopeStore.markDirty(...)`）。
-4. 在对应 `UiState` 增加字段。
-5. 在 ViewModel 中增加 `setXxx(...)` 方法。
-6. 在设置页的 `SettingSection` 中加入 `SettingItem.Switch`、`Dropdown`、`Slider`、`TextInput` 或 `Custom`，并同步维护 `SearchIndex.kt`。
-7. 如果新 Hook 的目标包尚未注册：在 `ScopeKeys.kt` 中注册该包，在 `RestartScopeDialog.kt`（`scopeRestartLabelRes`）中补充标签，在 `getTargetPackages()` 中引用 `ScopeKeys`，并加入构建期 `scope.list`。
-8. 在 `strings.xml` 增加标题和说明。
-9. 若页面未接入多作用域重启弹窗或新增了受影响作用域，按「重启和生效提示」同步维护 Route 中的 `restartScopes` 与 `ZToolRestartScopeDialogs`。
-10. 运行 `.\gradlew.bat assembleDebug` 与 `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.keys.PreferenceScopeRegistryTest"` 验证。
+4. 在对应 `UiState` 增加字段，并在 ViewModel 中增加 `setXxx(...)` 方法。
+5. 在设置页文件顶部的 `XxxCatalog` 中增加 `prefRow(PreferenceKeys.CONSTANT, ...)`，并在下方 `SettingSection` 中用 `XxxCatalog.ROW.switchItem(...)`（或 `dropdownItem` / `sliderItem` / `textInputItem` / `customItem`）渲染。
+6. 如果新 Hook 的目标包尚未注册：在 `ScopeKeys.kt` 中注册该包（含 `HowToRestart` 与 `labelRes`），在 Hook 中引用 `ScopeKeys`，并加入构建期 `scope.list`。
+7. 在中英文 `strings.xml` 增加标题和说明。
+8. 若页面未接入多作用域重启弹窗或新增了受影响作用域，按「重启和生效提示」同步维护 Route 中的 `restartScopes` 与 `ZToolRestartScopeDialogs`。
+9. 运行 `.\gradlew.bat assembleDebug` 与 `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.keys.PreferenceScopeRegistryTest" --tests "com.qimian233.ztool.SearchIndexConsistencyTest"` 验证。

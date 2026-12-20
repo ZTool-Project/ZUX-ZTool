@@ -40,11 +40,11 @@ Do not rely on a memorized file tree; explore the repository directly when neede
 - Reference AARs are under `reference/` and maintenance scripts are under `tools/`.
 - Keystore/signing files (`*.jks`, `*.keystore`) are gitignored and intentionally not stored in the repository — never commit them.
 - Single sources of truth in code:
-  - `app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt` — every key in `xposed_module_config`.
-  - `app/src/main/java/com/qimian233/ztool/data/keys/ThemePreferenceKeys.kt` — every key in `ztool_ui_theme_preferences` (local-only app UI theme config, sharing `PreferenceKeyTypes.kt`).
-  - `app/src/main/java/com/qimian233/ztool/data/keys/ScopeKeys.kt` — every scope package name and its preferred restart method.
-  - `app/src/main/java/com/qimian233/ztool/data/keys/PreferenceScopeRegistry.kt` — pure-Kotlin, zero-I/O mapping from every `PreferenceKeys` entry to its restart `ScopeRule`, driving `DirtyScopeStore`.
-  - `app/src/main/java/com/qimian233/ztool/data/features/FeatureCatalog.kt` — every Features-grid card's icon source, scope source, and availability.
+  - `app/src/main/java/com/qimian233/ztool/data/keys/PreferenceKeys.kt` — every key in `xposed_module_config`, self-registering its typed list membership and restart `ScopeRule` in one declaration.
+  - `app/src/main/java/com/qimian233/ztool/data/keys/ThemePreferenceKeys.kt` — every key in `ztool_ui_theme_preferences` (local-only app UI theme config, sharing `PreferenceKeyTypes.kt` / `PreferenceKeyRegistry`).
+  - `app/src/main/java/com/qimian233/ztool/data/keys/ScopeKeys.kt` — every scope package name, preferred restart method, and localized `@StringRes labelRes`.
+  - `app/src/main/java/com/qimian233/ztool/data/keys/PreferenceScopeRegistry.kt` — pure-Kotlin, zero-I/O lookup facade over the `ScopeRule` bound on each `PreferenceKeys` entry, driving `DirtyScopeStore`.
+  - `app/src/main/java/com/qimian233/ztool/data/features/FeatureCatalog.kt` — every Features-grid card's icon source, scope source, and availability (projected automatically into `SearchIndex`).
 - Layering: screens (`screens/**`) and shared UI (`ui/**`) must not do preference I/O, shell/root operations, or raw threads directly; persistence lives in `data/**/*Repository.kt`, values flow through `viewmodel/**` UiStates.
 - Hook entry point and infrastructure live in `hook/` (entry: `hook/HookInit.kt`, registered in `app/src/main/resources/META-INF/xposed/java_init.list`); per-app Hook modules live in `hook/modules/<package>/`.
 - App-side offline DexKit indexing lives in `dexindex/` (pure Kotlin, no libxposed dependency); the hook-side reader is `hook/base/DexIndexStore.kt`.
@@ -77,9 +77,9 @@ Core files (all Kotlin):
 ### Adding A Hook
 
 0. If you are not yet familiar with this project's libxposed Hook patterns, read `docs/hook/libxposed_guide_ztool_ver.md` first before writing any Hook code.
-1. Create a Hook class extending `AppHookModule` (or `SystemHookModule` for system framework), in **Kotlin**.
-2. Implement `getModuleName()`, `getTargetPackages()` and `handleLoadPackage(...)`. **Return `ScopeKeys.CONSTANT.packageName` references from `getTargetPackages()`** — register any new target package in `ScopeKeys.kt` first (see "Scope Management") and add it to `scope.list`. For system-framework hooks, implement `handleSystemServerStarting(...)` too. Returning `PreferenceKeys.TEST_HOOK.name` from `getModuleName()` always enables a test hook without a frontend switch.
-3. Read Hook settings using `PreferenceKeys` constants: `xposed.getRemotePreferences("xposed_module_config").getXxx(PreferenceKeys.CONSTANT_NAME.name, PreferenceKeys.CONSTANT_NAME.default)`. Do not hand-write key strings.
+1. Create a Hook class extending `AppHookModule(PreferenceKeys.CONSTANT, ScopeKeys.TARGET)` (or `SystemHookModule(PreferenceKeys.CONSTANT)` for system framework), in **Kotlin**. Legacy overrides of `getModuleName()` / `getTargetPackages()` remain supported when custom logic is needed.
+2. Implement `handleLoadPackage(...)` (or `handleSystemServerStarting(...)` for system-framework hooks). Register any new target package in `ScopeKeys.kt` first (see "Scope Management") and add it to `scope.list`. Passing `PreferenceKeys.TEST_HOOK` always enables a test hook without a frontend switch.
+3. Read Hook sub-settings via `readPref(PreferenceKeys.CONSTANT_NAME)` (or `remotePreferences.getXxx(PreferenceKeys.CONSTANT_NAME.name, PreferenceKeys.CONSTANT_NAME.default)`). Do not hand-write key strings.
 4. Register the Hook class in the per-scope registration method of `hook/base/HookManager.kt` that matches `getTargetPackages()` (`registerSystemUIModules()`, `registerLauncherModules()`, ...); `registerAllModules()` calls them all.
 5. If the Hook needs a user-facing toggle, add the frontend state according to `docs/hook/add_frontend_item.md`. New backend module guide: `docs/hook/add_new_hook_module.md`.
 
@@ -98,10 +98,9 @@ DexKit lookups must NOT run inside `handleLoadPackage` (they break LSPosed hot r
 
 When adding a Hook that targets a package:
 
-1. Register the package in `ScopeKeys.kt` (with its preferred `HowToRestart`) before using it anywhere.
-2. Add its localized display label in `ui/components/RestartScopeDialog.kt` (`scopeRestartLabelRes`).
-3. Reference `ScopeKeys.CONSTANT.packageName` in the Hook's `getTargetPackages()`, register its preference keys in `PreferenceScopeRegistry.kt` (`Fixed` / `BySdk` / `Conditional` / `UserManaged` / `None`), and add it to the relevant `FeatureCatalog` card's `FeatureScopeSource.Fixed` scopes if the package belongs to a frontend feature's required in-scope gate. `ScopeUtils` delegates to the catalog — do not edit it.
-4. Add the package to the build-time `scope.list` resource.
+1. Register the package in `ScopeKeys.kt` (with its preferred `HowToRestart` and localized `@StringRes labelRes`) before using it anywhere; `RestartScopeDialog.kt` reads `scope.labelRes` directly.
+2. Reference `ScopeKeys.CONSTANT` in the Hook (`AppHookModule(PreferenceKeys.KEY, ScopeKeys.CONSTANT)` or `getTargetPackages()`), declare its preference keys through the matching scoped `KeyGroup` in `PreferenceKeys.kt`, and add the scope to the relevant `FeatureCatalog` card's `FeatureScopeSource.Fixed` scopes if the package belongs to a frontend feature's required in-scope gate. `ScopeUtils` delegates to the catalog — do not edit it.
+3. Add the package to the build-time `scope.list` resource.
 
 Dirty-scope tracking is centralized and automatic: `ModulePreferencesSyncEngine` resolves `PreferenceScopeRegistry` on committed effective preference changes and updates the process-wide `DirtyScopeStore`, while `ScopeUtils.restartScope()` clears succeeded non-`Reboot` scopes. ViewModels must NOT manually call `markDirty`; only non-SharedPreferences side-effect writes (files, Magisk modules, system XML) call `DirtyScopeStore.markDirty(...)` in their Repository after a confirmed write.
 
@@ -132,17 +131,18 @@ The durable rules are:
 - Put persistence in the appropriate `data/**/**Repository.kt`.
 - Expose values through `UiState` and mutate them through the matching `ViewModel`.
 - Hook-related settings must use `ModulePreferencesUtils` and the shared `xposed_module_config` preference file.
-- **Preference keys must be registered in `PreferenceKeys.kt` and `PreferenceScopeRegistry.kt`** before use in Repository or Hook code. Reference them as `PreferenceKeys.CONSTANT_NAME.name` — never write key strings by hand. `PreferenceScopeRegistryTest` enforces 100% key coverage, Hook target consistency, and restart-dialog label coverage.
+- **Preference keys must be registered in `PreferenceKeys.kt` via a scoped `KeyGroup` (`systemUi.bool(...)`, `userManaged.bool(...)`, `appLocal.bool(...)`, etc.)** before use in Repository or Hook code — a single line registers the constant, typed list membership, and `ScopeRule`. Reference keys via typed `ModulePreferencesUtils.load(key)` / `save(key, value)` or `PreferenceKeys.CONSTANT_NAME.name` — never write key strings by hand. `PreferenceScopeRegistryTest` enforces 100% key coverage, Hook target consistency, and `ScopeKeys` label coverage.
 - Preference keys and default values must match the Hook-side reads exactly.
-- Use existing shared setting components such as `SettingItem.Switch`, dropdowns, sliders, and text inputs where applicable.
+- Use existing shared setting components and `SearchEntry` rendering helpers (`spec.switchItem(...)`, `spec.dropdownItem(...)`, `spec.sliderItem(...)`, `spec.entryItem(...)`, etc.) where applicable.
 
-**Features-grid cards** are registered in `FeatureCatalog.kt`; follow the `注册功能卡片` section of `docs/hook/add_frontend_item.md`. `FeaturesRoute` and `ScopeUtils` are consumers of the catalog, not registration points.
+**Features-grid cards** are registered in `FeatureCatalog.kt`; follow the `注册功能卡片` section of `docs/hook/add_frontend_item.md`. `FeaturesRoute`, `ScopeUtils`, and `SearchIndex` feature-card entries are consumers of `FeatureCatalog`, not separate registration points.
 
 **Search index maintenance**: every user-visible setting row and feature entry must be
-searchable. When adding a row, set its `SettingItem.key` and register a matching
-`SearchEntry` in `search/SearchIndex.kt` (same id). When moving or renaming an entry,
-update both sides in the same change. Decorative-only rows use the `deco_` key prefix.
-`SearchIndexConsistencyTest` enforces this at test time; details in `docs/hook/add_frontend_item.md`.
+searchable. Each screen co-locates an `internal object XxxCatalog : ScreenCatalog(...)`
+(registered in `SearchIndex.catalogs`), declares rows once via `prefRow(PreferenceKeys.X, ...)`
+or `row(...)`, and renders them via `XxxCatalog.ROW.switchItem(...)` (or `key = XxxCatalog.ROW.id`).
+Decorative-only rows use the `deco_` key prefix. `SearchIndexConsistencyTest` enforces catalog
+registration, row rendering coverage, and raw-key hygiene at test time; details in `docs/hook/add_frontend_item.md`.
 
 ## Firstrun Schema Discipline
 

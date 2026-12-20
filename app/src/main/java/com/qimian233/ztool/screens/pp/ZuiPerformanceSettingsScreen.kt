@@ -42,6 +42,29 @@ import com.qimian233.ztool.viewmodel.ZuiPerformanceSettingsUiState
 import com.qimian233.ztool.viewmodel.ZuiPerformanceSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object ZuiPerformanceCatalog : ScreenCatalog(
+    route = FeatureDestination.ZuiPerformance.route,
+    groupTitleRes = R.string.zui_pp_app_name,
+    requiresPackage = ScopeKeys.ZUI_PERFORMANCE.packageName
+) {
+    val BLOCK_POWER_POLICY = prefRow(
+        pref = PreferenceKeys.PP_BLOCK_POWER_POLICY_SYNC,
+        titleRes = R.string.zui_pp_block_power_policy_title,
+        summaryRes = R.string.zui_pp_block_power_policy_summary
+    )
+    val BLOCK_GAME_POLICY = prefRow(
+        pref = PreferenceKeys.PP_BLOCK_GAME_POLICY_UPDATE,
+        titleRes = R.string.zui_pp_block_game_policy_title,
+        summaryRes = R.string.zui_pp_block_game_policy_summary
+    )
+}
 
 @Composable
 fun ZuiPerformanceSettingsRoute(
@@ -205,19 +228,13 @@ private fun zuiPerformanceSettingsSections(
         SettingSection(
             title = stringResource(R.string.zui_pp_setting_title),
             items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.zui_pp_block_power_policy_title),
-                    summary = stringResource(R.string.zui_pp_block_power_policy_summary),
+                ZuiPerformanceCatalog.BLOCK_POWER_POLICY.switchItem(
                     checked = state.blockPowerPolicySync,
-                    onCheckedChange = onBlockPowerPolicySyncChanged,
-                    key = "zui_pp_block_power_policy"
+                    onCheckedChange = onBlockPowerPolicySyncChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.zui_pp_block_game_policy_title),
-                    summary = stringResource(R.string.zui_pp_block_game_policy_summary),
+                ZuiPerformanceCatalog.BLOCK_GAME_POLICY.switchItem(
                     checked = state.blockGamePolicyUpdate,
-                    onCheckedChange = onBlockGamePolicyUpdateChanged,
-                    key = "zui_pp_block_game_policy"
+                    onCheckedChange = onBlockGamePolicyUpdateChanged
                 )
             )
         )

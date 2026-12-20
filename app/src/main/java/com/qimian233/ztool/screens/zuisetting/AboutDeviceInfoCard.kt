@@ -63,6 +63,64 @@ import com.qimian233.ztool.ui.components.ZToolSwitchRow
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+
+/** Searchable setting rows for this screen. */
+internal object AboutDeviceInfoCatalog : ScreenCatalog(
+    route = HiddenRoute.SETTINGS_DETAIL_ABOUT_DEVICE_INFO,
+    groupTitleRes = R.string.settings_app_name,
+    groupSuffixRes = R.string.settings_about_device_info_title_suffix,
+    requiresPackage = ScopeKeys.SETTINGS.packageName
+) {
+    val MODEL = prefRow(
+        pref = PreferenceKeys.ABOUT_DEVICE_INFO_MODEL_ENABLED,
+        titleRes = R.string.settings_about_device_info_model_title,
+        keywords = listOf("型号和硬件", "设备型号", "model", "hardware")
+    )
+    val CPU = prefRow(
+        pref = PreferenceKeys.ABOUT_DEVICE_INFO_CPU_ENABLED,
+        titleRes = R.string.settings_about_device_info_cpu_title,
+        keywords = listOf("处理器", "CPU", "processor")
+    )
+    val RAM = prefRow(
+        pref = PreferenceKeys.ABOUT_DEVICE_INFO_RAM_ENABLED,
+        titleRes = R.string.settings_about_device_info_ram_title,
+        keywords = listOf("运行内存", "内存", "RAM", "memory")
+    )
+    val ROM = prefRow(
+        pref = PreferenceKeys.ABOUT_DEVICE_INFO_ROM_ENABLED,
+        titleRes = R.string.settings_about_device_info_rom_title,
+        keywords = listOf("机身存储", "存储", "ROM", "storage")
+    )
+    val SOFTWARE = prefRow(
+        pref = PreferenceKeys.ABOUT_DEVICE_INFO_SOFTWARE_ENABLED,
+        titleRes = R.string.settings_about_device_info_software_title,
+        keywords = listOf("系统更新", "软件版本", "software", "update")
+    )
+    val ANDROID_VERSION = prefRow(
+        pref = PreferenceKeys.ABOUT_DEVICE_INFO_ANDROID_VERSION_ENABLED,
+        titleRes = R.string.settings_about_device_info_android_version_title,
+        keywords = listOf("Android 版本", "安卓版本", "系统版本", "android version", "firmware")
+    )
+    val HEADER = prefRow(
+        pref = PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_ENABLED,
+        titleRes = R.string.settings_about_device_info_header_title,
+        keywords = listOf(
+                "头图",
+                "选择图片",
+                "自动加框",
+                "加框选项",
+                "提取设备头图边框",
+                "边框",
+                "header",
+                "auto frame",
+                "bezel"
+            )
+    )
+}
 
 // ZuiSettings.apk dimens: list_height_one_line_zui (50dp) and list_height_two_lines_zui (60dp).
 private val AboutDeviceInlineRowMinHeight = 50.dp
@@ -140,7 +198,7 @@ internal fun AboutDeviceInfoCard(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         HighlightableSettingRow(
-            highlightKey = "settings_detail_about_device_info_header",
+            highlightKey = AboutDeviceInfoCatalog.HEADER.id,
             fillMaxWidth = false,
             shape = RoundedCornerShape(16.dp)
         ) {
@@ -183,7 +241,7 @@ internal fun AboutDeviceInfoCard(
         }
 
         AboutDeviceSubCard {
-            HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_model") {
+            HighlightableSettingRow(highlightKey = AboutDeviceInfoCatalog.MODEL.id) {
                 AboutDeviceStackedRow(
                     icon = ZToolIcons.AboutDeviceModel,
                     title = stringResource(R.string.settings_about_device_info_model_hardware_label),
@@ -192,7 +250,7 @@ internal fun AboutDeviceInfoCard(
                     onClick = { onOpenDialog(AboutDeviceInfoDialog.MODEL) }
                 )
             }
-            HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_cpu") {
+            HighlightableSettingRow(highlightKey = AboutDeviceInfoCatalog.CPU.id) {
                 AboutDeviceStackedRow(
                     icon = ZToolIcons.AboutDeviceCpu,
                     title = stringResource(R.string.settings_about_device_info_processor_label),
@@ -201,7 +259,7 @@ internal fun AboutDeviceInfoCard(
                     onClick = { onOpenDialog(AboutDeviceInfoDialog.CPU) }
                 )
             }
-            HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_rom") {
+            HighlightableSettingRow(highlightKey = AboutDeviceInfoCatalog.ROM.id) {
                 AboutDeviceStackedRow(
                     icon = ZToolIcons.AboutDeviceRom,
                     title = stringResource(R.string.settings_about_device_info_storage_label),
@@ -210,7 +268,7 @@ internal fun AboutDeviceInfoCard(
                     onClick = { onOpenDialog(AboutDeviceInfoDialog.ROM) }
                 )
             }
-            HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_ram") {
+            HighlightableSettingRow(highlightKey = AboutDeviceInfoCatalog.RAM.id) {
                 AboutDeviceStackedRow(
                     icon = ZToolIcons.AboutDeviceRam,
                     title = stringResource(R.string.settings_about_device_info_memory_label),
@@ -219,7 +277,7 @@ internal fun AboutDeviceInfoCard(
                     onClick = { onOpenDialog(AboutDeviceInfoDialog.RAM) }
                 )
             }
-            HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_software") {
+            HighlightableSettingRow(highlightKey = AboutDeviceInfoCatalog.SOFTWARE.id) {
                 AboutDeviceStackedRow(
                     icon = ZToolIcons.AboutDeviceSoftware,
                     title = stringResource(R.string.settings_about_device_info_software_label),
@@ -228,7 +286,7 @@ internal fun AboutDeviceInfoCard(
                     onClick = { onOpenDialog(AboutDeviceInfoDialog.SOFTWARE) }
                 )
             }
-            HighlightableSettingRow(highlightKey = "settings_detail_about_device_info_android_version") {
+            HighlightableSettingRow(highlightKey = AboutDeviceInfoCatalog.ANDROID_VERSION.id) {
                 AboutDeviceStackedRow(
                     icon = ZToolIcons.AboutDeviceAndroid,
                     title = stringResource(R.string.settings_about_device_info_android_version_label),

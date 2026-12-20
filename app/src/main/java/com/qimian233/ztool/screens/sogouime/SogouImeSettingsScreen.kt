@@ -42,6 +42,33 @@ import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.viewmodel.SogouImeSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.search.SearchParentMode
+import com.qimian233.ztool.ui.components.dropdownItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object SogouImeCatalog : ScreenCatalog(
+    route = FeatureDestination.SogouIme.route,
+    groupTitleRes = R.string.sogou_ime_app_name,
+    requiresPackage = ScopeKeys.SOGOU_OEM_IME.packageName
+) {
+    val ENTER_KEY = prefRow(
+        pref = PreferenceKeys.SOGOU_ENTER_KEY,
+        titleRes = R.string.sogou_ime_enter_key_title,
+        summaryRes = R.string.sogou_ime_enter_key_summary
+    )
+    val ENTER_KEY_MODE = prefRow(
+        pref = PreferenceKeys.SOGOU_ENTER_KEY_MODE,
+        titleRes = R.string.sogou_ime_enter_key_mode_title,
+        summaryRes = R.string.sogou_ime_enter_key_mode_summary,
+        parent = ENTER_KEY,
+        parentMode = SearchParentMode.REQUIRE_ON
+    )
+}
 
 @Composable
 fun SogouImeSettingsRoute(
@@ -210,24 +237,18 @@ private fun sogouImeSettingsSections(
             title = stringResource(R.string.sogou_ime_enter_key_section_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.sogou_ime_enter_key_title),
-                        summary = stringResource(R.string.sogou_ime_enter_key_summary),
+                    SogouImeCatalog.ENTER_KEY.switchItem(
                         checked = state.enterKeyEnabled,
-                        onCheckedChange = onEnterKeyEnabledChanged,
-                        key = "sogou_ime_enter_key"
+                        onCheckedChange = onEnterKeyEnabledChanged
                     )
                 )
                 if (state.enterKeyEnabled) {
                     add(
-                        SettingItem.Dropdown(
-                            label = stringResource(R.string.sogou_ime_enter_key_mode_title),
+                        SogouImeCatalog.ENTER_KEY_MODE.dropdownItem(
                             value = modeLabels.getValue(state.enterKeyMode),
                             options = SogouEnterKeyMode.entries,
                             optionLabel = { modeLabels.getValue(it) },
-                            onOptionSelected = onEnterKeyModeChanged,
-                            summary = stringResource(R.string.sogou_ime_enter_key_mode_summary),
-                            key = "sogou_ime_enter_key_mode"
+                            onOptionSelected = onEnterKeyModeChanged
                         )
                     )
                 }

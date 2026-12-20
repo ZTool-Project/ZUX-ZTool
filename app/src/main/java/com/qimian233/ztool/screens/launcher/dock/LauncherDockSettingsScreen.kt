@@ -44,6 +44,41 @@ import com.qimian233.ztool.viewmodel.LauncherDockSettingsUiState
 import com.qimian233.ztool.viewmodel.LauncherDockSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.search.SearchParentMode
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object LauncherDockCatalog : ScreenCatalog(
+    route = HiddenRoute.LAUNCHER_DOCK,
+    groupTitleRes = R.string.launcher_app_name,
+    requiresPackage = ScopeKeys.LAUNCHER.packageName
+) {
+    val DISABLE_RECENT_APP_DISPLAY = prefRow(
+        pref = PreferenceKeys.DISABLE_RECENT_APPS_DISPLAY,
+        titleRes = R.string.launcher_disable_recent_app_display
+    )
+    val DISABLE_DOCK_BAR = prefRow(
+        pref = PreferenceKeys.DISABLE_DOCK_BAR,
+        titleRes = R.string.launcher_disable_dock_bar_title,
+        summaryRes = R.string.launcher_disable_dock_bar_summary
+    )
+    val LARGER_DOCK = prefRow(
+        pref = PreferenceKeys.ZUI_LAUNCHER_HOTSEAT,
+        titleRes = R.string.launcher_larger_dock_title,
+        parent = DISABLE_DOCK_BAR,
+        parentMode = SearchParentMode.REQUIRE_OFF
+    )
+    val DISABLE_DOCK_BACKGROUND = prefRow(
+        pref = PreferenceKeys.DISABLE_DOCK_BACKGROUND,
+        titleRes = R.string.launcher_disable_dock_background_title,
+        summaryRes = R.string.launcher_disable_dock_background_summary,
+        parent = DISABLE_DOCK_BAR,
+        parentMode = SearchParentMode.REQUIRE_OFF
+    )
+}
 
 @Composable
 fun LauncherDockSettingsRoute(
@@ -200,39 +235,29 @@ private fun launcherDockSettingsSections(
     val items = buildList {
         if (!state.disableDockBar) {
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_disable_recent_app_display),
+                LauncherDockCatalog.DISABLE_RECENT_APP_DISPLAY.switchItem(
                     checked = state.disableRecentAppDisplay,
-                    onCheckedChange = onDisableRecentAppDisplayChanged,
-                    key = "launcher_disable_recent_app_display"
+                    onCheckedChange = onDisableRecentAppDisplayChanged
                 )
             )
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_larger_dock_title),
+                LauncherDockCatalog.LARGER_DOCK.switchItem(
                     checked = state.moreBigDock,
-                    onCheckedChange = onMoreBigDockChanged,
-                    key = "launcher_larger_dock"
+                    onCheckedChange = onMoreBigDockChanged
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_disable_dock_bar_title),
-                summary = stringResource(R.string.launcher_disable_dock_bar_summary),
+            LauncherDockCatalog.DISABLE_DOCK_BAR.switchItem(
                 checked = state.disableDockBar,
-                onCheckedChange = onDisableDockBarChanged,
-                key = "launcher_disable_dock_bar"
+                onCheckedChange = onDisableDockBarChanged
             )
         )
         if (!state.disableDockBar) {
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_disable_dock_background_title),
-                    summary = stringResource(R.string.launcher_disable_dock_background_summary),
+                LauncherDockCatalog.DISABLE_DOCK_BACKGROUND.switchItem(
                     checked = state.disableDockBackground,
-                    onCheckedChange = onDisableDockBackgroundChanged,
-                    key = "launcher_disable_dock_background"
+                    onCheckedChange = onDisableDockBackgroundChanged
                 )
             )
         }

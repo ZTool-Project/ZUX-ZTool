@@ -26,7 +26,7 @@ val DEVELOPER_PROFILES: List<DeveloperProfile> = listOf(
         roleRes = R.string.page_settings_about_qimian233_summary,
         descriptionRes = R.string.page_settings_about_qimian233_summary,
         avatarRes = R.drawable.about_avatar_qimian233,
-        highlightKey = "about_dev_qimian233",
+        highlightKey = SettingsAboutCatalog.DEV_QIMIAN233.id,
         socialLinks = listOf(
             DeveloperSocialLink(
                 labelRes = R.string.page_settings_about_social_github_label,
@@ -46,7 +46,7 @@ val DEVELOPER_PROFILES: List<DeveloperProfile> = listOf(
         roleRes = R.string.page_settings_about_wasd_destroy_summary,
         descriptionRes = R.string.page_settings_about_wasd_destroy_description,
         avatarRes = R.drawable.about_avatar_wasd_destroy,
-        highlightKey = "about_dev_wasd_destroy",
+        highlightKey = SettingsAboutCatalog.DEV_WASD_DESTROY.id,
         socialLinks = listOf(
             DeveloperSocialLink(
                 labelRes = R.string.page_settings_about_social_github_label,
@@ -66,7 +66,7 @@ val DEVELOPER_PROFILES: List<DeveloperProfile> = listOf(
         roleRes = R.string.page_settings_about_lingji2233_summary,
         descriptionRes = R.string.page_settings_about_lingji2233_summary,
         avatarRes = R.drawable.about_avatar_lingji2233,
-        highlightKey = "about_dev_lingji2233",
+        highlightKey = SettingsAboutCatalog.DEV_LINGJI2233.id,
         socialLinks = listOf(
             DeveloperSocialLink(
                 labelRes = R.string.page_settings_about_social_github_label,
@@ -86,7 +86,7 @@ val DEVELOPER_PROFILES: List<DeveloperProfile> = listOf(
         roleRes = R.string.page_settings_about_uuuddddl_summary,
         descriptionRes = R.string.page_settings_about_uuuddddl_summary,
         avatarRes = R.drawable.about_avatar_uuuddddl,
-        highlightKey = "about_dev_uuuddddl",
+        highlightKey = SettingsAboutCatalog.DEV_UUUDDDDL.id,
         socialLinks = listOf(
             DeveloperSocialLink(
                 labelRes = R.string.page_settings_about_social_github_label,

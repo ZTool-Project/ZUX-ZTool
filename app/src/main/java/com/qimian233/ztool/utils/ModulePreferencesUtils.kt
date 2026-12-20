@@ -6,8 +6,12 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
 import com.qimian233.ztool.XposedServiceBridge
+import com.qimian233.ztool.data.keys.BoolKey
 import com.qimian233.ztool.data.keys.ConfigBackupFilter
+import com.qimian233.ztool.data.keys.FloatKey
+import com.qimian233.ztool.data.keys.IntKey
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.StringKey
 import java.util.TreeMap
 
 /**
@@ -32,6 +36,26 @@ class ModulePreferencesUtils(
 
     /** Returns the raw stored value for [featureName], or null if absent. */
     fun readRawSetting(featureName: String): Any? = engine.readRawSetting(featureName)
+
+    // Typed PreferenceKey overloads
+
+    fun load(key: BoolKey): Boolean = loadBooleanSetting(key.name, key.default)
+    fun save(key: BoolKey, value: Boolean): Boolean = saveBooleanSetting(key.name, value)
+
+    fun load(key: IntKey): Int = loadIntegerSetting(key.name, key.default)
+    fun save(key: IntKey, value: Int) {
+        saveIntegerSetting(key.name, value)
+    }
+
+    fun load(key: FloatKey): Float = loadFloatSetting(key.name, key.default)
+    fun save(key: FloatKey, value: Float) {
+        saveFloatSetting(key.name, value)
+    }
+
+    fun load(key: StringKey): String = loadStringSetting(key.name, key.default)
+    fun save(key: StringKey, value: String) {
+        saveStringSetting(key.name, value)
+    }
 
     // Boolean
 

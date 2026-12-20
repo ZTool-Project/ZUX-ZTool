@@ -60,6 +60,183 @@ import com.qimian233.ztool.viewmodel.HeadUpTileColorUiState
 import kotlin.math.roundToInt
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object ControlCenterTilesCatalog : ScreenCatalog(
+    route = HiddenRoute.SYSTEM_UI_CONTROL_CENTER_TILES,
+    groupTitleRes = R.string.system_ui_app_name,
+    groupSuffixRes = R.string.system_ui_control_center_title_suffix,
+    requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+) {
+    val CUSTOM_HEAD_UP_RADIUS = prefRow(
+        pref = PreferenceKeys.HEAD_UP_ROUND_CORNER,
+        titleRes = R.string.system_ui_control_center_custom_head_up_radius_title,
+        summaryRes = R.string.system_ui_control_center_custom_control_center_tile_radius_summary
+    )
+    val HEAD_UP_CORNER_RADIUS = prefRow(
+        pref = PreferenceKeys.HEAD_UP_ROUND_CORNER_RADIUS,
+        titleRes = R.string.system_ui_control_center_head_up_corner_radius,
+        parent = CUSTOM_HEAD_UP_RADIUS
+    )
+    val CUSTOM_NORMAL_TILE_RADIUS = prefRow(
+        pref = PreferenceKeys.TILE_ROUND_CORNER,
+        titleRes = R.string.system_ui_control_center_custom_normal_tile_radius_title,
+        summaryRes = R.string.system_ui_control_center_custom_control_center_tile_radius_summary
+    )
+    val NORMAL_TILE_CORNER_RADIUS = prefRow(
+        pref = PreferenceKeys.TILE_ROUND_CORNER_RADIUS,
+        titleRes = R.string.system_ui_control_center_normal_tile_corner_radius,
+        parent = CUSTOM_NORMAL_TILE_RADIUS
+    )
+    val LONG_PRESS = prefRow(
+        pref = PreferenceKeys.CONTROL_CENTER_LONG_PRESS,
+        titleRes = R.string.system_ui_control_center_long_press_title
+    )
+    val HIDE_DETAIL_INDICATOR = prefRow(
+        pref = PreferenceKeys.HIDE_DETAIL_INDICATOR,
+        titleRes = R.string.system_ui_control_center_hide_detail_indicator_title
+    )
+    val CUSTOM_HEAD_UP_TILES = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILES,
+        titleRes = R.string.system_ui_control_center_custom_head_up_tiles_title,
+        summaryRes = R.string.system_ui_control_center_custom_head_up_tiles_summary
+    )
+    val HEAD_UP_TILE_SLOT_1 = prefRow(
+        pref = PreferenceKeys.HEAD_UP_TILE_SLOT_1,
+        titleRes = R.string.system_ui_control_center_head_up_tile_slot_1_title,
+        parent = CUSTOM_HEAD_UP_TILES
+    )
+    val HEAD_UP_TILE_SLOT_2 = prefRow(
+        pref = PreferenceKeys.HEAD_UP_TILE_SLOT_2,
+        titleRes = R.string.system_ui_control_center_head_up_tile_slot_2_title,
+        parent = CUSTOM_HEAD_UP_TILES
+    )
+    val CUSTOM_QS_COLOR_GENERAL = prefRow(
+        pref = PreferenceKeys.QS_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_qs_color_general_switch
+    )
+    val CUSTOM_QS_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_QS_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_qs_color_title,
+        parent = CUSTOM_QS_COLOR_GENERAL
+    )
+    val CUSTOM_QS_ACTIVE_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_QS_ACTIVE_COLOR_VAL,
+        titleRes = R.string.system_ui_control_center_custom_qs_active_color_title,
+        parent = CUSTOM_QS_COLOR
+    )
+    val CUSTOM_LABEL_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_LABEL_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_label_color_title,
+        parent = CUSTOM_QS_COLOR_GENERAL
+    )
+    val CUSTOM_LABEL_ACTIVE_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_LABEL_ACTIVE_COLOR_VAL,
+        titleRes = R.string.system_ui_control_center_custom_label_active_color_title,
+        parent = CUSTOM_LABEL_COLOR
+    )
+    val CUSTOM_SECOND_LABEL_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_SECOND_LABEL_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_second_label_color_title,
+        parent = CUSTOM_QS_COLOR_GENERAL
+    )
+    val CUSTOM_SECOND_LABEL_ACTIVE_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_SECOND_LABEL_ACTIVE_COLOR_VAL,
+        titleRes = R.string.system_ui_control_center_custom_second_label_active_color_title,
+        parent = CUSTOM_SECOND_LABEL_COLOR
+    )
+    val CUSTOM_HEAD_UP_1_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_head_up_1_color_title,
+        summaryRes = R.string.system_ui_control_center_custom_head_up_1_color_summary
+    )
+    val CUSTOM_HEAD_UP_1_BG_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_BG_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_head_up_1_bg_color_title,
+        parent = CUSTOM_HEAD_UP_1_COLOR
+    )
+    val CUSTOM_HEAD_UP_1_BG_ACTIVE_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_BG_COLOR_VAL,
+        titleRes = R.string.system_ui_control_center_custom_head_up_1_bg_active_color_title,
+        parent = CUSTOM_HEAD_UP_1_BG_COLOR
+    )
+    val CUSTOM_HEAD_UP_1_LABEL_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_head_up_1_label_color_title,
+        parent = CUSTOM_HEAD_UP_1_COLOR
+    )
+    val CUSTOM_HEAD_UP_1_LABEL_ACTIVE_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_LABEL_COLOR_VAL,
+        titleRes = R.string.system_ui_control_center_custom_head_up_1_label_active_color_title,
+        parent = CUSTOM_HEAD_UP_1_LABEL_COLOR
+    )
+    val CUSTOM_HEAD_UP_1_SECOND_LABEL_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_head_up_1_second_label_color_title,
+        parent = CUSTOM_HEAD_UP_1_COLOR
+    )
+    val CUSTOM_HEAD_UP_1_SECOND_LABEL_ACTIVE_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_1_SECOND_LABEL_COLOR_VAL,
+        titleRes = R.string.system_ui_control_center_custom_head_up_1_second_label_active_color_title,
+        parent = CUSTOM_HEAD_UP_1_SECOND_LABEL_COLOR
+    )
+    val CUSTOM_HEAD_UP_2_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_head_up_2_color_title,
+        summaryRes = R.string.system_ui_control_center_custom_head_up_2_color_summary
+    )
+    val CUSTOM_HEAD_UP_2_BG_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_BG_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_head_up_2_bg_color_title,
+        parent = CUSTOM_HEAD_UP_2_COLOR
+    )
+    val CUSTOM_HEAD_UP_2_BG_ACTIVE_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_BG_COLOR_VAL,
+        titleRes = R.string.system_ui_control_center_custom_head_up_2_bg_active_color_title,
+        parent = CUSTOM_HEAD_UP_2_BG_COLOR
+    )
+    val CUSTOM_HEAD_UP_2_LABEL_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_head_up_2_label_color_title,
+        parent = CUSTOM_HEAD_UP_2_COLOR
+    )
+    val CUSTOM_HEAD_UP_2_LABEL_ACTIVE_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR_VAL,
+        titleRes = R.string.system_ui_control_center_custom_head_up_2_label_active_color_title,
+        parent = CUSTOM_HEAD_UP_2_LABEL_COLOR
+    )
+    val CUSTOM_HEAD_UP_2_SECOND_LABEL_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR,
+        titleRes = R.string.system_ui_control_center_custom_head_up_2_second_label_color_title,
+        parent = CUSTOM_HEAD_UP_2_COLOR
+    )
+    val CUSTOM_HEAD_UP_2_SECOND_LABEL_ACTIVE_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR_VAL,
+        titleRes = R.string.system_ui_control_center_custom_head_up_2_second_label_active_color_title,
+        parent = CUSTOM_HEAD_UP_2_SECOND_LABEL_COLOR
+    )
+    val NO_TILE_LABELS = prefRow(
+        pref = PreferenceKeys.CONTROL_CENTER_NO_TILE_LABELS,
+        titleRes = R.string.system_ui_control_center_no_tile_labels_title
+    )
+    val MEDIA_OUTPUT_DIALOG_CENTER = prefRow(
+        pref = PreferenceKeys.MEDIA_OUTPUT_DIALOG_CENTER,
+        titleRes = R.string.system_ui_media_output_dialog_center_title,
+        summaryRes = R.string.system_ui_media_output_dialog_center_summary
+    )
+    val MEDIA_OUTPUT_DIALOG_COLOR = prefRow(
+        pref = PreferenceKeys.MEDIA_OUTPUT_DIALOG_COLOR,
+        titleRes = R.string.system_ui_media_output_dialog_color_title,
+        summaryRes = R.string.system_ui_media_output_dialog_color_summary
+    )
+}
 
 private const val QS_ROUND_CORNER_MIN_RADIUS = 0
 private const val QS_ROUND_CORNER_MAX_RADIUS = 96
@@ -332,12 +509,9 @@ private fun controlCenterTilesSettingsSections(
             title = stringResource(R.string.system_ui_control_center_tiles_head_up_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_custom_head_up_1_color_title),
-                        summary = stringResource(R.string.system_ui_control_center_custom_head_up_1_color_summary),
+                    ControlCenterTilesCatalog.CUSTOM_HEAD_UP_1_COLOR.switchItem(
                         checked = state.headUpTile1Color.enabled,
-                        onCheckedChange = { headUpTileColorCallbacks.onEnabledChanged(1, it) },
-                        key = "control_center_custom_head_up_1_color"
+                        onCheckedChange = { headUpTileColorCallbacks.onEnabledChanged(1, it) }
                     )
                 )
                 if (state.headUpTile1Color.enabled) {
@@ -345,7 +519,7 @@ private fun controlCenterTilesSettingsSections(
                         titleRes = R.string.system_ui_control_center_custom_head_up_1_bg_color_title,
                         checked = state.headUpTile1Color.bgEnabled,
                         onCheckedChange = { headUpTileColorCallbacks.onBgEnabledChanged(1, it) },
-                        key = "control_center_custom_head_up_1_bg_color"
+                        key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_1_BG_COLOR.id
                     )
                     if (state.headUpTile1Color.bgEnabled) {
                         addHeadUpColorChannelInput(
@@ -355,14 +529,14 @@ private fun controlCenterTilesSettingsSections(
                             defaultText = "BFADD8E6",
                             onValueChange = { headUpTileColorCallbacks.onBgColorTextChanged(1, it) },
                             onEditingFinished = { headUpTileColorCallbacks.onBgColorEditingFinished(1) },
-                            key = "control_center_custom_head_up_1_bg_active_color"
+                            key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_1_BG_ACTIVE_COLOR.id
                         )
                     }
                     addHeadUpColorChannelSwitch(
                         titleRes = R.string.system_ui_control_center_custom_head_up_1_label_color_title,
                         checked = state.headUpTile1Color.labelEnabled,
                         onCheckedChange = { headUpTileColorCallbacks.onLabelEnabledChanged(1, it) },
-                        key = "control_center_custom_head_up_1_label_color"
+                        key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_1_LABEL_COLOR.id
                     )
                     if (state.headUpTile1Color.labelEnabled) {
                         addHeadUpColorChannelInput(
@@ -372,14 +546,14 @@ private fun controlCenterTilesSettingsSections(
                             defaultText = "FFFFFFFF",
                             onValueChange = { headUpTileColorCallbacks.onLabelColorTextChanged(1, it) },
                             onEditingFinished = { headUpTileColorCallbacks.onLabelColorEditingFinished(1) },
-                            key = "control_center_custom_head_up_1_label_active_color"
+                            key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_1_LABEL_ACTIVE_COLOR.id
                         )
                     }
                     addHeadUpColorChannelSwitch(
                         titleRes = R.string.system_ui_control_center_custom_head_up_1_second_label_color_title,
                         checked = state.headUpTile1Color.secondLabelEnabled,
                         onCheckedChange = { headUpTileColorCallbacks.onSecondLabelEnabledChanged(1, it) },
-                        key = "control_center_custom_head_up_1_second_label_color"
+                        key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_1_SECOND_LABEL_COLOR.id
                     )
                     if (state.headUpTile1Color.secondLabelEnabled) {
                         addHeadUpColorChannelInput(
@@ -390,17 +564,14 @@ private fun controlCenterTilesSettingsSections(
                             defaultText = "BFFFFFFF",
                             onValueChange = { headUpTileColorCallbacks.onSecondLabelColorTextChanged(1, it) },
                             onEditingFinished = { headUpTileColorCallbacks.onSecondLabelColorEditingFinished(1) },
-                            key = "control_center_custom_head_up_1_second_label_active_color"
+                            key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_1_SECOND_LABEL_ACTIVE_COLOR.id
                         )
                     }
                 }
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_custom_head_up_2_color_title),
-                        summary = stringResource(R.string.system_ui_control_center_custom_head_up_2_color_summary),
+                    ControlCenterTilesCatalog.CUSTOM_HEAD_UP_2_COLOR.switchItem(
                         checked = state.headUpTile2Color.enabled,
-                        onCheckedChange = { headUpTileColorCallbacks.onEnabledChanged(2, it) },
-                        key = "control_center_custom_head_up_2_color"
+                        onCheckedChange = { headUpTileColorCallbacks.onEnabledChanged(2, it) }
                     )
                 )
                 if (state.headUpTile2Color.enabled) {
@@ -408,7 +579,7 @@ private fun controlCenterTilesSettingsSections(
                         titleRes = R.string.system_ui_control_center_custom_head_up_2_bg_color_title,
                         checked = state.headUpTile2Color.bgEnabled,
                         onCheckedChange = { headUpTileColorCallbacks.onBgEnabledChanged(2, it) },
-                        key = "control_center_custom_head_up_2_bg_color"
+                        key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_2_BG_COLOR.id
                     )
                     if (state.headUpTile2Color.bgEnabled) {
                         addHeadUpColorChannelInput(
@@ -418,14 +589,14 @@ private fun controlCenterTilesSettingsSections(
                             defaultText = "BFADD8E6",
                             onValueChange = { headUpTileColorCallbacks.onBgColorTextChanged(2, it) },
                             onEditingFinished = { headUpTileColorCallbacks.onBgColorEditingFinished(2) },
-                            key = "control_center_custom_head_up_2_bg_active_color"
+                            key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_2_BG_ACTIVE_COLOR.id
                         )
                     }
                     addHeadUpColorChannelSwitch(
                         titleRes = R.string.system_ui_control_center_custom_head_up_2_label_color_title,
                         checked = state.headUpTile2Color.labelEnabled,
                         onCheckedChange = { headUpTileColorCallbacks.onLabelEnabledChanged(2, it) },
-                        key = "control_center_custom_head_up_2_label_color"
+                        key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_2_LABEL_COLOR.id
                     )
                     if (state.headUpTile2Color.labelEnabled) {
                         addHeadUpColorChannelInput(
@@ -435,14 +606,14 @@ private fun controlCenterTilesSettingsSections(
                             defaultText = "FFFFFFFF",
                             onValueChange = { headUpTileColorCallbacks.onLabelColorTextChanged(2, it) },
                             onEditingFinished = { headUpTileColorCallbacks.onLabelColorEditingFinished(2) },
-                            key = "control_center_custom_head_up_2_label_active_color"
+                            key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_2_LABEL_ACTIVE_COLOR.id
                         )
                     }
                     addHeadUpColorChannelSwitch(
                         titleRes = R.string.system_ui_control_center_custom_head_up_2_second_label_color_title,
                         checked = state.headUpTile2Color.secondLabelEnabled,
                         onCheckedChange = { headUpTileColorCallbacks.onSecondLabelEnabledChanged(2, it) },
-                        key = "control_center_custom_head_up_2_second_label_color"
+                        key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_2_SECOND_LABEL_COLOR.id
                     )
                     if (state.headUpTile2Color.secondLabelEnabled) {
                         addHeadUpColorChannelInput(
@@ -453,76 +624,60 @@ private fun controlCenterTilesSettingsSections(
                             defaultText = "BFFFFFFF",
                             onValueChange = { headUpTileColorCallbacks.onSecondLabelColorTextChanged(2, it) },
                             onEditingFinished = { headUpTileColorCallbacks.onSecondLabelColorEditingFinished(2) },
-                            key = "control_center_custom_head_up_2_second_label_active_color"
+                            key = ControlCenterTilesCatalog.CUSTOM_HEAD_UP_2_SECOND_LABEL_ACTIVE_COLOR.id
                         )
                     }
                 }
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_custom_head_up_tiles_title),
-                        summary = stringResource(R.string.system_ui_control_center_custom_head_up_tiles_summary),
+                    ControlCenterTilesCatalog.CUSTOM_HEAD_UP_TILES.switchItem(
                         checked = state.customHeadUpTiles,
-                        onCheckedChange = onCustomHeadUpTilesChanged,
-                        key = "control_center_custom_head_up_tiles"
+                        onCheckedChange = onCustomHeadUpTilesChanged
                     )
                 )
                 if (state.customHeadUpTiles) {
                     add(
-                        SettingItem.Action(
-                            title = stringResource(R.string.system_ui_control_center_head_up_tile_slot_1_title),
+                        ControlCenterTilesCatalog.HEAD_UP_TILE_SLOT_1.actionItem(
                             summary = state.headUpTileSlot1Label.ifBlank {
                                 stringResource(R.string.system_ui_control_center_head_up_tile_default_label)
                             },
                             trailingContent = {
                                 Icon(ZToolIcons.ArrowForward, contentDescription = null)
                             },
-                            onClick = { onOpenHeadUpSlotPicker(1) },
-                            key = "control_center_head_up_tile_slot_1"
+                            onClick = { onOpenHeadUpSlotPicker(1) }
                         )
                     )
                     add(
-                        SettingItem.Action(
-                            title = stringResource(R.string.system_ui_control_center_head_up_tile_slot_2_title),
+                        ControlCenterTilesCatalog.HEAD_UP_TILE_SLOT_2.actionItem(
                             summary = state.headUpTileSlot2Label.ifBlank {
                                 stringResource(R.string.system_ui_control_center_head_up_tile_default_label)
                             },
                             trailingContent = {
                                 Icon(ZToolIcons.ArrowForward, contentDescription = null)
                             },
-                            onClick = { onOpenHeadUpSlotPicker(2) },
-                            key = "control_center_head_up_tile_slot_2"
+                            onClick = { onOpenHeadUpSlotPicker(2) }
                         )
                     )
                 }
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_hide_detail_indicator_title),
+                    ControlCenterTilesCatalog.HIDE_DETAIL_INDICATOR.switchItem(
                         checked = state.hideDetailIndicatorEnabled,
-                        onCheckedChange = onHideDetailIndicatorChanged,
-                        key = "control_center_hide_detail_indicator"
+                        onCheckedChange = onHideDetailIndicatorChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_custom_head_up_radius_title),
-                        summary = stringResource(
-                            R.string.system_ui_control_center_custom_control_center_tile_radius_summary
-                        ),
+                    ControlCenterTilesCatalog.CUSTOM_HEAD_UP_RADIUS.switchItem(
                         checked = state.qsHeadUpRoundCorner,
-                        onCheckedChange = onQsHeadUpRoundCornerChanged,
-                        key = "control_center_custom_head_up_radius"
+                        onCheckedChange = onQsHeadUpRoundCornerChanged
                     )
                 )
                 if (state.qsHeadUpRoundCorner) {
                     add(
-                        SettingItem.Slider(
-                            title = stringResource(R.string.system_ui_control_center_head_up_corner_radius),
+                        ControlCenterTilesCatalog.HEAD_UP_CORNER_RADIUS.sliderItem(
                             value = state.qsHeadUpRoundCornerRadius.toFloat(),
                             valueText = "${state.qsHeadUpRoundCornerRadius}dp",
                             valueRange = QS_ROUND_CORNER_MIN_RADIUS.toFloat()..QS_ROUND_CORNER_MAX_RADIUS.toFloat(),
                             steps = QS_ROUND_CORNER_STEPS,
-                            onValueChange = { onQsHeadUpRoundCornerRadiusChanged(snapToAccurateRadius(it)) },
-                            key = "control_center_head_up_corner_radius"
+                            onValueChange = { onQsHeadUpRoundCornerRadiusChanged(snapToAccurateRadius(it)) }
                         )
                     )
                 }
@@ -532,25 +687,21 @@ private fun controlCenterTilesSettingsSections(
             title = stringResource(R.string.system_ui_control_center_tiles_small_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_custom_qs_color_general_switch),
+                    ControlCenterTilesCatalog.CUSTOM_QS_COLOR_GENERAL.switchItem(
                         checked = state.customQsColorGeneralSwitch,
-                        onCheckedChange = onCustomQsColorSwitchChanged,
-                        key = "control_center_custom_qs_color_general"
+                        onCheckedChange = onCustomQsColorSwitchChanged
                     )
                 )
                 if (state.customQsColorGeneralSwitch) {
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_control_center_custom_qs_color_title),
+                        ControlCenterTilesCatalog.CUSTOM_QS_COLOR.switchItem(
                             checked = state.customQsColor,
-                            onCheckedChange = onCustomQsColorChanged,
-                            key = "control_center_custom_qs_color"
+                            onCheckedChange = onCustomQsColorChanged
                         )
                     )
                     if (state.customQsColor) {
                         add(
-                            SettingItem.Custom(
+                            ControlCenterTilesCatalog.CUSTOM_QS_ACTIVE_COLOR.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(
@@ -567,22 +718,19 @@ private fun controlCenterTilesSettingsSections(
                                         ),
                                         onEditingFinished = onCustomQsActiveColorEditingFinished
                                     )
-                                },
-                                key = "control_center_custom_qs_active_color"
+                                }
                             )
                         )
                     }
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_control_center_custom_label_color_title),
+                        ControlCenterTilesCatalog.CUSTOM_LABEL_COLOR.switchItem(
                             checked = state.customLabelColor,
-                            onCheckedChange = onCustomLabelColorChanged,
-                            key = "control_center_custom_label_color"
+                            onCheckedChange = onCustomLabelColorChanged
                         )
                     )
                     if (state.customLabelColor) {
                         add(
-                            SettingItem.Custom(
+                            ControlCenterTilesCatalog.CUSTOM_LABEL_ACTIVE_COLOR.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(
@@ -599,24 +747,19 @@ private fun controlCenterTilesSettingsSections(
                                         ),
                                         onEditingFinished = onCustomLabelActiveColorEditingFinished
                                     )
-                                },
-                                key = "control_center_custom_label_active_color"
+                                }
                             )
                         )
                     }
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(
-                                R.string.system_ui_control_center_custom_second_label_color_title
-                            ),
+                        ControlCenterTilesCatalog.CUSTOM_SECOND_LABEL_COLOR.switchItem(
                             checked = state.customSecondLabelColor,
-                            onCheckedChange = onCustomSecondLabelColorChanged,
-                            key = "control_center_custom_second_label_color"
+                            onCheckedChange = onCustomSecondLabelColorChanged
                         )
                     )
                     if (state.customSecondLabelColor) {
                         add(
-                            SettingItem.Custom(
+                            ControlCenterTilesCatalog.CUSTOM_SECOND_LABEL_ACTIVE_COLOR.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(
@@ -633,41 +776,31 @@ private fun controlCenterTilesSettingsSections(
                                         ),
                                         onEditingFinished = onCustomSecondLabelActiveColorEditingFinished
                                     )
-                                },
-                                key = "control_center_custom_second_label_active_color"
+                                }
                             )
                         )
                     }
                 }
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_no_tile_labels_title),
+                    ControlCenterTilesCatalog.NO_TILE_LABELS.switchItem(
                         checked = state.noTileLabels,
-                        onCheckedChange = onNoTileLabelsChanged,
-                        key = "control_center_no_tile_labels"
+                        onCheckedChange = onNoTileLabelsChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_custom_normal_tile_radius_title),
-                        summary = stringResource(
-                            R.string.system_ui_control_center_custom_control_center_tile_radius_summary
-                        ),
+                    ControlCenterTilesCatalog.CUSTOM_NORMAL_TILE_RADIUS.switchItem(
                         checked = state.qsTileRoundCorner,
-                        onCheckedChange = onQsTileRoundCornerChanged,
-                        key = "control_center_custom_normal_tile_radius"
+                        onCheckedChange = onQsTileRoundCornerChanged
                     )
                 )
                 if (state.qsTileRoundCorner) {
                     add(
-                        SettingItem.Slider(
-                            title = stringResource(R.string.system_ui_control_center_normal_tile_corner_radius),
+                        ControlCenterTilesCatalog.NORMAL_TILE_CORNER_RADIUS.sliderItem(
                             value = state.qsTileRoundCornerRadius.toFloat(),
                             valueText = "${state.qsTileRoundCornerRadius}dp",
                             valueRange = QS_ROUND_CORNER_MIN_RADIUS.toFloat()..QS_ROUND_CORNER_MAX_RADIUS.toFloat(),
                             steps = QS_ROUND_CORNER_STEPS,
-                            onValueChange = { onQsTileRoundCornerRadiusChanged(snapToAccurateRadius(it)) },
-                            key = "control_center_normal_tile_corner_radius"
+                            onValueChange = { onQsTileRoundCornerRadiusChanged(snapToAccurateRadius(it)) }
                         )
                     )
                 }
@@ -677,33 +810,25 @@ private fun controlCenterTilesSettingsSections(
             title = stringResource(R.string.system_ui_common_misc),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_long_press_title),
+                    ControlCenterTilesCatalog.LONG_PRESS.switchItem(
                         checked = state.controlCenterLongPressEnabled,
-                        onCheckedChange = onControlCenterLongPressChanged,
-                        key = "control_center_long_press"
+                        onCheckedChange = onControlCenterLongPressChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_media_output_dialog_color_title),
-                        summary = stringResource(R.string.system_ui_media_output_dialog_color_summary),
+                    ControlCenterTilesCatalog.MEDIA_OUTPUT_DIALOG_COLOR.switchItem(
                         checked = state.mediaOutputDialogColor,
-                        onCheckedChange = onMediaOutputDialogColorChanged,
-                        key = "control_center_media_output_dialog_color"
+                        onCheckedChange = onMediaOutputDialogColorChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_media_output_dialog_center_title),
-                        summary = stringResource(R.string.system_ui_media_output_dialog_center_summary),
+                    ControlCenterTilesCatalog.MEDIA_OUTPUT_DIALOG_CENTER.switchItem(
                         checked = state.mediaOutputDialogCenter,
                         onCheckedChange = onMediaOutputDialogCenterChanged,
                         maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
                         unsupportedHint = stringResource(
                             R.string.system_ui_media_output_dialog_center_native_summary
-                        ),
-                        key = "control_center_media_output_dialog_center"
+                        )
                     )
                 )
             }

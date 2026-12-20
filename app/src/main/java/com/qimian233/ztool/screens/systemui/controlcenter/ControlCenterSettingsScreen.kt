@@ -63,6 +63,110 @@ import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.viewmodel.ControlCenterSettingsUiState
 import com.qimian233.ztool.viewmodel.ControlCenterSettingsViewModel
 import kotlin.math.roundToInt
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object ControlCenterCatalog : ScreenCatalog(
+    route = HiddenRoute.SYSTEM_UI_CONTROL_CENTER,
+    groupTitleRes = R.string.system_ui_app_name,
+    groupSuffixRes = R.string.system_ui_control_center_title_suffix,
+    requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+) {
+    val NOTIFICATION_BLUR = prefRow(
+        pref = PreferenceKeys.NOTIFICATION_CENTER_BLUR,
+        titleRes = R.string.system_ui_control_center_notification_center_blur_title
+    )
+    val NOTIFICATION_BLUR_STRENGTH = prefRow(
+        pref = PreferenceKeys.NOTIFICATION_CENTER_BLUR_PERCENT,
+        titleRes = R.string.system_ui_control_center_notification_center_blur_strength_title,
+        parent = NOTIFICATION_BLUR
+    )
+    val HUB_TILES = row(
+        id = "control_center_hub_tiles",
+        titleRes = R.string.system_ui_control_center_tiles,
+        summaryRes = R.string.system_ui_control_center_tiles_entry_summary
+    )
+    val HUB_PORTRAIT = row(
+        id = "control_center_hub_portrait",
+        titleRes = R.string.system_ui_control_center_portrait_page_title,
+        summaryRes = R.string.system_ui_control_center_portrait_entry_summary
+    )
+    val BRIGHTNESS_SLIDER_PERCENTAGE = prefRow(
+        pref = PreferenceKeys.BRIGHTNESS_SLIDER_PERCENTAGE,
+        titleRes = R.string.system_ui_control_center_show_brightness_slider_percentage
+    )
+    val VOLUME_SLIDER_PERCENTAGE = prefRow(
+        pref = PreferenceKeys.VOLUME_SLIDER_PERCENTAGE,
+        titleRes = R.string.system_ui_control_center_show_volume_slider_percentage
+    )
+    val VOLUME_SLIDER_FIDELITY = prefRow(
+        pref = PreferenceKeys.VOLUME_SLIDER_FIDELITY,
+        titleRes = R.string.system_ui_volume_slider_fidelity_title,
+        summaryRes = R.string.system_ui_volume_slider_fidelity_summary
+    )
+    val VOLUME_DETAIL_PANEL = prefRow(
+        pref = PreferenceKeys.VOLUME_DETAIL_PANEL,
+        titleRes = R.string.system_ui_volume_detail_panel_title
+    )
+    val CUSTOMIZE_SLIDER_STYLE = prefRow(
+        pref = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE,
+        titleRes = R.string.system_ui_control_center_customize_slider_style_title
+    )
+    val SLIDER_STYLE_DIRECTION = prefRow(
+        pref = PreferenceKeys.CUSTOMIZE_SLIDER_STYLE_VALUE,
+        titleRes = R.string.system_ui_control_center_slider_style_direction_title,
+        parent = CUSTOMIZE_SLIDER_STYLE
+    )
+    val SWAP_SLIDERS = prefRow(
+        pref = PreferenceKeys.SWAP_SLIDERS_POSITION,
+        titleRes = R.string.system_ui_control_center_swap_sliders_title,
+        summaryRes = R.string.system_ui_control_center_swap_sliders_summary
+    )
+    val CUSTOM_SLIDER_RADIUS = prefRow(
+        pref = PreferenceKeys.SLIDER_ROUND_CORNER,
+        titleRes = R.string.system_ui_control_center_custom_slider_radius_title,
+        summaryRes = R.string.system_ui_control_center_custom_control_center_tile_radius_summary
+    )
+    val SLIDER_CORNER_RADIUS = prefRow(
+        pref = PreferenceKeys.SLIDER_ROUND_CORNER_RADIUS,
+        titleRes = R.string.system_ui_control_center_slider_corner_radius_title,
+        parent = CUSTOM_SLIDER_RADIUS
+    )
+    val CUSTOM_DATE_SETTING = prefRow(
+        pref = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE,
+        titleRes = R.string.system_ui_control_center_custom_date_setting_title
+    )
+    val CUSTOM_CLOCK_TEXT_SIZE = prefRow(
+        pref = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_SIZE_ENABLED,
+        titleRes = R.string.system_ui_control_center_custom_clock_text_size_title,
+        parent = CUSTOM_DATE_SETTING
+    )
+    val CUSTOM_CLOCK_LETTER_SPACING = prefRow(
+        pref = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_LETTER_SPACING_ENABLED,
+        titleRes = R.string.system_ui_control_center_custom_clock_letter_spacing_title,
+        parent = CUSTOM_DATE_SETTING
+    )
+    val CUSTOM_CLOCK_TEXT_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_COLOR_ENABLED,
+        titleRes = R.string.system_ui_control_center_custom_clock_text_color_title,
+        parent = CUSTOM_DATE_SETTING
+    )
+    val CUSTOM_CLOCK_TEXT_BOLD = prefRow(
+        pref = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_BOLD,
+        titleRes = R.string.system_ui_control_center_custom_clock_text_bold_title,
+        parent = CUSTOM_DATE_SETTING
+    )
+    val CUSTOM_CLOCK_TEXT_ITALIC = prefRow(
+        pref = PreferenceKeys.CUSTOM_CONTROL_CENTER_DATE_TEXT_ITALIC,
+        titleRes = R.string.system_ui_control_center_custom_clock_text_italic_title,
+        parent = CUSTOM_DATE_SETTING
+    )
+}
 
 private const val SLIDER_ROUND_CORNER_MIN_RADIUS = 0
 private const val SLIDER_ROUND_CORNER_MAX_RADIUS = 96
@@ -365,19 +469,14 @@ private fun controlCenterSettingsSections(
             title = stringResource(R.string.system_ui_control_center_notification_center_background),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_notification_center_blur_title),
+                    ControlCenterCatalog.NOTIFICATION_BLUR.switchItem(
                         checked = state.notificationCenterBlurEnabled,
-                        onCheckedChange = onNotificationCenterBlurEnabledChanged,
-                        key = "control_center_notification_blur"
+                        onCheckedChange = onNotificationCenterBlurEnabledChanged
                     )
                 )
                 if (state.notificationCenterBlurEnabled) {
                     add(
-                        SettingItem.Slider(
-                            title = stringResource(
-                                R.string.system_ui_control_center_notification_center_blur_strength_title
-                            ),
+                        ControlCenterCatalog.NOTIFICATION_BLUR_STRENGTH.sliderItem(
                             value = state.notificationCenterBlurPercent.toFloat(),
                             valueText = stringResource(
                                 R.string.system_ui_control_center_percent_unit,
@@ -389,8 +488,7 @@ private fun controlCenterSettingsSections(
                                 onNotificationCenterBlurPercentChanged(
                                     snapToAccuratePercent(it)
                                 )
-                            },
-                            key = "control_center_notification_blur_strength"
+                            }
                         )
                     )
                 }
@@ -403,13 +501,13 @@ private fun controlCenterSettingsSections(
                     title = stringResource(R.string.system_ui_control_center_tiles),
                     summary = stringResource(R.string.system_ui_control_center_tiles_entry_summary),
                     onClick = onOpenTiles,
-                    key = "control_center_hub_tiles"
+                    key = ControlCenterCatalog.HUB_TILES.id
                 ),
                 controlCenterNavigationItem(
                     title = stringResource(R.string.system_ui_control_center_portrait_page_title),
                     summary = stringResource(R.string.system_ui_control_center_portrait_entry_summary),
                     onClick = onOpenPortraitControlCenter,
-                    key = "control_center_hub_portrait"
+                    key = ControlCenterCatalog.HUB_PORTRAIT.id
                 )
             )
         ),
@@ -417,45 +515,34 @@ private fun controlCenterSettingsSections(
             title = stringResource(R.string.system_ui_control_center_sliders),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_show_brightness_slider_percentage),
+                    ControlCenterCatalog.BRIGHTNESS_SLIDER_PERCENTAGE.switchItem(
                         checked = state.brightnessSliderPercentageEnabled,
-                        onCheckedChange = onBrightnessSliderPercentageChanged,
-                        key = "control_center_brightness_slider_percentage"
+                        onCheckedChange = onBrightnessSliderPercentageChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_show_volume_slider_percentage),
+                    ControlCenterCatalog.VOLUME_SLIDER_PERCENTAGE.switchItem(
                         checked = state.volumeSliderPercentageEnabled,
-                        onCheckedChange = onVolumeSliderPercentageChanged,
-                        key = "control_center_volume_slider_percentage"
+                        onCheckedChange = onVolumeSliderPercentageChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_volume_slider_fidelity_title),
-                        summary = stringResource(R.string.system_ui_volume_slider_fidelity_summary),
+                    ControlCenterCatalog.VOLUME_SLIDER_FIDELITY.switchItem(
                         checked = state.volumeSliderFidelityEnabled,
-                        onCheckedChange = onVolumeSliderFidelityChanged,
-                        key = "volume_slider_fidelity"
+                        onCheckedChange = onVolumeSliderFidelityChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_volume_detail_panel_title),
+                    ControlCenterCatalog.VOLUME_DETAIL_PANEL.switchItem(
                         checked = state.volumeDetailPanelEnabled,
-                        onCheckedChange = onVolumeDetailPanelChanged,
-                        key = "volume_detail_panel"
+                        onCheckedChange = onVolumeDetailPanelChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_customize_slider_style_title),
+                    ControlCenterCatalog.CUSTOMIZE_SLIDER_STYLE.switchItem(
                         checked = state.customizeSliderStyle,
                         onCheckedChange = onCustomizeSliderStyleChanged,
-                        enabled = !state.sliderStyleForcedByQsPanel,
-                        key = "control_center_customize_slider_style"
+                        enabled = !state.sliderStyleForcedByQsPanel
                     )
                 )
                 if (state.sliderStyleForcedByQsPanel) {
@@ -480,42 +567,32 @@ private fun controlCenterSettingsSections(
                 }
                 if (state.customizeSliderStyle) {
                     add(
-                        SettingItem.Custom(
+                        ControlCenterCatalog.SLIDER_STYLE_DIRECTION.customItem(
                             content = {
                                 SliderStyleDirectionRow(
                                     isVertical = state.sliderStyleIsVertical,
                                     enabled = !state.sliderStyleForcedByQsPanel,
                                     onDirectionChanged = onSliderStyleValueChanged
                                 )
-                            },
-                            key = "control_center_slider_style_direction"
+                            }
                         )
                     )
                 }
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_swap_sliders_title),
-                        summary = stringResource(R.string.system_ui_control_center_swap_sliders_summary),
+                    ControlCenterCatalog.SWAP_SLIDERS.switchItem(
                         checked = state.swapSlidersPosition,
-                        onCheckedChange = onSwapSlidersPositionChanged,
-                        key = "control_center_swap_sliders"
+                        onCheckedChange = onSwapSlidersPositionChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_control_center_custom_slider_radius_title),
-                        summary = stringResource(
-                            R.string.system_ui_control_center_custom_control_center_tile_radius_summary
-                        ),
+                    ControlCenterCatalog.CUSTOM_SLIDER_RADIUS.switchItem(
                         checked = state.sliderRoundCorner,
-                        onCheckedChange = onSliderRoundCornerChanged,
-                        key = "control_center_custom_slider_radius"
+                        onCheckedChange = onSliderRoundCornerChanged
                     )
                 )
                 if (state.sliderRoundCorner) {
                     add(
-                        SettingItem.Slider(
-                            title = stringResource(R.string.system_ui_control_center_slider_corner_radius_title),
+                        ControlCenterCatalog.SLIDER_CORNER_RADIUS.sliderItem(
                             value = state.sliderRoundCornerRadius.toFloat(),
                             valueText = "${state.sliderRoundCornerRadius}dp",
                             valueRange = SLIDER_ROUND_CORNER_MIN_RADIUS.toFloat()..SLIDER_ROUND_CORNER_MAX_RADIUS.toFloat(),
@@ -526,8 +603,7 @@ private fun controlCenterSettingsSections(
                                         it
                                     )
                                 )
-                            },
-                            key = "control_center_slider_corner_radius"
+                            }
                         )
                     )
                 }
@@ -537,7 +613,7 @@ private fun controlCenterSettingsSections(
             title = stringResource(R.string.system_ui_control_center_controller_date),
             items = buildList {
                 add(
-                    SettingItem.Custom(
+                    ControlCenterCatalog.CUSTOM_DATE_SETTING.customItem(
                         content = {
                             CustomDateSettingsContent(
                                 state = state,
@@ -551,8 +627,7 @@ private fun controlCenterSettingsSections(
                                 onTextColorEnabledChanged = onTextColorEnabledChanged,
                                 onTextSizeEnabledChanged = onTextSizeEnabledChanged
                             )
-                        },
-                        key = "control_center_custom_date_setting"
+                        }
                     )
                 )
                 addAll(
@@ -658,7 +733,7 @@ private fun CustomDateSettingsContent(
                 contentDescription = stringResource(
                     R.string.system_ui_control_center_custom_clock_text_bold_title
                 ),
-                highlightKey = "control_center_custom_clock_text_bold"
+                highlightKey = ControlCenterCatalog.CUSTOM_CLOCK_TEXT_BOLD.id
             ),
             italic = ZToolFormatStyleToggle(
                 checked = state.textItalic,
@@ -666,7 +741,7 @@ private fun CustomDateSettingsContent(
                 contentDescription = stringResource(
                     R.string.system_ui_control_center_custom_clock_text_italic_title
                 ),
-                highlightKey = "control_center_custom_clock_text_italic"
+                highlightKey = ControlCenterCatalog.CUSTOM_CLOCK_TEXT_ITALIC.id
             ),
             letterSpacing = ZToolFormatStyleToggle(
                 checked = state.letterSpacingEnabled,
@@ -674,7 +749,7 @@ private fun CustomDateSettingsContent(
                 contentDescription = stringResource(
                     R.string.system_ui_control_center_custom_clock_letter_spacing_title
                 ),
-                highlightKey = "control_center_custom_clock_letter_spacing"
+                highlightKey = ControlCenterCatalog.CUSTOM_CLOCK_LETTER_SPACING.id
             ),
             textColor = ZToolFormatStyleToggle(
                 checked = state.controlCenterTextColorEnabled,
@@ -682,7 +757,7 @@ private fun CustomDateSettingsContent(
                 contentDescription = stringResource(
                     R.string.system_ui_control_center_custom_clock_text_color_title
                 ),
-                highlightKey = "control_center_custom_clock_text_color"
+                highlightKey = ControlCenterCatalog.CUSTOM_CLOCK_TEXT_COLOR.id
             ),
             textSize = ZToolFormatStyleToggle(
                 checked = state.textSizeEnabled,
@@ -690,7 +765,7 @@ private fun CustomDateSettingsContent(
                 contentDescription = stringResource(
                     R.string.system_ui_control_center_custom_clock_text_size_title
                 ),
-                highlightKey = "control_center_custom_clock_text_size"
+                highlightKey = ControlCenterCatalog.CUSTOM_CLOCK_TEXT_SIZE.id
             ),
             letterSpacingValue = state.letterSpacing,
             textColorValue = state.controlCenterTextColor,

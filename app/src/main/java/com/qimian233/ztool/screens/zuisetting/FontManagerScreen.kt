@@ -83,6 +83,31 @@ import com.qimian233.ztool.viewmodel.FontPreparationResult
 import com.qimian233.ztool.viewmodel.ManagedFontUiItem
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+
+/** Searchable setting rows for this screen. */
+internal object FontManagerCatalog : ScreenCatalog(
+    route = HiddenRoute.SETTINGS_DETAIL_FONT_MANAGER,
+    groupTitleRes = R.string.settings_app_name,
+    groupSuffixRes = R.string.settings_font_manager_title_suffix,
+    requiresPackage = ScopeKeys.SETTINGS.packageName
+) {
+    val IMPORT = row(
+        id = "settings_font_manager_import",
+        titleRes = R.string.settings_import_font_title,
+        summaryRes = R.string.settings_import_font_summary,
+        keywords = listOf("font", "ttf", "otf", "导入")
+    )
+    val RESTORE_DEFAULT = row(
+        id = "settings_font_manager_restore_default",
+        titleRes = R.string.settings_font_manager_restore_default_title,
+        summaryRes = R.string.settings_font_manager_restore_default_summary,
+        keywords = listOf("default", "restore", "font", "默认字体", "还原")
+    )
+}
 
 private const val EXTRA_FONT_CHANGED = "android.intent.configuration.theme.font_changed"
 
@@ -510,10 +535,7 @@ private fun FontManagerScreen(
                     sections = listOf(
                         SettingSection(
                             items = listOf(
-                                SettingItem.Action(
-                                    key = "settings_font_manager_import",
-                                    title = stringResource(R.string.settings_import_font_title),
-                                    summary = stringResource(R.string.settings_import_font_summary),
+                                FontManagerCatalog.IMPORT.actionItem(
                                     enabled = state.busyAction == null,
                                     onClick = onImportFont,
                                     trailingContent = {
@@ -524,9 +546,7 @@ private fun FontManagerScreen(
                                         )
                                     }
                                 ),
-                                SettingItem.Action(
-                                    key = "settings_font_manager_restore_default",
-                                    title = stringResource(R.string.settings_font_manager_restore_default_title),
+                                FontManagerCatalog.RESTORE_DEFAULT.actionItem(
                                     summary = restoreSummary,
                                     enabled = !state.isUsingSystemDefault && state.busyAction == null,
                                     onClick = onRestoreDefaultFont,

@@ -76,6 +76,179 @@ import com.qimian233.ztool.utils.AppChooserDialog
 import com.qimian233.ztool.viewmodel.FrameworkSettingsUiState
 import com.qimian233.ztool.viewmodel.FrameworkSettingsViewModel
 import kotlin.math.roundToInt
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.search.SearchParentMode
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.switchItem
+import com.qimian233.ztool.ui.components.textInputItem
+
+/** Searchable setting rows for this screen. */
+internal object FrameworkCatalog : ScreenCatalog(
+    route = FeatureDestination.Framework.route,
+    groupTitleRes = R.string.system_framework_app_name
+) {
+    val FORCE_IMMERSIVE_MODE = prefRow(
+        pref = PreferenceKeys.FORCE_IMMERSIVE_MODE,
+        titleRes = R.string.system_framework_force_immersive_mode_title,
+        summaryRes = R.string.system_framework_force_immersive_mode_summary
+    )
+    val KEEP_ROTATION = prefRow(
+        pref = PreferenceKeys.KEEP_ROTATION,
+        titleRes = R.string.system_framework_keep_rotation_enable_title,
+        summaryRes = R.string.system_framework_keep_rotation_enable_summary
+    )
+    val WORK_MODE_PORTRAIT = prefRow(
+        pref = PreferenceKeys.WORK_MODE_PORTRAIT,
+        titleRes = R.string.system_framework_work_mode_portrait_title,
+        summaryRes = R.string.system_framework_work_mode_portrait_summary
+    )
+    val DISABLE_HBM_THERMAL_LIMIT = prefRow(
+        pref = PreferenceKeys.DISABLE_HBM_THERMAL_LIMIT,
+        titleRes = R.string.system_framework_disable_hbm_thermal_limit_title
+    )
+    val FORCE_ON_OFF_ANIMATION = prefRow(
+        pref = PreferenceKeys.FORCE_SCREEN_ON_OFF_ANIMATION,
+        titleRes = R.string.system_framework_force_on_off_animation,
+        summaryRes = R.string.system_framework_force_on_off_animation_summary
+    )
+    val SCREEN_ON_OFF_ANIMATION_DURATION = prefRow(
+        pref = PreferenceKeys.SCREEN_ON_OFF_ANIMATION_MS,
+        titleRes = R.string.system_framework_screen_on_off_animation_duration,
+        parent = FORCE_ON_OFF_ANIMATION
+    )
+    val DISABLE_ZUI_APPLIST = prefRow(
+        pref = PreferenceKeys.ALLOW_GET_PACKAGES,
+        titleRes = R.string.system_framework_disable_zui_applist_enable_title,
+        summaryRes = R.string.system_framework_disable_zui_applist_enable_summary
+    )
+    val ALLOW_RELATIVE_APP_LAUNCH = prefRow(
+        pref = PreferenceKeys.ALLOW_RELATIVE_APP_LAUNCH,
+        titleRes = R.string.system_framework_allow_relative_app_launch_title
+    )
+    val ALLOW_UNTRUSTED_TOUCH = prefRow(
+        pref = PreferenceKeys.ALLOW_UNTRUSTED_TOUCH,
+        titleRes = R.string.system_framework_allow_untrusted_touch
+    )
+    val ALLOW_ALL_RESTRICTED_SETTINGS = prefRow(
+        pref = PreferenceKeys.ALLOW_ALL_RESTRICTED_SETTINGS,
+        titleRes = R.string.system_framework_allow_all_restricted_settings_title,
+        summaryRes = R.string.system_framework_allow_all_restricted_settings_summary
+    )
+    val DISABLE_VOLUME_WARN = prefRow(
+        pref = PreferenceKeys.DISABLE_SAFE_VOLUME_WARNING,
+        titleRes = R.string.system_framework_disable_volume_warn_title
+    )
+    val DISABLE_ALERT_WINDOW_NOTIFICATION = prefRow(
+        pref = PreferenceKeys.DISABLE_ALERT_WINDOW_NOTIFICATION,
+        titleRes = R.string.system_framework_disable_alert_window_notification_title
+    )
+    val VOLUME_KEY_NONLINEAR = prefRow(
+        pref = PreferenceKeys.VOLUME_KEY_NONLINEAR,
+        titleRes = R.string.system_framework_volume_key_nonlinear_title,
+        summaryRes = R.string.system_framework_volume_key_nonlinear_summary
+    )
+    val FINE_VOLUME_STEPS = prefRow(
+        pref = PreferenceKeys.FINE_VOLUME_STEPS,
+        titleRes = R.string.system_framework_fine_volume_steps_title,
+        summaryRes = R.string.system_framework_fine_volume_steps_summary
+    )
+    val PEN_HAPTIC_REDIRECT = prefRow(
+        pref = PreferenceKeys.PEN_HAPTIC_WAVEFORM_REDIRECT,
+        titleRes = R.string.system_framework_pen_haptic_redirect_title,
+        summaryRes = R.string.system_framework_pen_haptic_redirect_summary
+    )
+    val PEN_HAPTIC_REDIRECT_RULES = prefRow(
+        pref = PreferenceKeys.PEN_HAPTIC_WAVEFORM_REDIRECT_RULES,
+        titleRes = R.string.system_framework_pen_haptic_rules_title,
+        summaryRes = R.string.system_framework_pen_haptic_rules_summary,
+        parent = PEN_HAPTIC_REDIRECT
+    )
+    val PKGMGR_ALLOW_DOWNGRADE = prefRow(
+        pref = PreferenceKeys.PKG_MGR_ALLOW_DOWNGRADE,
+        titleRes = R.string.system_framework_pkgmgr_allow_downgrade_title,
+        summaryRes = R.string.system_framework_pkgmgr_allow_downgrade_summary
+    )
+    val PKGMGR_BYPASS_VERIFICATION = prefRow(
+        pref = PreferenceKeys.PKG_MGR_BYPASS_VERIFICATION,
+        titleRes = R.string.system_framework_pkgmgr_bypass_verification_title,
+        summaryRes = R.string.system_framework_pkgmgr_bypass_verification_summary
+    )
+    val PKGMGR_DISABLE_VERIFICATION_AGENT = prefRow(
+        pref = PreferenceKeys.PKG_MGR_DISABLE_VERIFICATION_AGENT,
+        titleRes = R.string.system_framework_pkgmgr_disable_verification_agent_title,
+        summaryRes = R.string.system_framework_pkgmgr_disable_verification_agent_summary
+    )
+    val PKGMGR_BYPASS_DIGEST = prefRow(
+        pref = PreferenceKeys.PKG_MGR_BYPASS_DIGEST,
+        titleRes = R.string.system_framework_pkgmgr_bypass_digest_title,
+        summaryRes = R.string.system_framework_pkgmgr_bypass_digest_summary
+    )
+    val PKGMGR_USE_PREVIOUS_SIGNATURES = prefRow(
+        pref = PreferenceKeys.PKG_MGR_USE_PREVIOUS_SIGNATURES,
+        titleRes = R.string.system_framework_pkgmgr_use_previous_signatures_title,
+        summaryRes = R.string.system_framework_pkgmgr_use_previous_signatures_summary,
+        parent = PKGMGR_BYPASS_DIGEST
+    )
+    val PKGMGR_BYPASS_EXACT_SIG_MATCH = prefRow(
+        pref = PreferenceKeys.PKG_MGR_BYPASS_EXACT_SIG_MATCH,
+        titleRes = R.string.system_framework_pkgmgr_bypass_exact_sig_match_title,
+        summaryRes = R.string.system_framework_pkgmgr_bypass_exact_sig_match_summary
+    )
+    val PKGMGR_BYPASS_SHARED_USER = prefRow(
+        pref = PreferenceKeys.PKG_MGR_BYPASS_SHARED_USER,
+        titleRes = R.string.system_framework_pkgmgr_bypass_shared_user_title,
+        summaryRes = R.string.system_framework_pkgmgr_bypass_shared_user_summary
+    )
+    val PKGMGR_ALLOW_HIDDEN_APIS = prefRow(
+        pref = PreferenceKeys.PKG_MGR_ALLOW_HIDDEN_APIS_SYSTEM_APPS,
+        titleRes = R.string.system_framework_pkgmgr_allow_hidden_apis_title,
+        summaryRes = R.string.system_framework_pkgmgr_allow_hidden_apis_summary
+    )
+    val PKGMGR_BYPASS_ARSC = prefRow(
+        pref = PreferenceKeys.PKG_MGR_BYPASS_ARSC_RESTRICTION,
+        titleRes = R.string.system_framework_pkgmgr_bypass_arsc_title,
+        summaryRes = R.string.system_framework_pkgmgr_bypass_arsc_summary
+    )
+    val DISABLE_FLAG_SECURE = prefRow(
+        pref = PreferenceKeys.DISABLE_FLAG_SECURE,
+        titleRes = R.string.system_framework_disable_flag_secure_title,
+        summaryRes = R.string.system_framework_disable_flag_secure_summary
+    )
+    val BYPASS_WEAK_BIOMETRIC_TIMEOUT = prefRow(
+        pref = PreferenceKeys.BYPASS_WEAK_BIOMETRIC_TIMEOUT,
+        titleRes = R.string.system_framework_bypass_weak_biometric_timeout_title,
+        summaryRes = R.string.system_framework_bypass_weak_biometric_timeout_summary
+    )
+    val CLIPBOARD_ACCESS_TOAST = prefRow(
+        pref = PreferenceKeys.CLIPBOARD_ACCESS_TOAST_SUPPRESS,
+        titleRes = R.string.system_framework_clipboard_toast_suppress_title,
+        summaryRes = R.string.system_framework_clipboard_toast_suppress_summary
+    )
+    val CLIPBOARD_ACCESS_TOAST_APPS = prefRow(
+        pref = PreferenceKeys.CLIPBOARD_ACCESS_TOAST_PACKAGES,
+        titleRes = R.string.system_framework_clipboard_toast_apps_picker_title,
+        parent = CLIPBOARD_ACCESS_TOAST
+    )
+    val AI_INPUT_EXPAND = prefRow(
+        pref = PreferenceKeys.AI_INPUT_EXPAND,
+        titleRes = R.string.system_framework_ai_input_expand_title,
+        summaryRes = R.string.system_framework_ai_input_expand_summary
+    )
+    val HALF_WIDTH_PUNCT = prefRow(
+        pref = PreferenceKeys.HALF_WIDTH_PUNCT,
+        titleRes = R.string.system_framework_half_width_punct_title,
+        summaryRes = R.string.system_framework_half_width_punct_summary
+    )
+    val HALF_WIDTH_PUNCT_SIGNS = prefRow(
+        pref = PreferenceKeys.HALF_WIDTH_PUNCT_SIGNS,
+        titleRes = R.string.system_framework_half_width_punct_hint,
+        summaryRes = R.string.system_framework_half_width_punct_supporting,
+        parent = HALF_WIDTH_PUNCT,
+        parentMode = SearchParentMode.REQUIRE_ON
+    )
+}
 
 @Composable
 fun FrameworkSettingsRoute(
@@ -384,61 +557,46 @@ private fun frameworkSettingsSections(
             title = stringResource(R.string.system_framework_screen_and_display_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_force_immersive_mode_title),
-                        summary = stringResource(R.string.system_framework_force_immersive_mode_summary),
+                    FrameworkCatalog.FORCE_IMMERSIVE_MODE.switchItem(
                         checked = state.forceImmersiveMode,
                         onCheckedChange = onForceImmersiveModeChanged,
                         minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN,
-                        maxSdkVersion = Build.VERSION_CODES.CINNAMON_BUN,
-                        key = "framework_force_immersive_mode"
+                        maxSdkVersion = Build.VERSION_CODES.CINNAMON_BUN
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_keep_rotation_enable_title),
-                        summary = stringResource(R.string.system_framework_keep_rotation_enable_summary),
+                    FrameworkCatalog.KEEP_ROTATION.switchItem(
                         checked = state.keepRotation,
-                        onCheckedChange = onKeepRotationChanged,
-                        key = "framework_keep_rotation"
+                        onCheckedChange = onKeepRotationChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_work_mode_portrait_title),
-                        summary = stringResource(R.string.system_framework_work_mode_portrait_summary),
+                    FrameworkCatalog.WORK_MODE_PORTRAIT.switchItem(
                         checked = state.workModePortrait,
-                        onCheckedChange = onWorkModePortraitChanged,
-                        key = "framework_work_mode_portrait"
+                        onCheckedChange = onWorkModePortraitChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_disable_hbm_thermal_limit_title),
+                    FrameworkCatalog.DISABLE_HBM_THERMAL_LIMIT.switchItem(
                         checked = state.disableHbmThermalLimit,
-                        onCheckedChange = onDisableHbmThermalLimitChanged,
-                        key = "framework_disable_hbm_thermal_limit"
+                        onCheckedChange = onDisableHbmThermalLimitChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_force_on_off_animation),
-                        summary = stringResource(R.string.system_framework_force_on_off_animation_summary),
+                    FrameworkCatalog.FORCE_ON_OFF_ANIMATION.switchItem(
                         checked = state.forceOnOffAnimation,
-                        onCheckedChange = onForceOnOffAnimationChanged,
-                        key = "framework_force_on_off_animation"
+                        onCheckedChange = onForceOnOffAnimationChanged
                     )
                 )
                 if (state.forceOnOffAnimation) {
                     add(
-                        SettingItem.Custom(
+                        FrameworkCatalog.SCREEN_ON_OFF_ANIMATION_DURATION.customItem(
                             content = {
                                 ScreenOnOffAnimationDuration(
                                     state = state,
                                     onForceOnOffAnimationDurationChanged = onForceOnOffAnimationDurationChanged
                                 )
-                            },
-                            key = "framework_screen_on_off_animation_duration"
+                            }
                         )
                     )
                 }
@@ -448,77 +606,57 @@ private fun frameworkSettingsSections(
             title = stringResource(R.string.system_framework_disable_zui_applist_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_disable_zui_applist_enable_title),
-                        summary = stringResource(R.string.system_framework_disable_zui_applist_enable_summary),
+                    FrameworkCatalog.DISABLE_ZUI_APPLIST.switchItem(
                         checked = state.allowGetPackages,
-                        onCheckedChange = onAllowGetPackagesChanged,
-                        key = "framework_disable_zui_applist"
+                        onCheckedChange = onAllowGetPackagesChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_allow_relative_app_launch_title),
+                    FrameworkCatalog.ALLOW_RELATIVE_APP_LAUNCH.switchItem(
                         checked = state.allowRelativeAppLaunch,
-                        onCheckedChange = onAllowRelativeAppLaunchChanged,
-                        key = "framework_allow_relative_app_launch"
+                        onCheckedChange = onAllowRelativeAppLaunchChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_allow_untrusted_touch),
+                    FrameworkCatalog.ALLOW_UNTRUSTED_TOUCH.switchItem(
                         checked = state.allowUntrustedTouch,
-                        onCheckedChange = onAllowUntrustedTouch,
-                        key = "framework_allow_untrusted_touch"
+                        onCheckedChange = onAllowUntrustedTouch
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_allow_all_restricted_settings_title),
-                        summary = stringResource(R.string.system_framework_allow_all_restricted_settings_summary),
+                    FrameworkCatalog.ALLOW_ALL_RESTRICTED_SETTINGS.switchItem(
                         checked = state.allowAllRestrictedSettings,
-                        onCheckedChange = onAllowAllRestrictedSettingsChanged,
-                        key = "framework_allow_all_restricted_settings"
+                        onCheckedChange = onAllowAllRestrictedSettingsChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_disable_flag_secure_title),
-                        summary = stringResource(R.string.system_framework_disable_flag_secure_summary),
+                    FrameworkCatalog.DISABLE_FLAG_SECURE.switchItem(
                         checked = state.disableFlagSecure,
-                        onCheckedChange = onDisableFlagSecureChanged,
-                        key = "framework_disable_flag_secure"
+                        onCheckedChange = onDisableFlagSecureChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_bypass_weak_biometric_timeout_title),
-                        summary = stringResource(R.string.system_framework_bypass_weak_biometric_timeout_summary),
+                    FrameworkCatalog.BYPASS_WEAK_BIOMETRIC_TIMEOUT.switchItem(
                         checked = state.bypassWeakBiometricTimeout,
                         onCheckedChange = onBypassWeakBiometricTimeoutChanged,
-                        minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN,
-                        key = "framework_bypass_weak_biometric_timeout"
+                        minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_clipboard_toast_suppress_title),
-                        summary = stringResource(R.string.system_framework_clipboard_toast_suppress_summary),
+                    FrameworkCatalog.CLIPBOARD_ACCESS_TOAST.switchItem(
                         checked = state.clipboardAccessToastSuppress,
-                        onCheckedChange = onClipboardToastSuppressChanged,
-                        key = "framework_clipboard_access_toast"
+                        onCheckedChange = onClipboardToastSuppressChanged
                     )
                 )
                 if (state.clipboardAccessToastSuppress) {
                     add(
-                        SettingItem.Custom(
+                        FrameworkCatalog.CLIPBOARD_ACCESS_TOAST_APPS.customItem(
                             content = {
                                 ClipboardToastPackagesRow(
                                     packageCount = state.clipboardAccessToastPackages.size,
                                     onClick = onSelectClipboardToastPackages
                                 )
-                            },
-                            key = "framework_clipboard_access_toast_apps"
+                            }
                         )
                     )
                 }
@@ -528,86 +666,59 @@ private fun frameworkSettingsSections(
             title = stringResource(R.string.system_framework_pkgmgr_section_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_pkgmgr_allow_downgrade_title),
-                        summary = stringResource(R.string.system_framework_pkgmgr_allow_downgrade_summary),
+                    FrameworkCatalog.PKGMGR_ALLOW_DOWNGRADE.switchItem(
                         checked = state.pkgMgrAllowDowngrade,
-                        onCheckedChange = onPkgMgrAllowDowngradeChanged,
-                        key = "framework_pkgmgr_allow_downgrade"
+                        onCheckedChange = onPkgMgrAllowDowngradeChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_pkgmgr_bypass_verification_title),
-                        summary = stringResource(R.string.system_framework_pkgmgr_bypass_verification_summary),
+                    FrameworkCatalog.PKGMGR_BYPASS_VERIFICATION.switchItem(
                         checked = state.pkgMgrBypassVerification,
-                        onCheckedChange = onPkgMgrBypassVerificationChanged,
-                        key = "framework_pkgmgr_bypass_verification"
+                        onCheckedChange = onPkgMgrBypassVerificationChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_pkgmgr_disable_verification_agent_title),
-                        summary = stringResource(R.string.system_framework_pkgmgr_disable_verification_agent_summary),
+                    FrameworkCatalog.PKGMGR_DISABLE_VERIFICATION_AGENT.switchItem(
                         checked = state.pkgMgrDisableVerificationAgent,
-                        onCheckedChange = onPkgMgrDisableVerificationAgentChanged,
-                        key = "framework_pkgmgr_disable_verification_agent"
+                        onCheckedChange = onPkgMgrDisableVerificationAgentChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_pkgmgr_bypass_digest_title),
-                        summary = stringResource(R.string.system_framework_pkgmgr_bypass_digest_summary),
+                    FrameworkCatalog.PKGMGR_BYPASS_DIGEST.switchItem(
                         checked = state.pkgMgrBypassDigest,
-                        onCheckedChange = onPkgMgrBypassDigestChanged,
-                        key = "framework_pkgmgr_bypass_digest"
+                        onCheckedChange = onPkgMgrBypassDigestChanged
                     )
                 )
                 if (state.pkgMgrBypassDigest) {
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_framework_pkgmgr_use_previous_signatures_title),
-                            summary = stringResource(R.string.system_framework_pkgmgr_use_previous_signatures_summary),
+                        FrameworkCatalog.PKGMGR_USE_PREVIOUS_SIGNATURES.switchItem(
                             checked = state.pkgMgrUsePreviousSignatures,
-                            onCheckedChange = onPkgMgrUsePreviousSignaturesChanged,
-                            key = "framework_pkgmgr_use_previous_signatures"
+                            onCheckedChange = onPkgMgrUsePreviousSignaturesChanged
                         )
                     )
                 }
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_pkgmgr_bypass_exact_sig_match_title),
-                        summary = stringResource(R.string.system_framework_pkgmgr_bypass_exact_sig_match_summary),
+                    FrameworkCatalog.PKGMGR_BYPASS_EXACT_SIG_MATCH.switchItem(
                         checked = state.pkgMgrBypassExactSigMatch,
-                        onCheckedChange = onPkgMgrBypassExactSigMatchChanged,
-                        key = "framework_pkgmgr_bypass_exact_sig_match"
+                        onCheckedChange = onPkgMgrBypassExactSigMatchChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_pkgmgr_bypass_shared_user_title),
-                        summary = stringResource(R.string.system_framework_pkgmgr_bypass_shared_user_summary),
+                    FrameworkCatalog.PKGMGR_BYPASS_SHARED_USER.switchItem(
                         checked = state.pkgMgrBypassSharedUser,
-                        onCheckedChange = onPkgMgrBypassSharedUserChanged,
-                        key = "framework_pkgmgr_bypass_shared_user"
+                        onCheckedChange = onPkgMgrBypassSharedUserChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_pkgmgr_allow_hidden_apis_title),
-                        summary = stringResource(R.string.system_framework_pkgmgr_allow_hidden_apis_summary),
+                    FrameworkCatalog.PKGMGR_ALLOW_HIDDEN_APIS.switchItem(
                         checked = state.pkgMgrAllowHiddenApisSystemApps,
-                        onCheckedChange = onPkgMgrAllowHiddenApisSystemAppsChanged,
-                        key = "framework_pkgmgr_allow_hidden_apis"
+                        onCheckedChange = onPkgMgrAllowHiddenApisSystemAppsChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_pkgmgr_bypass_arsc_title),
-                        summary = stringResource(R.string.system_framework_pkgmgr_bypass_arsc_summary),
+                    FrameworkCatalog.PKGMGR_BYPASS_ARSC.switchItem(
                         checked = state.pkgMgrBypassArscRestriction,
-                        onCheckedChange = onPkgMgrBypassArscRestrictionChanged,
-                        key = "framework_pkgmgr_bypass_arsc"
+                        onCheckedChange = onPkgMgrBypassArscRestrictionChanged
                     )
                 )
             }
@@ -616,41 +727,31 @@ private fun frameworkSettingsSections(
             title = stringResource(R.string.system_framework_misc_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_disable_volume_warn_title),
+                    FrameworkCatalog.DISABLE_VOLUME_WARN.switchItem(
                         checked = state.disableSafeVolumeWarn,
-                        onCheckedChange = onDisableVolumeWarnChanged,
-                        key = "framework_disable_volume_warn"
+                        onCheckedChange = onDisableVolumeWarnChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_disable_alert_window_notification_title),
+                    FrameworkCatalog.DISABLE_ALERT_WINDOW_NOTIFICATION.switchItem(
                         checked = state.disableAlertWindowNotification,
-                        onCheckedChange = onDisableAlertWindowNotificationChanged,
-                        key = "framework_disable_alert_window_notification"
+                        onCheckedChange = onDisableAlertWindowNotificationChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_volume_key_nonlinear_title),
-                        summary = stringResource(R.string.system_framework_volume_key_nonlinear_summary),
+                    FrameworkCatalog.VOLUME_KEY_NONLINEAR.switchItem(
                         checked = state.volumeKeyNonlinear,
-                        onCheckedChange = onVolumeKeyNonlinearChanged,
-                        key = "framework_volume_key_nonlinear"
+                        onCheckedChange = onVolumeKeyNonlinearChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_fine_volume_steps_title),
-                        summary = stringResource(R.string.system_framework_fine_volume_steps_summary),
+                    FrameworkCatalog.FINE_VOLUME_STEPS.switchItem(
                         checked = state.fineVolumeSteps,
-                        onCheckedChange = onFineVolumeStepsChanged,
-                        key = "framework_fine_volume_steps"
+                        onCheckedChange = onFineVolumeStepsChanged
                     )
                 )
                 add(
-                    SettingItem.Custom(
+                    FrameworkCatalog.AI_INPUT_EXPAND.customItem(
                         content = {
                             AiInputSettingsContent(
                                 state = state,
@@ -658,29 +759,23 @@ private fun frameworkSettingsSections(
                                 onAiInputSignsChanged = onAiInputSignsChanged,
                                 onShowAiInputInfo = onShowAiInputInfo
                             )
-                        },
-                        key = "framework_ai_input_expand"
+                        }
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_half_width_punct_title),
-                        summary = stringResource(R.string.system_framework_half_width_punct_summary),
+                    FrameworkCatalog.HALF_WIDTH_PUNCT.switchItem(
                         checked = state.halfWidthPunct,
                         onCheckedChange = onHalfWidthPunctChanged,
-                        minSdkVersion = Build.VERSION_CODES.TIRAMISU,
-                        key = "framework_half_width_punct"
+                        minSdkVersion = Build.VERSION_CODES.TIRAMISU
                     )
                 )
                 if (state.halfWidthPunct) {
                     add(
-                        SettingItem.TextInput(
+                        FrameworkCatalog.HALF_WIDTH_PUNCT_SIGNS.textInputItem(
                             label = stringResource(R.string.system_framework_half_width_punct_hint),
-                            summary = stringResource(R.string.system_framework_half_width_punct_supporting),
                             value = state.halfWidthPunctSigns,
                             onValueChange = onHalfWidthPunctSignsChanged,
-                            minSdkVersion = Build.VERSION_CODES.TIRAMISU,
-                            key = "framework_half_width_punct_signs"
+                            minSdkVersion = Build.VERSION_CODES.TIRAMISU
                         )
                     )
                 }
@@ -690,17 +785,14 @@ private fun frameworkSettingsSections(
             title = stringResource(R.string.system_framework_pen_haptic_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_framework_pen_haptic_redirect_title),
-                        summary = stringResource(R.string.system_framework_pen_haptic_redirect_summary),
+                    FrameworkCatalog.PEN_HAPTIC_REDIRECT.switchItem(
                         checked = state.penHapticRedirect,
-                        onCheckedChange = onPenHapticRedirectChanged,
-                        key = "framework_pen_haptic_redirect"
+                        onCheckedChange = onPenHapticRedirectChanged
                     )
                 )
                 if (state.penHapticRedirect) {
                     add(
-                        SettingItem.Custom(
+                        FrameworkCatalog.PEN_HAPTIC_REDIRECT_RULES.customItem(
                             content = {
                                 PenHapticRedirectEditor(
                                     rules = state.penHapticRedirectRules,
@@ -708,8 +800,7 @@ private fun frameworkSettingsSections(
                                     onUpdateRule = onPenHapticRuleUpdated,
                                     onRemoveRule = onPenHapticRuleRemoved
                                 )
-                            },
-                            key = "framework_pen_haptic_redirect_rules"
+                            }
                         )
                     )
                 }

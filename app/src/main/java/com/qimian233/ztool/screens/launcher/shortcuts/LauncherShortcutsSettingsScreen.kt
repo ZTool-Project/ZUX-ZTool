@@ -42,6 +42,43 @@ import com.qimian233.ztool.viewmodel.LauncherShortcutsSettingsViewModel
 import kotlin.math.roundToInt
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object LauncherShortcutsCatalog : ScreenCatalog(
+    route = HiddenRoute.LAUNCHER_SHORTCUTS,
+    groupTitleRes = R.string.launcher_app_name,
+    requiresPackage = ScopeKeys.LAUNCHER.packageName
+) {
+    val SHARE_APP_SHORTCUT = prefRow(
+        pref = PreferenceKeys.LAUNCHER_SHARE_APP_SHORTCUT,
+        titleRes = R.string.launcher_share_app_shortcut_title
+    )
+    val SHARE_APP_RENAME = prefRow(
+        pref = PreferenceKeys.LAUNCHER_SHARE_APP_RENAME,
+        titleRes = R.string.launcher_share_app_rename_title,
+        parent = SHARE_APP_SHORTCUT
+    )
+    val SHARE_APP_APKS = prefRow(
+        pref = PreferenceKeys.LAUNCHER_SHARE_APP_APKS,
+        titleRes = R.string.launcher_share_app_apks_title,
+        parent = SHARE_APP_SHORTCUT
+    )
+    val POPUP_SHORTCUT_COLUMNS = prefRow(
+        pref = PreferenceKeys.LAUNCHER_POPUP_SHORTCUT_COLUMNS,
+        titleRes = R.string.launcher_popup_shortcut_columns_title,
+        summaryRes = R.string.launcher_popup_shortcut_columns_summary
+    )
+    val POPUP_SHORTCUT_COLUMNS_COUNT = prefRow(
+        pref = PreferenceKeys.LAUNCHER_POPUP_SHORTCUT_COLUMNS_COUNT,
+        titleRes = R.string.launcher_popup_shortcut_columns_count_title,
+        parent = POPUP_SHORTCUT_COLUMNS
+    )
+}
 
 @Composable
 fun LauncherShortcutsSettingsRoute(
@@ -191,52 +228,41 @@ private fun launcherShortcutsSettingsSections(
 ): List<SettingSection> {
     val items = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_share_app_shortcut_title),
+            LauncherShortcutsCatalog.SHARE_APP_SHORTCUT.switchItem(
                 checked = state.shareAppShortcut,
-                onCheckedChange = onShareAppShortcutChanged,
-                key = "launcher_share_app_shortcut"
+                onCheckedChange = onShareAppShortcutChanged
             )
         )
         if (state.shareAppShortcut) {
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_share_app_rename_title),
+                LauncherShortcutsCatalog.SHARE_APP_RENAME.switchItem(
                     checked = state.shareAppRename,
-                    onCheckedChange = onShareAppRenameChanged,
-                    key = "launcher_share_app_rename"
+                    onCheckedChange = onShareAppRenameChanged
                 )
             )
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_share_app_apks_title),
+                LauncherShortcutsCatalog.SHARE_APP_APKS.switchItem(
                     checked = state.shareAppApks,
-                    onCheckedChange = onShareAppApksChanged,
-                    key = "launcher_share_app_apks"
+                    onCheckedChange = onShareAppApksChanged
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_popup_shortcut_columns_title),
-                summary = stringResource(R.string.launcher_popup_shortcut_columns_summary),
+            LauncherShortcutsCatalog.POPUP_SHORTCUT_COLUMNS.switchItem(
                 checked = state.popupShortcutColumns,
-                onCheckedChange = onPopupShortcutColumnsChanged,
-                key = "launcher_popup_shortcut_columns"
+                onCheckedChange = onPopupShortcutColumnsChanged
             )
         )
         if (state.popupShortcutColumns) {
             add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.launcher_popup_shortcut_columns_count_title),
+                LauncherShortcutsCatalog.POPUP_SHORTCUT_COLUMNS_COUNT.sliderItem(
                     value = state.popupShortcutColumnsCount.toFloat(),
                     valueText = state.popupShortcutColumnsCount.toString(),
                     valueRange = LauncherShortcutsSettingsRepository.POPUP_SHORTCUT_COLUMNS_MIN.toFloat()..
                         LauncherShortcutsSettingsRepository.POPUP_SHORTCUT_COLUMNS_MAX.toFloat(),
                     steps = LauncherShortcutsSettingsRepository.POPUP_SHORTCUT_COLUMNS_MAX -
                         LauncherShortcutsSettingsRepository.POPUP_SHORTCUT_COLUMNS_MIN - 1,
-                    onValueChange = { onPopupShortcutColumnsCountChanged(it.roundToInt()) },
-                    key = "launcher_popup_shortcut_columns_count"
+                    onValueChange = { onPopupShortcutColumnsCountChanged(it.roundToInt()) }
                 )
             )
         }

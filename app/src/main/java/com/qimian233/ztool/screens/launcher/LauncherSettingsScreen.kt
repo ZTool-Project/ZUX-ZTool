@@ -43,6 +43,44 @@ import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.viewmodel.LauncherSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.search.ScreenCatalog
+
+/** Searchable setting rows for this screen. */
+internal object LauncherHubCatalog : ScreenCatalog(
+    route = FeatureDestination.Launcher.route,
+    groupTitleRes = R.string.launcher_app_name,
+    requiresPackage = ScopeKeys.LAUNCHER.packageName
+) {
+    val HUB_GRID = row(
+        id = "launcher_hub_grid",
+        titleRes = R.string.launcher_grid_title
+    )
+    val HUB_ICON = row(
+        id = "launcher_hub_icon",
+        titleRes = R.string.launcher_icon_title
+    )
+    val HUB_BIG_FOLDER = row(
+        id = "launcher_hub_big_folder",
+        titleRes = R.string.launcher_big_folder_title
+    )
+    val HUB_DOCK = row(
+        id = "launcher_hub_dock",
+        titleRes = R.string.launcher_dock_title
+    )
+    val HUB_RECENTS = row(
+        id = "launcher_hub_recents",
+        titleRes = R.string.launcher_recents_title
+    )
+    val HUB_SHORTCUTS = row(
+        id = "launcher_hub_shortcuts",
+        titleRes = R.string.launcher_shortcuts_title
+    )
+    val HUB_MISC = row(
+        id = "launcher_hub_misc",
+        titleRes = R.string.launcher_misc_title
+    )
+}
 
 @Composable
 fun LauncherSettingsRoute(
@@ -201,37 +239,37 @@ private fun launcherSettingsSections(
                 launcherNavigationItem(
                     title = stringResource(R.string.launcher_grid_title),
                     onClick = onOpenGrid,
-                    key = "launcher_hub_grid"
+                    key = LauncherHubCatalog.HUB_GRID.id
                 ),
                 launcherNavigationItem(
                     title = stringResource(R.string.launcher_icon_title),
                     onClick = onOpenIcon,
-                    key = "launcher_hub_icon"
+                    key = LauncherHubCatalog.HUB_ICON.id
                 ),
                 launcherNavigationItem(
                     title = stringResource(R.string.launcher_big_folder_title),
                     onClick = onOpenBigFolder,
-                    key = "launcher_hub_big_folder"
+                    key = LauncherHubCatalog.HUB_BIG_FOLDER.id
                 ),
                 launcherNavigationItem(
                     title = stringResource(R.string.launcher_dock_title),
                     onClick = onOpenDock,
-                    key = "launcher_hub_dock"
+                    key = LauncherHubCatalog.HUB_DOCK.id
                 ),
                 launcherNavigationItem(
                     title = stringResource(R.string.launcher_recents_title),
                     onClick = onOpenRecents,
-                    key = "launcher_hub_recents"
+                    key = LauncherHubCatalog.HUB_RECENTS.id
                 ),
                 launcherNavigationItem(
                     title = stringResource(R.string.launcher_shortcuts_title),
                     onClick = onOpenShortcuts,
-                    key = "launcher_hub_shortcuts"
+                    key = LauncherHubCatalog.HUB_SHORTCUTS.id
                 ),
                 launcherNavigationItem(
                     title = stringResource(R.string.launcher_misc_title),
                     onClick = onOpenMisc,
-                    key = "launcher_hub_misc"
+                    key = LauncherHubCatalog.HUB_MISC.id
                 ),
             )
         )

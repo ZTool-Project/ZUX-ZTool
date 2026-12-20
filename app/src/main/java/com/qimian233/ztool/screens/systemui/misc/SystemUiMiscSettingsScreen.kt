@@ -44,6 +44,77 @@ import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsUiState
 import com.qimian233.ztool.viewmodel.SystemUiMiscSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object SystemUiMiscCatalog : ScreenCatalog(
+    route = HiddenRoute.SYSTEM_UI_MISC,
+    groupTitleRes = R.string.system_ui_app_name,
+    groupSuffixRes = R.string.system_ui_common_misc,
+    requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+) {
+    val DISABLE_GUEST_USER = prefRow(
+        pref = PreferenceKeys.GUEST_MODE_CONTROLLER,
+        titleRes = R.string.system_ui_misc_disable_guest_user_enable_title,
+        summaryRes = R.string.system_ui_misc_disable_guest_user_enable_summary
+    )
+    val BYPASS_FACE_AUTH_TIMEOUT = prefRow(
+        pref = PreferenceKeys.BYPASS_FACE_AUTH_TIMEOUT,
+        titleRes = R.string.system_ui_misc_bypass_face_auth_timeout_title,
+        summaryRes = R.string.system_ui_misc_bypass_face_auth_timeout_summary
+    )
+    val AOSP_SCROLL_CAPTURE = prefRow(
+        pref = PreferenceKeys.FORCE_LONG_SCREENSHOT_AOSP,
+        titleRes = R.string.system_ui_misc_aosp_scroll_capture_title,
+        summaryRes = R.string.system_ui_misc_aosp_scroll_capture_summary
+    )
+    val SHADE_REBOUND_FIX = prefRow(
+        pref = PreferenceKeys.SHADE_REBOUND_FIX,
+        titleRes = R.string.system_ui_misc_shade_rebound_fix_title,
+        summaryRes = R.string.system_ui_misc_shade_rebound_fix_summary
+    )
+    val SCREENSHOT_REMOVE_MIN_CROP_SIZE = prefRow(
+        pref = PreferenceKeys.SCREENSHOT_REMOVE_MIN_CROP_SIZE,
+        titleRes = R.string.system_ui_misc_screenshot_remove_min_crop_size_title,
+        keywords = listOf("截图", "截屏", "裁切", "裁剪", "最小", "尺寸", "screenshot", "crop", "min", "size")
+    )
+    val AOSP_SCREEN_RECORD = prefRow(
+        pref = PreferenceKeys.AOSP_SCREEN_RECORD,
+        titleRes = R.string.system_ui_misc_aosp_screen_record_title,
+        keywords = listOf("录屏", "屏幕录制", "AOSP", "screen", "record", "recording")
+    )
+    val ZUI_SCREEN_RECORD_LIVE_CHIP = prefRow(
+        pref = PreferenceKeys.ZUI_SCREEN_RECORD_LIVE_CHIP,
+        titleRes = R.string.system_ui_misc_zui_screen_record_live_chip_title,
+        keywords = listOf("录屏", "屏幕录制", "实况", "实况通知", "胶囊", "ZUXOS", "ZUI", "screen", "record", "recording", "live", "chip")
+    )
+    val ZUI_SCREEN_RECORD_ENHANCE = prefRow(
+        pref = PreferenceKeys.ZUI_SCREEN_RECORD_ENHANCE,
+        titleRes = R.string.system_ui_misc_zui_screen_record_enhance_title,
+        summaryRes = R.string.system_ui_misc_zui_screen_record_enhance_summary,
+        keywords = listOf("录屏", "屏幕录制", "分辨率", "屏幕分辨率", "原生", "帧率", "码率", "FPS", "Mbps", "ZUXOS", "screen", "record", "resolution", "fps", "bitrate")
+    )
+    val AOSP_POWER_MENU = prefRow(
+        pref = PreferenceKeys.AOSP_POWER_MENU,
+        titleRes = R.string.system_ui_misc_aosp_power_menu_title,
+        keywords = listOf("关机", "重启", "电源", "菜单", "原生", "Material", "AOSP", "power", "menu", "shutdown", "reboot")
+    )
+    val AOSP_POWER_MENU_COMPLETE_ACTIONS = prefRow(
+        pref = PreferenceKeys.AOSP_POWER_MENU_COMPLETE_ACTIONS,
+        titleRes = R.string.system_ui_misc_aosp_power_menu_complete_actions_title,
+        summaryRes = R.string.system_ui_misc_aosp_power_menu_complete_actions_summary,
+        parent = AOSP_POWER_MENU,
+        keywords = listOf("关机", "电源", "菜单", "紧急通话", "紧急呼叫", "锁定", "锁定设备", "emergency", "lockdown", "power", "menu")
+    )
+    val ZUI_PHONE_POWER_MENU = prefRow(
+        pref = PreferenceKeys.ZUI_PHONE_POWER_MENU,
+        titleRes = R.string.system_ui_misc_zui_phone_power_menu_title,
+        keywords = listOf("关机", "重启", "电源", "界面", "菜单", "滑动", "手机", "ZUI", "power", "menu", "shutdown", "reboot", "swipe")
+    )
+}
 
 @Composable
 fun SystemUiMiscSettingsRoute(
@@ -226,39 +297,28 @@ private fun systemUiMiscSettingsSections(
             title = stringResource(R.string.system_ui_common_misc),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_disable_guest_user_enable_title),
-                        summary = stringResource(R.string.system_ui_misc_disable_guest_user_enable_summary),
+                    SystemUiMiscCatalog.DISABLE_GUEST_USER.switchItem(
                         checked = state.guestModeController,
-                        onCheckedChange = onGuestModeChanged,
-                        key = "system_ui_misc_disable_guest_user"
+                        onCheckedChange = onGuestModeChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_bypass_face_auth_timeout_title),
-                        summary = stringResource(R.string.system_ui_misc_bypass_face_auth_timeout_summary),
+                    SystemUiMiscCatalog.BYPASS_FACE_AUTH_TIMEOUT.switchItem(
                         checked = state.bypassFaceAuthTimeout,
                         onCheckedChange = onBypassFaceAuthTimeoutChanged,
                         maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
-                        unsupportedHint = stringResource(R.string.system_ui_misc_bypass_face_auth_timeout_unsupported_hint),
-                        key = "system_ui_misc_bypass_face_auth_timeout"
+                        unsupportedHint = stringResource(R.string.system_ui_misc_bypass_face_auth_timeout_unsupported_hint)
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_aosp_scroll_capture_title),
-                        summary = stringResource(R.string.system_ui_misc_aosp_scroll_capture_summary),
+                    SystemUiMiscCatalog.AOSP_SCROLL_CAPTURE.switchItem(
                         checked = state.aospScrollCapture,
                         onCheckedChange = onAospScrollCaptureChanged,
-                        maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
-                        key = "system_ui_misc_aosp_scroll_capture"
+                        maxSdkVersion = Build.VERSION_CODES.BAKLAVA
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_shade_rebound_fix_title),
-                        summary = stringResource(R.string.system_ui_misc_shade_rebound_fix_summary),
+                    SystemUiMiscCatalog.SHADE_REBOUND_FIX.switchItem(
                         checked = state.shadeReboundFix,
                         onCheckedChange = onShadeReboundFixChanged,
                         minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM,
@@ -267,68 +327,51 @@ private fun systemUiMiscSettingsSections(
                             stringResource(R.string.system_ui_misc_shade_rebound_fix_fixed_summary)
                         } else {
                             null
-                        },
-                        key = "system_ui_misc_shade_rebound_fix"
+                        }
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_screenshot_remove_min_crop_size_title),
+                    SystemUiMiscCatalog.SCREENSHOT_REMOVE_MIN_CROP_SIZE.switchItem(
                         checked = state.screenshotRemoveMinCropSize,
-                        onCheckedChange = onScreenshotRemoveMinCropSizeChanged,
-                        key = "system_ui_misc_screenshot_remove_min_crop_size"
+                        onCheckedChange = onScreenshotRemoveMinCropSizeChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_aosp_screen_record_title),
+                    SystemUiMiscCatalog.AOSP_SCREEN_RECORD.switchItem(
                         checked = state.aospScreenRecord,
-                        onCheckedChange = onAospScreenRecordChanged,
-                        key = "system_ui_misc_aosp_screen_record"
+                        onCheckedChange = onAospScreenRecordChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_zui_screen_record_live_chip_title),
+                    SystemUiMiscCatalog.ZUI_SCREEN_RECORD_LIVE_CHIP.switchItem(
                         checked = state.zuiScreenRecordLiveChip,
-                        onCheckedChange = onZuiScreenRecordLiveChipChanged,
-                        key = "system_ui_misc_zui_screen_record_live_chip"
+                        onCheckedChange = onZuiScreenRecordLiveChipChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_zui_screen_record_enhance_title),
-                        summary = stringResource(R.string.system_ui_misc_zui_screen_record_enhance_summary),
+                    SystemUiMiscCatalog.ZUI_SCREEN_RECORD_ENHANCE.switchItem(
                         checked = state.zuiScreenRecordEnhance,
-                        onCheckedChange = onZuiScreenRecordEnhanceChanged,
-                        key = "system_ui_misc_zui_screen_record_enhance"
+                        onCheckedChange = onZuiScreenRecordEnhanceChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_aosp_power_menu_title),
+                    SystemUiMiscCatalog.AOSP_POWER_MENU.switchItem(
                         checked = state.aospPowerMenu,
-                        onCheckedChange = onAospPowerMenuChanged,
-                        key = "system_ui_misc_aosp_power_menu"
+                        onCheckedChange = onAospPowerMenuChanged
                     )
                 )
                 if (state.aospPowerMenu) {
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_misc_aosp_power_menu_complete_actions_title),
-                            summary = stringResource(R.string.system_ui_misc_aosp_power_menu_complete_actions_summary),
+                        SystemUiMiscCatalog.AOSP_POWER_MENU_COMPLETE_ACTIONS.switchItem(
                             checked = state.aospPowerMenuCompleteActions,
-                            onCheckedChange = onAospPowerMenuCompleteActionsChanged,
-                            key = "system_ui_misc_aosp_power_menu_complete_actions"
+                            onCheckedChange = onAospPowerMenuCompleteActionsChanged
                         )
                     )
                 }
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_zui_phone_power_menu_title),
+                    SystemUiMiscCatalog.ZUI_PHONE_POWER_MENU.switchItem(
                         checked = state.zuiPhonePowerMenu,
-                        onCheckedChange = onZuiPhonePowerMenuChanged,
-                        key = "system_ui_misc_zui_phone_power_menu"
+                        onCheckedChange = onZuiPhonePowerMenuChanged
                     )
                 )
             }

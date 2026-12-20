@@ -89,6 +89,73 @@ import com.qimian233.ztool.ui.theme.appLogoRes
 import com.qimian233.ztool.viewmodel.HomeViewModel
 import com.qimian233.ztool.viewmodel.UpdateInfo
 import com.qimian233.ztool.viewmodel.rememberSettingsViewModel
+import com.qimian233.ztool.search.ScreenCatalog
+
+/** Searchable setting rows for this screen. */
+internal object SettingsAboutCatalog : ScreenCatalog(
+    route = SettingsAboutRouteName,
+    groupTitleRes = R.string.page_settings_about_ztool_title
+) {
+    val DEV_QIMIAN233 = row(
+        id = "about_dev_qimian233",
+        titleRes = R.string.about_dev_qimian233,
+        summaryRes = R.string.page_settings_about_qimian233_summary
+    )
+    val DEV_WASD_DESTROY = row(
+        id = "about_dev_wasd_destroy",
+        titleRes = R.string.about_dev_wasd_destroy,
+        summaryRes = R.string.page_settings_about_wasd_destroy_summary
+    )
+    val DEV_LINGJI2233 = row(
+        id = "about_dev_lingji2233",
+        titleRes = R.string.about_dev_lingji2233,
+        summaryRes = R.string.page_settings_about_lingji2233_summary
+    )
+    val DEV_UUUDDDDL = row(
+        id = "about_dev_uuuddddl",
+        titleRes = R.string.about_dev_uuuddddl,
+        summaryRes = R.string.page_settings_about_uuuddddl_summary
+    )
+    val ACKNOWLEDGEMENTS = row(
+        id = "about_acknowledgements",
+        titleRes = R.string.page_settings_about_acknowledgements_title,
+        summaryRes = R.string.page_settings_about_acknowledgements_entry_summary
+    )
+    val VIEW_SOURCE = row(
+        id = "about_view_source",
+        titleRes = R.string.page_settings_about_view_source_title
+    )
+    val VIEW_ISSUES = row(
+        id = "about_view_issues",
+        titleRes = R.string.page_settings_about_view_issues_title,
+        summaryRes = R.string.page_settings_about_view_issues_summary
+    )
+    val USER_AGREEMENT = row(
+        id = "about_user_agreement",
+        titleRes = R.string.page_settings_about_user_agreement_title,
+        summaryRes = R.string.page_settings_about_user_agreement_summary
+    )
+    val PRIVACY_POLICY = row(
+        id = "about_privacy_policy",
+        titleRes = R.string.page_settings_about_privacy_policy_title,
+        summaryRes = R.string.page_settings_about_privacy_policy_summary
+    )
+    val PRERELEASE_UPDATE = row(
+        id = "about_prerelease_update",
+        titleRes = R.string.page_settings_about_prerelease_update_title,
+        summaryRes = R.string.page_settings_about_prerelease_update_summary
+    )
+    val CHECK_UPDATE = row(
+        id = "about_check_update",
+        titleRes = R.string.page_settings_about_app_update_title,
+        summaryRes = R.string.page_settings_about_app_update_placeholder_summary
+    )
+    val CHANGELOG = row(
+        id = "about_changelog",
+        titleRes = R.string.page_settings_about_changelog_title,
+        summaryRes = R.string.page_settings_about_changelog_summary
+    )
+}
 
 @Composable
 fun SettingsAboutRoute(
@@ -279,7 +346,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_view_source_title),
                         summary = null,
                         onClick = onOpenGithub,
-                        highlightKey = "about_view_source",
+                        highlightKey = SettingsAboutCatalog.VIEW_SOURCE.id,
                         modifier = getModifier(0),
                         icon = ZToolIcons.Code
                     )
@@ -287,7 +354,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_view_issues_title),
                         summary = stringResource(R.string.page_settings_about_view_issues_summary),
                         onClick = onOpenGithubIssues,
-                        highlightKey = "about_view_issues",
+                        highlightKey = SettingsAboutCatalog.VIEW_ISSUES.id,
                         modifier = getModifier(1),
                         icon = ZToolIcons.BugReport
                     )
@@ -307,7 +374,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_acknowledgements_title),
                         summary = stringResource(R.string.page_settings_about_acknowledgements_entry_summary),
                         onClick = onOpenAcknowledgements,
-                        highlightKey = "about_acknowledgements",
+                        highlightKey = SettingsAboutCatalog.ACKNOWLEDGEMENTS.id,
                         modifier = getModifier(3),
                         icon = ZToolIcons.Favorite
                     )
@@ -315,7 +382,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_user_agreement_title),
                         summary = stringResource(R.string.page_settings_about_user_agreement_summary),
                         onClick = { showAgreementDialog = true },
-                        highlightKey = "about_user_agreement",
+                        highlightKey = SettingsAboutCatalog.USER_AGREEMENT.id,
                         modifier = getModifier(4),
                         icon = ZToolIcons.Article
                     )
@@ -323,7 +390,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_privacy_policy_title),
                         summary = stringResource(R.string.page_settings_about_privacy_policy_summary),
                         onClick = { showPrivacyPolicyDialog = true },
-                        highlightKey = "about_privacy_policy",
+                        highlightKey = SettingsAboutCatalog.PRIVACY_POLICY.id,
                         modifier = getModifier(5),
                         icon = ZToolIcons.Security
                     )
@@ -335,7 +402,7 @@ private fun SettingsAboutScreen(
                         summary = stringResource(R.string.page_settings_about_prerelease_update_summary),
                         checked = isPrereleaseUpdateEnabled,
                         onCheckedChange = onTogglePrereleaseUpdate,
-                        highlightKey = "about_prerelease_update",
+                        highlightKey = SettingsAboutCatalog.PRERELEASE_UPDATE.id,
                         modifier = getModifier(0),
                         icon = ZToolIcons.Science
                     )
@@ -343,7 +410,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_app_update_title),
                         summary = updateSummary,
                         onClick = updateRowClick,
-                        highlightKey = "about_check_update",
+                        highlightKey = SettingsAboutCatalog.CHECK_UPDATE.id,
                         modifier = getModifier(1),
                         icon = ZToolIcons.SystemUpdate,
                         showTrailingArrow = true
@@ -352,7 +419,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_changelog_title),
                         summary = stringResource(R.string.page_settings_about_changelog_summary),
                         onClick = onOpenChangelog,
-                        highlightKey = "about_changelog",
+                        highlightKey = SettingsAboutCatalog.CHANGELOG.id,
                         modifier = getModifier(2),
                         icon = ZToolIcons.History
                     )

@@ -42,6 +42,84 @@ import com.qimian233.ztool.ui.theme.MaterialPalette
 import com.qimian233.ztool.ui.theme.ProvideZToolUiScale
 import com.qimian233.ztool.ui.theme.ThemeMode
 import com.qimian233.ztool.ui.theme.ZToolThemeSettings
+import com.qimian233.ztool.data.keys.ThemePreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.dropdownItem
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object ThemeSettingsCatalog : ScreenCatalog(
+    route = HiddenRoute.SETTINGS_THEME,
+    groupTitleRes = R.string.page_settings_app_ui_theme_settings
+) {
+    val FRONTEND_STYLE = prefRow(
+        pref = ThemePreferenceKeys.FRONTEND_STYLE,
+        titleRes = R.string.page_settings_frontend_style_title
+    )
+    val THEME_MODE = prefRow(
+        pref = ThemePreferenceKeys.THEME_MODE,
+        titleRes = R.string.page_settings_theme_mode_title
+    )
+    val MATERIAL_COLOR_SPEC = prefRow(
+        pref = ThemePreferenceKeys.MATERIAL_COLOR_SPEC,
+        titleRes = R.string.page_settings_material_color_spec_title
+    )
+    val MATERIAL_PALETTE_MODE = prefRow(
+        pref = ThemePreferenceKeys.MATERIAL_PALETTE,
+        titleRes = R.string.page_settings_material_palette_mode_title
+    )
+    val UI_SCALE = prefRow(
+        pref = ThemePreferenceKeys.UI_SCALE_PERCENT,
+        titleRes = R.string.page_settings_ui_scale_title,
+        summaryRes = R.string.page_settings_ui_scale_summary
+    )
+    val USE_ALTERNATIVE_ICON = prefRow(
+        pref = ThemePreferenceKeys.USE_ALTERNATIVE_ICON,
+        titleRes = R.string.page_settings_use_alternative_icon_title
+    )
+    val PREDICTIVE_BACK_GESTURE = prefRow(
+        pref = ThemePreferenceKeys.PREDICTIVE_BACK_GESTURE_ENABLED,
+        titleRes = R.string.page_settings_predictive_back_gesture_title,
+        summaryRes = R.string.page_settings_predictive_back_gesture_summary
+    )
+    val AMOLED_BLACK = prefRow(
+        pref = ThemePreferenceKeys.AMOLED_BLACK_ENABLED,
+        titleRes = R.string.page_settings_amoled_black_title,
+        summaryRes = R.string.page_settings_amoled_black_summary,
+        conditionNoteRes = R.string.search_condition_m3_expressive_only
+    )
+    val DYNAMIC_COLOR = prefRow(
+        pref = ThemePreferenceKeys.DYNAMIC_COLOR_ENABLED,
+        titleRes = R.string.page_settings_dynamic_color_title,
+        summaryRes = R.string.page_settings_dynamic_color_summary
+    )
+    val MANUAL_COLOR = prefRow(
+        pref = ThemePreferenceKeys.MANUAL_COLOR_ENABLED,
+        titleRes = R.string.page_settings_manual_color_title,
+        summaryRes = R.string.page_settings_manual_color_summary
+    )
+    val MANUAL_SEED_COLOR = prefRow(
+        pref = ThemePreferenceKeys.MANUAL_SEED_COLOR,
+        titleRes = R.string.page_settings_manual_seed_color_title,
+        summaryRes = R.string.page_settings_manual_seed_color_summary,
+        parent = MANUAL_COLOR
+    )
+    val ENABLE_FLOATING_BOTTOM_BAR = prefRow(
+        pref = ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR,
+        titleRes = R.string.page_settings_enable_floating_bottom_bar_title,
+        summaryRes = R.string.page_settings_enable_floating_bottom_bar_summary,
+        conditionNoteRes = R.string.search_condition_miuix_only
+    )
+    val FLOATING_BOTTOM_BAR_BLUR = prefRow(
+        pref = ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR_BLUR,
+        titleRes = R.string.page_settings_enable_floating_bottom_bar_blur_title,
+        summaryRes = R.string.page_settings_enable_floating_bottom_bar_blur_summary,
+        parent = ENABLE_FLOATING_BOTTOM_BAR
+    )
+}
 
 /**
  * Appearance previews followed by every theme setting row. The host owns the page
@@ -258,9 +336,7 @@ fun themeSettingsSections(
             title = sectionTitle,
             items = buildList {
                 add(
-                    SettingItem.Dropdown(
-                        key = "theme_frontend_style",
-                        label = stringResource(R.string.page_settings_frontend_style_title),
+                    ThemeSettingsCatalog.FRONTEND_STYLE.dropdownItem(
                         value = frontendStyleOptions
                             .firstOrNull { it.value == settings.frontendStyle }
                             ?.label
@@ -272,9 +348,7 @@ fun themeSettingsSections(
                     )
                 )
                 add(
-                    SettingItem.Dropdown(
-                        key = "theme_theme_mode",
-                        label = stringResource(R.string.page_settings_theme_mode_title),
+                    ThemeSettingsCatalog.THEME_MODE.dropdownItem(
                         value = themeModeOptions.first { it.value == settings.themeMode }.label,
                         options = themeModeOptions,
                         optionLabel = { it.label },
@@ -283,9 +357,7 @@ fun themeSettingsSections(
                     )
                 )
                 add(
-                    SettingItem.Dropdown(
-                        key = "theme_material_color_spec",
-                        label = stringResource(R.string.page_settings_material_color_spec_title),
+                    ThemeSettingsCatalog.MATERIAL_COLOR_SPEC.dropdownItem(
                         value = colorSpecOptions.first { it.value == settings.materialColorSpec }.label,
                         options = colorSpecOptions,
                         optionLabel = { it.label },
@@ -294,9 +366,7 @@ fun themeSettingsSections(
                     )
                 )
                 add(
-                    SettingItem.Dropdown(
-                        key = "theme_material_palette_mode",
-                        label = stringResource(R.string.page_settings_material_palette_mode_title),
+                    ThemeSettingsCatalog.MATERIAL_PALETTE_MODE.dropdownItem(
                         value = selectedPaletteLabel,
                         options = paletteOptions,
                         optionLabel = { it.label },
@@ -305,10 +375,7 @@ fun themeSettingsSections(
                     )
                 )
                 add(
-                    SettingItem.Slider(
-                        key = "theme_ui_scale",
-                        title = stringResource(R.string.page_settings_ui_scale_title),
-                        summary = stringResource(R.string.page_settings_ui_scale_summary),
+                    ThemeSettingsCatalog.UI_SCALE.sliderItem(
                         value = pendingUiScalePercent.toFloat(),
                         valueText = "$pendingUiScalePercent%",
                         valueRange = ZToolThemeSettings.MIN_UI_SCALE_PERCENT.toFloat()..
@@ -326,19 +393,14 @@ fun themeSettingsSections(
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        key = "theme_use_alternative_icon",
-                        title = stringResource(R.string.page_settings_use_alternative_icon_title),
+                    ThemeSettingsCatalog.USE_ALTERNATIVE_ICON.switchItem(
                         checked = settings.useAlternativeIcon,
                         onCheckedChange = onUseAlternativeIconChanged,
                         icon = ZToolIcons.Image
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        key = "theme_predictive_back_gesture",
-                        title = stringResource(R.string.page_settings_predictive_back_gesture_title),
-                        summary = stringResource(R.string.page_settings_predictive_back_gesture_summary),
+                    ThemeSettingsCatalog.PREDICTIVE_BACK_GESTURE.switchItem(
                         checked = settings.predictiveBackGestureEnabled,
                         onCheckedChange = onPredictiveBackGestureChanged,
                         icon = ZToolIcons.Swipe
@@ -346,10 +408,7 @@ fun themeSettingsSections(
                 )
                 if (LocalZToolThemeSpec.current.style == FrontendStyle.Material3Expressive) {
                     add(
-                        SettingItem.Switch(
-                            key = "theme_amoled_black",
-                            title = stringResource(R.string.page_settings_amoled_black_title),
-                            summary = stringResource(R.string.page_settings_amoled_black_summary),
+                        ThemeSettingsCatalog.AMOLED_BLACK.switchItem(
                             checked = settings.amoledBlackEnabled,
                             onCheckedChange = onAmoledBlackChanged,
                             icon = ZToolIcons.Contrast
@@ -357,10 +416,7 @@ fun themeSettingsSections(
                     )
                 }
                 add(
-                    SettingItem.Switch(
-                        key = "theme_dynamic_color",
-                        title = stringResource(R.string.page_settings_dynamic_color_title),
-                        summary = stringResource(R.string.page_settings_dynamic_color_summary),
+                    ThemeSettingsCatalog.DYNAMIC_COLOR.switchItem(
                         checked = settings.dynamicColorEnabled,
                         onCheckedChange = onDynamicColorChanged,
                         enabled = !settings.manualColorEnabled,
@@ -368,10 +424,7 @@ fun themeSettingsSections(
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        key = "theme_manual_color",
-                        title = stringResource(R.string.page_settings_manual_color_title),
-                        summary = stringResource(R.string.page_settings_manual_color_summary),
+                    ThemeSettingsCatalog.MANUAL_COLOR.switchItem(
                         checked = settings.manualColorEnabled,
                         onCheckedChange = onManualColorChanged,
                         icon = ZToolIcons.FormatColorFill
@@ -379,8 +432,7 @@ fun themeSettingsSections(
                 )
                 if (settings.manualColorEnabled) {
                     add(
-                        SettingItem.Custom(
-                            key = "theme_manual_seed_color",
+                        ThemeSettingsCatalog.MANUAL_SEED_COLOR.customItem(
                             content = {
                                 ManualSeedColorRow(
                                     color = settings.manualSeedColor,
@@ -397,10 +449,7 @@ fun themeSettingsSections(
                 // Miuix-only: Floating bottom bar switches
                 if (settings.frontendStyle == FrontendStyle.Miuix) {
                     add(
-                        SettingItem.Switch(
-                            key = "theme_enable_floating_bottom_bar",
-                            title = stringResource(R.string.page_settings_enable_floating_bottom_bar_title),
-                            summary = stringResource(R.string.page_settings_enable_floating_bottom_bar_summary),
+                        ThemeSettingsCatalog.ENABLE_FLOATING_BOTTOM_BAR.switchItem(
                             checked = settings.enableFloatingBottomBar,
                             onCheckedChange = onEnableFloatingBottomBarChanged,
                             icon = ZToolIcons.CallToAction
@@ -408,10 +457,7 @@ fun themeSettingsSections(
                     )
                     if (settings.enableFloatingBottomBar) {
                         add(
-                            SettingItem.Switch(
-                                key = "theme_floating_bottom_bar_blur",
-                                title = stringResource(R.string.page_settings_enable_floating_bottom_bar_blur_title),
-                                summary = stringResource(R.string.page_settings_enable_floating_bottom_bar_blur_summary),
+                            ThemeSettingsCatalog.FLOATING_BOTTOM_BAR_BLUR.switchItem(
                                 checked = settings.enableFloatingBottomBarBlur,
                                 onCheckedChange = onEnableFloatingBottomBarBlurChanged,
                                 icon = ZToolIcons.BlurOn

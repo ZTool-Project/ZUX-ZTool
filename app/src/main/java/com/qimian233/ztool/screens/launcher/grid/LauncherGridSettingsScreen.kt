@@ -42,6 +42,59 @@ import com.qimian233.ztool.viewmodel.LauncherGridSettingsUiState
 import com.qimian233.ztool.viewmodel.LauncherGridSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object LauncherGridCatalog : ScreenCatalog(
+    route = HiddenRoute.LAUNCHER_GRID,
+    groupTitleRes = R.string.launcher_app_name,
+    requiresPackage = ScopeKeys.LAUNCHER.packageName
+) {
+    val CUSTOM_GRID = prefRow(
+        pref = PreferenceKeys.CUSTOM_GRID_SIZE,
+        titleRes = R.string.launcher_custom_grid_title,
+        summaryRes = R.string.launcher_custom_grid_summary
+    )
+    val CUSTOM_GRID_ROW = prefRow(
+        pref = PreferenceKeys.CUSTOM_LAUNCHER_ROW,
+        titleRes = R.string.launcher_input_row_number_here,
+        parent = CUSTOM_GRID
+    )
+    val CUSTOM_GRID_COLUMN = prefRow(
+        pref = PreferenceKeys.CUSTOM_LAUNCHER_COLUMN,
+        titleRes = R.string.launcher_input_column_number_here,
+        parent = CUSTOM_GRID
+    )
+    val WIDE_GRID = prefRow(
+        pref = PreferenceKeys.LAUNCHER_WIDE_GRID,
+        titleRes = R.string.launcher_wide_grid_title,
+        summaryRes = R.string.launcher_wide_grid_summary
+    )
+    val WIDE_GRID_SQUARE = prefRow(
+        pref = PreferenceKeys.LAUNCHER_WIDE_GRID_SQUARE,
+        titleRes = R.string.launcher_wide_grid_square_title,
+        summaryRes = R.string.launcher_wide_grid_square_summary,
+        parent = WIDE_GRID
+    )
+    val WIDE_GRID_SIDE_INSET = prefRow(
+        pref = PreferenceKeys.LAUNCHER_WIDE_GRID_SIDE_INSET,
+        titleRes = R.string.launcher_wide_grid_side_inset_title,
+        summaryRes = R.string.launcher_wide_grid_side_inset_summary,
+        parent = WIDE_GRID
+    )
+    val WIDE_GRID_PARITY_PRESET = row(
+        id = "launcher_wide_grid_parity_preset",
+        titleRes = R.string.launcher_wide_grid_parity_preset_title,
+        summaryRes = R.string.launcher_wide_grid_parity_preset_summary,
+        parent = WIDE_GRID
+    )
+}
 
 @Composable
 fun LauncherGridSettingsRoute(
@@ -199,37 +252,32 @@ private fun launcherGridSettingsSections(
 ): List<SettingSection> {
     val customGridItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_custom_grid_title),
-                summary = stringResource(R.string.launcher_custom_grid_summary),
+            LauncherGridCatalog.CUSTOM_GRID.switchItem(
                 checked = state.customGridSize,
-                onCheckedChange = onCustomGridSizeChanged,
-                key = "launcher_custom_grid"
+                onCheckedChange = onCustomGridSizeChanged
             )
         )
         if (state.customGridSize) {
             add(
-                SettingItem.Custom(
+                LauncherGridCatalog.CUSTOM_GRID_ROW.customItem(
                     content = {
                         GridSliderRow(
                             label = stringResource(R.string.launcher_input_row_number_here),
                             value = state.customGridRow,
                             onValueChanged = onCustomGridRowChanged
                         )
-                    },
-                    key = "launcher_custom_grid_row"
+                    }
                 )
             )
             add(
-                SettingItem.Custom(
+                LauncherGridCatalog.CUSTOM_GRID_COLUMN.customItem(
                     content = {
                         GridSliderRow(
                             label = stringResource(R.string.launcher_input_column_number_here),
                             value = state.customGridColumn,
                             onValueChanged = onCustomGridColumnChanged
                         )
-                    },
-                    key = "launcher_custom_grid_column"
+                    }
                 )
             )
         }
@@ -237,28 +285,20 @@ private fun launcherGridSettingsSections(
 
     val wideGridItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_wide_grid_title),
-                summary = stringResource(R.string.launcher_wide_grid_summary),
+            LauncherGridCatalog.WIDE_GRID.switchItem(
                 checked = state.wideGrid,
-                onCheckedChange = onWideGridChanged,
-                key = "launcher_wide_grid"
+                onCheckedChange = onWideGridChanged
             )
         )
         if (state.wideGrid) {
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_wide_grid_square_title),
-                    summary = stringResource(R.string.launcher_wide_grid_square_summary),
+                LauncherGridCatalog.WIDE_GRID_SQUARE.switchItem(
                     checked = state.wideGridSquare,
-                    onCheckedChange = onWideGridSquareChanged,
-                    key = "launcher_wide_grid_square"
+                    onCheckedChange = onWideGridSquareChanged
                 )
             )
             add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.launcher_wide_grid_side_inset_title),
-                    summary = stringResource(R.string.launcher_wide_grid_side_inset_summary),
+                LauncherGridCatalog.WIDE_GRID_SIDE_INSET.sliderItem(
                     value = state.wideGridSideInset.toFloat(),
                     valueText = stringResource(
                         R.string.launcher_wide_grid_side_inset_value,
@@ -269,17 +309,13 @@ private fun launcherGridSettingsSections(
                     steps = LauncherGridSettingsRepository.WIDE_GRID_INSET_MAX -
                         LauncherGridSettingsRepository.WIDE_GRID_INSET_MIN - 1,
                     enabled = !state.wideGridSquare,
-                    onValueChange = { onWideGridSideInsetChanged(it.toInt()) },
-                    key = "launcher_wide_grid_side_inset"
+                    onValueChange = { onWideGridSideInsetChanged(it.toInt()) }
                 )
             )
             add(
-                SettingItem.Action(
-                    title = stringResource(R.string.launcher_wide_grid_parity_preset_title),
-                    summary = stringResource(R.string.launcher_wide_grid_parity_preset_summary),
+                LauncherGridCatalog.WIDE_GRID_PARITY_PRESET.actionItem(
                     onClick = onWideGridParityPreset,
-                    enabled = !state.wideGridSquare,
-                    key = "launcher_wide_grid_parity_preset"
+                    enabled = !state.wideGridSquare
                 )
             )
         }

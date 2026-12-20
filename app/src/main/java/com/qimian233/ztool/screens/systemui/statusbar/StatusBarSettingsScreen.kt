@@ -82,6 +82,290 @@ import com.qimian233.ztool.viewmodel.BatteryColorSlot
 import com.qimian233.ztool.viewmodel.StatusBarSettingsUiState
 import com.qimian233.ztool.viewmodel.StatusBarSettingsViewModel
 import java.util.Locale
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.dropdownItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object StatusBarCatalog : ScreenCatalog(
+    route = HiddenRoute.SYSTEM_UI_STATUS_BAR,
+    groupTitleRes = R.string.system_ui_app_name,
+    groupSuffixRes = R.string.system_ui_status_bar_title_suffix,
+    requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+) {
+    val DISPLAY_SECONDS = prefRow(
+        pref = PreferenceKeys.STATUSBAR_DISPLAY_SECONDS,
+        titleRes = R.string.system_ui_status_bar_display_seconds_title
+    )
+    val DISPLAY_SECONDS_LONG_PRESS_TOGGLE = prefRow(
+        pref = PreferenceKeys.STATUSBAR_DISPLAY_SECONDS_LONG_PRESS_TOGGLE,
+        titleRes = R.string.system_ui_status_bar_display_seconds_long_press_title,
+        summaryRes = R.string.system_ui_status_bar_display_seconds_long_press_summary,
+        parent = DISPLAY_SECONDS
+    )
+    val CLOCK_RED_ONE = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CLOCK_RED_ONE,
+        titleRes = R.string.system_ui_status_bar_clock_red_one_title,
+        summaryRes = R.string.system_ui_status_bar_clock_red_one_summary
+    )
+    val CUSTOM_CLOCK = prefRow(
+        pref = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK,
+        titleRes = R.string.system_ui_status_bar_custom_clock_title
+    )
+    val CLOCK_TEXT_SIZE = prefRow(
+        pref = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_SIZE_ENABLED,
+        titleRes = R.string.system_ui_status_bar_text_size_title,
+        parent = CUSTOM_CLOCK
+    )
+    val CLOCK_LETTER_SPACING = prefRow(
+        pref = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_LETTER_SPACING_ENABLED,
+        titleRes = R.string.system_ui_status_bar_letter_spacing_title,
+        parent = CUSTOM_CLOCK
+    )
+    val CLOCK_TEXT_COLOR = prefRow(
+        pref = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_COLOR_ENABLED,
+        titleRes = R.string.system_ui_status_bar_text_color_title,
+        parent = CUSTOM_CLOCK
+    )
+    val CLOCK_TEXT_BOLD = prefRow(
+        pref = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_BOLD,
+        titleRes = R.string.system_ui_status_bar_text_bold_title,
+        parent = CUSTOM_CLOCK
+    )
+    val CLOCK_TEXT_ITALIC = prefRow(
+        pref = PreferenceKeys.CUSTOM_STATUSBAR_CLOCK_TEXT_ITALIC,
+        titleRes = R.string.system_ui_status_bar_text_italic_title,
+        parent = CUSTOM_CLOCK
+    )
+    val NOTIFICATION_ICON_LIMIT = prefRow(
+        pref = PreferenceKeys.NOTIFICATION_ICON_LIMIT,
+        titleRes = R.string.system_ui_status_bar_notification_icon_limit_title
+    )
+    val NOTIFICATION_ICON_LIMIT_COUNT = prefRow(
+        pref = PreferenceKeys.NOTIFY_NUM_SIZE,
+        titleRes = R.string.system_ui_status_bar_notification_icon_limit_count_label,
+        parent = NOTIFICATION_ICON_LIMIT
+    )
+    val NOTIFICATION_OVERFLOW_DOT = prefRow(
+        pref = PreferenceKeys.HIDE_NOTIFICATION_OVERFLOW_DOT,
+        titleRes = R.string.system_ui_status_bar_notification_overflow_dot_title,
+        summaryRes = R.string.system_ui_status_bar_notification_overflow_dot_summary
+    )
+    val NOTIFICATION_ICON_NATIVE = prefRow(
+        pref = PreferenceKeys.NATIVE_NOTIFICATION_ICON,
+        titleRes = R.string.system_ui_status_bar_notification_icon_native_title,
+        summaryRes = R.string.system_ui_status_bar_notification_icon_native_summary
+    )
+    val CHIPS_FILTER = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CHIPS_FILTER,
+        titleRes = R.string.system_ui_status_bar_chips_filter_title,
+        summaryRes = R.string.system_ui_status_bar_chips_filter_summary,
+        keywords = listOf("实况通知", "灵动岛", "胶囊", "活动胶囊", "悬浮卡片", "DynamicBar", "island", "chip", "L3")
+    )
+    val CHIPS_HIDE_NOTIFICATION = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CHIPS_HIDE_NOTIFICATION,
+        titleRes = R.string.system_ui_status_bar_chips_hide_notification_title,
+        summaryRes = R.string.system_ui_status_bar_chips_hide_notification_summary,
+        parent = CHIPS_FILTER,
+        keywords = listOf("实况通知", "灵动岛", "胶囊", "DynamicBar", "L3")
+    )
+    val CHIPS_HIDE_MEDIA = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CHIPS_HIDE_MEDIA,
+        titleRes = R.string.system_ui_status_bar_chips_hide_media_title,
+        summaryRes = R.string.system_ui_status_bar_chips_hide_media_summary,
+        parent = CHIPS_FILTER,
+        keywords = listOf("媒体", "音乐", "实况通知", "灵动岛", "胶囊", "Media", "L3")
+    )
+    val CHIPS_HIDE_CHARGING = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CHIPS_HIDE_CHARGING,
+        titleRes = R.string.system_ui_status_bar_chips_hide_charging_title,
+        summaryRes = R.string.system_ui_status_bar_chips_hide_charging_summary,
+        parent = CHIPS_FILTER,
+        keywords = listOf("充电", "快充", "实况通知", "胶囊", "Charging")
+    )
+    val CHIPS_HIDE_FLASHLIGHT = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CHIPS_HIDE_FLASHLIGHT,
+        titleRes = R.string.system_ui_status_bar_chips_hide_flashlight_title,
+        summaryRes = R.string.system_ui_status_bar_chips_hide_flashlight_summary,
+        parent = CHIPS_FILTER,
+        keywords = listOf("手电筒", "闪光灯", "实况通知", "胶囊", "Flashlight", "L3")
+    )
+    val CHIPS_HIDE_BLUETOOTH_HEADSET = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CHIPS_HIDE_BLUETOOTH_HEADSET,
+        titleRes = R.string.system_ui_status_bar_chips_hide_bluetooth_headset_title,
+        summaryRes = R.string.system_ui_status_bar_chips_hide_bluetooth_headset_summary,
+        parent = CHIPS_FILTER,
+        keywords = listOf("蓝牙", "耳机", "实况通知", "胶囊", "Bluetooth", "Headset")
+    )
+    val CHIPS_HIDE_WELCOME_BACK = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CHIPS_HIDE_WELCOME_BACK,
+        titleRes = R.string.system_ui_status_bar_chips_hide_welcome_back_title,
+        summaryRes = R.string.system_ui_status_bar_chips_hide_welcome_back_summary,
+        parent = CHIPS_FILTER,
+        keywords = listOf("欢迎回来", "实况通知", "胶囊", "Welcome")
+    )
+    val CHIPS_HIDE_CALL = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CHIPS_HIDE_CALL,
+        titleRes = R.string.system_ui_status_bar_chips_hide_call_title,
+        summaryRes = R.string.system_ui_status_bar_chips_hide_call_summary,
+        parent = CHIPS_FILTER,
+        keywords = listOf("通话", "电话", "实况通知", "胶囊", "Call", "L3")
+    )
+    val CHIPS_HIDE_SCREEN_RECORD = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CHIPS_HIDE_SCREEN_RECORD,
+        titleRes = R.string.system_ui_status_bar_chips_hide_screen_record_title,
+        summaryRes = R.string.system_ui_status_bar_chips_hide_screen_record_summary,
+        parent = CHIPS_FILTER,
+        keywords = listOf("录屏", "屏幕录制", "实况通知", "胶囊", "ScreenRecord")
+    )
+    val CHIPS_HIDE_SHARE_TO_APP = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CHIPS_HIDE_SHARE_TO_APP,
+        titleRes = R.string.system_ui_status_bar_chips_hide_share_to_app_title,
+        summaryRes = R.string.system_ui_status_bar_chips_hide_share_to_app_summary,
+        parent = CHIPS_FILTER,
+        keywords = listOf("应用共享", "共享", "实况通知", "胶囊", "ShareToApp")
+    )
+    val CHIPS_HIDE_CAST_TO_OTHER_DEVICE = prefRow(
+        pref = PreferenceKeys.STATUSBAR_CHIPS_HIDE_CAST_TO_OTHER_DEVICE,
+        titleRes = R.string.system_ui_status_bar_chips_hide_cast_to_other_device_title,
+        summaryRes = R.string.system_ui_status_bar_chips_hide_cast_to_other_device_summary,
+        parent = CHIPS_FILTER,
+        keywords = listOf("投屏", "实况通知", "胶囊", "Cast")
+    )
+    val NETWORK_SIZE = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_SIZE,
+        titleRes = R.string.system_ui_status_bar_network_size_title,
+        summaryRes = R.string.system_ui_status_bar_network_size_summary
+    )
+    val NETWORK_SIZE_DOUBLE_LAYER = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_DOUBLELAYER,
+        titleRes = R.string.system_ui_status_bar_network_size_double_layer,
+        summaryRes = R.string.system_ui_status_bar_network_size_double_layer_summary
+    )
+    val NETWORK_REFRESH = prefRow(
+        pref = PreferenceKeys.CUSTOM_NETWORK_SPEED_REFRESH_INTERVAL,
+        titleRes = R.string.system_ui_status_bar_network_refresh_title,
+        summaryRes = R.string.system_ui_status_bar_network_refresh_summary
+    )
+    val NETWORK_REFRESH_INTERVAL = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_REFRESH_INTERVAL,
+        titleRes = R.string.system_ui_status_bar_network_refresh_interval_title,
+        parent = NETWORK_REFRESH
+    )
+    val NETWORK_HIDE_SLOW = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_HIDE_SLOW,
+        titleRes = R.string.system_ui_status_bar_network_hide_slow_title
+    )
+    val NETWORK_HIDE_THRESHOLD = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_HIDE_THRESHOLD,
+        titleRes = R.string.system_ui_status_bar_network_hide_threshold_title,
+        parent = NETWORK_HIDE_SLOW
+    )
+    val NETWORK_HIDE_BOTH = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_HIDE_BOTH,
+        titleRes = R.string.system_ui_status_bar_network_hide_both_title,
+        summaryRes = R.string.system_ui_status_bar_network_hide_both_summary,
+        parent = NETWORK_HIDE_SLOW
+    )
+    val BATTERY_INDICATOR = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_INDICATOR,
+        titleRes = R.string.system_ui_status_bar_battery_indicator_title
+    )
+    val BATTERY_STYLE = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_INDICATOR_STYLE,
+        titleRes = R.string.system_ui_status_bar_battery_style_label,
+        summaryRes = R.string.system_ui_status_bar_battery_style_summary,
+        parent = BATTERY_INDICATOR,
+        keywords = listOf("立式电池", "圆环", "饼图", "经典分段", "分段", "Vertical", "Ring", "Pie", "Segmented")
+    )
+    val BATTERY_SEGMENTED_CLASSIC_COLOR = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CLASSIC_COLOR,
+        titleRes = R.string.system_ui_status_bar_battery_segmented_classic_color_title,
+        summaryRes = R.string.system_ui_status_bar_battery_segmented_classic_color_summary,
+        parent = BATTERY_STYLE
+    )
+    val BATTERY_SEGMENTED_CHARGING_STYLE = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE,
+        titleRes = R.string.system_ui_status_bar_battery_segmented_charging_style_label,
+        summaryRes = R.string.system_ui_status_bar_battery_segmented_charging_style_summary,
+        parent = BATTERY_STYLE
+    )
+    val BATTERY_EXTERNAL = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_PERCENTAGE,
+        titleRes = R.string.system_ui_status_bar_syatus_battery_external_title,
+        summaryRes = R.string.system_ui_status_bar_syatus_battery_external_summary,
+        parent = BATTERY_INDICATOR
+    )
+    val BATTERY_PERCENT_BOLD = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_PERCENT_BOLD,
+        titleRes = R.string.system_ui_status_bar_battery_percent_bold_title,
+        summaryRes = R.string.system_ui_status_bar_battery_percent_bold_summary,
+        parent = BATTERY_INDICATOR
+    )
+    val BATTERY_CHARGING_COLOR = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_CHARGING_COLOR,
+        titleRes = R.string.system_ui_status_bar_battery_charging_color_title,
+        summaryRes = R.string.system_ui_status_bar_battery_charging_color_summary,
+        parent = BATTERY_INDICATOR
+    )
+    val BATTERY_NORMAL_CHARGING_COLOR_VALUE = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE,
+        titleRes = R.string.system_ui_status_bar_battery_normal_charging_color_label,
+        parent = BATTERY_CHARGING_COLOR
+    )
+    val BATTERY_FAST_CHARGING_COLOR_VALUE = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_FAST_CHARGING_COLOR_VALUE,
+        titleRes = R.string.system_ui_status_bar_battery_fast_charging_color_label,
+        parent = BATTERY_CHARGING_COLOR
+    )
+    val BATTERY_PERFORMANCE_COLOR = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_PERFORMANCE_COLOR,
+        titleRes = R.string.system_ui_status_bar_battery_performance_color_title,
+        summaryRes = R.string.system_ui_status_bar_battery_performance_color_summary,
+        parent = BATTERY_INDICATOR
+    )
+    val BATTERY_PERFORMANCE_COLOR_VALUE = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_PERFORMANCE_COLOR_VALUE,
+        titleRes = R.string.system_ui_status_bar_battery_performance_color_label,
+        parent = BATTERY_PERFORMANCE_COLOR
+    )
+    val BATTERY_LOW_COLOR = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR,
+        titleRes = R.string.system_ui_status_bar_battery_low_color_title,
+        summaryRes = R.string.system_ui_status_bar_battery_low_color_summary,
+        parent = BATTERY_INDICATOR
+    )
+    val BATTERY_LOW_COLOR_VALUE = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR_VALUE,
+        titleRes = R.string.system_ui_status_bar_battery_low_color_label,
+        parent = BATTERY_LOW_COLOR
+    )
+    val BATTERY_POWER_SAVE_COLOR = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR,
+        titleRes = R.string.system_ui_status_bar_battery_power_save_color_title,
+        summaryRes = R.string.system_ui_status_bar_battery_power_save_color_summary,
+        parent = BATTERY_INDICATOR
+    )
+    val BATTERY_POWER_SAVE_COLOR_VALUE = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR_VALUE,
+        titleRes = R.string.system_ui_status_bar_battery_power_save_color_label,
+        parent = BATTERY_POWER_SAVE_COLOR
+    )
+    val BATTERY_HEALTH_FRAME_COLOR = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR,
+        titleRes = R.string.system_ui_status_bar_battery_health_frame_color_title,
+        summaryRes = R.string.system_ui_status_bar_battery_health_frame_color_summary,
+        parent = BATTERY_INDICATOR
+    )
+    val BATTERY_HEALTH_FRAME_COLOR_VALUE = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE,
+        titleRes = R.string.system_ui_status_bar_battery_health_frame_color_label,
+        parent = BATTERY_HEALTH_FRAME_COLOR
+    )
+}
 
 @Composable
 fun StatusBarSettingsRoute(
@@ -463,35 +747,27 @@ private fun statusBarSettingsSections(
             title = stringResource(R.string.system_ui_status_bar_clock_settings_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_status_bar_display_seconds_title),
+                    StatusBarCatalog.DISPLAY_SECONDS.switchItem(
                         checked = state.displaySeconds,
-                        onCheckedChange = onDisplaySecondsChanged,
-                        key = "status_bar_display_seconds"
+                        onCheckedChange = onDisplaySecondsChanged
                     )
                 )
                 if (state.displaySeconds && !state.customClock) {
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_status_bar_display_seconds_long_press_title),
-                            summary = stringResource(R.string.system_ui_status_bar_display_seconds_long_press_summary),
+                        StatusBarCatalog.DISPLAY_SECONDS_LONG_PRESS_TOGGLE.switchItem(
                             checked = state.displaySecondsLongPressToggle,
-                            onCheckedChange = onDisplaySecondsLongPressToggleChanged,
-                            key = "status_bar_display_seconds_long_press_toggle"
+                            onCheckedChange = onDisplaySecondsLongPressToggleChanged
                         )
                     )
                 }
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_status_bar_clock_red_one_title),
-                        summary = stringResource(R.string.system_ui_status_bar_clock_red_one_summary),
+                    StatusBarCatalog.CLOCK_RED_ONE.switchItem(
                         checked = state.clockRedOneHour,
-                        onCheckedChange = onClockRedOneHourChanged,
-                        key = "status_bar_clock_red_one"
+                        onCheckedChange = onClockRedOneHourChanged
                     )
                 )
                 add(
-                    SettingItem.Custom(
+                    StatusBarCatalog.CUSTOM_CLOCK.customItem(
                         content = {
                             ZToolSwitchRow(
                                 title = stringResource(R.string.system_ui_status_bar_custom_clock_title),
@@ -513,7 +789,7 @@ private fun statusBarSettingsSections(
                                         contentDescription = stringResource(
                                             R.string.system_ui_status_bar_text_bold_title
                                         ),
-                                        highlightKey = "status_bar_clock_text_bold"
+                                        highlightKey = StatusBarCatalog.CLOCK_TEXT_BOLD.id
                                     ),
                                     italic = ZToolFormatStyleToggle(
                                         checked = state.textItalic,
@@ -521,7 +797,7 @@ private fun statusBarSettingsSections(
                                         contentDescription = stringResource(
                                             R.string.system_ui_status_bar_text_italic_title
                                         ),
-                                        highlightKey = "status_bar_clock_text_italic"
+                                        highlightKey = StatusBarCatalog.CLOCK_TEXT_ITALIC.id
                                     ),
                                     letterSpacing = ZToolFormatStyleToggle(
                                         checked = state.letterSpacingEnabled,
@@ -529,7 +805,7 @@ private fun statusBarSettingsSections(
                                         contentDescription = stringResource(
                                             R.string.system_ui_status_bar_letter_spacing_title
                                         ),
-                                        highlightKey = "status_bar_clock_letter_spacing"
+                                        highlightKey = StatusBarCatalog.CLOCK_LETTER_SPACING.id
                                     ),
                                     textColor = ZToolFormatStyleToggle(
                                         checked = state.textColorEnabled,
@@ -537,7 +813,7 @@ private fun statusBarSettingsSections(
                                         contentDescription = stringResource(
                                             R.string.system_ui_status_bar_text_color_title
                                         ),
-                                        highlightKey = "status_bar_clock_text_color",
+                                        highlightKey = StatusBarCatalog.CLOCK_TEXT_COLOR.id,
                                         enabled = !state.clockRedOneHour
                                     ),
                                     textSize = ZToolFormatStyleToggle(
@@ -546,7 +822,7 @@ private fun statusBarSettingsSections(
                                         contentDescription = stringResource(
                                             R.string.system_ui_status_bar_text_size_title
                                         ),
-                                        highlightKey = "status_bar_clock_text_size"
+                                        highlightKey = StatusBarCatalog.CLOCK_TEXT_SIZE.id
                                     ),
                                     letterSpacingValue = state.letterSpacing,
                                     textColorValue = state.textColor,
@@ -561,8 +837,7 @@ private fun statusBarSettingsSections(
                                     }
                                 )
                             }
-                        },
-                        key = "status_bar_custom_clock"
+                        }
                     )
                 )
                 addAll(
@@ -589,45 +864,35 @@ private fun statusBarSettingsSections(
             title = stringResource(R.string.system_ui_status_bar_notification_settings_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_status_bar_notification_icon_limit_title),
+                    StatusBarCatalog.NOTIFICATION_ICON_LIMIT.switchItem(
                         checked = state.notificationIconLimitEnabled,
-                        onCheckedChange = onNotificationIconLimitEnabledChanged,
-                        key = "status_bar_notification_icon_limit"
+                        onCheckedChange = onNotificationIconLimitEnabledChanged
                     )
                 )
                 if (state.notificationIconLimitEnabled) {
                     add(
-                        SettingItem.Dropdown(
-                            label = stringResource(R.string.system_ui_status_bar_notification_icon_limit_count_label),
+                        StatusBarCatalog.NOTIFICATION_ICON_LIMIT_COUNT.dropdownItem(
                             value = stringResource(
                                 R.string.system_ui_status_bar_notification_icon_number_to_show,
                                 state.notificationIconLimitOption
                             ),
                             options = stringArrayResource(R.array.notify_num_size_options).toList(),
                             optionLabel = { it },
-                            onOptionSelected = onNotificationIconLimitChanged,
-                            key = "status_bar_notification_icon_limit_count"
+                            onOptionSelected = onNotificationIconLimitChanged
                         )
                     )
                 }
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_status_bar_notification_overflow_dot_title),
-                        summary = stringResource(R.string.system_ui_status_bar_notification_overflow_dot_summary),
+                    StatusBarCatalog.NOTIFICATION_OVERFLOW_DOT.switchItem(
                         checked = state.hideNotificationOverflowDot,
-                        onCheckedChange = onNotificationOverflowDotChanged,
-                        key = "status_bar_notification_overflow_dot"
+                        onCheckedChange = onNotificationOverflowDotChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_status_bar_notification_icon_native_title),
-                        summary = stringResource(R.string.system_ui_status_bar_notification_icon_native_summary),
+                    StatusBarCatalog.NOTIFICATION_ICON_NATIVE.switchItem(
                         checked = state.nativeNotificationIcon,
                         onCheckedChange = onNativeNotificationIconChanged,
-                        maxSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM,
-                        key = "status_bar_notification_icon_native"
+                        maxSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM
                     )
                 )
             }
@@ -650,35 +915,26 @@ private fun statusBarSettingsSections(
             title = stringResource(R.string.system_ui_status_bar_network_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_status_bar_network_size_title),
-                        summary = stringResource(R.string.system_ui_status_bar_network_size_summary),
+                    StatusBarCatalog.NETWORK_SIZE.switchItem(
                         checked = state.networkSpeedSize,
-                        onCheckedChange = onNetworkSpeedSizeChanged,
-                        key = "status_bar_network_size"
+                        onCheckedChange = onNetworkSpeedSizeChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_status_bar_network_size_double_layer),
-                        summary = stringResource(R.string.system_ui_status_bar_network_size_double_layer_summary),
+                    StatusBarCatalog.NETWORK_SIZE_DOUBLE_LAYER.switchItem(
                         checked = state.networkSpeedDoubleLayer,
-                        onCheckedChange = onNetworkSpeedDoubleLayerChanged,
-                        key = "status_bar_network_size_double_layer"
+                        onCheckedChange = onNetworkSpeedDoubleLayerChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_status_bar_network_refresh_title),
-                        summary = stringResource(R.string.system_ui_status_bar_network_refresh_summary),
+                    StatusBarCatalog.NETWORK_REFRESH.switchItem(
                         checked = state.networkSpeedRefreshEnabled,
-                        onCheckedChange = onNetworkSpeedRefreshEnabledChanged,
-                        key = "status_bar_network_refresh"
+                        onCheckedChange = onNetworkSpeedRefreshEnabledChanged
                     )
                 )
                 if (state.networkSpeedRefreshEnabled) {
                     add(
-                        SettingItem.Custom(
+                        StatusBarCatalog.NETWORK_REFRESH_INTERVAL.customItem(
                             content = {
                                 ZToolSliderRow(
                                     title = stringResource(R.string.system_ui_status_bar_network_refresh_interval_title),
@@ -689,22 +945,19 @@ private fun statusBarSettingsSections(
                                     valueText = String.format(Locale.US, "%.1f s", state.networkSpeedRefreshInterval),
                                     modifier = Modifier.padding(horizontal = 0.dp)
                                 )
-                            },
-                            key = "status_bar_network_refresh_interval"
+                            }
                         )
                     )
                 }
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_status_bar_network_hide_slow_title),
+                    StatusBarCatalog.NETWORK_HIDE_SLOW.switchItem(
                         checked = state.networkSpeedHideSlow,
-                        onCheckedChange = onNetworkSpeedHideSlowChanged,
-                        key = "status_bar_network_hide_slow"
+                        onCheckedChange = onNetworkSpeedHideSlowChanged
                     )
                 )
                 if (state.networkSpeedHideSlow) {
                     add(
-                        SettingItem.Custom(
+                        StatusBarCatalog.NETWORK_HIDE_THRESHOLD.customItem(
                             content = {
                                 ZToolSliderRow(
                                     title = stringResource(R.string.system_ui_status_bar_network_hide_threshold_title),
@@ -715,17 +968,13 @@ private fun statusBarSettingsSections(
                                     valueText = String.format(Locale.US, "%.0f KB/s", state.networkSpeedHideThreshold),
                                     modifier = Modifier.padding(horizontal = 0.dp)
                                 )
-                            },
-                            key = "status_bar_network_hide_threshold"
+                            }
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_status_bar_network_hide_both_title),
-                            summary = stringResource(R.string.system_ui_status_bar_network_hide_both_summary),
+                        StatusBarCatalog.NETWORK_HIDE_BOTH.switchItem(
                             checked = state.networkSpeedHideBoth,
-                            onCheckedChange = onNetworkSpeedHideBothChanged,
-                            key = "status_bar_network_hide_both"
+                            onCheckedChange = onNetworkSpeedHideBothChanged
                         )
                     )
                 }
@@ -735,11 +984,9 @@ private fun statusBarSettingsSections(
             title = stringResource(R.string.system_ui_status_bar_battery_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_status_bar_battery_indicator_title),
+                    StatusBarCatalog.BATTERY_INDICATOR.switchItem(
                         checked = state.batteryIndicatorEnabled,
-                        onCheckedChange = onBatteryIndicatorEnabledChanged,
-                        key = "status_bar_battery_indicator"
+                        onCheckedChange = onBatteryIndicatorEnabledChanged
                     )
                 )
                 if (state.batteryIndicatorEnabled) {
@@ -747,9 +994,7 @@ private fun statusBarSettingsSections(
                         batteryStyleLabel(it)
                     }
                     add(
-                        SettingItem.Dropdown(
-                            label = stringResource(R.string.system_ui_status_bar_battery_style_label),
-                            summary = stringResource(R.string.system_ui_status_bar_battery_style_summary),
+                        StatusBarCatalog.BATTERY_STYLE.dropdownItem(
                             value = styleLabels.getValue(state.batteryStyle),
                             options = BatteryIndicatorStyle.entries,
                             optionLabel = { styleLabels.getValue(it) },
@@ -761,38 +1006,30 @@ private fun statusBarSettingsSections(
                                     )
                                 }
                             },
-                            onOptionSelected = onBatteryStyleChanged,
-                            key = "status_bar_battery_style"
+                            onOptionSelected = onBatteryStyleChanged
                         )
                     )
                     if (state.batteryStyle == BatteryIndicatorStyle.SEGMENTED) {
                         add(
-                            SettingItem.Switch(
-                                title = stringResource(R.string.system_ui_status_bar_battery_segmented_classic_color_title),
-                                summary = stringResource(R.string.system_ui_status_bar_battery_segmented_classic_color_summary),
+                            StatusBarCatalog.BATTERY_SEGMENTED_CLASSIC_COLOR.switchItem(
                                 checked = state.batterySegmentedClassicColor,
-                                onCheckedChange = onBatterySegmentedClassicColorChanged,
-                                key = "status_bar_battery_segmented_classic_color"
+                                onCheckedChange = onBatterySegmentedClassicColorChanged
                             )
                         )
                         val chargingStyleLabels = SegmentedChargingStyle.entries.associateWith {
                             segmentedChargingStyleLabel(it)
                         }
                         add(
-                            SettingItem.Dropdown(
-                                label = stringResource(R.string.system_ui_status_bar_battery_segmented_charging_style_label),
-                                summary = stringResource(R.string.system_ui_status_bar_battery_segmented_charging_style_summary),
+                            StatusBarCatalog.BATTERY_SEGMENTED_CHARGING_STYLE.dropdownItem(
                                 value = chargingStyleLabels.getValue(state.batterySegmentedChargingStyle),
                                 options = SegmentedChargingStyle.entries,
                                 optionLabel = { chargingStyleLabels.getValue(it) },
-                                onOptionSelected = onBatterySegmentedChargingStyleChanged,
-                                key = "status_bar_battery_segmented_charging_style"
+                                onOptionSelected = onBatterySegmentedChargingStyleChanged
                             )
                         )
                     }
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_status_bar_syatus_battery_external_title),
+                        StatusBarCatalog.BATTERY_EXTERNAL.switchItem(
                             summary = stringResource(
                                 if (state.batteryStyle == BatteryIndicatorStyle.SEGMENTED) {
                                     R.string.system_ui_status_bar_battery_external_segmented_summary
@@ -801,32 +1038,24 @@ private fun statusBarSettingsSections(
                                 }
                             ),
                             checked = state.batteryExternal,
-                            onCheckedChange = onBatteryExternalChanged,
-                            key = "status_bar_battery_external"
+                            onCheckedChange = onBatteryExternalChanged
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_status_bar_battery_percent_bold_title),
-                            summary = stringResource(R.string.system_ui_status_bar_battery_percent_bold_summary),
+                        StatusBarCatalog.BATTERY_PERCENT_BOLD.switchItem(
                             checked = state.batteryPercentBold,
-                            onCheckedChange = onBatteryPercentBoldChanged,
-                            key = "status_bar_battery_percent_bold"
+                            onCheckedChange = onBatteryPercentBoldChanged
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_status_bar_battery_charging_color_title),
-                            summary = stringResource(R.string.system_ui_status_bar_battery_charging_color_summary),
+                        StatusBarCatalog.BATTERY_CHARGING_COLOR.switchItem(
                             checked = state.batteryChargingColor,
-                            onCheckedChange = onBatteryChargingColorChanged,
-                            key = "status_bar_battery_charging_color"
+                            onCheckedChange = onBatteryChargingColorChanged
                         )
                     )
                     if (state.batteryChargingColor) {
                         add(
-                            SettingItem.Custom(
-                                key = "status_bar_battery_normal_charging_color_value",
+                            StatusBarCatalog.BATTERY_NORMAL_CHARGING_COLOR_VALUE.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(R.string.system_ui_status_bar_battery_normal_charging_color_label),
@@ -841,8 +1070,7 @@ private fun statusBarSettingsSections(
                             )
                         )
                         add(
-                            SettingItem.Custom(
-                                key = "status_bar_battery_fast_charging_color_value",
+                            StatusBarCatalog.BATTERY_FAST_CHARGING_COLOR_VALUE.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(R.string.system_ui_status_bar_battery_fast_charging_color_label),
@@ -858,18 +1086,14 @@ private fun statusBarSettingsSections(
                         )
                     }
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_status_bar_battery_performance_color_title),
-                            summary = stringResource(R.string.system_ui_status_bar_battery_performance_color_summary),
+                        StatusBarCatalog.BATTERY_PERFORMANCE_COLOR.switchItem(
                             checked = state.batteryPerformanceColor,
-                            onCheckedChange = onBatteryPerformanceColorChanged,
-                            key = "status_bar_battery_performance_color"
+                            onCheckedChange = onBatteryPerformanceColorChanged
                         )
                     )
                     if (state.batteryPerformanceColor) {
                         add(
-                            SettingItem.Custom(
-                                key = "status_bar_battery_performance_color_value",
+                            StatusBarCatalog.BATTERY_PERFORMANCE_COLOR_VALUE.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(R.string.system_ui_status_bar_battery_performance_color_label),
@@ -885,18 +1109,14 @@ private fun statusBarSettingsSections(
                         )
                     }
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_status_bar_battery_low_color_title),
-                            summary = stringResource(R.string.system_ui_status_bar_battery_low_color_summary),
+                        StatusBarCatalog.BATTERY_LOW_COLOR.switchItem(
                             checked = state.batteryLowColorEnabled,
-                            onCheckedChange = onBatteryLowColorEnabledChanged,
-                            key = "status_bar_battery_low_color"
+                            onCheckedChange = onBatteryLowColorEnabledChanged
                         )
                     )
                     if (state.batteryLowColorEnabled) {
                         add(
-                            SettingItem.Custom(
-                                key = "status_bar_battery_low_color_value",
+                            StatusBarCatalog.BATTERY_LOW_COLOR_VALUE.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(R.string.system_ui_status_bar_battery_low_color_label),
@@ -912,18 +1132,14 @@ private fun statusBarSettingsSections(
                         )
                     }
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_status_bar_battery_power_save_color_title),
-                            summary = stringResource(R.string.system_ui_status_bar_battery_power_save_color_summary),
+                        StatusBarCatalog.BATTERY_POWER_SAVE_COLOR.switchItem(
                             checked = state.batteryPowerSaveColorEnabled,
-                            onCheckedChange = onBatteryPowerSaveColorEnabledChanged,
-                            key = "status_bar_battery_power_save_color"
+                            onCheckedChange = onBatteryPowerSaveColorEnabledChanged
                         )
                     )
                     if (state.batteryPowerSaveColorEnabled) {
                         add(
-                            SettingItem.Custom(
-                                key = "status_bar_battery_power_save_color_value",
+                            StatusBarCatalog.BATTERY_POWER_SAVE_COLOR_VALUE.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(R.string.system_ui_status_bar_battery_power_save_color_label),
@@ -939,18 +1155,14 @@ private fun statusBarSettingsSections(
                         )
                     }
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.system_ui_status_bar_battery_health_frame_color_title),
-                            summary = stringResource(R.string.system_ui_status_bar_battery_health_frame_color_summary),
+                        StatusBarCatalog.BATTERY_HEALTH_FRAME_COLOR.switchItem(
                             checked = state.batteryHealthFrameColorEnabled,
-                            onCheckedChange = onBatteryHealthFrameColorEnabledChanged,
-                            key = "status_bar_battery_health_frame_color"
+                            onCheckedChange = onBatteryHealthFrameColorEnabledChanged
                         )
                     )
                     if (state.batteryHealthFrameColorEnabled) {
                         add(
-                            SettingItem.Custom(
-                                key = "status_bar_battery_health_frame_color_value",
+                            StatusBarCatalog.BATTERY_HEALTH_FRAME_COLOR_VALUE.customItem(
                                 content = {
                                     ZToolArgbColorTextFieldRow(
                                         label = stringResource(R.string.system_ui_status_bar_battery_health_frame_color_label),
@@ -989,12 +1201,9 @@ private fun chipsFilterSection(
     title = stringResource(R.string.system_ui_status_bar_chips_title),
     items = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_status_bar_chips_filter_title),
-                summary = stringResource(R.string.system_ui_status_bar_chips_filter_summary),
+            StatusBarCatalog.CHIPS_FILTER.switchItem(
                 checked = state.chipsFilterEnabled,
-                onCheckedChange = onChipsFilterEnabledChanged,
-                key = "status_bar_chips_filter"
+                onCheckedChange = onChipsFilterEnabledChanged
             )
         )
         if (state.chipsFilterEnabled) {
@@ -1004,7 +1213,7 @@ private fun chipsFilterSection(
                     summaryRes = R.string.system_ui_status_bar_chips_hide_notification_summary,
                     checked = state.chipsHideNotification,
                     onCheckedChange = onChipsHideNotificationChanged,
-                    key = "status_bar_chips_hide_notification"
+                    key = StatusBarCatalog.CHIPS_HIDE_NOTIFICATION.id
                 )
             )
             add(
@@ -1013,7 +1222,7 @@ private fun chipsFilterSection(
                     summaryRes = R.string.system_ui_status_bar_chips_hide_media_summary,
                     checked = state.chipsHideMedia,
                     onCheckedChange = onChipsHideMediaChanged,
-                    key = "status_bar_chips_hide_media"
+                    key = StatusBarCatalog.CHIPS_HIDE_MEDIA.id
                 )
             )
             add(
@@ -1022,7 +1231,7 @@ private fun chipsFilterSection(
                     summaryRes = R.string.system_ui_status_bar_chips_hide_charging_summary,
                     checked = state.chipsHideCharging,
                     onCheckedChange = onChipsHideChargingChanged,
-                    key = "status_bar_chips_hide_charging"
+                    key = StatusBarCatalog.CHIPS_HIDE_CHARGING.id
                 )
             )
             add(
@@ -1031,7 +1240,7 @@ private fun chipsFilterSection(
                     summaryRes = R.string.system_ui_status_bar_chips_hide_flashlight_summary,
                     checked = state.chipsHideFlashlight,
                     onCheckedChange = onChipsHideFlashlightChanged,
-                    key = "status_bar_chips_hide_flashlight"
+                    key = StatusBarCatalog.CHIPS_HIDE_FLASHLIGHT.id
                 )
             )
             add(
@@ -1040,7 +1249,7 @@ private fun chipsFilterSection(
                     summaryRes = R.string.system_ui_status_bar_chips_hide_bluetooth_headset_summary,
                     checked = state.chipsHideBluetoothHeadset,
                     onCheckedChange = onChipsHideBluetoothHeadsetChanged,
-                    key = "status_bar_chips_hide_bluetooth_headset"
+                    key = StatusBarCatalog.CHIPS_HIDE_BLUETOOTH_HEADSET.id
                 )
             )
             add(
@@ -1049,7 +1258,7 @@ private fun chipsFilterSection(
                     summaryRes = R.string.system_ui_status_bar_chips_hide_welcome_back_summary,
                     checked = state.chipsHideWelcomeBack,
                     onCheckedChange = onChipsHideWelcomeBackChanged,
-                    key = "status_bar_chips_hide_welcome_back"
+                    key = StatusBarCatalog.CHIPS_HIDE_WELCOME_BACK.id
                 )
             )
             add(
@@ -1058,7 +1267,7 @@ private fun chipsFilterSection(
                     summaryRes = R.string.system_ui_status_bar_chips_hide_call_summary,
                     checked = state.chipsHideCall,
                     onCheckedChange = onChipsHideCallChanged,
-                    key = "status_bar_chips_hide_call"
+                    key = StatusBarCatalog.CHIPS_HIDE_CALL.id
                 )
             )
             add(
@@ -1067,7 +1276,7 @@ private fun chipsFilterSection(
                     summaryRes = R.string.system_ui_status_bar_chips_hide_screen_record_summary,
                     checked = state.chipsHideScreenRecord,
                     onCheckedChange = onChipsHideScreenRecordChanged,
-                    key = "status_bar_chips_hide_screen_record"
+                    key = StatusBarCatalog.CHIPS_HIDE_SCREEN_RECORD.id
                 )
             )
             add(
@@ -1076,7 +1285,7 @@ private fun chipsFilterSection(
                     summaryRes = R.string.system_ui_status_bar_chips_hide_share_to_app_summary,
                     checked = state.chipsHideShareToApp,
                     onCheckedChange = onChipsHideShareToAppChanged,
-                    key = "status_bar_chips_hide_share_to_app"
+                    key = StatusBarCatalog.CHIPS_HIDE_SHARE_TO_APP.id
                 )
             )
             add(
@@ -1085,7 +1294,7 @@ private fun chipsFilterSection(
                     summaryRes = R.string.system_ui_status_bar_chips_hide_cast_to_other_device_summary,
                     checked = state.chipsHideCastToOtherDevice,
                     onCheckedChange = onChipsHideCastToOtherDeviceChanged,
-                    key = "status_bar_chips_hide_cast_to_other_device"
+                    key = StatusBarCatalog.CHIPS_HIDE_CAST_TO_OTHER_DEVICE.id
                 )
             )
         }

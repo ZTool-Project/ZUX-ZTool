@@ -62,6 +62,74 @@ import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.viewmodel.GameToolSettingsUiState
 import com.qimian233.ztool.viewmodel.GameToolSettingsViewModel
 import com.qimian233.ztool.viewmodel.MistakeTouchMode
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.dropdownItem
+import com.qimian233.ztool.ui.components.entryItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object GameToolCatalog : ScreenCatalog(
+    route = FeatureDestination.GameTool.route,
+    groupTitleRes = R.string.game_tool_app_name,
+    requiresPackage = ScopeKeys.GAME_SERVICE.packageName
+) {
+    val GAME_AUDIO = prefRow(
+        pref = PreferenceKeys.DISABLE_GAME_AUDIO,
+        titleRes = R.string.game_tool_game_audio_title,
+        summaryRes = R.string.game_tool_game_audio_summary
+    )
+    val DEVICE_MODEL_DISGUISE = prefRow(
+        pref = PreferenceKeys.DISGUISE_TB322FC,
+        titleRes = R.string.game_tool_device_model_disguise,
+        summaryRes = R.string.game_tool_device_model_disguise_summary
+    )
+    val DEVICE_MODEL_DISGUISE_MODEL = prefRow(
+        pref = PreferenceKeys.DEVICE_DISGUISE_MODEL,
+        titleRes = R.string.game_tool_device_model_disguise_model_label,
+        summaryRes = R.string.game_tool_device_model_disguise_model_summary,
+        parent = DEVICE_MODEL_DISGUISE
+    )
+    val FIX_CPU_FREQUENCY = prefRow(
+        pref = PreferenceKeys.FIX_CPU_CLOCK,
+        titleRes = R.string.game_tool_f_ix_cpu_frequency,
+        summaryRes = R.string.game_tool_f_ix_cpu_frequency_summary
+    )
+    val FIX_CPU_FREQUENCY_CORE = prefRow(
+        pref = PreferenceKeys.FIX_CPU_CLOCK_CORE,
+        titleRes = R.string.game_tool_cpu_freq_core_title,
+        summaryRes = R.string.game_tool_cpu_freq_core_summary,
+        parent = FIX_CPU_FREQUENCY
+    )
+    val FIX_CPU_FREQUENCY_NODE = prefRow(
+        pref = PreferenceKeys.FIX_CPU_CLOCK_NODE,
+        titleRes = R.string.game_tool_cpu_freq_node_title,
+        summaryRes = R.string.game_tool_cpu_freq_node_summary,
+        parent = FIX_CPU_FREQUENCY
+    )
+    val FIX_SOC_TEMP = prefRow(
+        pref = PreferenceKeys.FIX_SOC_TEMP,
+        titleRes = R.string.game_tool_fix_soc_temp,
+        summaryRes = R.string.game_tool_fix_soc_temp_summary
+    )
+    val FIX_SOC_TEMP_ZONE = prefRow(
+        pref = PreferenceKeys.FIX_SOC_TEMP_ZONE_TYPE,
+        titleRes = R.string.game_tool_soc_temp_zone_title,
+        parent = FIX_SOC_TEMP
+    )
+    val AUTO_OPEN_PREVENT_TOUCH = prefRow(
+        pref = PreferenceKeys.AUTO_MISTAKE_TOUCH,
+        titleRes = R.string.game_tool_auto_open_prevent_touch_title,
+        summaryRes = R.string.game_tool_auto_open_prevent_touch_summary
+    )
+    val WHITELIST_CONFIG = prefRow(
+        pref = PreferenceKeys.MISTAKE_TOUCH_WHITE_LIST_GAME,
+        titleRes = R.string.game_tool_whitelist_config_title,
+        parent = AUTO_OPEN_PREVENT_TOUCH
+    )
+}
 
 @Composable
 fun GameToolSettingsRoute(
@@ -258,12 +326,9 @@ private fun gameToolSettingsSections(
 ): List<SettingSection> {
     val functionItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.game_tool_device_model_disguise),
-                summary = stringResource(R.string.game_tool_device_model_disguise_summary),
+            GameToolCatalog.DEVICE_MODEL_DISGUISE.switchItem(
                 checked = state.disguiseDevice,
-                onCheckedChange = onDisguiseDeviceChanged,
-                key = "game_tool_device_model_disguise"
+                onCheckedChange = onDisguiseDeviceChanged
             )
         )
         if (state.disguiseDevice) {
@@ -275,25 +340,19 @@ private fun gameToolSettingsSections(
                 state.availableModels + selected
             }
             add(
-                SettingItem.Dropdown(
-                    label = stringResource(R.string.game_tool_device_model_disguise_model_label),
+                GameToolCatalog.DEVICE_MODEL_DISGUISE_MODEL.dropdownItem(
                     value = selected.code,
                     options = options,
                     optionLabel = { it.code },
                     optionSupportingText = { it.marketingName },
-                    onOptionSelected = onDisguiseModelChanged,
-                    summary = stringResource(R.string.game_tool_device_model_disguise_model_summary),
-                    key = "game_tool_device_model_disguise_model"
+                    onOptionSelected = onDisguiseModelChanged
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.game_tool_f_ix_cpu_frequency),
-                summary = stringResource(R.string.game_tool_f_ix_cpu_frequency_summary),
+            GameToolCatalog.FIX_CPU_FREQUENCY.switchItem(
                 checked = state.fixCpuFrequency,
-                onCheckedChange = onFixCpuFrequencyChanged,
-                key = "game_tool_fix_cpu_frequency"
+                onCheckedChange = onFixCpuFrequencyChanged
             )
         )
         if (state.fixCpuFrequency) {
@@ -301,38 +360,33 @@ private fun gameToolSettingsSections(
             add(buildCpuNodeDropdownItem(state, onCpuFreqNodeChanged))
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.game_tool_fix_soc_temp),
-                summary = stringResource(R.string.game_tool_fix_soc_temp_summary),
+            GameToolCatalog.FIX_SOC_TEMP.switchItem(
                 checked = state.fixSocTemperature,
-                onCheckedChange = onFixSocTemperatureChanged,
-                key = "game_tool_fix_soc_temp"
+                onCheckedChange = onFixSocTemperatureChanged
             )
         )
         if (state.fixSocTemperature) {
             add(buildThermalZoneEntryItem(state, onOpenThermalZonePicker))
         }
         add(
-            SettingItem.Custom(
+            GameToolCatalog.AUTO_OPEN_PREVENT_TOUCH.customItem(
                 content = {
                     MistakeTouchModeRow(
                         selectedMode = state.mistakeTouchMode,
                         onModeChanged = onMistakeTouchModeChanged
                     )
-                },
-                key = "game_tool_auto_open_prevent_touch"
+                }
             )
         )
         if (state.mistakeTouchMode == MistakeTouchMode.Whitelist) {
             add(
-                SettingItem.Custom(
+                GameToolCatalog.WHITELIST_CONFIG.customItem(
                     content = {
                         WhitelistRow(
                             whitelistCount = state.whitelistCount,
                             onClick = onSelectWhitelist
                         )
-                    },
-                    key = "game_tool_whitelist_config"
+                    }
                 )
             )
         }
@@ -342,12 +396,9 @@ private fun gameToolSettingsSections(
         SettingSection(
             title = stringResource(R.string.game_tool_game_audio_setting_title),
             items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.game_tool_game_audio_title),
-                    summary = stringResource(R.string.game_tool_game_audio_summary),
+                GameToolCatalog.GAME_AUDIO.switchItem(
                     checked = state.disableGameAudio,
-                    onCheckedChange = onDisableGameAudioChanged,
-                    key = "game_tool_game_audio"
+                    onCheckedChange = onDisableGameAudioChanged
                 )
             )
         ),
@@ -469,15 +520,12 @@ private fun buildCpuCoreDropdownItem(
     }
     val selected = options.firstOrNull { it.index == state.cpuFreqCore } ?: autoOption
 
-    return SettingItem.Dropdown(
-        label = stringResource(R.string.game_tool_cpu_freq_core_title),
+    return GameToolCatalog.FIX_CPU_FREQUENCY_CORE.dropdownItem(
         value = selected.label,
         options = options,
         optionLabel = { it.label },
         optionSupportingText = { it.supporting },
-        onOptionSelected = { onCpuFreqCoreChanged(it.index) },
-        summary = stringResource(R.string.game_tool_cpu_freq_core_summary),
-        key = "game_tool_fix_cpu_frequency_core"
+        onOptionSelected = { onCpuFreqCoreChanged(it.index) }
     )
 }
 
@@ -499,15 +547,12 @@ private fun buildCpuNodeDropdownItem(
         "cpuinfo_max_freq" to stringResource(R.string.game_tool_cpu_freq_node_cpuinfo_max_desc)
     )
 
-    return SettingItem.Dropdown(
-        label = stringResource(R.string.game_tool_cpu_freq_node_title),
+    return GameToolCatalog.FIX_CPU_FREQUENCY_NODE.dropdownItem(
         value = selected,
         options = options,
         optionLabel = { it },
         optionSupportingText = { node -> nodeDescriptions[node] },
-        onOptionSelected = onCpuFreqNodeChanged,
-        summary = stringResource(R.string.game_tool_cpu_freq_node_summary),
-        key = "game_tool_fix_cpu_frequency_node"
+        onOptionSelected = onCpuFreqNodeChanged
     )
 }
 
@@ -537,8 +582,7 @@ private fun buildThermalZoneEntryItem(
         }
     }
 
-    return SettingItem.Entry(
-        title = stringResource(R.string.game_tool_soc_temp_zone_title),
+    return GameToolCatalog.FIX_SOC_TEMP_ZONE.entryItem(
         summary = summary,
         onClick = onOpenThermalZonePicker,
         trailingContent = {
@@ -546,8 +590,7 @@ private fun buildThermalZoneEntryItem(
                 imageVector = ZToolIcons.ArrowForward,
                 contentDescription = null
             )
-        },
-        key = "game_tool_fix_soc_temp_zone"
+        }
     )
 }
 

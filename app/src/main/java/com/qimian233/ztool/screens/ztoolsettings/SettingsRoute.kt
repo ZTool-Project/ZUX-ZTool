@@ -65,6 +65,93 @@ import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.utils.LogExportOptions
 import com.qimian233.ztool.viewmodel.SettingsUiState
 import com.qimian233.ztool.viewmodel.rememberSettingsViewModel
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.MainRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+import com.qimian233.ztool.ui.components.dropdownItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object AppSettingsCatalog : ScreenCatalog(
+    route = MainRoute.Settings.name,
+    groupTitleRes = R.string.page_settings_title
+) {
+    val BACKUP_CONFIG = row(
+        id = "app_settings_backup_config",
+        titleRes = R.string.page_settings_backup_config_to_file
+    )
+    val RESTORE_CONFIG = row(
+        id = "app_settings_restore_config",
+        titleRes = R.string.page_settings_restore_config_from_file
+    )
+    val RESTORE_DEFAULT = row(
+        id = "app_settings_restore_default",
+        titleRes = R.string.page_settings_restore_default_config
+    )
+    val DISPLAY_ENTRY_IN_SETTINGS = prefRow(
+        pref = PreferenceKeys.ZTOOL_SETTINGS_ENTRY,
+        titleRes = R.string.page_settings_display_entry_in_settings,
+        summaryRes = R.string.page_settings_display_entry_in_settings_summary
+    )
+    val SHOW_ALL_APPS = prefRow(
+        pref = PreferenceKeys.ZTOOL_SETTINGS_SHOW_ALL_APPS,
+        titleRes = R.string.page_settings_show_all_apps,
+        summaryRes = R.string.page_settings_show_all_apps_summary
+    )
+    val HIDE_FROM_RECENTS = prefRow(
+        pref = PreferenceKeys.HIDE_FROM_RECENTS,
+        titleRes = R.string.page_settings_hide_from_recents
+    )
+    val HIDE_LAUNCHER_ICON = row(
+        id = "app_settings_hide_launcher_icon",
+        titleRes = R.string.page_settings_hide_launcher_icon,
+        summaryRes = R.string.page_settings_hide_launcher_icon_summary
+    )
+    val AUTO_CHECK_UPDATE = prefRow(
+        pref = PreferenceKeys.AUTO_CHECK_UPDATE,
+        titleRes = R.string.page_settings_auto_check_update_title
+    )
+    val USE_GH_PROXY_UPDATE = prefRow(
+        pref = PreferenceKeys.USE_GH_PROXY_FOR_UPDATE,
+        titleRes = R.string.page_settings_use_gh_proxy_update_title
+    )
+    val LOG_LEVEL = prefRow(
+        pref = PreferenceKeys.LOG_LEVEL,
+        titleRes = R.string.page_settings_log_level,
+        summaryRes = R.string.page_settings_log_level_summary
+    )
+    val EXPORT_LOGS = row(
+        id = "app_settings_export_logs",
+        titleRes = R.string.page_settings_export_logs
+    )
+    val DELETE_ALL_LOGS = row(
+        id = "app_settings_delete_all_logs",
+        titleRes = R.string.page_settings_delete_all_logs,
+        summaryRes = R.string.page_settings_delete_all_logs_summary
+    )
+    val UI_THEME = row(
+        id = "app_settings_ui_theme",
+        titleRes = R.string.page_settings_app_ui_theme_settings
+    )
+    val LANGUAGE = row(
+        id = "app_settings_language",
+        titleRes = R.string.page_settings_app_language_settings
+    )
+    val ADVANCED = row(
+        id = "app_settings_advanced",
+        titleRes = R.string.page_settings_advanced_title
+    )
+    val MISC = row(
+        id = "app_settings_misc",
+        titleRes = R.string.page_settings_misc_title,
+        summaryRes = R.string.page_settings_misc_summary
+    )
+    val ABOUT = row(
+        id = "app_settings_about",
+        titleRes = R.string.page_settings_show_about_page
+    )
+}
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
@@ -454,9 +541,7 @@ private fun settingsSections(
         SettingSection(
             title = stringResource(R.string.page_settings_backup_and_restore),
             items = listOf(
-                SettingItem.Action(
-                    key = "app_settings_backup_config",
-                    title = stringResource(R.string.page_settings_backup_config_to_file),
+                AppSettingsCatalog.BACKUP_CONFIG.actionItem(
                     onClick = onBackup,
                     icon = ZToolIcons.Backup,
                     trailingContent = {
@@ -467,9 +552,7 @@ private fun settingsSections(
                         )
                     }
                 ),
-                SettingItem.Action(
-                    key = "app_settings_restore_config",
-                    title = stringResource(R.string.page_settings_restore_config_from_file),
+                AppSettingsCatalog.RESTORE_CONFIG.actionItem(
                     onClick = onRestore,
                     icon = ZToolIcons.RestorePage,
                     trailingContent = {
@@ -480,9 +563,7 @@ private fun settingsSections(
                         )
                     }
                 ),
-                SettingItem.Action(
-                    key = "app_settings_restore_default",
-                    title = stringResource(R.string.page_settings_restore_default_config),
+                AppSettingsCatalog.RESTORE_DEFAULT.actionItem(
                     onClick = onRestoreDefault,
                     icon = ZToolIcons.SettingsBackupRestore,
                     trailingContent = {
@@ -498,47 +579,32 @@ private fun settingsSections(
         SettingSection(
             title = stringResource(R.string.page_settings_more_settings),
             items = listOf(
-                SettingItem.Switch(
-                    key = "app_settings_display_entry_in_settings",
-                    title = stringResource(R.string.page_settings_display_entry_in_settings),
-                    summary = stringResource(R.string.page_settings_display_entry_in_settings_summary),
+                AppSettingsCatalog.DISPLAY_ENTRY_IN_SETTINGS.switchItem(
                     checked = state.isEntryDisplayedInSettings,
                     onCheckedChange = onEntryDisplayChanged,
                     icon = ZToolIcons.OpenInNew
                 ),
-                SettingItem.Switch(
-                    key = "app_settings_show_all_apps",
-                    title = stringResource(R.string.page_settings_show_all_apps),
-                    summary = stringResource(R.string.page_settings_show_all_apps_summary),
+                AppSettingsCatalog.SHOW_ALL_APPS.switchItem(
                     checked = state.isShowAllAppsEnabled,
                     onCheckedChange = onShowAllAppsChanged,
                     icon = ZToolIcons.Apps
                 ),
-                SettingItem.Switch(
-                    key = "app_settings_hide_launcher_icon",
-                    title = stringResource(R.string.page_settings_hide_launcher_icon),
-                    summary = stringResource(R.string.page_settings_hide_launcher_icon_summary),
+                AppSettingsCatalog.HIDE_LAUNCHER_ICON.switchItem(
                     checked = state.isLauncherIconHidden,
                     onCheckedChange = onHideLauncherIconChanged,
                     icon = ZToolIcons.HideSource
                 ),
-                SettingItem.Switch(
-                    key = "app_settings_hide_from_recents",
-                    title = stringResource(R.string.page_settings_hide_from_recents),
+                AppSettingsCatalog.HIDE_FROM_RECENTS.switchItem(
                     checked = state.isHideFromRecentsEnabled,
                     onCheckedChange = onHideFromRecentsChanged,
                     icon = ZToolIcons.VisibilityOff
                 ),
-                SettingItem.Switch(
-                    key = "app_settings_auto_check_update",
-                    title = stringResource(R.string.page_settings_auto_check_update_title),
+                AppSettingsCatalog.AUTO_CHECK_UPDATE.switchItem(
                     checked = state.isAutoCheckUpdateEnabled,
                     onCheckedChange = onAutoCheckUpdateChanged,
                     icon = ZToolIcons.Update
                 ),
-                SettingItem.Switch(
-                    key = "app_settings_use_gh_proxy_update",
-                    title = stringResource(R.string.page_settings_use_gh_proxy_update_title),
+                AppSettingsCatalog.USE_GH_PROXY_UPDATE.switchItem(
                     checked = state.isGhProxyUpdateEnabled,
                     onCheckedChange = onGhProxyUpdateChanged,
                     icon = ZToolIcons.Speed
@@ -548,19 +614,14 @@ private fun settingsSections(
         SettingSection(
             title = stringResource(R.string.page_settings_log_settings_title),
             items = listOf(
-                SettingItem.Dropdown(
-                    key = "app_settings_log_level",
-                    label = stringResource(R.string.page_settings_log_level),
-                    summary = stringResource(R.string.page_settings_log_level_summary),
+                AppSettingsCatalog.LOG_LEVEL.dropdownItem(
                     value = state.logLevel.name,
                     options = LogLevel.entries,
                     optionLabel = { it.name },
                     onOptionSelected = onLogLevelChanged,
                     icon = ZToolIcons.Article
                 ),
-                SettingItem.Action(
-                    key = "app_settings_export_logs",
-                    title = stringResource(R.string.page_settings_export_logs),
+                AppSettingsCatalog.EXPORT_LOGS.actionItem(
                     onClick = onExportLogs,
                     icon = ZToolIcons.Save,
                     trailingContent = {
@@ -571,10 +632,7 @@ private fun settingsSections(
                         )
                     }
                 ),
-                SettingItem.Action(
-                    key = "app_settings_delete_all_logs",
-                    title = stringResource(R.string.page_settings_delete_all_logs),
-                    summary = stringResource(R.string.page_settings_delete_all_logs_summary),
+                AppSettingsCatalog.DELETE_ALL_LOGS.actionItem(
                     onClick = onDeleteAllLogs,
                     icon = ZToolIcons.DeleteForever,
                     trailingContent = {
@@ -589,9 +647,7 @@ private fun settingsSections(
         ),
         SettingSection(
             items = listOf(
-                SettingItem.Action(
-                    key = "app_settings_ui_theme",
-                    title = stringResource(R.string.page_settings_app_ui_theme_settings),
+                AppSettingsCatalog.UI_THEME.actionItem(
                     onClick = onOpenThemeSettings,
                     icon = ZToolIcons.Palette,
                     trailingContent = {
@@ -602,9 +658,7 @@ private fun settingsSections(
                         )
                     }
                 ),
-                SettingItem.Action(
-                    key = "app_settings_language",
-                    title = stringResource(R.string.page_settings_app_language_settings),
+                AppSettingsCatalog.LANGUAGE.actionItem(
                     onClick = onOpenLanguageSettings,
                     icon = ZToolIcons.Language,
                     trailingContent = {
@@ -615,10 +669,7 @@ private fun settingsSections(
                         )
                     }
                 ),
-                SettingItem.Action(
-                    key = "app_settings_misc",
-                    title = stringResource(R.string.page_settings_misc_title),
-                    summary = stringResource(R.string.page_settings_misc_summary),
+                AppSettingsCatalog.MISC.actionItem(
                     onClick = onOpenMisc,
                     icon = ZToolIcons.Category,
                     trailingContent = {
@@ -629,9 +680,7 @@ private fun settingsSections(
                         )
                     }
                 ),
-                SettingItem.Action(
-                    key = "app_settings_advanced",
-                    title = stringResource(R.string.page_settings_advanced_title),
+                AppSettingsCatalog.ADVANCED.actionItem(
                     summary = stringResource(R.string.page_settings_advanced_summary),
                     onClick = onOpenAdvanced,
                     icon = ZToolIcons.Build,
@@ -647,9 +696,7 @@ private fun settingsSections(
         ),
         SettingSection(
             items = listOf(
-                SettingItem.Action(
-                    key = "app_settings_about",
-                    title = stringResource(R.string.page_settings_show_about_page),
+                AppSettingsCatalog.ABOUT.actionItem(
                     onClick = onAbout,
                     icon = ZToolIcons.Info,
                     trailingContent = {
