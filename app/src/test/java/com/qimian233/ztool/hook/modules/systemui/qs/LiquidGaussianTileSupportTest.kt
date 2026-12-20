@@ -78,6 +78,7 @@ class LiquidGaussianTileSupportTest {
 
     @Test
     fun `probeLiquidGaussianTileClasses returns null when classes are absent`() {
+        assertNull(probeLiquidGaussianBackgroundClasses(javaClass.classLoader!!))
         assertNull(probeLiquidGaussianTileClasses(javaClass.classLoader!!))
     }
 }

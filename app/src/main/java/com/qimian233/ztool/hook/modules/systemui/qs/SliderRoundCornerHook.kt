@@ -2,6 +2,8 @@ package com.qimian233.ztool.hook.modules.systemui.qs
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Outline
 import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -9,13 +11,18 @@ import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.util.AttributeSet
+import android.view.View
+import android.view.ViewOutlineProvider
 import android.widget.ProgressBar
+import android.widget.SeekBar
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Constructor
+import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.lang.reflect.Proxy
 
 @SuppressLint("PrivateApi")
 class SliderRoundCornerHook : AppHookModule() {
@@ -119,8 +126,173 @@ class SliderRoundCornerHook : AppHookModule() {
                 }
                 null
             }
+
+            val liquidBgClasses = probeLiquidGaussianBackgroundClasses(classLoader)
+            if (liquidBgClasses != null) {
+                hookLiquidGaussianSliderRoundCorner(
+                    classLoader = classLoader,
+                    toggleSliderViewClass = toggleSliderViewClass,
+                    liquidBgClasses = liquidBgClasses
+                )
+            }
         } catch (t: Throwable) {
             logger.error("Cannot set slider round corner radius!", t)
+        }
+    }
+
+    private fun hookLiquidGaussianSliderRoundCorner(
+        classLoader: ClassLoader,
+        toggleSliderViewClass: Class<*>,
+        liquidBgClasses: LiquidGaussianBackgroundClasses
+    ) {
+        val targetRadius = sliderRoundCornerRadius.toFloat().coerceAtLeast(0f)
+        val liquidBorderCornerField: Field? = liquidBgClasses.liquidBorderDrawableClass?.let {
+            runCatching { findField(it, "cornerRadius") }.getOrNull()
+        }
+
+        try {
+            val getCornerRadiusMethod = toggleSliderViewClass.getDeclaredMethod("getCornerRadius")
+            hookWithId(getCornerRadiusMethod, "slider_round_corner_get_corner_radius") {
+                targetRadius
+            }
+        } catch (t: Throwable) {
+            logger.error("Cannot hook ToggleSliderView.getCornerRadius!", t)
+        }
+
+        try {
+            val createTreeAlphaDrivenMethod = findMethod(
+                liquidBgClasses.backgroundHelperClass,
+                "createTreeAlphaDriven",
+                View::class.java,
+                liquidBgClasses.backgroundHostInterface
+            )
+            hookWithId(createTreeAlphaDrivenMethod, "slider_round_corner_liquid_create_helper") { chain ->
+                val clientView = chain.args[0] as? View ?: return@hookWithId chain.proceed()
+                val originalHost = chain.args[1] ?: return@hookWithId chain.proceed()
+                if (!toggleSliderViewClass.isInstance(clientView)) {
+                    return@hookWithId chain.proceed()
+                }
+
+                val proxyHost = Proxy.newProxyInstance(
+                    classLoader,
+                    arrayOf(liquidBgClasses.backgroundHostInterface)
+                ) { proxy, method, args ->
+                    if (method.name == "equals" && args?.size == 1 && args[0] === proxy) {
+                        return@newProxyInstance true
+                    }
+                    when {
+                        method.name == HOST_METHOD_GET_GLASS_CORNER_RADIUS -> targetRadius
+                        isHostResolveOverlayMethod(method) -> {
+                            val overlay = invokeProxyTarget(method, originalHost, args) as? Drawable
+                            applyCornerRadiusToDrawable(overlay, targetRadius, liquidBorderCornerField)
+                        }
+                        else -> invokeProxyTarget(method, originalHost, args)
+                    }
+                }
+                chain.proceed(arrayOf(clientView, proxyHost))
+            }
+        } catch (t: Throwable) {
+            logger.error("Cannot hook LiquidGaussianBackgroundHelper for slider corners!", t)
+        }
+
+        val rootFields = listOfNotNull(
+            runCatching { findField(toggleSliderViewClass, "mVolumeSliderRoot") }.getOrNull(),
+            runCatching { findField(toggleSliderViewClass, "mBrightnessSliderRoot") }.getOrNull(),
+            runCatching { findField(toggleSliderViewClass, "mAllSliderRoot") }.getOrNull()
+        )
+        if (rootFields.isNotEmpty()) {
+            try {
+                val onAttachedMethod = toggleSliderViewClass.getDeclaredMethod("onAttachedToWindow")
+                hookWithId(onAttachedMethod, "slider_round_corner_liquid_attached_outline") { chain ->
+                    val result = chain.proceed()
+                    applySliderRootOutlines(chain.thisObject, rootFields, targetRadius)
+                    result
+                }
+            } catch (t: Throwable) {
+                logger.error("Cannot hook ToggleSliderView.onAttachedToWindow!", t)
+            }
+
+            try {
+                val onConfigChangedMethod = toggleSliderViewClass.getDeclaredMethod(
+                    "onConfigurationChanged",
+                    Configuration::class.java
+                )
+                hookWithId(onConfigChangedMethod, "slider_round_corner_liquid_config_outline") { chain ->
+                    val result = chain.proceed()
+                    applySliderRootOutlines(chain.thisObject, rootFields, targetRadius)
+                    result
+                }
+            } catch (t: Throwable) {
+                logger.error("Cannot hook ToggleSliderView.onConfigurationChanged!", t)
+            }
+
+            try {
+                val syncCornersMethod =
+                    toggleSliderViewClass.getDeclaredMethod("syncSliderCornersAfterLayout")
+                hookWithId(syncCornersMethod, "slider_round_corner_liquid_sync_outline") { chain ->
+                    val result = chain.proceed()
+                    applySliderRootOutlines(chain.thisObject, rootFields, targetRadius)
+                    result
+                }
+            } catch (t: Throwable) {
+                logger.error("Cannot hook ToggleSliderView.syncSliderCornersAfterLayout!", t)
+            }
+        }
+
+        try {
+            val applyGlassStyleMethod = toggleSliderViewClass.getDeclaredMethod(
+                "applyGlassStyleToSlider",
+                SeekBar::class.java
+            )
+            hookWithId(applyGlassStyleMethod, "slider_round_corner_liquid_glass_style") { chain ->
+                val result = chain.proceed()
+                val seekBar = chain.args[0] as? SeekBar ?: return@hookWithId result
+                val progressDrawable = seekBar.progressDrawable as? LayerDrawable
+                    ?: return@hookWithId result
+                updateLayerCornerRadius(
+                    progressDrawable,
+                    android.R.id.background,
+                    targetRadius,
+                    liquidBorderCornerField
+                )
+                updateLayerCornerRadius(
+                    progressDrawable,
+                    android.R.id.progress,
+                    targetRadius,
+                    liquidBorderCornerField
+                )
+                seekBar.invalidate()
+                result
+            }
+        } catch (t: Throwable) {
+            logger.error("Cannot hook ToggleSliderView.applyGlassStyleToSlider!", t)
+        }
+    }
+
+    private fun applySliderRootOutlines(target: Any?, rootFields: List<Field>, radius: Float) {
+        if (target == null) return
+        for (field in rootFields) {
+            val rootView = runCatching { field.get(target) as? View }.getOrNull() ?: continue
+            if (!rootView.clipToOutline) continue
+            rootView.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, v.width, v.height, radius)
+                }
+            }
+            rootView.invalidateOutline()
+        }
+    }
+
+    private fun updateLayerCornerRadius(
+        layerDrawable: LayerDrawable,
+        layerId: Int,
+        radius: Float,
+        liquidBorderCornerField: Field?
+    ) {
+        val original = layerDrawable.findDrawableByLayerId(layerId) ?: return
+        val updated = applyCornerRadiusToDrawable(original, radius, liquidBorderCornerField)
+        if (updated != null && updated !== original) {
+            layerDrawable.setDrawableByLayerId(layerId, updated)
         }
     }
 

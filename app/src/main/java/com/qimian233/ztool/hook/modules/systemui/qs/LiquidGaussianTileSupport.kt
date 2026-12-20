@@ -1,9 +1,12 @@
 package com.qimian233.ztool.hook.modules.systemui.qs
 
+import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
+import android.os.Build
 import java.lang.reflect.Field
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
@@ -29,6 +32,13 @@ internal const val HOST_METHOD_GET_EXTRA_LAYERS = "getExtraLayers"
 // LiquidBorderDrawable.onBoundsChange resets cornerRadius to rect.height()/2 when it equals 0f.
 internal const val MIN_LIQUID_BORDER_RADIUS = 0.01f
 
+/** Resolved named classes for LiquidGaussianBackgroundHelper hosts. */
+internal data class LiquidGaussianBackgroundClasses(
+    val backgroundHelperClass: Class<*>,
+    val backgroundHostInterface: Class<*>,
+    val liquidBorderDrawableClass: Class<*>?
+)
+
 /** Resolved named classes for the ZUI LiquidGaussian Control Center tile path. */
 internal data class LiquidGaussianTileClasses(
     val headUpTileClass: Class<*>,
@@ -38,6 +48,20 @@ internal data class LiquidGaussianTileClasses(
     val liquidBorderDrawableClass: Class<*>?
 )
 
+/** Probes for LiquidGaussianBackgroundHelper without initializing SystemUI singletons. */
+internal fun probeLiquidGaussianBackgroundClasses(
+    classLoader: ClassLoader
+): LiquidGaussianBackgroundClasses? {
+    val helperClass = loadOptionalClass(classLoader, LIQUID_BG_HELPER_CLASS) ?: return null
+    val hostInterface = loadOptionalClass(classLoader, LIQUID_BG_HOST_CLASS) ?: return null
+    val borderDrawableClass = loadOptionalClass(classLoader, LIQUID_BORDER_DRAWABLE_CLASS)
+    return LiquidGaussianBackgroundClasses(
+        backgroundHelperClass = helperClass,
+        backgroundHostInterface = hostInterface,
+        liquidBorderDrawableClass = borderDrawableClass
+    )
+}
+
 /**
  * Probes for the LiquidGaussian tile classes without initializing SystemUIFeatures
  * or LiquidGaussianEffectManager singletons during package load.
@@ -45,15 +69,13 @@ internal data class LiquidGaussianTileClasses(
 internal fun probeLiquidGaussianTileClasses(classLoader: ClassLoader): LiquidGaussianTileClasses? {
     val headUpTileClass = loadOptionalClass(classLoader, LIQUID_HEAD_UP_TILE_CLASS) ?: return null
     val customTileClass = loadOptionalClass(classLoader, LIQUID_CUSTOM_TILE_CLASS) ?: return null
-    val helperClass = loadOptionalClass(classLoader, LIQUID_BG_HELPER_CLASS) ?: return null
-    val hostInterface = loadOptionalClass(classLoader, LIQUID_BG_HOST_CLASS) ?: return null
-    val borderDrawableClass = loadOptionalClass(classLoader, LIQUID_BORDER_DRAWABLE_CLASS)
+    val bgClasses = probeLiquidGaussianBackgroundClasses(classLoader) ?: return null
     return LiquidGaussianTileClasses(
         headUpTileClass = headUpTileClass,
         customTileClass = customTileClass,
-        backgroundHelperClass = helperClass,
-        backgroundHostInterface = hostInterface,
-        liquidBorderDrawableClass = borderDrawableClass
+        backgroundHelperClass = bgClasses.backgroundHelperClass,
+        backgroundHostInterface = bgClasses.backgroundHostInterface,
+        liquidBorderDrawableClass = bgClasses.liquidBorderDrawableClass
     )
 }
 
@@ -113,6 +135,26 @@ internal fun applyCornerRadiusToDrawable(
                 val updated = applyCornerRadiusToDrawable(child, clampedRadius, liquidBorderCornerField)
                 if (updated != null && updated !== child) {
                     target.setDrawable(i, updated)
+                }
+            }
+        }
+        is ClipDrawable -> {
+            val inner = target.drawable
+            if (inner != null) {
+                val updated = applyCornerRadiusToDrawable(inner, clampedRadius, liquidBorderCornerField)
+                if (updated != null && updated !== inner) {
+                    target.drawable = updated
+                }
+            }
+        }
+        is StateListDrawable -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                for (i in 0 until target.stateCount) {
+                    applyCornerRadiusToDrawable(
+                        target.getStateDrawable(i),
+                        clampedRadius,
+                        liquidBorderCornerField
+                    )
                 }
             }
         }
