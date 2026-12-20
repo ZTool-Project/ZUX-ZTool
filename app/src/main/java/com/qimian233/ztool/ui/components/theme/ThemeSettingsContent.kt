@@ -14,7 +14,9 @@ import androidx.compose.material3.Text
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,6 +39,7 @@ import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.ui.theme.MaterialColorSpec
 import com.qimian233.ztool.ui.theme.MaterialPalette
+import com.qimian233.ztool.ui.theme.ProvideZToolUiScale
 import com.qimian233.ztool.ui.theme.ThemeMode
 import com.qimian233.ztool.ui.theme.ZToolThemeSettings
 
@@ -60,6 +63,7 @@ fun ThemeSettingsContent(
     onPredictiveBackGestureChanged: (Boolean) -> Unit,
     onEnableFloatingBottomBarChanged: (Boolean) -> Unit,
     onEnableFloatingBottomBarBlurChanged: (Boolean) -> Unit,
+    onUiScalePercentChanged: (Int) -> Unit,
     onManualColorChanged: (Boolean) -> Unit,
     onManualSeedColorTextChanged: (String) -> Unit,
     onManualSeedColorEditingFinished: () -> Unit,
@@ -104,6 +108,7 @@ fun ThemeSettingsContent(
                 onPredictiveBackGestureChanged = onPredictiveBackGestureChanged,
                 onEnableFloatingBottomBarChanged = onEnableFloatingBottomBarChanged,
                 onEnableFloatingBottomBarBlurChanged = onEnableFloatingBottomBarBlurChanged,
+                onUiScalePercentChanged = onUiScalePercentChanged,
                 onManualColorChanged = onManualColorChanged,
                 onManualSeedColorTextChanged = onManualSeedColorTextChanged,
                 onManualSeedColorEditingFinished = onManualSeedColorEditingFinished,
@@ -145,6 +150,7 @@ fun themeSettingsSections(
     onPredictiveBackGestureChanged: (Boolean) -> Unit,
     onEnableFloatingBottomBarChanged: (Boolean) -> Unit,
     onEnableFloatingBottomBarBlurChanged: (Boolean) -> Unit,
+    onUiScalePercentChanged: (Int) -> Unit,
     onManualColorChanged: (Boolean) -> Unit,
     onManualSeedColorTextChanged: (String) -> Unit,
     onManualSeedColorEditingFinished: () -> Unit,
@@ -238,6 +244,14 @@ fun themeSettingsSections(
         .firstOrNull { it.value == settings.materialPalette }
         ?.label
         ?: stringResource(R.string.page_settings_material_palette_mode_tonal_spot)
+    // Buffer slider drags locally so LocalDensity only updates on release, preventing thumb jump.
+    var pendingUiScalePercent by remember(settings.uiScalePercent) {
+        mutableIntStateOf(settings.uiScalePercent)
+    }
+    val uiScaleSteps = (
+        (ZToolThemeSettings.MAX_UI_SCALE_PERCENT - ZToolThemeSettings.MIN_UI_SCALE_PERCENT) /
+            ZToolThemeSettings.UI_SCALE_STEP_PERCENT
+        ) - 1
 
     return listOf(
         SettingSection(
@@ -288,6 +302,27 @@ fun themeSettingsSections(
                         optionLabel = { it.label },
                         onOptionSelected = { onMaterialPaletteChanged(it.value) },
                         icon = ZToolIcons.Style
+                    )
+                )
+                add(
+                    SettingItem.Slider(
+                        key = "theme_ui_scale",
+                        title = stringResource(R.string.page_settings_ui_scale_title),
+                        summary = stringResource(R.string.page_settings_ui_scale_summary),
+                        value = pendingUiScalePercent.toFloat(),
+                        valueText = "$pendingUiScalePercent%",
+                        valueRange = ZToolThemeSettings.MIN_UI_SCALE_PERCENT.toFloat()..
+                            ZToolThemeSettings.MAX_UI_SCALE_PERCENT.toFloat(),
+                        steps = uiScaleSteps,
+                        onValueChange = { raw ->
+                            pendingUiScalePercent = ZToolThemeSettings.snapUiScalePercent(raw)
+                        },
+                        onValueChangeFinished = {
+                            if (pendingUiScalePercent != settings.uiScalePercent) {
+                                onUiScalePercentChanged(pendingUiScalePercent)
+                            }
+                        },
+                        icon = ZToolIcons.FormatSize
                     )
                 )
                 add(
@@ -404,40 +439,42 @@ private fun BiosExitConfirmDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        BiosDoubleBorderBox(
-            modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 24.dp)
-                .widthIn(max = 480.dp),
-            title = stringResource(R.string.page_settings_theme_bios_exit_title),
-            containerColor = BiosColors.Red,
-            borderColor = BiosColors.White,
-            titleColor = BiosColors.Yellow,
-            dropShadow = true,
-            contentPadding = PaddingValues(16.dp)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.page_settings_theme_bios_exit_message),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = BiosColors.White
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    BiosSquareActionButton(
-                        text = stringResource(R.string.page_settings_theme_bios_save_and_exit_button),
-                        isPrimary = true,
-                        onClick = onSaveAndExit,
-                        modifier = Modifier.fillMaxWidth()
+        ProvideZToolUiScale {
+            BiosDoubleBorderBox(
+                modifier = Modifier
+                    .padding(horizontal = 20.dp, vertical = 24.dp)
+                    .widthIn(max = 480.dp),
+                title = stringResource(R.string.page_settings_theme_bios_exit_title),
+                containerColor = BiosColors.Red,
+                borderColor = BiosColors.White,
+                titleColor = BiosColors.Yellow,
+                dropShadow = true,
+                contentPadding = PaddingValues(16.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.page_settings_theme_bios_exit_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BiosColors.White
                     )
-                    BiosSquareActionButton(
-                        text = stringResource(R.string.page_settings_theme_bios_exit_without_saving_button),
-                        isPrimary = false,
-                        onClick = onExitWithoutSaving,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        BiosSquareActionButton(
+                            text = stringResource(R.string.page_settings_theme_bios_save_and_exit_button),
+                            isPrimary = true,
+                            onClick = onSaveAndExit,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        BiosSquareActionButton(
+                            text = stringResource(R.string.page_settings_theme_bios_exit_without_saving_button),
+                            isPrimary = false,
+                            onClick = onExitWithoutSaving,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }

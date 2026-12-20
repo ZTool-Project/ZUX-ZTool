@@ -2662,6 +2662,11 @@ object SearchIndex {
             titleRes = R.string.page_settings_material_palette_mode_title
         ),
         themeSettings.item(
+            id = "theme_ui_scale",
+            titleRes = R.string.page_settings_ui_scale_title,
+            summaryRes = R.string.page_settings_ui_scale_summary
+        ),
+        themeSettings.item(
             id = "theme_use_alternative_icon",
             titleRes = R.string.page_settings_use_alternative_icon_title
         ),

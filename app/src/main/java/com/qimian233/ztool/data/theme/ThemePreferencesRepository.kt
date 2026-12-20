@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.core.content.edit
 import com.google.gson.Gson
 import com.qimian233.ztool.data.keys.BoolKey
+import com.qimian233.ztool.data.keys.IntKey
 import com.qimian233.ztool.data.keys.LongKey
 import com.qimian233.ztool.data.keys.StringKey
 import com.qimian233.ztool.data.keys.ThemePreferenceKeys
@@ -72,7 +73,10 @@ class ThemePreferencesRepository internal constructor(
             manualColorEnabled = prefs.get(ThemePreferenceKeys.MANUAL_COLOR_ENABLED),
             manualSeedColor = prefs.get(ThemePreferenceKeys.MANUAL_SEED_COLOR),
             enableFloatingBottomBar = prefs.get(ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR),
-            enableFloatingBottomBarBlur = prefs.get(ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR_BLUR)
+            enableFloatingBottomBarBlur = prefs.get(ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR_BLUR),
+            uiScalePercent = ZToolThemeSettings.clampUiScalePercent(
+                prefs.get(ThemePreferenceKeys.UI_SCALE_PERCENT)
+            )
         )
     }
 
@@ -99,6 +103,10 @@ class ThemePreferencesRepository internal constructor(
                 .putBoolean(
                     ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR_BLUR.name,
                     settings.enableFloatingBottomBarBlur
+                )
+                .putInt(
+                    ThemePreferenceKeys.UI_SCALE_PERCENT.name,
+                    ZToolThemeSettings.clampUiScalePercent(settings.uiScalePercent)
                 )
         }
     }
@@ -149,6 +157,15 @@ class ThemePreferencesRepository internal constructor(
 
     fun saveEnableFloatingBottomBarBlur(enabled: Boolean) {
         prefs.edit { putBoolean(ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR_BLUR.name, enabled) }
+    }
+
+    fun saveUiScalePercent(percent: Int) {
+        prefs.edit {
+            putInt(
+                ThemePreferenceKeys.UI_SCALE_PERCENT.name,
+                ZToolThemeSettings.clampUiScalePercent(percent)
+            )
+        }
     }
 
     fun isBiosStyleUnlocked(): Boolean {
@@ -207,7 +224,13 @@ class ThemePreferencesRepository internal constructor(
                     enableFloatingBottomBar = (parsed.enableFloatingBottomBar as Boolean?)
                         ?: defaults.enableFloatingBottomBar,
                     enableFloatingBottomBarBlur = (parsed.enableFloatingBottomBarBlur as Boolean?)
-                        ?: defaults.enableFloatingBottomBarBlur
+                        ?: defaults.enableFloatingBottomBarBlur,
+                    // Gson leaves missing primitive Int fields as 0; fall back to default.
+                    uiScalePercent = if (parsed.uiScalePercent == 0) {
+                        defaults.uiScalePercent
+                    } else {
+                        ZToolThemeSettings.clampUiScalePercent(parsed.uiScalePercent)
+                    }
                 )
             )
             true
@@ -228,6 +251,9 @@ class ThemePreferencesRepository internal constructor(
 
     private fun SharedPreferences.get(key: BoolKey): Boolean =
         runCatching { getBoolean(key.name, key.default) }.getOrDefault(key.default)
+
+    private fun SharedPreferences.get(key: IntKey): Int =
+        runCatching { getInt(key.name, key.default) }.getOrDefault(key.default)
 
     private fun SharedPreferences.get(key: LongKey): Long =
         runCatching { getLong(key.name, key.default) }.getOrDefault(key.default)

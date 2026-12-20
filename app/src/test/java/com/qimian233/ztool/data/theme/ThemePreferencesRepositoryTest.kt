@@ -63,13 +63,32 @@ class ThemePreferencesRepositoryTest {
             manualColorEnabled = true,
             manualSeedColor = 0xFFAA5500L,
             enableFloatingBottomBar = true,
-            enableFloatingBottomBarBlur = true
+            enableFloatingBottomBarBlur = true,
+            uiScalePercent = 85
         )
 
         repo.saveSettings(expected)
 
         assertEquals(expected, repo.loadSettings())
         assertEquals(0xFFAA5500L, prefs.getLong(ThemePreferenceKeys.MANUAL_SEED_COLOR.name, 0L))
+        assertEquals(85, prefs.getInt(ThemePreferenceKeys.UI_SCALE_PERCENT.name, 0))
+    }
+
+    @Test
+    fun uiScalePercent_clampsOutOfRangeValuesAndDefaultsMissingBackupField() {
+        val prefs = InMemoryPrefs()
+        val repo = createRepository(prefs)
+
+        repo.saveUiScalePercent(50)
+        assertEquals(ZToolThemeSettings.MIN_UI_SCALE_PERCENT, repo.loadSettings().uiScalePercent)
+
+        repo.saveUiScalePercent(180)
+        assertEquals(ZToolThemeSettings.MAX_UI_SCALE_PERCENT, repo.loadSettings().uiScalePercent)
+
+        // Legacy backup without uiScalePercent deserializes primitive Int as 0 via Gson.
+        val imported = repo.importSettingsJson("""{"frontendStyle":"Miuix"}""")
+        assertEquals(true, imported)
+        assertEquals(ZToolThemeSettings.DEFAULT_UI_SCALE_PERCENT, repo.loadSettings().uiScalePercent)
     }
 
     @Test

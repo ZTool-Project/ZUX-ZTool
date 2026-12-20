@@ -396,6 +396,10 @@ class SettingsRepository(
         themePreferences.saveEnableFloatingBottomBarBlur(enabled)
     }
 
+    fun setUiScalePercent(percent: Int) {
+        themePreferences.saveUiScalePercent(percent)
+    }
+
     fun setManualColorEnabled(enabled: Boolean) {
         themePreferences.saveManualColorEnabled(enabled)
     }

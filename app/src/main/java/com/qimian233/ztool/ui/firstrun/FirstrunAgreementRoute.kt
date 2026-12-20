@@ -388,6 +388,7 @@ fun FirstrunAgreementRoute(
                             onPredictiveBackGestureChanged = settingsViewModel::setPredictiveBackGestureEnabled,
                             onEnableFloatingBottomBarChanged = settingsViewModel::setEnableFloatingBottomBar,
                             onEnableFloatingBottomBarBlurChanged = settingsViewModel::setEnableFloatingBottomBarBlur,
+                            onUiScalePercentChanged = settingsViewModel::setUiScalePercent,
                             onManualColorChanged = settingsViewModel::setManualColorEnabled,
                             onManualSeedColorTextChanged = settingsViewModel::setManualSeedColorText,
                             onManualSeedColorEditingFinished = settingsViewModel::finishManualSeedColorEditing,

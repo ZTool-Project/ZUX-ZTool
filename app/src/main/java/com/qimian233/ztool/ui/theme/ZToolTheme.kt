@@ -20,7 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.unit.Density
 import com.qimian233.ztool.data.theme.ThemePreferencesRepository
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -46,6 +48,30 @@ val LocalEnableFloatingBottomBar = staticCompositionLocalOf { false }
 
 /** Whether blur effects are enabled on the floating bottom bar. Requires Android 13+. Only meaningful when [LocalEnableFloatingBottomBar] is true. */
 val LocalEnableFloatingBottomBarBlur = staticCompositionLocalOf { false }
+
+/** Unscaled host [Density] captured at the outermost [ZToolTheme] to prevent nested double-scaling. */
+val LocalBaseDensity = staticCompositionLocalOf<Density?> { null }
+
+/** Active UI density scale multiplier (e.g. `0.85f`, `1.0f`, `1.1f`) applied via [LocalDensity]. */
+val LocalUiScaleFactor = staticCompositionLocalOf { 1f }
+
+/** Re-applies [LocalUiScaleFactor] to [LocalDensity] inside Dialog/Popup sub-windows. */
+@Composable
+fun ProvideZToolUiScale(content: @Composable () -> Unit) {
+    val baseDensity = LocalBaseDensity.current
+    val scaleFactor = LocalUiScaleFactor.current
+    if (baseDensity == null || scaleFactor == 1f) {
+        content()
+        return
+    }
+    val scaledDensity = remember(baseDensity, scaleFactor) {
+        Density(
+            density = baseDensity.density * scaleFactor,
+            fontScale = baseDensity.fontScale
+        )
+    }
+    CompositionLocalProvider(LocalDensity provides scaledDensity, content = content)
+}
 
 @Composable
 fun ZToolTheme(
@@ -187,7 +213,24 @@ fun ZToolTheme(
         }
     }
 
+    val baseDensity = LocalBaseDensity.current ?: LocalDensity.current
+    val uiScalePercent = ZToolThemeSettings.clampUiScalePercent(effectiveSettings.uiScalePercent)
+    val uiScaleFactor = uiScalePercent / 100f
+    val scaledDensity = remember(baseDensity, uiScalePercent) {
+        if (uiScalePercent == ZToolThemeSettings.DEFAULT_UI_SCALE_PERCENT) {
+            baseDensity
+        } else {
+            Density(
+                density = baseDensity.density * uiScaleFactor,
+                fontScale = baseDensity.fontScale
+            )
+        }
+    }
+
     CompositionLocalProvider(
+        LocalBaseDensity provides baseDensity,
+        LocalUiScaleFactor provides uiScaleFactor,
+        LocalDensity provides scaledDensity,
         LocalZToolThemeSpec provides themeSpec,
         LocalIsPlatformDialog provides isPlatformDialog,
         LocalEnableFloatingBottomBar provides (effectiveSettings.enableFloatingBottomBar && !isBiosStyle),

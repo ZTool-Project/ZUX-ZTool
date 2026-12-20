@@ -27,6 +27,7 @@ object ThemePreferenceKeys {
     val ENABLE_FLOATING_BOTTOM_BAR_BLUR = BoolKey("enable_floating_bottom_bar_blur", false)
 
     val MANUAL_SEED_COLOR = LongKey("manual_seed_color", ZToolThemeSettings.DEFAULT_MANUAL_SEED_COLOR)
+    val UI_SCALE_PERCENT = IntKey("ui_scale_percent", ZToolThemeSettings.DEFAULT_UI_SCALE_PERCENT)
 
     val booleanKeys: List<BoolKey> = listOf(
         DYNAMIC_COLOR_ENABLED,
@@ -36,6 +37,10 @@ object ThemePreferenceKeys {
         MANUAL_COLOR_ENABLED,
         ENABLE_FLOATING_BOTTOM_BAR,
         ENABLE_FLOATING_BOTTOM_BAR_BLUR
+    )
+
+    val intKeys: List<IntKey> = listOf(
+        UI_SCALE_PERCENT
     )
 
     val longKeys: List<LongKey> = listOf(
@@ -50,7 +55,7 @@ object ThemePreferenceKeys {
         MATERIAL_PALETTE_MODE
     )
 
-    val allKeys: List<PreferenceKey<*>> = booleanKeys + longKeys + stringKeys
+    val allKeys: List<PreferenceKey<*>> = booleanKeys + intKeys + longKeys + stringKeys
 
     private val keysByName: Map<String, PreferenceKey<*>> by lazy {
         allKeys.associateBy { it.name }

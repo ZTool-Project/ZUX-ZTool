@@ -1314,6 +1314,8 @@
     <string name="page_settings_enable_floating_bottom_bar_summary">iOS 风格的胶囊式悬浮底栏</string>
     <string name="page_settings_enable_floating_bottom_bar_blur_title">液态玻璃底栏</string>
     <string name="page_settings_enable_floating_bottom_bar_blur_summary">使用 iOS 风格的模糊、透射等视觉效果</string>
+    <string name="page_settings_ui_scale_title">界面缩放</string>
+    <string name="page_settings_ui_scale_summary">调整应用内界面显示比例，保留系统字体大小设置</string>
     <string name="settings_app_details_completion">补全应用信息</string>
     <string name="settings_app_icon_unmask_title">去除应用图标蒙版</string>
     <string name="settings_app_icon_unmask_summary">应用列表等页面中第三方图标包图标不再被系统形状二次裁切</string>

@@ -34,6 +34,7 @@ import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
+import com.qimian233.ztool.ui.theme.ProvideZToolUiScale
 import top.yukonga.miuix.kmp.basic.DropdownImpl as MiuixDropdownImpl
 import top.yukonga.miuix.kmp.basic.DropdownItem as MiuixDropdownItem
 import top.yukonga.miuix.kmp.basic.ListPopupColumn as MiuixListPopupColumn
@@ -130,36 +131,38 @@ fun ZToolFabPopupMenu(
                 maxHeight = 360.dp,
                 minWidth = 0.dp,
             ) {
-                MiuixListPopupColumn {
-                    items.forEachIndexed { index, item ->
-                        MiuixDropdownImpl(
-                            item = MiuixDropdownItem(
-                                text = item.label,
-                                icon = item.icon?.let { iconVector ->
-                                    { iconModifier ->
-                                        Box(
-                                            modifier = iconModifier,
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(
-                                                imageVector = iconVector,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(20.dp),
-                                                tint = MiuixTheme.colorScheme.onSurface,
-                                            )
+                ProvideZToolUiScale {
+                    MiuixListPopupColumn {
+                        items.forEachIndexed { index, item ->
+                            MiuixDropdownImpl(
+                                item = MiuixDropdownItem(
+                                    text = item.label,
+                                    icon = item.icon?.let { iconVector ->
+                                        { iconModifier ->
+                                            Box(
+                                                modifier = iconModifier,
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(
+                                                    imageVector = iconVector,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp),
+                                                    tint = MiuixTheme.colorScheme.onSurface,
+                                                )
+                                            }
                                         }
-                                    }
+                                    },
+                                    summary = item.supportingText?.takeIf { it.isNotBlank() },
+                                ),
+                                optionSize = items.size,
+                                isSelected = false,
+                                index = index,
+                                onSelectedIndexChange = {
+                                    setExpanded(false)
+                                    item.onClick()
                                 },
-                                summary = item.supportingText?.takeIf { it.isNotBlank() },
-                            ),
-                            optionSize = items.size,
-                            isSelected = false,
-                            index = index,
-                            onSelectedIndexChange = {
-                                setExpanded(false)
-                                item.onClick()
-                            },
-                        )
+                            )
+                        }
                     }
                 }
             }

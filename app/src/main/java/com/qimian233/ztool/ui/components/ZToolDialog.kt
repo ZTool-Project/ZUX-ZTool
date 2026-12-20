@@ -33,6 +33,7 @@ import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalIsPlatformDialog
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
+import com.qimian233.ztool.ui.theme.ProvideZToolUiScale
 import com.qimian233.ztool.ui.theme.buildBiosDialogColorScheme
 import top.yukonga.miuix.kmp.basic.Surface as MiuixSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -169,7 +170,9 @@ fun ZToolDialog(
                 onDismissRequest = onDismissRequest,
                 properties = DialogProperties(usePlatformDefaultWidth = false)
             ) {
-                renderDialogBox()
+                ProvideZToolUiScale {
+                    renderDialogBox()
+                }
             }
         }
         return
@@ -271,14 +274,16 @@ fun ZToolDialog(
                     usePlatformDefaultWidth = false
                 )
             ) {
-                MiuixSurface(
-                    modifier = Modifier
-                        .padding(horizontal = if (isNarrow) 16.dp else 20.dp, vertical = 16.dp)
-                        .widthIn(max = 560.dp),
-                    color = LocalZToolColorScheme.current.surfaceContainerHigh,
-                    shape = RoundedCornerShape(24.dp)
-                ) {
-                    miuixContent()
+                ProvideZToolUiScale {
+                    MiuixSurface(
+                        modifier = Modifier
+                            .padding(horizontal = if (isNarrow) 16.dp else 20.dp, vertical = 16.dp)
+                            .widthIn(max = 560.dp),
+                        color = LocalZToolColorScheme.current.surfaceContainerHigh,
+                        shape = RoundedCornerShape(24.dp)
+                    ) {
+                        miuixContent()
+                    }
                 }
             }
         }
@@ -287,7 +292,7 @@ fun ZToolDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
+        confirmButton = { ProvideZToolUiScale(confirmButton) },
         modifier = if (isPlatformDialog) {
             Modifier
         } else {
@@ -295,9 +300,9 @@ fun ZToolDialog(
                 .padding(horizontal = if (isNarrow) 16.dp else 24.dp, vertical = 16.dp)
                 .widthIn(max = 560.dp)
         },
-        title = title,
-        text = text,
-        dismissButton = dismissButton,
+        title = title?.let { slot -> { ProvideZToolUiScale(slot) } },
+        text = text?.let { slot -> { ProvideZToolUiScale(slot) } },
+        dismissButton = dismissButton?.let { slot -> { ProvideZToolUiScale(slot) } },
         containerColor = LocalZToolColorScheme.current.surface,
         titleContentColor = LocalZToolColorScheme.current.onSurface,
         textContentColor = LocalZToolColorScheme.current.onSurfaceVariant,

@@ -57,6 +57,7 @@ class ThemePreferenceKeysTest {
             defaults.enableFloatingBottomBarBlur,
             ThemePreferenceKeys.ENABLE_FLOATING_BOTTOM_BAR_BLUR.default
         )
+        assertEquals(defaults.uiScalePercent, ThemePreferenceKeys.UI_SCALE_PERCENT.default)
     }
 
     @Test

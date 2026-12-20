@@ -81,7 +81,9 @@ import com.qimian233.ztool.ui.icons.ZToolIcons
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
+import com.qimian233.ztool.ui.theme.LocalUiScaleFactor
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
+import com.qimian233.ztool.ui.theme.ProvideZToolUiScale
 import top.yukonga.miuix.kmp.basic.BasicComponent as MiuixBasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
@@ -1301,7 +1303,9 @@ private fun <T> ZToolMiuixPopupMenuField(
     val internalExpanded = remember { mutableStateOf(false) }
     val expanded = externalExpanded ?: internalExpanded.value
     val setExpanded: (Boolean) -> Unit = onExternalExpandedChange ?: { internalExpanded.value = it }
-    val maxPopupWidth = (LocalConfiguration.current.screenWidthDp.dp - 24.dp).coerceAtLeast(180.dp)
+    val maxPopupWidth = (
+        (LocalConfiguration.current.screenWidthDp / LocalUiScaleFactor.current).dp - 24.dp
+        ).coerceAtLeast(180.dp)
     val fieldShape = RoundedCornerShape(10.dp)
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -1371,34 +1375,36 @@ private fun <T> ZToolMiuixPopupMenuField(
             maxHeight = 360.dp,
             minWidth = 0.dp
         ) {
-            MiuixListPopupColumn {
-                options.forEachIndexed { index, option ->
-                    val label = optionLabel(option)
-                    val previewIcon = optionIcon?.invoke(option)
-                    MiuixDropdownImpl(
-                        item = MiuixDropdownItem(
-                            text = label,
-                            icon = previewIcon?.let { iconContent ->
-                                { iconModifier ->
-                                    // Miuix IconCellModifier enforces sizeIn(minHeight = 26.dp); center shorter icons cleanly.
-                                    Box(
-                                        modifier = iconModifier,
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        iconContent()
+            ProvideZToolUiScale {
+                MiuixListPopupColumn {
+                    options.forEachIndexed { index, option ->
+                        val label = optionLabel(option)
+                        val previewIcon = optionIcon?.invoke(option)
+                        MiuixDropdownImpl(
+                            item = MiuixDropdownItem(
+                                text = label,
+                                icon = previewIcon?.let { iconContent ->
+                                    { iconModifier ->
+                                        // Miuix IconCellModifier enforces sizeIn(minHeight = 26.dp); center shorter icons cleanly.
+                                        Box(
+                                            modifier = iconModifier,
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            iconContent()
+                                        }
                                     }
-                                }
-                            },
-                            summary = optionSupportingText?.invoke(option)?.takeIf { it.isNotBlank() }
-                        ),
-                        optionSize = options.size,
-                        isSelected = label == value,
-                        index = index,
-                        onSelectedIndexChange = {
-                            onOptionSelected(option)
-                            setExpanded(false)
-                        }
-                    )
+                                },
+                                summary = optionSupportingText?.invoke(option)?.takeIf { it.isNotBlank() }
+                            ),
+                            optionSize = options.size,
+                            isSelected = label == value,
+                            index = index,
+                            onSelectedIndexChange = {
+                                onOptionSelected(option)
+                                setExpanded(false)
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -1424,7 +1430,9 @@ private fun <T> ZToolMaterialPopupMenuField(
     val internalExpanded = remember { mutableStateOf(false) }
     val expanded = externalExpanded ?: internalExpanded.value
     val setExpanded: (Boolean) -> Unit = onExternalExpandedChange ?: { internalExpanded.value = it }
-    val maxPopupWidth = (LocalConfiguration.current.screenWidthDp.dp - 24.dp).coerceAtLeast(180.dp)
+    val maxPopupWidth = (
+        (LocalConfiguration.current.screenWidthDp / LocalUiScaleFactor.current).dp - 24.dp
+        ).coerceAtLeast(180.dp)
     val fieldShape = RoundedCornerShape(10.dp)
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -1494,40 +1502,42 @@ private fun <T> ZToolMaterialPopupMenuField(
             expanded = expanded,
             onDismissRequest = { setExpanded(false) }
         ) {
-            DropdownMenuGroup(
-                shapes = MenuDefaults.groupShape(index = 0, count = 1),
-                containerColor = LocalZToolColorScheme.current.surfaceContainerHigh,
-                modifier = Modifier
-                    .widthIn(max = maxPopupWidth)
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                val colorScheme = LocalZToolColorScheme.current
-                val itemColors = MenuDefaults.selectableItemColors(
-                    selectedContainerColor = colorScheme.primaryContainer,
-                    selectedTextColor = colorScheme.onPrimaryContainer,
-                    selectedLeadingIconColor = colorScheme.onPrimaryContainer,
-                    selectedTrailingContentColor = colorScheme.onPrimaryContainer
-                )
-                options.forEachIndexed { index, option ->
-                    val label = optionLabel(option)
-                    val supportingText = optionSupportingText?.invoke(option)?.takeIf { it.isNotBlank() }
-                    val previewIcon = optionIcon?.invoke(option)
-                    SelectableDropdownMenuItem(
-                        selected = label == value,
-                        shapes = MenuDefaults.itemShape(index = index, count = options.size),
-                        colors = itemColors,
-                        text = { Text(label) },
-                        supportingText = supportingText?.let { { Text(it) } },
-                        trailingContent = previewIcon,
-                        onClick = {
-                            onOptionSelected(option)
-                            setExpanded(false)
-                        },
-                        selectedLeadingIcon = {
-                            Icon(ZToolIcons.Check, contentDescription = null)
-                        }
+            ProvideZToolUiScale {
+                DropdownMenuGroup(
+                    shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                    containerColor = LocalZToolColorScheme.current.surfaceContainerHigh,
+                    modifier = Modifier
+                        .widthIn(max = maxPopupWidth)
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    val colorScheme = LocalZToolColorScheme.current
+                    val itemColors = MenuDefaults.selectableItemColors(
+                        selectedContainerColor = colorScheme.primaryContainer,
+                        selectedTextColor = colorScheme.onPrimaryContainer,
+                        selectedLeadingIconColor = colorScheme.onPrimaryContainer,
+                        selectedTrailingContentColor = colorScheme.onPrimaryContainer
                     )
+                    options.forEachIndexed { index, option ->
+                        val label = optionLabel(option)
+                        val supportingText = optionSupportingText?.invoke(option)?.takeIf { it.isNotBlank() }
+                        val previewIcon = optionIcon?.invoke(option)
+                        SelectableDropdownMenuItem(
+                            selected = label == value,
+                            shapes = MenuDefaults.itemShape(index = index, count = options.size),
+                            colors = itemColors,
+                            text = { Text(label) },
+                            supportingText = supportingText?.let { { Text(it) } },
+                            trailingContent = previewIcon,
+                            onClick = {
+                                onOptionSelected(option)
+                                setExpanded(false)
+                            },
+                            selectedLeadingIcon = {
+                                Icon(ZToolIcons.Check, contentDescription = null)
+                            }
+                        )
+                    }
                 }
             }
         }

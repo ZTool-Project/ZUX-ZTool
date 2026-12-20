@@ -1449,6 +1449,8 @@
     <string name="page_settings_enable_floating_bottom_bar_summary">iOS-style floting bottom bar</string>
     <string name="page_settings_enable_floating_bottom_bar_blur_title">Liquid Glass Bottom Bar</string>
     <string name="page_settings_enable_floating_bottom_bar_title">Floating Bottom Bar</string>
+    <string name="page_settings_ui_scale_title">UI scale</string>
+    <string name="page_settings_ui_scale_summary">Adjust in-app UI scale while keeping system font size</string>
     <string name="page_features_scope_request_dialog_message">The application will send a request to the framework. Please click \"allow\" in the notification sent from your framework.</string>
     <string name="page_features_scope_request_fail_message">Failed to add APP to scope: %s</string>
     <string name="page_features_not_in_scope_tip">Some component not in the scope. Click to fix.</string>

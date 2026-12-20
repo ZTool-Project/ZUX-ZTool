@@ -35,6 +35,7 @@ import com.qimian233.ztool.ui.components.ZToolButton
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.ui.theme.ProvideZToolUiScale
 
 /** Workaround walkthrough for Usage Access blocked by restricted settings (issue #24). */
 @Composable
@@ -61,13 +62,14 @@ internal fun FirstrunUsageRestrictedDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = if (isNarrow) 16.dp else 20.dp, vertical = 24.dp),
-            contentAlignment = Alignment.Center
-        ) {
+        ProvideZToolUiScale {
+            val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = if (isNarrow) 16.dp else 20.dp, vertical = 24.dp),
+                contentAlignment = Alignment.Center
+            ) {
             Surface(
                 modifier = Modifier.widthIn(max = 560.dp),
                 shape = RoundedCornerShape(24.dp),
@@ -123,6 +125,7 @@ internal fun FirstrunUsageRestrictedDialog(onDismiss: () -> Unit) {
                     }
                 }
             }
+        }
         }
     }
 }

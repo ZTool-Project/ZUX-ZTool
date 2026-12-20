@@ -25,6 +25,7 @@ import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.layout.ZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.resolveWindowTier
+import com.qimian233.ztool.ui.theme.LocalUiScaleFactor
 import com.qimian233.ztool.ui.theme.ZToolTheme
 
 /**
@@ -43,11 +44,12 @@ fun createPlatformComposeDialog(
     val composeView = ComposeView(context).apply {
         bindOwners(context)
         setContent {
-            val screenWidthDp = LocalConfiguration.current.screenWidthDp
-            val layoutSpec = remember(screenWidthDp) {
-                ZToolLayoutSpec.forTier(resolveWindowTier(screenWidthDp.dp))
-            }
             ZToolTheme(isPlatformDialog = true) {
+                val screenWidthDp = LocalConfiguration.current.screenWidthDp
+                val uiScaleFactor = LocalUiScaleFactor.current
+                val layoutSpec = remember(screenWidthDp, uiScaleFactor) {
+                    ZToolLayoutSpec.forTier(resolveWindowTier((screenWidthDp / uiScaleFactor).dp))
+                }
                 CompositionLocalProvider(LocalZToolLayoutSpec provides layoutSpec) {
                     Box(
                         modifier = Modifier

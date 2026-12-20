@@ -60,6 +60,7 @@ import com.qimian233.ztool.R
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.theme.BiosColors
+import com.qimian233.ztool.ui.theme.ProvideZToolUiScale
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -844,17 +845,18 @@ internal fun <T> BiosOptionDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        BiosDoubleBorderBox(
-            modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 24.dp)
-                .widthIn(max = 520.dp),
-            title = title,
-            containerColor = BiosColors.Blue,
-            borderColor = BiosColors.White,
-            titleColor = BiosColors.Yellow,
-            dropShadow = true,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp)
-        ) {
+        ProvideZToolUiScale {
+            BiosDoubleBorderBox(
+                modifier = Modifier
+                    .padding(horizontal = 20.dp, vertical = 24.dp)
+                    .widthIn(max = 520.dp),
+                title = title,
+                containerColor = BiosColors.Blue,
+                borderColor = BiosColors.White,
+                titleColor = BiosColors.Yellow,
+                dropShadow = true,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp)
+            ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
@@ -916,6 +918,7 @@ internal fun <T> BiosOptionDialog(
                     )
                 }
             }
+        }
         }
     }
 }
