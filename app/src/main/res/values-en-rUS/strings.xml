@@ -2029,4 +2029,9 @@
     <string name="common_hook_health_partial_summary">Partial hook failure (%1$d installed, %2$d failed)</string>
     <string name="common_hook_health_clear_single_button">Clear entry</string>
     <string name="common_hook_health_clear_all_button">Clear all</string>
+    <string name="page_home_module_status_title">Module Status</string>
+    <string name="page_home_module_status_overview_title">Health Overview</string>
+    <string name="page_home_module_status_abnormal_title">Abnormal Items</string>
+    <string name="page_home_module_status_healthy_message">No initialization errors recorded for currently enabled features</string>
+    <string name="page_home_module_status_open_setting_button">Open setting</string>
 </resources>

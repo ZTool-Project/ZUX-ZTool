@@ -116,6 +116,8 @@ class HookHealthEvaluatorTest {
             sdkInt = 37
         )
         assertEquals(1, enabledState.summary.errorCount)
+        assertEquals(1, enabledState.abnormalFeatures.size)
+        assertEquals(PreferenceKeys.KEEP_ROTATION.name, enabledState.abnormalFeatures.single().featureId)
         assertTrue(PreferenceKeys.KEEP_ROTATION.name in enabledState.uiRowErrors)
 
         val disabledState = HookHealthEvaluator.evaluate(
@@ -124,6 +126,7 @@ class HookHealthEvaluatorTest {
             sdkInt = 37
         )
         assertEquals(0, disabledState.summary.errorCount)
+        assertTrue(disabledState.abnormalFeatures.isEmpty())
         assertFalse(PreferenceKeys.KEEP_ROTATION.name in disabledState.uiRowErrors)
     }
 
@@ -152,6 +155,8 @@ class HookHealthEvaluatorTest {
             sdkInt = 37
         )
         assertEquals(1, state.summary.errorCount)
+        assertEquals(1, state.abnormalFeatures.size)
+        assertEquals(3, state.abnormalFeatures.single().records.size)
         assertEquals(3, state.uiRowErrors[PreferenceKeys.WORK_MODE_PORTRAIT.name]?.size)
     }
 
@@ -171,6 +176,10 @@ class HookHealthEvaluatorTest {
             sdkInt = 37
         )
         assertEquals(1, state.summary.errorCount)
+        assertEquals(
+            listOf(PreferenceKeys.STATUSBAR_DISPLAY_SECONDS.name),
+            state.abnormalFeatures.single().activeRowIds
+        )
         assertTrue(PreferenceKeys.STATUSBAR_DISPLAY_SECONDS.name in state.uiRowErrors)
         assertFalse(PreferenceKeys.CUSTOM_STATUSBAR_CLOCK.name in state.uiRowErrors)
     }

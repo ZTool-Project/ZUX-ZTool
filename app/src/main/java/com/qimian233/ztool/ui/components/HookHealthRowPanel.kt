@@ -215,7 +215,7 @@ internal fun HookRowErrorAttachment(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HookErrorRecordDetailBlock(
+internal fun HookErrorRecordDetailBlock(
     record: HookErrorRecord,
     isBios: Boolean,
     textColor: androidx.compose.ui.graphics.Color,

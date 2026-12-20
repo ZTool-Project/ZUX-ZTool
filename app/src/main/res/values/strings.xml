@@ -2097,4 +2097,9 @@
     <string name="common_hook_health_partial_summary">部分子 Hook 失效（已挂载 %1$d 项，报错 %2$d 处）</string>
     <string name="common_hook_health_clear_single_button">清除此条</string>
     <string name="common_hook_health_clear_all_button">清除全部异常</string>
+    <string name="page_home_module_status_title">模块状态</string>
+    <string name="page_home_module_status_overview_title">健康概览</string>
+    <string name="page_home_module_status_abnormal_title">异常项目</string>
+    <string name="page_home_module_status_healthy_message">当前已启用的功能均无初始化异常记录</string>
+    <string name="page_home_module_status_open_setting_button">前往设置</string>
 </resources>

@@ -25,6 +25,7 @@ import com.qimian233.ztool.screens.freeformbar.FreeformBarSettingsRoute
 import com.qimian233.ztool.screens.gametool.GameToolSettingsRoute
 import com.qimian233.ztool.screens.home.HomeCardPreviewRoute
 import com.qimian233.ztool.screens.home.HomeMainRoute
+import com.qimian233.ztool.screens.home.ModuleStatusRoute
 import com.qimian233.ztool.screens.launcher.LauncherSettingsRoute
 import com.qimian233.ztool.screens.launcher.bigfolder.LauncherBigFolderSettingsRoute
 import com.qimian233.ztool.screens.launcher.dock.LauncherDockSettingsRoute
@@ -273,11 +274,38 @@ internal fun MainRouteNavHost(
             popEnterTransition = mainRoutePopEnter,
             popExitTransition = mainRoutePopExit,
             arguments = highlightTargetArguments
-        ) { backStackEntry ->
+        ) {
             HomeMainRoute(
                 canShowUpgradeNotice = canShowHomeUpgradeNoticeState.value,
                 isFreshFirstRun = isFreshFirstRunState.value,
-                onEnvironmentStateChanged = onEnvironmentStateChanged
+                onEnvironmentStateChanged = onEnvironmentStateChanged,
+                onModuleStatusClick = {
+                    navController.navigate(HiddenRoute.HOME_MODULE_STATUS) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+        composable(
+            route = HiddenRoute.HOME_MODULE_STATUS,
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit
+        ) {
+            ModuleStatusRoute(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(MainRoute.Home.name) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                onNavigateToTargetRoute = { targetRoute ->
+                    navController.navigate(targetRoute) {
+                        launchSingleTop = true
+                    }
+                }
             )
         }
         composable(
@@ -1393,7 +1421,7 @@ private fun mainRouteIndex(rawRoute: String?): Int {
     val route = rawRoute?.substringBefore('?')
     if (route == null) return -1
     return when {
-        route == MainRoute.Home.name -> 0
+        route == MainRoute.Home.name || route == HiddenRoute.HOME_MODULE_STATUS -> 0
         route == MainRoute.Features.name || route.startsWith("feature/") -> 1
         route == MainRoute.Settings.name || route.startsWith("Settings") -> 2
         else -> -1
@@ -1405,6 +1433,7 @@ private fun navigationRouteIndex(rawRoute: String?): Int {
     val route = rawRoute?.substringBefore('?') ?: return -1
     return when (route) {
         MainRoute.Home.name -> 0
+        HiddenRoute.HOME_MODULE_STATUS -> 1
         MainRoute.Features.name -> 1
         FeatureDestination.SettingsDetail.route -> 2
         FeatureDestination.GameTool.route -> 2

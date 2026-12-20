@@ -20,6 +20,7 @@ internal enum class MainRoute(
 }
 
 internal object HiddenRoute {
+    const val HOME_MODULE_STATUS = "HomeModuleStatus"
     const val SETTINGS_THEME = "SettingsTheme"
     const val SETTINGS_ABOUT = "SettingsAbout"
     const val SETTINGS_ACKNOWLEDGEMENTS = "SettingsAcknowledgements"

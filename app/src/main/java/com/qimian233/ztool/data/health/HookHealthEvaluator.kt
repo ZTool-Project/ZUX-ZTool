@@ -13,9 +13,17 @@ data class HookHealthSummary(
     val errorCount: Int = 0
 )
 
-/** Evaluated Hook health snapshot combining feature summary and active red-row errors. */
+/** One currently-enabled Hook feature carrying active current-version error records. */
+data class AbnormalHookFeature(
+    val featureId: String,
+    val activeRowIds: List<String>,
+    val records: List<HookErrorRecord>
+)
+
+/** Evaluated Hook health snapshot combining feature summary, abnormal items, and red-row errors. */
 data class HookHealthState(
     val summary: HookHealthSummary = HookHealthSummary(),
+    val abnormalFeatures: List<AbnormalHookFeature> = emptyList(),
     val uiRowErrors: Map<String, List<HookErrorRecord>> = emptyMap()
 )
 
@@ -508,6 +516,7 @@ object HookHealthEvaluator {
 
         var enabledCount = 0
         var errorCount = 0
+        val abnormalFeaturesBuilder = ArrayList<AbnormalHookFeature>()
         val rowErrorsBuilder = LinkedHashMap<String, MutableList<HookErrorRecord>>()
 
         for (feature in features) {
@@ -519,9 +528,19 @@ object HookHealthEvaluator {
             if (activeErrors.isNotEmpty()) {
                 errorCount++
                 val rowIds = feature.activeUiRowIds(prefs, sdkInt)
+                val sortedFeatureRecords = activeErrors
+                    .distinctBy { it.key }
+                    .sortedByDescending { it.timestamp }
+                abnormalFeaturesBuilder.add(
+                    AbnormalHookFeature(
+                        featureId = feature.featureId,
+                        activeRowIds = rowIds.toList(),
+                        records = sortedFeatureRecords
+                    )
+                )
                 for (rowId in rowIds) {
                     val bucket = rowErrorsBuilder.getOrPut(rowId) { ArrayList() }
-                    for (rec in activeErrors) {
+                    for (rec in sortedFeatureRecords) {
                         if (bucket.none { it.key == rec.key }) {
                             bucket.add(rec)
                         }
@@ -529,6 +548,12 @@ object HookHealthEvaluator {
                 }
             }
         }
+
+        val sortedAbnormalFeatures = abnormalFeaturesBuilder.sortedWith(
+            compareByDescending<AbnormalHookFeature> { item ->
+                item.records.maxOfOrNull { it.timestamp } ?: 0L
+            }.thenBy { it.featureId }
+        )
 
         val sortedRowErrors = rowErrorsBuilder.mapValues { (_, list) ->
             list.sortedByDescending { it.timestamp }
@@ -540,6 +565,7 @@ object HookHealthEvaluator {
                 enabledCount = enabledCount,
                 errorCount = errorCount
             ),
+            abnormalFeatures = sortedAbnormalFeatures,
             uiRowErrors = sortedRowErrors
         )
     }

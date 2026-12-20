@@ -392,8 +392,11 @@ internal fun ModuleStatusCard(
             .homeCardGutter()
             .cardPressScale()
             .then(
-                if (!bothActive) Modifier.clickable { onRefreshEnvironment() }
-                else Modifier.clickable(onClick = onModuleStatusClick)
+                when {
+                    !bothActive -> Modifier.clickable { onRefreshEnvironment() }
+                    hasHealthError -> Modifier.clickable(onClick = onModuleStatusClick)
+                    else -> Modifier.clickable(onClick = {})
+                }
             ),
         containerColor = palette.container,
         defaultElevation = 1.dp
@@ -424,12 +427,23 @@ internal fun ModuleStatusCard(
                     }
                     if (healthSummaryText != null) {
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = healthSummaryText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (hasHealthError) FontWeight.SemiBold else FontWeight.Normal,
-                            color = palette.content.copy(alpha = if (hasHealthError) 0.96f else 0.85f)
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = healthSummaryText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (hasHealthError) FontWeight.SemiBold else FontWeight.Normal,
+                                color = palette.content.copy(alpha = if (hasHealthError) 0.96f else 0.85f)
+                            )
+                            if (hasHealthError) {
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = ZToolIcons.ArrowForward,
+                                    contentDescription = null,
+                                    tint = palette.content.copy(alpha = 0.9f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
                     }
                     if (summaryText != null) {
                         Spacer(modifier = Modifier.height(2.dp))
