@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemframework
 
+import android.os.Build
 import android.os.SystemClock
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -47,8 +48,10 @@ class HalfWidthPunctHook : SystemHookModule(), InputConnectionInterceptor {
         val installed = InputConnectionProxyHub.ensureInstalled(xposed, param.classLoader, logger)
         if (installed) {
             logger.info("HalfWidthPunctHook registered on InputConnectionProxyHub, table=$punctTable")
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            logger.error("HalfWidthPunctHook proxy installation failed")
         } else {
-            logger.warn("HalfWidthPunctHook proxy installation failed")
+            logger.warn("HalfWidthPunctHook proxy installation skipped on API ${Build.VERSION.SDK_INT}")
         }
     }
 

@@ -33,7 +33,7 @@ class DismissCloudFolderConfirmation : AppHookModule() {
     override fun handleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
         val targetMethod = resolveDialogMethod(param.defaultClassLoader)
         if (targetMethod == null) {
-            logger.warn("Cloud folder authorization dialog method not found; dialog stays visible")
+            logger.error("Cloud folder authorization dialog method not found; dialog stays visible")
             return
         }
         // The Android 17 method is static, so chain.thisObject is null; only the return value is used.

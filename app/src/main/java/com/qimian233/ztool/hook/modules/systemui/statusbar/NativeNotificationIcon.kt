@@ -112,7 +112,7 @@ class NativeNotificationIcon : AppHookModule() {
                 logger.info("[NativeNotificationIcon] Successfully hooked NotificationListener.replaceTheSmallIcon [3-1/6]")
                 return
             }
-            logger.warn("replaceTheSmallIcon not found in QSUtil or NotificationListener, skipping hook.")
+            logger.error("replaceTheSmallIcon not found in QSUtil or NotificationListener, skipping hook.")
         } catch (e: ClassNotFoundException) {
             logger.error("Unable to find required class for hookQSUtil!", e)
         } catch (e: Exception) {
@@ -128,7 +128,7 @@ class NativeNotificationIcon : AppHookModule() {
                 hookWithId(replaceMethod, "replace_3") { null }
                 logger.info("[NativeNotificationIcon] Fallback: hooked NotificationListener.replaceTheSmallIcon [3-2/6]")
             } else {
-                logger.warn("replaceTheSmallIcon not found in NotificationListener, skipping hook.")
+                logger.error("replaceTheSmallIcon not found in NotificationListener, skipping hook.")
             }
         } catch (e: Exception) {
             logger.error("Failed to hook replaceTheSmallIcon (NotificationListener path)", e)
@@ -272,7 +272,7 @@ class NativeNotificationIcon : AppHookModule() {
                 logger.info("Successfully hooked updateIconBgVisibility (new version) [5/6]")
                 return
             }
-            logger.warn("Neither shouldShowIconBackground nor updateIconBgVisibility found, skipping hook.")
+            logger.error("Neither shouldShowIconBackground nor updateIconBgVisibility found, skipping hook.")
         } catch (e: Exception) {
             logger.error("Failed to hook NotificationHeaderView", e)
         }

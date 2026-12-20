@@ -128,7 +128,8 @@ internal fun HomeCardStack(
     onToggleUpdateExpanded: () -> Unit,
     onIgnoreUpdate: (Int) -> Unit,
     onOpenUpdate: (String) -> Unit,
-    onRefreshEnvironment: () -> Unit
+    onRefreshEnvironment: () -> Unit,
+    onModuleStatusClick: () -> Unit = {}
 ) {
     val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
     Column(modifier = Modifier.homeCardColumn()) {
@@ -164,7 +165,11 @@ internal fun HomeCardStack(
             }
         }
 
-        ModuleStatusCard(state, onRefreshEnvironment)
+        ModuleStatusCard(
+            state = state,
+            onRefreshEnvironment = onRefreshEnvironment,
+            onModuleStatusClick = onModuleStatusClick
+        )
 
         // Between the module status and the system info, and only when this launch has something
         // to say: the tip is rare by design, and warning tips replace the roll entirely.
@@ -341,7 +346,8 @@ internal fun UpdateCard(
 @Composable
 internal fun ModuleStatusCard(
     state: HomeUiState,
-    onRefreshEnvironment: () -> Unit
+    onRefreshEnvironment: () -> Unit,
+    onModuleStatusClick: () -> Unit = {}
 ) {
     val bothActive = state.isModuleActive && state.isRootAvailable
     val anyActive = state.isModuleActive || state.isRootAvailable
@@ -353,6 +359,20 @@ internal fun ModuleStatusCard(
         state.isRootAvailable -> stringResource(R.string.page_home_module_inactive)
         else -> stringResource(R.string.page_home_no_root_and_module_inactive)
     }
+
+    val healthSummaryText = if (bothActive) {
+        state.hookHealthSummary?.let { health ->
+            stringResource(
+                R.string.page_home_module_health_summary,
+                health.totalCount,
+                health.enabledCount,
+                health.errorCount
+            )
+        }
+    } else {
+        null
+    }
+    val hasHealthError = (state.hookHealthSummary?.errorCount ?: 0) > 0
 
     val summaryText = if (bothActive) {
         state.moduleVersion.ifBlank { stringResource(R.string.common_loading) }
@@ -373,7 +393,7 @@ internal fun ModuleStatusCard(
             .cardPressScale()
             .then(
                 if (!bothActive) Modifier.clickable { onRefreshEnvironment() }
-                else Modifier.clickable(onClick = {})
+                else Modifier.clickable(onClick = onModuleStatusClick)
             ),
         containerColor = palette.container,
         defaultElevation = 1.dp
@@ -402,12 +422,21 @@ internal fun ModuleStatusCard(
                             )
                         }
                     }
-                    if (summaryText != null) {
+                    if (healthSummaryText != null) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = summaryText,
+                            text = healthSummaryText,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = palette.content.copy(alpha = 0.8f)
+                            fontWeight = if (hasHealthError) FontWeight.SemiBold else FontWeight.Normal,
+                            color = palette.content.copy(alpha = if (hasHealthError) 0.96f else 0.85f)
+                        )
+                    }
+                    if (summaryText != null) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = summaryText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.content.copy(alpha = 0.76f)
                         )
                     }
                     if (!bothActive) {
@@ -618,14 +647,8 @@ private fun SystemInfoCard(state: HomeUiState) {
 }
 
 /**
- * Press feedback for a whole card: scales it down slightly while a finger is held
- * on it. It listens on the Initial pointer pass so it also works for containers
- * whose children consume the press themselves (a card that hosts its own buttons,
- * for example).
- *
- * The shape is clipped by the same layer that scales. A separate `Modifier.clip`
- * in front of the scale layer loses the clip, which leaves the click ripple of a
- * following `clickable` square inside a rounded card.
+ * Scales a card down slightly on pointer press using the Initial pointer pass,
+ * clipping the shape inside the same graphics layer to preserve rounded ripples.
  */
 @Composable
 internal fun Modifier.cardPressScale(

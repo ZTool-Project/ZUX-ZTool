@@ -302,9 +302,11 @@ private fun BiosKeyValueRow(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val isHighlighted = isPressed || helpState?.selectedKey == itemKey
+    val hasError = LocalSettingRowHasError.current
     val titleColor = when {
         !enabled -> BiosColors.LightGray
         isHighlighted -> BiosColors.Yellow
+        hasError -> BiosColors.LightRed
         else -> BiosColors.White
     }
     val valueColor = if (enabled) BiosColors.Yellow else BiosColors.LightGray
@@ -405,9 +407,11 @@ private fun BiosColorPreviewRow(
     val isPressed by interactionSource.collectIsPressedAsState()
     val isHighlighted = isPressed || helpState?.selectedKey == item.key
     val hexText = formatBiosColorHex(item.color)
+    val hasError = LocalSettingRowHasError.current
     val titleColor = when {
         !enabled -> BiosColors.LightGray
         isHighlighted -> BiosColors.Yellow
+        hasError -> BiosColors.LightRed
         else -> BiosColors.White
     }
     val valueColor = if (enabled) BiosColors.Yellow else BiosColors.LightGray
@@ -481,9 +485,11 @@ private fun BiosSliderRow(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val isHighlighted = isPressed || helpState?.selectedKey == item.key
+    val hasError = LocalSettingRowHasError.current
     val titleColor = when {
         !enabled -> BiosColors.LightGray
         isHighlighted -> BiosColors.Yellow
+        hasError -> BiosColors.LightRed
         else -> BiosColors.White
     }
     val valueDisplay = item.valueText ?: formatBiosSliderValue(item.value)

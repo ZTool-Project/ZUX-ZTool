@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.qimian233.ztool.MainActivity
 import com.qimian233.ztool.ModuleActivationProbe
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.health.HookHealthRepository
 import com.qimian233.ztool.data.home.HomeRepository
 import com.qimian233.ztool.data.home.HomeTipRepository
 import com.qimian233.ztool.ui.components.DexIndexProgressDialog
@@ -51,21 +52,24 @@ interface EnvironmentStateListener {
 fun HomeMainRoute(
     canShowUpgradeNotice: Boolean = true,
     isFreshFirstRun: Boolean = false,
-    onEnvironmentStateChanged: (Boolean) -> Unit
+    onEnvironmentStateChanged: (Boolean) -> Unit,
+    onModuleStatusClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val activity = context as MainActivity
     val viewModel = remember {
+        val appContext = context.applicationContext
         val repository = HomeRepository(
-            context = context.applicationContext,
+            context = appContext,
             moduleActiveChecker = ModuleActivationProbe::isModuleActive
         )
         ViewModelProvider(
             activity,
             HomeViewModelFactory(
                 repository = repository,
-                tipRepository = HomeTipRepository()
+                tipRepository = HomeTipRepository(),
+                healthRepository = HookHealthRepository(appContext)
             )
         )[HomeViewModel::class.java]
     }
@@ -122,7 +126,8 @@ fun HomeMainRoute(
         onOpenUpdate = { url ->
             openUpdateUrl(context, url)
         },
-        onRefreshEnvironment = viewModel::checkEnvironment
+        onRefreshEnvironment = viewModel::checkEnvironment,
+        onModuleStatusClick = onModuleStatusClick
     )
 
     if (uiState.configUpgradeDialogVisible) {
@@ -184,12 +189,13 @@ private fun executeReboot(
 
 internal class HomeViewModelFactory(
     private val repository: HomeRepository,
-    private val tipRepository: HomeTipRepository
+    private val tipRepository: HomeTipRepository,
+    private val healthRepository: HookHealthRepository? = null
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(HomeViewModel::class.java)) {
-            return HomeViewModel(repository, tipRepository) as T
+            return HomeViewModel(repository, tipRepository, healthRepository) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }
@@ -203,7 +209,8 @@ private fun HomeScreen(
     onIgnoreUpdate: (Int) -> Unit,
     onDismissNonZuxOsWarning: () -> Unit,
     onOpenUpdate: (String) -> Unit,
-    onRefreshEnvironment: () -> Unit
+    onRefreshEnvironment: () -> Unit,
+    onModuleStatusClick: () -> Unit = {}
 ) {
     ZToolScaffold (
         topBar = {
@@ -245,7 +252,8 @@ private fun HomeScreen(
                 onToggleUpdateExpanded = onToggleUpdateExpanded,
                 onIgnoreUpdate = onIgnoreUpdate,
                 onOpenUpdate = onOpenUpdate,
-                onRefreshEnvironment = onRefreshEnvironment
+                onRefreshEnvironment = onRefreshEnvironment,
+                onModuleStatusClick = onModuleStatusClick
             )
         }
     }

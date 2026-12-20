@@ -2087,4 +2087,14 @@
     <string name="page_settings_theme_bios_exit_message">是否保存对 CMOS 设置的更改并退出 BIOS 界面？\n（提示：实际配置已即时生效，此选项仅作经典 BIOS 退出致敬。）</string>
     <string name="page_settings_theme_bios_save_and_exit_button" translatable="false">[ Save &amp; Exit Setup ]</string>
     <string name="page_settings_theme_bios_exit_without_saving_button" translatable="false">[ Exit Without Saving ]</string>
+    <string name="page_home_module_health_summary">总计 %1$d | 启用 %2$d | 异常 %3$d</string>
+    <string name="common_hook_health_banner_collapsed_label">运行异常 · 点击查看</string>
+    <string name="common_hook_health_banner_expanded_label">运行异常 · 收起详情</string>
+    <string name="common_hook_health_process_label">进程：%1$s</string>
+    <string name="common_hook_health_stage_init_label">阶段：应用初始化</string>
+    <string name="common_hook_health_stage_system_label">阶段：系统服务初始化</string>
+    <string name="common_hook_health_time_label">时间：%1$s</string>
+    <string name="common_hook_health_partial_summary">部分子 Hook 失效（已挂载 %1$d 项，报错 %2$d 处）</string>
+    <string name="common_hook_health_clear_single_button">清除此条</string>
+    <string name="common_hook_health_clear_all_button">清除全部异常</string>
 </resources>

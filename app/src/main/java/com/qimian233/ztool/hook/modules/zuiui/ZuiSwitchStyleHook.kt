@@ -51,7 +51,10 @@ class ZuiSwitchStyleHook : AppHookModule() {
         settings = loaded
 
         val constructors = Switch::class.java.declaredConstructors
-        if (constructors.isEmpty()) return
+        if (constructors.isEmpty()) {
+            logger.error("android.widget.Switch constructors not found")
+            return
+        }
 
         constructors.forEachIndexed { index, constructor ->
             hookWithId(constructor, "$HOOK_ID_PREFIX$index") { chain ->

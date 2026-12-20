@@ -29,7 +29,7 @@ class CpuFrequencyFix : AppHookModule() {
 
         val coreIndex = resolveTargetCoreIndex(configuredCore)
         if (coreIndex < 0) {
-            logger.warn("No readable CPU cpufreq directory found (configured=$configuredCore)")
+            logger.error("No readable CPU cpufreq directory found (configured=$configuredCore)")
             return
         }
 

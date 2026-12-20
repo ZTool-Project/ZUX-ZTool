@@ -19,7 +19,7 @@ import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Unmasks launcher app icons by redrawing [AdaptiveIconDrawable] foreground/background at full bleed.
+ * Unmasks launcher app icons by redrawing `AdaptiveIconDrawable` foreground/background at full bleed.
  *
  * Hooks BaseIconFactory#createBadgedIconBitmap and createBadgedIconBitmapZui, skipping dynamic
  * BitmapInfo.Extender icons unless LAUNCHER_APP_ICON_UNMASK_DYNAMIC is enabled.
@@ -53,19 +53,19 @@ class LauncherAppIconUnmaskHook : AppHookModule() {
         val factoryClass = try {
             cl.loadClass(factoryClassName)
         } catch (t: Throwable) {
-            logger.warn("Failed to load BaseIconFactory: ${t.message}")
+            logger.error("Failed to load BaseIconFactory", t)
             return
         }
         val optionsClass = try {
             cl.loadClass(optionsClassName)
         } catch (t: Throwable) {
-            logger.warn("Failed to load IconOptions: ${t.message}")
+            logger.error("Failed to load IconOptions", t)
             return
         }
 
         val handles = resolveHandles(cl, factoryClass, module)
         if (handles == null) {
-            logger.warn("Failed to resolve BitmapInfo handles for icon unmask")
+            logger.error("Failed to resolve BitmapInfo handles for icon unmask")
             return
         }
 
@@ -78,7 +78,7 @@ class LauncherAppIconUnmaskHook : AppHookModule() {
             installBadgedHook(method, "launcher_icon_unmask_badged", handles)
             logger.info("Hooked $factoryClassName#$badgedName for icon unmask.")
         } catch (t: Throwable) {
-            logger.warn("Failed to hook $badgedName: ${t.message}")
+            logger.error("Failed to hook $badgedName", t)
         }
 
         val badgedZuiName = readString(module, DexIndexConstants.Keys.UNMASK_BADGED_ZUI_METHOD)

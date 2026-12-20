@@ -60,7 +60,10 @@ class PackageInstallerButtonSkinHook : AppHookModule() {
         installUninstallDialogHook(loader, options)
         installRecoveryDialogHook(loader, options)
         installSafeCenterIntroHook(loader, options)
-
+        if (currentInitHookCount == 0) {
+            logger.error("No supported PackageInstaller button skin target found")
+            return
+        }
         installed = true
         logger.info("PackageInstaller button skin installed")
     }

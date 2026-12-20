@@ -28,7 +28,7 @@ class SplitScreenMandatory : SystemHookModule() {
             runCatching { classLoader.loadClass(className) }.getOrNull()
         }
         if (oneModeServiceClass == null) {
-            logger.warn("OneModeService absent from system_server; split screen blacklist hook skipped")
+            logger.error("OneModeService absent from system_server; split screen blacklist hook skipped")
             return
         }
 
@@ -39,7 +39,7 @@ class SplitScreenMandatory : SystemHookModule() {
             findField(oneModeServiceClass, "mLocalmap")
         }.getOrNull()
         if (initBlackList == null || localMapField == null) {
-            logger.warn("OneModeService has no initLocalBlackList/mLocalmap; split screen blacklist hook skipped")
+            logger.error("OneModeService has no initLocalBlackList/mLocalmap; split screen blacklist hook skipped")
             return
         }
 

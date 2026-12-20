@@ -26,7 +26,7 @@ class UnlockOvCommonAppListHook : SystemHookModule() {
         val compatClass = runCatching {
             classLoader.loadClass(COMPAT_MANAGER_CLASS)
         }.getOrElse {
-            logger.warn("$COMPAT_MANAGER_CLASS absent; UnlockOvCommonAppListHook skipped")
+            logger.error("$COMPAT_MANAGER_CLASS absent; UnlockOvCommonAppListHook skipped", it)
             return
         }
 
@@ -39,7 +39,7 @@ class UnlockOvCommonAppListHook : SystemHookModule() {
                 Int::class.javaPrimitiveType
             )
         }.getOrElse {
-            logger.warn("OvCommonCompatManager.visibleOvCommon absent; UnlockOvCommonAppListHook skipped")
+            logger.error("OvCommonCompatManager.visibleOvCommon absent; UnlockOvCommonAppListHook skipped", it)
             return
         }
 

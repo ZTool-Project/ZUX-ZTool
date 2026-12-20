@@ -10,6 +10,7 @@ object BiosColors {
     val White = Color(0xFFFFFFFF)
     val Yellow = Color(0xFFFFFF55)
     val Red = Color(0xFFAA0000)
+    val LightRed = Color(0xFFFF5555)
     val LightGray = Color(0xFFAAAAAA)
     val DarkGray = Color(0xFF555555)
     val Cyan = Color(0xFF55FFFF)

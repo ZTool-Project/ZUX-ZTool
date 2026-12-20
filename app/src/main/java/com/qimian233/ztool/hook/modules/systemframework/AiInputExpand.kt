@@ -77,7 +77,11 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
 
         InputConnectionProxyHub.registerInterceptor(this)
         if (!InputConnectionProxyHub.ensureInstalled(xposed, classLoader, logger)) {
-            logger.warn("AiInputExpand skipped trigger proxy: InputConnectionProxyHub unavailable")
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                logger.error("AiInputExpand skipped trigger proxy: InputConnectionProxyHub unavailable")
+            } else {
+                logger.warn("AiInputExpand skipped trigger proxy: InputConnectionProxyHub unavailable")
+            }
             return
         }
 

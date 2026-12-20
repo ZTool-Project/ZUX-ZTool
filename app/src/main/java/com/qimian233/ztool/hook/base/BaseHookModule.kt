@@ -2,6 +2,9 @@ package com.qimian233.ztool.hook.base
 
 import android.content.SharedPreferences
 import android.util.Log
+import com.qimian233.ztool.BuildConfig
+import com.qimian233.ztool.data.health.HookErrorRecord
+import com.qimian233.ztool.data.health.HookRecordKey
 import com.qimian233.ztool.data.keys.BoolKey
 import com.qimian233.ztool.data.keys.FloatKey
 import com.qimian233.ztool.data.keys.IntKey
@@ -17,6 +20,13 @@ import io.github.libxposed.api.XposedModuleInterface
 import java.lang.reflect.Executable
 import java.lang.reflect.Field
 import java.lang.reflect.Method
+
+/** Outcome of one [BaseHookModule] initialization pass for health self-check reporting. */
+internal sealed interface HookInitOutcome {
+    data object Skipped : HookInitOutcome
+    data class Healthy(val key: HookRecordKey) : HookInitOutcome
+    data class Failed(val record: HookErrorRecord) : HookInitOutcome
+}
 
 /**
  * Base class for all libxposed Hook modules; extend [AppHookModule] or [SystemHookModule].
@@ -34,6 +44,12 @@ abstract class BaseHookModule(
     protected lateinit var xposed: XposedInterface
 
     protected var logger: ModuleLog = ModuleLog("", null)
+
+    @Volatile
+    private var activeInitCapture: InitCapture? = null
+
+    @Volatile
+    private var hasReportedFailureInProcess: Boolean = false
 
     open fun getModuleName(): String =
         moduleKey?.name
@@ -82,15 +98,22 @@ abstract class BaseHookModule(
     @Throws(Throwable::class)
     open fun handleSystemServerStarting(param: XposedModuleInterface.SystemServerStartingParam) = Unit
 
-    fun safeHandleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
-        if (!param.isFirstPackage && !allowSecondaryPackage) return
+    internal fun safeHandleLoadPackage(
+        param: XposedModuleInterface.PackageLoadedParam,
+        processName: String
+    ): HookInitOutcome {
+        if (!param.isFirstPackage && !allowSecondaryPackage) return HookInitOutcome.Skipped
         val packageName = param.packageName
-        if (!supportsPackage(packageName)) return
+        if (!supportsPackage(packageName)) return HookInitOutcome.Skipped
         if (!isEnabled()) {
             if (ModuleLog.shouldLog(LogLevel.DEBUG)) Log.d(TAG, "module disabled: " + getModuleName())
-            return
+            return HookInitOutcome.Skipped
         }
-        try {
+        return executeCapturedInit(
+            processName = processName.ifBlank { packageName },
+            packageName = packageName,
+            stage = HookErrorRecord.STAGE_INIT
+        ) {
             if (ModuleLog.shouldLog(LogLevel.DEBUG)) {
                 Log.d(TAG, "Executing hook module: " + getModuleName() + " for package: " + packageName)
             }
@@ -98,20 +121,26 @@ abstract class BaseHookModule(
             if (ModuleLog.shouldLog(LogLevel.DEBUG)) {
                 Log.d(TAG, "Hook module executed successfully: " + getModuleName())
             }
-        } catch (t: Throwable) {
-            Log.e(TAG, "Error in hook module: " + getModuleName(), t)
         }
     }
 
-    fun safeHandleSystemServerStarting(param: XposedModuleInterface.SystemServerStartingParam) {
-        if (!supportsPackage(ScopeKeys.SYSTEM_SERVER.packageName)) return
+    internal fun safeHandleSystemServerStarting(
+        param: XposedModuleInterface.SystemServerStartingParam,
+        processName: String
+    ): HookInitOutcome {
+        val sysPackage = ScopeKeys.SYSTEM_SERVER.packageName
+        if (!supportsPackage(sysPackage)) return HookInitOutcome.Skipped
         if (!isEnabled()) {
             if (ModuleLog.shouldLog(LogLevel.DEBUG)) {
                 Log.d(TAG, "module disabled for system server: " + getModuleName())
             }
-            return
+            return HookInitOutcome.Skipped
         }
-        try {
+        return executeCapturedInit(
+            processName = processName.ifBlank { SYSTEM_SERVER_PROCESS },
+            packageName = sysPackage,
+            stage = HookErrorRecord.STAGE_SYSTEM_SERVER_INIT
+        ) {
             if (ModuleLog.shouldLog(LogLevel.DEBUG)) {
                 Log.d(TAG, "Executing system server hook module: " + getModuleName())
             }
@@ -119,10 +148,60 @@ abstract class BaseHookModule(
             if (ModuleLog.shouldLog(LogLevel.DEBUG)) {
                 Log.d(TAG, "System server hook module executed successfully: " + getModuleName())
             }
-        } catch (t: Throwable) {
-            Log.e(TAG, "Error in system server hook module: " + getModuleName(), t)
         }
     }
+
+    private inline fun executeCapturedInit(
+        processName: String,
+        packageName: String,
+        stage: String,
+        block: () -> Unit
+    ): HookInitOutcome {
+        val capture = InitCapture()
+        val previousCapture = activeInitCapture
+        val previousSink = logger.errorSink
+        activeInitCapture = capture
+        logger.errorSink = { msg, t, syntheticStack ->
+            capture.recordError(msg, t, syntheticStack)
+        }
+        try {
+            block()
+        } catch (t: Throwable) {
+            Log.e(TAG, "Error in hook module (${stage}): " + getModuleName(), t)
+            logger.errorSink = null
+            runCatching { logger.logUncaughtErrorWithoutSink("Unhandled exception in $stage", t) }
+            capture.recordUncaught(t)
+        } finally {
+            logger.errorSink = previousSink
+            activeInitCapture = previousCapture
+        }
+
+        val moduleName = getModuleName()
+        val recordKey = HookRecordKey(
+            moduleKey = moduleName,
+            hookClass = javaClass.name,
+            processName = processName
+        )
+        if (capture.errors.isNotEmpty()) {
+            hasReportedFailureInProcess = true
+            return HookInitOutcome.Failed(
+                capture.toErrorRecord(
+                    key = recordKey,
+                    packageName = packageName,
+                    stage = stage
+                )
+            )
+        }
+        if (hasReportedFailureInProcess && capture.hookCount == 0) {
+            return HookInitOutcome.Skipped
+        }
+        hasReportedFailureInProcess = false
+        return HookInitOutcome.Healthy(recordKey)
+    }
+
+    /** Number of hooks installed via [hookWithId] during the active initialization pass. */
+    protected val currentInitHookCount: Int
+        get() = activeInitCapture?.hookCount ?: 0
 
     /** Installs a hook carrying a stable per-scope [id] for atomic hot-reload replacement. */
     protected open fun hookWithId(
@@ -153,11 +232,13 @@ abstract class BaseHookModule(
         exceptionMode: ExceptionMode,
         hooker: Hooker
     ): XposedInterface.HookHandle {
-        return if (xposed.apiVersion >= XposedInterface.API_102) {
+        val handle = if (xposed.apiVersion >= XposedInterface.API_102) {
             xposed.hook(target).setId(id).setPriority(priority).setExceptionMode(exceptionMode).intercept(hooker)
         } else {
             xposed.hook(target).setPriority(priority).setExceptionMode(exceptionMode).intercept(hooker)
         }
+        activeInitCapture?.hookCount?.let { activeInitCapture?.hookCount = it + 1 }
+        return handle
     }
 
     /** Walks the superclass chain from [startClass] to find and unlock field [name]. */
@@ -189,8 +270,90 @@ abstract class BaseHookModule(
     protected fun readPref(key: StringKey): String =
         remotePreferences.getString(key.name, key.default) ?: key.default
 
+    private class CapturedInitError(
+        val message: String,
+        val throwable: Throwable?,
+        val callSiteStack: String?
+    )
+
+    private class InitCapture {
+        var hookCount: Int = 0
+        val errors = ArrayList<CapturedInitError>(2)
+
+        fun recordError(msg: String, t: Throwable?, callSiteStack: String?) {
+            if (errors.size >= MAX_CAPTURED_ERRORS) return
+            errors.add(CapturedInitError(msg, t, callSiteStack))
+        }
+
+        fun recordUncaught(t: Throwable) {
+            if (errors.any { it.throwable === t }) return
+            val label = t.message?.takeIf { it.isNotBlank() } ?: t.javaClass.simpleName
+            errors.add(CapturedInitError("Unhandled exception: $label", t, null))
+        }
+
+        fun toErrorRecord(
+            key: HookRecordKey,
+            packageName: String,
+            stage: String
+        ): HookErrorRecord {
+            val primary = errors.first()
+            val firstThrowable = errors.firstNotNullOfOrNull { it.throwable }
+            val exceptionClass = when {
+                firstThrowable != null -> firstThrowable.javaClass.name
+                hookCount > 0 -> "PartialHookInitError"
+                else -> "HookInitError"
+            }
+            val baseMessage = primary.message.ifBlank {
+                firstThrowable?.message?.takeIf { it.isNotBlank() } ?: exceptionClass
+            }
+            val summaryMessage = if (errors.size > 1) {
+                "$baseMessage (+${errors.size - 1} more)"
+            } else {
+                baseMessage
+            }
+            val combinedStack = buildString {
+                errors.forEachIndexed { index, item ->
+                    if (index > 0) append("\n\n")
+                    if (errors.size > 1) {
+                        append('[').append(index + 1).append('/').append(errors.size).append("] ")
+                    }
+                    append(item.message)
+                    val trace = when {
+                        item.throwable != null -> runCatching {
+                            Log.getStackTraceString(item.throwable).trimEnd()
+                        }.getOrDefault(item.throwable.toString())
+                        !item.callSiteStack.isNullOrBlank() -> item.callSiteStack
+                        else -> ""
+                    }
+                    if (trace.isNotBlank()) {
+                        append('\n').append(trace)
+                    }
+                }
+            }
+            return HookErrorRecord(
+                moduleKey = key.moduleKey,
+                hookClass = key.hookClass,
+                processName = key.processName,
+                packageName = packageName,
+                stage = stage,
+                timestamp = System.currentTimeMillis(),
+                exceptionClass = exceptionClass,
+                message = HookErrorRecord.truncate(summaryMessage, HookErrorRecord.MAX_MESSAGE_CHARS),
+                stackTrace = HookErrorRecord.truncate(combinedStack, HookErrorRecord.MAX_STACK_TRACE_CHARS),
+                installedHooks = hookCount,
+                errorCount = errors.size,
+                moduleVersionCode = BuildConfig.VERSION_CODE
+            )
+        }
+
+        companion object {
+            private const val MAX_CAPTURED_ERRORS = 8
+        }
+    }
+
     companion object {
         private const val TAG = "ZToolXposedModule"
+        private const val SYSTEM_SERVER_PROCESS = "system_server"
     }
 
     @Suppress("PropertyName")

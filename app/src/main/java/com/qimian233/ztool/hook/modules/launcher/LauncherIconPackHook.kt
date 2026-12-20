@@ -72,7 +72,7 @@ class LauncherIconPackHook : AppHookModule() {
             }
         }
         if (providerClass == null || contextField == null) {
-            logger.warn("Icon pack: IconProvider or Context field not found on $providerClassName")
+            logger.error("Icon pack: IconProvider or Context field not found on $providerClassName")
             return
         }
 
@@ -140,7 +140,11 @@ class LauncherIconPackHook : AppHookModule() {
             installed++
             logger.debug("Icon pack: ${target.signature} hooked on ${method.declaringClass.simpleName}")
         }
-        logger.info("Icon pack: installed $installed/${targets.size} icon entry hooks")
+        if (installed == 0) {
+            logger.error("Icon pack: installed 0/${targets.size} icon entry hooks")
+        } else {
+            logger.info("Icon pack: installed $installed/${targets.size} icon entry hooks")
+        }
     }
 
     private fun buildIconTargets(classLoader: ClassLoader, module: JsonObject?): List<IconTarget> {
@@ -209,7 +213,7 @@ class LauncherIconPackHook : AppHookModule() {
             arrayOf(ApplicationInfo::class.java)
         )
         if (method == null) {
-            logger.warn("Icon pack: $stateMethodName absent, icons will not refresh")
+            logger.error("Icon pack: $stateMethodName absent, icons will not refresh")
             return
         }
         val stateReturnType = method.returnType

@@ -77,6 +77,10 @@ class PackageInstallerOemDialogHook : AppHookModule() {
             stageCompactor = ::compactFailedStage,
         )
         installPackageUtilHook(loader)
+        if (currentInitHookCount == 0) {
+            logger.error("No supported PackageInstaller OEM dialog target found")
+            return
+        }
         installed = true
         logger.info("PackageInstaller OEM dialog sizing hooks installed")
     }

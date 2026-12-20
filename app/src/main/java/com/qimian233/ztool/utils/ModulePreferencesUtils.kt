@@ -12,6 +12,10 @@ import com.qimian233.ztool.data.keys.FloatKey
 import com.qimian233.ztool.data.keys.IntKey
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.StringKey
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import java.util.TreeMap
 
 /**
@@ -143,6 +147,11 @@ class ModulePreferencesUtils(
         @Volatile
         private var sharedEngine: ModulePreferencesSyncEngine? = null
 
+        private val _preferenceRevision = MutableStateFlow(0L)
+
+        /** Monotonic counter bumped whenever `xposed_module_config` mutates or bootstraps. */
+        val preferenceRevisionFlow: StateFlow<Long> = _preferenceRevision.asStateFlow()
+
         private fun getOrCreateEngine(appContext: Context): ModulePreferencesSyncEngine {
             return sharedEngine ?: synchronized(engineLock) {
                 sharedEngine ?: createEngine(appContext).also { sharedEngine = it }
@@ -170,6 +179,7 @@ class ModulePreferencesUtils(
                 },
                 onCommitted = { changedKeys, before, after ->
                     DirtyScopeStore.onPreferencesCommitted(changedKeys, before, after)
+                    _preferenceRevision.update { it + 1L }
                 }
             )
         }
@@ -177,7 +187,11 @@ class ModulePreferencesUtils(
         /** Reconciles local SSOT and remote preferences when XposedService binds. */
         internal fun onServiceBind(context: Context): ModulePreferencesSyncEngine.SyncOutcome {
             val appContext = context.applicationContext ?: context
-            return getOrCreateEngine(appContext).reconcileWithRemote()
+            return getOrCreateEngine(appContext).reconcileWithRemote().also { outcome ->
+                if (outcome == ModulePreferencesSyncEngine.SyncOutcome.BOOTSTRAPPED_FROM_REMOTE) {
+                    _preferenceRevision.update { it + 1L }
+                }
+            }
         }
 
         fun getAllSettingsAsJSON(

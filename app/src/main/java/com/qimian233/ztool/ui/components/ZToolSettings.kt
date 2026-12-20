@@ -103,12 +103,22 @@ private fun trailingControlMinimumInteractiveSize(horizontalPadding: Dp): Dp {
 }
 
 @Composable
+internal fun materialRowTitleColor(enabled: Boolean): Color = when {
+    !enabled -> LocalZToolColorScheme.current.onSurfaceVariant
+    LocalSettingRowHasError.current -> LocalZToolColorScheme.current.error
+    else -> LocalZToolColorScheme.current.onSurface
+}
+
+@Composable
 private fun miuixRowTitleColor(enabled: Boolean) =
-    if (enabled) {
-        BasicComponentDefaults.titleColor()
-    } else {
+    if (!enabled) {
         val color = MiuixTheme.colorScheme.disabledOnSecondaryVariant
         BasicComponentDefaults.titleColor(color = color, disabledColor = color)
+    } else if (LocalSettingRowHasError.current) {
+        val errorColor = LocalZToolColorScheme.current.error
+        BasicComponentDefaults.titleColor(color = errorColor, disabledColor = errorColor)
+    } else {
+        BasicComponentDefaults.titleColor()
     }
 
 @Composable
@@ -549,11 +559,7 @@ private fun MaterialFullWidthSummaryToggleRow(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (enabled) {
-                            LocalZToolColorScheme.current.onSurface
-                        } else {
-                            LocalZToolColorScheme.current.onSurfaceVariant
-                        },
+                        color = materialRowTitleColor(enabled),
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -1036,11 +1042,7 @@ fun <T> ZToolPopupMenuSettingRow(
                             Text(
                                 text = title,
                                 style = MaterialTheme.typography.titleMedium,
-                                color = if (enabled) {
-                                    LocalZToolColorScheme.current.onSurface
-                                } else {
-                                    LocalZToolColorScheme.current.onSurfaceVariant
-                                }
+                                color = materialRowTitleColor(enabled)
                             )
                             if (summary != null) {
                                 Spacer(modifier = Modifier.height(2.dp))
@@ -1585,7 +1587,7 @@ private fun MaterialSettingListItem(
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
-            color = if (enabled) LocalZToolColorScheme.current.onSurface else LocalZToolColorScheme.current.onSurfaceVariant
+            color = materialRowTitleColor(enabled)
         )
     }
     val supportingContent: @Composable (() -> Unit)? = summary?.let {

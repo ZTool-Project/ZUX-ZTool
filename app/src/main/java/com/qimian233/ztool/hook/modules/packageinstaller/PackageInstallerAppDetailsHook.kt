@@ -47,6 +47,9 @@ class PackageInstallerAppDetailsHook : AppHookModule() {
             .onFailure { logger.warn("PackageInstaller v1 details hooks skipped: ${it.message}") }
         runCatching { installOemHooks(loader) }
             .onFailure { logger.warn("PackageInstaller OEM details hooks skipped: ${it.message}") }
+        if (currentInitHookCount == 0) {
+            logger.error("No supported PackageInstaller app details target found")
+        }
     }
 
     private fun installV2Hooks(loader: ClassLoader) {

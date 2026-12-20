@@ -70,7 +70,7 @@ class PackageInstallerV2DarkColorHook : AppHookModule() {
 
     override fun handleLoadPackage(param: PackageLoadedParam) {
         val host = runCatching { resolveHost(param.defaultClassLoader) }
-            .onFailure { logger.warn("PackageInstaller v2 classes unavailable: ${it.message}") }
+            .onFailure { logger.error("PackageInstaller v2 classes unavailable", it) }
             .getOrNull() ?: return
 
         hookInstallContent(host)

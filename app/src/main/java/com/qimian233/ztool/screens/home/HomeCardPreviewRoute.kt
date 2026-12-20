@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.health.HookHealthEvaluator
+import com.qimian233.ztool.data.health.HookHealthSummary
 import com.qimian233.ztool.data.home.HomeTip
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
@@ -44,18 +46,8 @@ import com.qimian233.ztool.viewmodel.HomeUiState
 import com.qimian233.ztool.viewmodel.UpdateInfo
 
 /**
- * Developer-only preview of the home screen's card stack.
- *
- * The stack is rendered by the same `HomeCardStack` (and the same `homeCardColumn`
- * container) the home screen uses, from a mock [HomeUiState], so spacing and geometry
- * problems can be diagnosed on any device — including the states that cannot be
- * produced on demand (a non-ZUX OS device, a pending update, a missing root or
- * module). The mock state is edited in a dialog, so no permanent panel steals height
- * from the mirrored column, and the one-line-changelog variant is a separate view
- * rather than a block below the stack.
- *
- * Reachable from Settings → Advanced; that row, this screen and its nav destination
- * exist only in `BuildConfig.IS_DEV_BUILD` builds.
+ * Developer-only preview of the home screen's card stack (`BuildConfig.IS_DEV_BUILD` only).
+ * Mirrors `HomeCardStack` and `homeCardColumn` from a dialog-editable mock [HomeUiState].
  */
 @Composable
 fun HomeCardPreviewRoute(onBack: () -> Unit) {
@@ -343,7 +335,12 @@ private fun previewHomeState() = HomeUiState(
     updateCheckCompleted = true,
     updateCheckError = null,
     updateInfo = previewUpdateLong(),
-    tip = previewTip()
+    tip = previewTip(),
+    hookHealthSummary = HookHealthSummary(
+        totalCount = HookHealthEvaluator.features.size,
+        enabledCount = 24,
+        errorCount = 1
+    )
 )
 
 /**

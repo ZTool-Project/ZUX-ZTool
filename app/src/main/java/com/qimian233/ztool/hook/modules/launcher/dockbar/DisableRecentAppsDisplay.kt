@@ -42,6 +42,9 @@ class DisableRecentAppsDisplay : AppHookModule() {
         )
         hookLegacyTaskbarUtilities(classLoader)
         hookHotseatRecentUsedShow(classLoader)
+        if (currentInitHookCount == 0) {
+            logger.error("DisableRecentAppsDisplay: no supported recent-apps target found")
+        }
     }
 
     private fun hookTaskbarRecentAppsController(

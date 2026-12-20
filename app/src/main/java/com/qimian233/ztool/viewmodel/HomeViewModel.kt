@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.R
 import com.qimian233.ztool.ZToolApplication
+import com.qimian233.ztool.data.health.HookHealthRepository
+import com.qimian233.ztool.data.health.HookHealthSummary
 import com.qimian233.ztool.data.home.AppUpgradeNoticeDecision
 import com.qimian233.ztool.data.home.HomeRepository
 import com.qimian233.ztool.data.home.HomeTip
@@ -27,7 +29,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class HomeViewModel(
     private val repository: HomeRepository,
-    private val tipRepository: HomeTipRepository
+    private val tipRepository: HomeTipRepository,
+    private val healthRepository: HookHealthRepository? = null
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -72,6 +75,14 @@ class HomeViewModel(
                 }
             }
         }
+
+        healthRepository?.let { repo ->
+            viewModelScope.launch {
+                repo.stateFlow.collect { healthState ->
+                    _uiState.update { it.copy(hookHealthSummary = healthState.summary) }
+                }
+            }
+        }
     }
 
     fun start() {
@@ -97,14 +108,8 @@ class HomeViewModel(
     }
 
     /**
-     * Decide whether the DexKit index needs to be generated/refreshed when entering the home page:
-     * - Firstrun (no index files at all): full background indexing, Toast the result when done;
-     * - Non-Firstrun but some scopes are stale/corrupted: foreground progress Dialog refresh, Toast the result when done.
-     *
-     * The decision itself does I/O (one file read per scope, plus a PackageManager
-     * fingerprint and a signature hash per scope) and used to run on the main
-     * thread from a `LaunchedEffect`. Only the resulting task stays on
-     * [Dispatchers.Default]; the probing happens on [Dispatchers.IO].
+     * Probes offline DexKit index freshness off the main thread on Home entry.
+     * Runs a silent background build on first run, or a foreground progress dialog when stale.
      */
     fun checkDexIndexOnEntry(context: Context) {
         if (isDexIndexTaskRunning.get()) return
@@ -395,7 +400,9 @@ data class HomeUiState(
     val configUpgradeDialogVisible: Boolean = false,
     val rebootConfirmation: RebootTarget? = null,
     /** The tip card to show, or null on the launches that show none. */
-    val tip: HomeTip? = null
+    val tip: HomeTip? = null,
+    /** Live Hook feature total/enabled/abnormal summary shown when module and root are active. */
+    val hookHealthSummary: HookHealthSummary? = null
 ) {
     val environmentReady: Boolean
         get() = isModuleActive && isRootAvailable

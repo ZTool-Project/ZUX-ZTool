@@ -55,7 +55,10 @@ class ZuiLoadingIndicatorHook : AppHookModule() {
         val dialogClass = Dialog::class.java
         val forLayout = findSetContentView(dialogClass, Int::class.javaPrimitiveType)
         val forView = findSetContentView(dialogClass, View::class.java)
-        if (forLayout == null && forView == null) return
+        if (forLayout == null && forView == null) {
+            logger.error("Dialog.setContentView overloads not found")
+            return
+        }
 
         if (forLayout != null) {
             hookWithId(forLayout, HOOK_ID_CONTENT_LAYOUT) { chain ->

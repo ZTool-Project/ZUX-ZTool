@@ -2019,4 +2019,14 @@
     <string name="common_bios_help_default_summary">Select or tap an item to view its description.</string>
     <string name="common_bios_post_skip_hint">Press DEL to enter SETUP  (Tap anywhere to skip)</string>
     <string name="page_settings_theme_bios_exit_message">Save configuration changes and exit CMOS Setup?\n(Note: ZTool settings apply immediately; both options switch back cleanly.)</string>
+    <string name="page_home_module_health_summary">Total %1$d | Enabled %2$d | Abnormal %3$d</string>
+    <string name="common_hook_health_banner_collapsed_label">Abnormal · Tap for details</string>
+    <string name="common_hook_health_banner_expanded_label">Abnormal · Hide details</string>
+    <string name="common_hook_health_process_label">Process: %1$s</string>
+    <string name="common_hook_health_stage_init_label">Stage: App init</string>
+    <string name="common_hook_health_stage_system_label">Stage: System server init</string>
+    <string name="common_hook_health_time_label">Time: %1$s</string>
+    <string name="common_hook_health_partial_summary">Partial hook failure (%1$d installed, %2$d failed)</string>
+    <string name="common_hook_health_clear_single_button">Clear entry</string>
+    <string name="common_hook_health_clear_all_button">Clear all</string>
 </resources>

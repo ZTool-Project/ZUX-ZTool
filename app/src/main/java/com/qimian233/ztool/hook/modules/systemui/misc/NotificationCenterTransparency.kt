@@ -71,7 +71,7 @@ class NotificationCenterTransparency : AppHookModule() {
                 chain.proceed(arrayOf(scaleBlur(chain.args[0] as Int)))
             }
         } catch (_: Throwable) {
-            logger.error("Failed to hook setNotificationPanelBlurBehind(int), this is normal for ZUXOS.")
+            logger.debug("setNotificationPanelBlurBehind(int) absent on ZUXOS; skipped")
         }
 
         try {

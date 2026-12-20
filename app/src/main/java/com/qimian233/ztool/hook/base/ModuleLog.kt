@@ -7,33 +7,16 @@ import com.qimian233.ztool.hook.HookInit
 import io.github.libxposed.api.XposedInterface
 
 /**
- * Hook module logger (Log4j style, six levels).
- *
- * Each [BaseHookModule] subclass uses this via the base class's
- * [logger][BaseHookModule.logger] field, with a Log4j-style six-level API:
- * - `trace` → Android VERBOSE (priority 2)
- * - `debug` → Android DEBUG (priority 3)
- * - `info`  → Android INFO (priority 4)
- * - `warn`  → Android WARN (priority 5)
- * - `error` → Android ERROR (priority 6), optional [Throwable]
- * - `fatal` → Android ASSERT (priority 7), optional [Throwable]
- *
- * Emission is threshold-gated: a call is logged only when its level's priority
- * is greater than or equal to the configured [LogLevel] (read from remote
- * preferences). The level is refreshed on every log call, throttled by
- * [LEVEL_REFRESH_INTERVAL_MS], so a level change takes effect across all live
- * processes within about one second — no scope restart needed.
- *
- * When [error] and [fatal] carry a [Throwable], behavior matches the legacy
- * `logError`: up to 10 stack lines when the level is DEBUG or finer, first
- * line only otherwise.
- *
- * The global [LEVEL] switch and [refreshLogLevel] are kept in the companion.
+ * Six-level threshold-gated logger for [BaseHookModule] subclasses.
+ * Refreshes its global [LEVEL] from remote preferences at most once per second.
  */
 class ModuleLog(
     private val moduleName: String,
     @Volatile var xposed: XposedInterface? = null
 ) {
+    /** Optional initialization-phase sink invoked on [error] and [fatal] regardless of [LEVEL]. */
+    @Volatile
+    internal var errorSink: ((msg: String, t: Throwable?, callSiteStack: String?) -> Unit)? = null
 
     /** VERBOSE — lowest-priority diagnostics. */
     fun trace(msg: String) = log(LogLevel.TRACE, msg)
@@ -47,27 +30,50 @@ class ModuleLog(
     /** WARN — warnings. */
     fun warn(msg: String) = log(LogLevel.WARN, msg)
 
-    /**
-     * ERROR — errors.
-     *
-     * @param msg error description
-     * @param t   optional [Throwable]; when provided, appends the stack (length truncated per [LogLevel.DEBUG])
-     */
+    /** ERROR — logs [msg] and optional [t], notifying [errorSink] before threshold filtering. */
     fun error(msg: String, t: Throwable? = null) {
+        notifyErrorSink(msg, t)
         val body = if (t != null) formatWithStack(msg, t) else "[$moduleName] $msg"
         log(LogLevel.ERROR, body)
     }
 
-    /**
-     * FATAL — fatal errors.
-     *
-     * @param msg error description
-     * @param t   optional [Throwable]
-     */
+    /** FATAL — logs [msg] and optional [t], notifying [errorSink] before threshold filtering. */
     fun fatal(msg: String, t: Throwable? = null) {
+        notifyErrorSink(msg, t)
         val body = if (t != null) formatWithStack(msg, t) else "[$moduleName] $msg"
         log(LogLevel.FATAL, body)
     }
+
+    internal fun logUncaughtErrorWithoutSink(msg: String, t: Throwable) {
+        val body = formatWithStack(msg, t)
+        log(LogLevel.ERROR, body)
+    }
+
+    private fun notifyErrorSink(msg: String, t: Throwable?) {
+        val sink = errorSink ?: return
+        val syntheticStack = if (t == null) captureCallSiteStack() else null
+        runCatching { sink.invoke(msg, t, syntheticStack) }
+    }
+
+    private fun captureCallSiteStack(): String = runCatching {
+        val frames = Thread.currentThread().stackTrace
+        val sb = StringBuilder()
+        var added = 0
+        for (frame in frames) {
+            val cls = frame.className
+            if (cls == Thread::class.java.name ||
+                cls.startsWith("dalvik.system.VMStack") ||
+                cls == ModuleLog::class.java.name
+            ) {
+                continue
+            }
+            if (added > 0) sb.append('\n')
+            sb.append("    at ").append(frame.toString())
+            added++
+            if (added >= 16) break
+        }
+        sb.toString()
+    }.getOrDefault("")
 
     private fun log(level: LogLevel, msg: String) {
         refreshLogLevel()
@@ -99,13 +105,11 @@ class ModuleLog(
         @Volatile
         var LEVEL: LogLevel = LogLevel.DEFAULT
             private set
+
         @Volatile
         private var lastLevelRefreshTime: Long = 0L
 
-        /**
-         * Refreshes the [LEVEL] threshold from remote preferences.
-         * Call frequency is limited by [LEVEL_REFRESH_INTERVAL_MS].
-         */
+        /** Refreshes [LEVEL] from remote preferences, throttled by [LEVEL_REFRESH_INTERVAL_MS]. */
         fun refreshLogLevel() {
             val now = System.currentTimeMillis()
             if (now - lastLevelRefreshTime < LEVEL_REFRESH_INTERVAL_MS) return

@@ -202,15 +202,23 @@ object HookManager {
 
     private val hookModules: MutableList<BaseHookModule> = ArrayList()
     private var initialized = false
+    @Volatile
+    private var currentProcessName: String = ""
 
     private val savedPackageParams: MutableList<XposedModuleInterface.PackageLoadedParam> =
         ArrayList()
     private var savedSystemServerParam: XposedModuleInterface.SystemServerStartingParam? = null
 
-    fun initialize(xposed: XposedInterface) {
+    fun initialize(xposed: XposedInterface, processName: String = "") {
+        if (processName.isNotBlank()) {
+            currentProcessName = processName
+        }
         if (initialized) return
         registerAllModules(xposed)
     }
+
+    fun getProcessName(): String =
+        currentProcessName.ifBlank { HookHealthReporter.resolveProcessName() }
 
     private fun registerAllModules(xposed: XposedInterface) {
         registerSystemServerModules()
@@ -510,15 +518,31 @@ object HookManager {
 
     fun handlePackageLoaded(param: XposedModuleInterface.PackageLoadedParam) {
         savedPackageParams.add(param)
+        val processName = getProcessName().ifBlank { param.packageName }
+        val outcomes = ArrayList<HookInitOutcome>(16)
         for (module in hookModules) {
-            module.safeHandleLoadPackage(param)
+            val outcome = module.safeHandleLoadPackage(param, processName)
+            if (outcome !== HookInitOutcome.Skipped) {
+                outcomes.add(outcome)
+            }
+        }
+        if (outcomes.isNotEmpty()) {
+            HookHealthReporter.enqueue(outcomes, isSystemServer = false)
         }
     }
 
     fun handleSystemServerStarting(param: XposedModuleInterface.SystemServerStartingParam) {
         savedSystemServerParam = param
+        val processName = getProcessName().ifBlank { "system_server" }
+        val outcomes = ArrayList<HookInitOutcome>(36)
         for (module in hookModules) {
-            module.safeHandleSystemServerStarting(param)
+            val outcome = module.safeHandleSystemServerStarting(param, processName)
+            if (outcome !== HookInitOutcome.Skipped) {
+                outcomes.add(outcome)
+            }
+        }
+        if (outcomes.isNotEmpty()) {
+            HookHealthReporter.enqueue(outcomes, isSystemServer = true)
         }
     }
 
@@ -533,13 +557,17 @@ object HookManager {
     /** Restores lifecycle parameters from the previous module generation. */
     fun restoreLifecycleParams(
         packageParams: List<XposedModuleInterface.PackageLoadedParam>?,
-        systemServerParam: XposedModuleInterface.SystemServerStartingParam?
+        systemServerParam: XposedModuleInterface.SystemServerStartingParam?,
+        processName: String? = null
     ) {
         savedPackageParams.clear()
         if (packageParams != null) {
             savedPackageParams.addAll(packageParams)
         }
         savedSystemServerParam = systemServerParam
+        if (!processName.isNullOrBlank()) {
+            currentProcessName = processName
+        }
     }
 
     /** Registers the new generation of Hook modules. */
@@ -550,20 +578,37 @@ object HookManager {
 
     /** Replays saved lifecycle events for the current Hook modules. */
     fun replayAllHooks() {
+        val systemServer = savedSystemServerParam
+        val resolvedProcess = getProcessName()
+        val outcomes = ArrayList<HookInitOutcome>(32)
         for (module in hookModules) {
-            val systemServer = savedSystemServerParam
             if (systemServer != null) {
                 try {
-                    module.safeHandleSystemServerStarting(systemServer)
+                    val outcome = module.safeHandleSystemServerStarting(
+                        systemServer,
+                        resolvedProcess.ifBlank { "system_server" }
+                    )
+                    if (outcome !== HookInitOutcome.Skipped) {
+                        outcomes.add(outcome)
+                    }
                 } catch (_: Throwable) {
                 }
             }
             for (param in savedPackageParams) {
                 try {
-                    module.safeHandleLoadPackage(param)
+                    val outcome = module.safeHandleLoadPackage(
+                        param,
+                        resolvedProcess.ifBlank { param.packageName }
+                    )
+                    if (outcome !== HookInitOutcome.Skipped) {
+                        outcomes.add(outcome)
+                    }
                 } catch (_: Throwable) {
                 }
             }
+        }
+        if (outcomes.isNotEmpty()) {
+            HookHealthReporter.enqueue(outcomes, isSystemServer = systemServer != null)
         }
     }
 }

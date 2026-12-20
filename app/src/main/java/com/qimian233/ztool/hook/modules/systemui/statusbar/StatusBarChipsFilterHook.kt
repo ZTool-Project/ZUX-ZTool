@@ -88,13 +88,13 @@ class StatusBarChipsFilterHook : AppHookModule() {
                     List::class.java.isAssignableFrom(params[INDEX_NOTIFS]) &&
                     List::class.java.isAssignableFrom(params[INDEX_CUSTOMIZATION])
             } ?: run {
-                logger.warn("OngoingActivityChipsViewModel\$ChipBundle 6-arg constructor not found")
+                logger.error("OngoingActivityChipsViewModel\$ChipBundle 6-arg constructor not found")
                 return
             }
 
             val inactiveClass = classLoader.loadClass(CHIP_INACTIVE_CLASS)
             val createInactive = resolveInactiveFactory(inactiveClass) ?: run {
-                logger.warn("OngoingActivityChipModel\$Inactive constructor not found")
+                logger.error("OngoingActivityChipModel\$Inactive constructor not found")
                 return
             }
             val activeClass = classLoader.loadClass(CHIP_ACTIVE_CLASS)
@@ -152,7 +152,7 @@ class StatusBarChipsFilterHook : AppHookModule() {
             }
             logger.info("StatusBar ChipBundle filter hook installed")
         } catch (t: Throwable) {
-            logger.warn("StatusBar ChipBundle filter hook skipped: ${t.message}")
+            logger.error("StatusBar ChipBundle filter hook skipped", t)
         }
     }
 

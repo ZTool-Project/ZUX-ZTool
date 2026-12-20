@@ -41,7 +41,9 @@ class ZuiDialogSkinHook : AppHookModule() {
         val options = readOptions()
         if (!options.isActive) return
 
-        val show = runCatching { Dialog::class.java.getDeclaredMethod("show") }.getOrNull() ?: return
+        val show = runCatching { Dialog::class.java.getDeclaredMethod("show") }
+            .onFailure { logger.error("Dialog.show() not found", it) }
+            .getOrNull() ?: return
         hookWithId(show, "zui_dialog_skin") { chain ->
             val result = chain.proceed()
             val dialog = chain.thisObject as? Dialog

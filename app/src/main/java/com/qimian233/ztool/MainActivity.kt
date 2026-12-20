@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
@@ -47,6 +48,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.qimian233.ztool.service.EdgeBubbleService
+import com.qimian233.ztool.data.health.HookHealthRepository
 import com.qimian233.ztool.data.home.AgreementRepository
 import com.qimian233.ztool.data.home.FirstrunPageSchema
 import com.qimian233.ztool.data.home.FirstrunSchemaRepository
@@ -61,6 +63,8 @@ import com.qimian233.ztool.ui.components.FloatingBottomBar
 import com.qimian233.ztool.ui.components.FloatingBottomBarItem
 import com.qimian233.ztool.ui.components.LocalBiosBottomNavPresent
 import com.qimian233.ztool.ui.components.LocalBiosTopNavHosted
+import com.qimian233.ztool.ui.components.HookHealthUiController
+import com.qimian233.ztool.ui.components.LocalHookHealthUiController
 import com.qimian233.ztool.ui.components.LocalSearchOverlayState
 import com.qimian233.ztool.ui.components.SearchOverlayState
 import com.qimian233.ztool.ui.components.SearchScrim
@@ -158,10 +162,22 @@ class MainActivity : ComponentActivity(),
                 ) {
                     ProvideZToolWindowLayout {
                         val searchOverlay = remember { SearchOverlayState() }
+                        val hookHealthRepository = remember { HookHealthRepository(applicationContext) }
+                        val hookHealthState by hookHealthRepository.stateFlow.collectAsState()
+                        val hookHealthController = remember(hookHealthState, hookHealthRepository) {
+                            HookHealthUiController(
+                                state = hookHealthState,
+                                onClearRecord = hookHealthRepository::clearRecord,
+                                onClearAll = hookHealthRepository::clearAll
+                            )
+                        }
                         var biosPostCompletedInSession by rememberSaveable { mutableStateOf(false) }
                         val canShowHomeUpgradeNotice = firstrunDisplayMode == null &&
                             (themeSettings.frontendStyle != FrontendStyle.Bios || biosPostCompletedInSession)
-                        CompositionLocalProvider(LocalSearchOverlayState provides searchOverlay) {
+                        CompositionLocalProvider(
+                            LocalSearchOverlayState provides searchOverlay,
+                            LocalHookHealthUiController provides hookHealthController
+                        ) {
                             MainTabletShell(
                                 environmentReady = isEnvironmentReady,
                                 selectedRoute = currentRoute,

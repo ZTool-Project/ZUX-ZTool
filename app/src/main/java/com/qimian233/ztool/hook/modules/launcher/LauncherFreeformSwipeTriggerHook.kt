@@ -60,7 +60,7 @@ class LauncherFreeformSwipeTriggerHook : AppHookModule() {
             ?.getAsJsonObject(DexIndexConstants.ModuleKeys.LAUNCHER_FREEFORM_SWIPE_TRIGGER)
 
         val handlerClass = resolveHandlerClass(classLoader, module) ?: run {
-            logger.warn("SwipeTrigger: swipe handler class not found; skipping hook")
+            logger.error("SwipeTrigger: swipe handler class not found; skipping hook")
             return
         }
         val longSwipeViewClass = classLoader.loadClass(LONG_SWIPE_VIEW_CLASS)

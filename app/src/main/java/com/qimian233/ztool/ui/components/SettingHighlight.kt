@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -265,6 +266,14 @@ fun HighlightableSettingRow(
         }
     }
 
+    val healthController = LocalHookHealthUiController.current
+    val rowErrors = if (highlightKey != null && healthController != null) {
+        healthController.state.uiRowErrors[highlightKey].orEmpty()
+    } else {
+        emptyList()
+    }
+    val hasRowError = rowErrors.isNotEmpty()
+
     androidx.compose.foundation.layout.Box(
         modifier = modifier
             .let { if (fillMaxWidth) it.fillMaxWidth() else it }
@@ -304,10 +313,27 @@ fun HighlightableSettingRow(
         } else {
             pulseColor.copy(alpha = pulseAlpha * 0.5f)
         }
-        CompositionLocalProvider(
-            LocalSettingHighlightTint provides tint,
-            content = content
-        )
+        if (hasRowError && highlightKey != null && healthController != null) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                CompositionLocalProvider(
+                    LocalSettingHighlightTint provides tint,
+                    LocalSettingRowHasError provides true,
+                    content = content
+                )
+                HookRowErrorAttachment(
+                    rowKey = highlightKey,
+                    records = rowErrors,
+                    onClearRecord = healthController.onClearRecord,
+                    onClearAll = healthController.onClearAll
+                )
+            }
+        } else {
+            CompositionLocalProvider(
+                LocalSettingHighlightTint provides tint,
+                LocalSettingRowHasError provides false,
+                content = content
+            )
+        }
     }
 }
 

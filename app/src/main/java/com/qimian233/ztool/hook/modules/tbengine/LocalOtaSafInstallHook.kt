@@ -378,7 +378,7 @@ class LocalOtaSafInstallHook : AppHookModule() {
         }
 
         if (uri.authority != EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY) {
-            logger.error("Direct storage fallback skipped: unsupported authority=${uri.authority}")
+            logger.warn("Direct storage fallback skipped: unsupported authority=${uri.authority}")
             return null
         }
 

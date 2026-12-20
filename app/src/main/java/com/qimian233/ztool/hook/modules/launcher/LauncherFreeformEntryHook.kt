@@ -46,7 +46,7 @@ class LauncherFreeformEntryHook : AppHookModule() {
             classLoader.loadClass(utilsClassName)
         } catch (e: ClassNotFoundException) {
             if (!isLegacyApi && indexedUtilsClass == null) {
-                logger.warn("FreeformUtilities dex index not ready yet; skipping hook: ${e.message}")
+                logger.error("FreeformUtilities dex index not ready yet; skipping hook", e)
                 return
             }
             throw e
@@ -67,7 +67,7 @@ class LauncherFreeformEntryHook : AppHookModule() {
             val isPkgSupport = findMethod(utilsClass, pkgSupportName, *pkgSupportParams)
             hookPkgSupport(isPkgSupport)
         } else {
-            logger.warn("Missing package freeform support method index for $utilsClassName")
+            logger.error("Missing package freeform support method index for $utilsClassName")
         }
 
         val taskSupportName = readString(module, DexIndexConstants.Keys.FREEFORM_TASK_SUPPORT_METHOD)
@@ -85,7 +85,7 @@ class LauncherFreeformEntryHook : AppHookModule() {
         } else if (swipeHandlerClassName != null) {
             logger.info("isTaskSupportSmallWindow absent (inlined into swipe handler ctor)")
         } else {
-            logger.warn("Missing task freeform support method index for $utilsClassName")
+            logger.error("Missing task freeform support method index for $utilsClassName")
         }
 
         val denySetName = readString(module, DexIndexConstants.Keys.FREEFORM_DENY_SET_METHOD)
@@ -104,7 +104,7 @@ class LauncherFreeformEntryHook : AppHookModule() {
         } else if (swipeHandlerClassName != null) {
             logger.info("inStaticDenyOvcDcvSet absent (inlined into swipe handler ctor)")
         } else {
-            logger.warn("Missing deny-set method index for $utilsClassName")
+            logger.error("Missing deny-set method index for $utilsClassName")
         }
 
         if (swipeHandlerClassName != null) {
