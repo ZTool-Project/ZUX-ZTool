@@ -148,6 +148,7 @@ fun ZToolScaffold(
     val style = LocalZToolThemeSpec.current.style
     if (style == FrontendStyle.Bios) {
         val biosHelpState = remember { BiosHelpState(hostedByScaffold = true) }
+        val topNavHosted = LocalBiosTopNavHosted.current
         CompositionLocalProvider(LocalBiosHelpState provides biosHelpState) {
             Column(
                 modifier = modifier
@@ -157,7 +158,7 @@ fun ZToolScaffold(
                 SubcomposeLayout(modifier = Modifier.fillMaxWidth()) { constraints ->
                     val topPlaceables = subcompose("topBar", topBar).map { it.measure(constraints) }
                     val hasTopBar = topPlaceables.any { it.height > 0 && it.width > 0 }
-                    val effectivePlaceables = if (hasTopBar) {
+                    val effectivePlaceables = if (hasTopBar || topNavHosted) {
                         topPlaceables
                     } else {
                         subcompose("defaultBanner") {
@@ -234,11 +235,70 @@ fun ZToolTopAppBar(
 ) {
     val layoutSpec = LocalZToolLayoutSpec.current
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val topNavHosted = LocalBiosTopNavHosted.current
+        if (topNavHosted) {
+            if (!addNavIcon) {
+                SubcomposeLayout(modifier = modifier.fillMaxWidth()) { constraints ->
+                    val probeConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+                    val hasActions = subcompose("actionsProbe") {
+                        Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+                    }.any { it.measure(probeConstraints).let { p -> p.width > 0 && p.height > 0 } }
+                    if (!hasActions) {
+                        layout(0, 0) {}
+                    } else {
+                        val barPlaceables = subcompose("hostedBar") {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(BiosColors.Blue)
+                            ) {
+                                BiosTopAppBarRow(
+                                    title = title,
+                                    navigationIcon = navigationIcon,
+                                    actions = actions,
+                                    addNavIcon = false
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(BiosColors.LightGray)
+                                )
+                            }
+                        }.map { it.measure(constraints.copy(minHeight = 0)) }
+                        val totalHeight = barPlaceables.maxOfOrNull { it.height } ?: 0
+                        layout(constraints.maxWidth, totalHeight) {
+                            barPlaceables.forEach { it.placeRelative(0, 0) }
+                        }
+                    }
+                }
+            } else {
+                Column(
+                    modifier = modifier
+                        .fillMaxWidth()
+                        .background(BiosColors.Blue)
+                ) {
+                    BiosTopAppBarRow(
+                        title = title,
+                        navigationIcon = navigationIcon,
+                        actions = actions,
+                        addNavIcon = true
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(BiosColors.LightGray)
+                    )
+                }
+            }
+            return
+        }
+
         val banner = stringResource(
             if (layoutSpec.tier == Tier.Narrow) R.string.common_bios_setup_banner_narrow
             else R.string.common_bios_setup_banner_wide
         )
-        val escLabel = stringResource(R.string.common_bios_esc_button)
         Column(
             modifier = modifier
                 .fillMaxWidth()
@@ -256,81 +316,12 @@ fun ZToolTopAppBar(
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 40.dp)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (addNavIcon) {
-                    SubcomposeLayout { constraints ->
-                        val navPlaceables = subcompose("navIcon", navigationIcon).map {
-                            it.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                        }
-                        val hasNav = navPlaceables.any { it.width > 0 && it.height > 0 }
-                        if (!hasNav) {
-                            layout(0, 0) {}
-                        } else {
-                            val badgePlaceables = subcompose("escBadge") {
-                                Box(
-                                    modifier = Modifier
-                                        .defaultMinSize(minHeight = 32.dp)
-                                        .background(BiosColors.Blue)
-                                        .border(1.dp, BiosColors.LightGray)
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = escLabel,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = BiosColors.Yellow,
-                                        maxLines = 1
-                                    )
-                                }
-                            }.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
-                            val w = maxOf(
-                                navPlaceables.maxOf { it.width },
-                                badgePlaceables.maxOf { it.width }
-                            )
-                            val h = maxOf(
-                                navPlaceables.maxOf { it.height },
-                                badgePlaceables.maxOf { it.height }
-                            )
-                            val hiddenNav = subcompose("hiddenNav") {
-                                Box(
-                                    modifier = Modifier
-                                        .size(w.toDp(), h.toDp())
-                                        .alpha(0f),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    navigationIcon()
-                                }
-                            }.map { it.measure(constraints.copy(minWidth = w, minHeight = h, maxWidth = w, maxHeight = h)) }
-                            layout(w, h) {
-                                badgePlaceables.forEach {
-                                    it.placeRelative((w - it.width) / 2, (h - it.height) / 2)
-                                }
-                                hiddenNav.forEach { it.placeRelative(0, 0) }
-                            }
-                        }
-                    }
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = BiosColors.Yellow,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp)
-                )
-                CompositionLocalProvider(LocalContentColor provides BiosColors.Yellow) {
-                    Row(verticalAlignment = Alignment.CenterVertically, content = actions)
-                }
-            }
+            BiosTopAppBarRow(
+                title = title,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                addNavIcon = addNavIcon
+            )
             BiosDoubleHorizontalRule()
         }
         return
@@ -749,6 +740,136 @@ fun ZToolNavigationBarItem(
             unselectedTextColor = LocalZToolColorScheme.current.onSurfaceVariant
         )
     )
+}
+
+/** Hosts the top BIOS copyright banner and optional horizontal navigation strip. */
+@Composable
+internal fun BiosTopNavigationBar(
+    showNavigation: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val banner = stringResource(
+        if (LocalZToolLayoutSpec.current.tier == Tier.Narrow) R.string.common_bios_setup_banner_narrow
+        else R.string.common_bios_setup_banner_wide
+    )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(BiosColors.Blue)
+            .statusBarsPadding()
+    ) {
+        Text(
+            text = banner,
+            style = MaterialTheme.typography.labelSmall,
+            color = BiosColors.Cyan,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+        )
+        if (showNavigation) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(BiosColors.LightGray)
+            )
+            Row(modifier = Modifier.fillMaxWidth()) {
+                CompositionLocalProvider(LocalBiosNavigationRowScope provides this) {
+                    content()
+                }
+            }
+        }
+        BiosDoubleHorizontalRule()
+    }
+}
+
+@Composable
+private fun BiosTopAppBarRow(
+    title: String,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    addNavIcon: Boolean
+) {
+    val escLabel = stringResource(R.string.common_bios_esc_button)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 40.dp)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (addNavIcon) {
+            SubcomposeLayout { constraints ->
+                val navPlaceables = subcompose("navIcon", navigationIcon).map {
+                    it.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                }
+                val hasNav = navPlaceables.any { it.width > 0 && it.height > 0 }
+                if (!hasNav) {
+                    layout(0, 0) {}
+                } else {
+                    val badgePlaceables = subcompose("escBadge") {
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 32.dp)
+                                .background(BiosColors.Blue)
+                                .border(1.dp, BiosColors.LightGray)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = escLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = BiosColors.Yellow,
+                                maxLines = 1
+                            )
+                        }
+                    }.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+                    val w = maxOf(
+                        navPlaceables.maxOf { it.width },
+                        badgePlaceables.maxOf { it.width }
+                    )
+                    val h = maxOf(
+                        navPlaceables.maxOf { it.height },
+                        badgePlaceables.maxOf { it.height }
+                    )
+                    val hiddenNav = subcompose("hiddenNav") {
+                        Box(
+                            modifier = Modifier
+                                .size(w.toDp(), h.toDp())
+                                .alpha(0f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            navigationIcon()
+                        }
+                    }.map { it.measure(constraints.copy(minWidth = w, minHeight = h, maxWidth = w, maxHeight = h)) }
+                    layout(w, h) {
+                        badgePlaceables.forEach {
+                            it.placeRelative((w - it.width) / 2, (h - it.height) / 2)
+                        }
+                        hiddenNav.forEach { it.placeRelative(0, 0) }
+                    }
+                }
+            }
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = BiosColors.Yellow,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 8.dp)
+        )
+        CompositionLocalProvider(LocalContentColor provides BiosColors.Yellow) {
+            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+        }
+    }
 }
 
 @Composable

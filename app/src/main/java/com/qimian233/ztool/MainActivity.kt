@@ -7,7 +7,9 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
@@ -54,9 +56,11 @@ import com.qimian233.ztool.data.theme.ThemePreferencesRepository
 import com.qimian233.ztool.navigation.MainRoute
 import com.qimian233.ztool.screens.home.EnvironmentStateListener
 import com.qimian233.ztool.service.LogServiceManager
+import com.qimian233.ztool.ui.components.BiosTopNavigationBar
 import com.qimian233.ztool.ui.components.FloatingBottomBar
 import com.qimian233.ztool.ui.components.FloatingBottomBarItem
 import com.qimian233.ztool.ui.components.LocalBiosBottomNavPresent
+import com.qimian233.ztool.ui.components.LocalBiosTopNavHosted
 import com.qimian233.ztool.ui.components.LocalSearchOverlayState
 import com.qimian233.ztool.ui.components.SearchOverlayState
 import com.qimian233.ztool.ui.components.SearchScrim
@@ -72,6 +76,7 @@ import com.qimian233.ztool.ui.firstrun.FirstrunAgreementRoute
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.ProvideZToolWindowLayout
 import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.BiosPostOverlay
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalEnableFloatingBottomBar
@@ -421,7 +426,37 @@ private fun MainTabletShell(
     }
 
     val searchOverlay = LocalSearchOverlayState.current
-    if (useNavigationRail) {
+    if (ztoolThemeSpec.style == FrontendStyle.Bios) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            CompositionLocalProvider(
+                LocalBiosTopNavHosted provides true,
+                LocalBiosBottomNavPresent provides false
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(BiosColors.Blue)
+                ) {
+                    BiosTopNavigationBar(showNavigation = environmentReady) {
+                        MainRoute.entriesInOrder.forEach { destination ->
+                            MainNavigationBarItem(
+                                destination = destination,
+                                selectedRouteState = selectedRouteState,
+                                onDestinationSelectedState = onDestinationSelectedState
+                            )
+                        }
+                    }
+                    routeNavHost(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        true
+                    )
+                }
+            }
+            SearchScrim(state = searchOverlay, modifier = Modifier.fillMaxSize())
+        }
+    } else if (useNavigationRail) {
 
         val navigationRailState = rememberZToolNavigationRailState()
         val density = LocalDensity.current

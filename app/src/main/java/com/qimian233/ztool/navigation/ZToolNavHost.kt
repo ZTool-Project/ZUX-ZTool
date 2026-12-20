@@ -66,6 +66,8 @@ import com.qimian233.ztool.screens.zuisetting.FontManagerRoute
 import com.qimian233.ztool.screens.zuisetting.SettingsDetailRoute
 import com.qimian233.ztool.screens.zuisetting.magicwindowsearch.SearchPageRoute
 import com.qimian233.ztool.screens.zuiui.ZuiUiComponentsRoute
+import com.qimian233.ztool.ui.theme.FrontendStyle
+import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 
 private const val SettingsNavigationAnimationMillis = 320
 
@@ -99,6 +101,7 @@ internal fun MainRouteNavHost(
     onEnvironmentStateChanged: (Boolean) -> Unit,
     useHorizontalAnimation: Boolean = false
 ) {
+    val isBiosState = rememberUpdatedState(LocalZToolThemeSpec.current.style == FrontendStyle.Bios)
     val mainForward = if (useHorizontalAnimation)
         AnimatedContentTransitionScope.SlideDirection.Left
     else
@@ -108,85 +111,86 @@ internal fun MainRouteNavHost(
     else
         AnimatedContentTransitionScope.SlideDirection.Down
     val mainRouteEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? = {
-        slideIntoContainer(
-            towards = routeSlideDirection(
-                mainForwardDirection = mainForward,
-                mainBackwardDirection = mainBackward,
-                nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
-                nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
-            ),
-            animationSpec = tween(SettingsNavigationAnimationMillis)
-        )
+        if (isBiosState.value) {
+            EnterTransition.None
+        } else {
+            slideIntoContainer(
+                towards = routeSlideDirection(
+                    mainForwardDirection = mainForward,
+                    mainBackwardDirection = mainBackward,
+                    nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
+                    nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
+                ),
+                animationSpec = tween(SettingsNavigationAnimationMillis)
+            )
+        }
     }
     val mainRouteExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? = {
-        slideOutOfContainer(
-            towards = routeSlideDirection(
-                mainForwardDirection = mainForward,
-                mainBackwardDirection = mainBackward,
-                nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
-                nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
-            ),
-            animationSpec = tween(SettingsNavigationAnimationMillis)
-        )
+        if (isBiosState.value) {
+            ExitTransition.None
+        } else {
+            slideOutOfContainer(
+                towards = routeSlideDirection(
+                    mainForwardDirection = mainForward,
+                    mainBackwardDirection = mainBackward,
+                    nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
+                    nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
+                ),
+                animationSpec = tween(SettingsNavigationAnimationMillis)
+            )
+        }
     }
     val mainRoutePopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? =
         {
-            slideIntoContainer(
-                towards = routeSlideDirection(
-                    mainForwardDirection = mainForward,
-                    mainBackwardDirection = mainBackward,
-                    nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
-                    nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
-                ),
-                animationSpec = tween(SettingsNavigationAnimationMillis)
-            )
+            if (isBiosState.value) {
+                EnterTransition.None
+            } else {
+                slideIntoContainer(
+                    towards = routeSlideDirection(
+                        mainForwardDirection = mainForward,
+                        mainBackwardDirection = mainBackward,
+                        nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
+                        nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
+                    ),
+                    animationSpec = tween(SettingsNavigationAnimationMillis)
+                )
+            }
         }
     val mainRoutePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? =
         {
-            slideOutOfContainer(
-                towards = routeSlideDirection(
-                    mainForwardDirection = mainForward,
-                    mainBackwardDirection = mainBackward,
-                    nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
-                    nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
-                ),
-                animationSpec = tween(SettingsNavigationAnimationMillis)
-            )
+            if (isBiosState.value) {
+                ExitTransition.None
+            } else {
+                slideOutOfContainer(
+                    towards = routeSlideDirection(
+                        mainForwardDirection = mainForward,
+                        mainBackwardDirection = mainBackward,
+                        nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
+                        nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
+                    ),
+                    animationSpec = tween(SettingsNavigationAnimationMillis)
+                )
+            }
         }
     val horizontalEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? =
         {
-            slideIntoContainer(
-                if (isForwardNavigation()) {
-                    AnimatedContentTransitionScope.SlideDirection.Left
-                } else {
-                    AnimatedContentTransitionScope.SlideDirection.Right
-                },
-                animationSpec = tween(SettingsNavigationAnimationMillis)
-            )
+            if (isBiosState.value) {
+                EnterTransition.None
+            } else {
+                slideIntoContainer(
+                    if (isForwardNavigation()) {
+                        AnimatedContentTransitionScope.SlideDirection.Left
+                    } else {
+                        AnimatedContentTransitionScope.SlideDirection.Right
+                    },
+                    animationSpec = tween(SettingsNavigationAnimationMillis)
+                )
+            }
         }
     val horizontalExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? = {
-        slideOutOfContainer(
-            if (isForwardNavigation()) {
-                AnimatedContentTransitionScope.SlideDirection.Left
-            } else {
-                AnimatedContentTransitionScope.SlideDirection.Right
-            },
-            animationSpec = tween(SettingsNavigationAnimationMillis)
-        )
-    }
-    val horizontalPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? =
-        {
-            slideIntoContainer(
-                if (isForwardNavigation()) {
-                    AnimatedContentTransitionScope.SlideDirection.Left
-                } else {
-                    AnimatedContentTransitionScope.SlideDirection.Right
-                },
-                animationSpec = tween(SettingsNavigationAnimationMillis)
-            )
-        }
-    val horizontalPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? =
-        {
+        if (isBiosState.value) {
+            ExitTransition.None
+        } else {
             slideOutOfContainer(
                 if (isForwardNavigation()) {
                     AnimatedContentTransitionScope.SlideDirection.Left
@@ -196,27 +200,66 @@ internal fun MainRouteNavHost(
                 animationSpec = tween(SettingsNavigationAnimationMillis)
             )
         }
+    }
+    val horizontalPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? =
+        {
+            if (isBiosState.value) {
+                EnterTransition.None
+            } else {
+                slideIntoContainer(
+                    if (isForwardNavigation()) {
+                        AnimatedContentTransitionScope.SlideDirection.Left
+                    } else {
+                        AnimatedContentTransitionScope.SlideDirection.Right
+                    },
+                    animationSpec = tween(SettingsNavigationAnimationMillis)
+                )
+            }
+        }
+    val horizontalPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? =
+        {
+            if (isBiosState.value) {
+                ExitTransition.None
+            } else {
+                slideOutOfContainer(
+                    if (isForwardNavigation()) {
+                        AnimatedContentTransitionScope.SlideDirection.Left
+                    } else {
+                        AnimatedContentTransitionScope.SlideDirection.Right
+                    },
+                    animationSpec = tween(SettingsNavigationAnimationMillis)
+                )
+            }
+        }
     val predictiveHorizontalPopEnter:
             AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> EnterTransition = {
-        slideIntoContainer(
-            if (isForwardNavigation()) {
-                AnimatedContentTransitionScope.SlideDirection.Left
-            } else {
-                AnimatedContentTransitionScope.SlideDirection.Right
-            },
-            animationSpec = tween(SettingsNavigationAnimationMillis)
-        )
+        if (isBiosState.value) {
+            EnterTransition.None
+        } else {
+            slideIntoContainer(
+                if (isForwardNavigation()) {
+                    AnimatedContentTransitionScope.SlideDirection.Left
+                } else {
+                    AnimatedContentTransitionScope.SlideDirection.Right
+                },
+                animationSpec = tween(SettingsNavigationAnimationMillis)
+            )
+        }
     }
     val predictiveHorizontalPopExit:
             AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> ExitTransition = {
-        slideOutOfContainer(
-            if (isForwardNavigation()) {
-                AnimatedContentTransitionScope.SlideDirection.Left
-            } else {
-                AnimatedContentTransitionScope.SlideDirection.Right
-            },
-            animationSpec = tween(SettingsNavigationAnimationMillis)
-        )
+        if (isBiosState.value) {
+            ExitTransition.None
+        } else {
+            slideOutOfContainer(
+                if (isForwardNavigation()) {
+                    AnimatedContentTransitionScope.SlideDirection.Left
+                } else {
+                    AnimatedContentTransitionScope.SlideDirection.Right
+                },
+                animationSpec = tween(SettingsNavigationAnimationMillis)
+            )
+        }
     }
 
     val canShowHomeUpgradeNoticeState = rememberUpdatedState(canShowHomeUpgradeNotice)
@@ -1267,6 +1310,10 @@ internal fun MainRouteNavHost(
         navController = navController,
         startDestination = routeWithTarget(MainRoute.Home.name),
         modifier = modifier,
+        enterTransition = { horizontalEnter() ?: EnterTransition.None },
+        exitTransition = { horizontalExit() ?: ExitTransition.None },
+        popEnterTransition = { horizontalPopEnter() ?: EnterTransition.None },
+        popExitTransition = { horizontalPopExit() ?: ExitTransition.None },
         predictivePopEnterTransition = predictiveHorizontalPopEnter,
         predictivePopExitTransition = predictiveHorizontalPopExit,
         builder = mainNavGraph
@@ -1274,7 +1321,10 @@ internal fun MainRouteNavHost(
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val interceptNonPredictiveBack = shouldInterceptNonPredictiveBack(
-        predictiveBackGestureEnabled = predictiveBackGestureEnabled,
+        predictiveBackGestureEnabled = resolveEffectivePredictiveBackEnabled(
+            predictiveBackGestureEnabled = predictiveBackGestureEnabled,
+            isBios = isBiosState.value
+        ),
         hasCurrentBackStackEntry = backStackEntry != null,
         hasPreviousBackStackEntry = navController.previousBackStackEntry != null
     )
@@ -1291,6 +1341,11 @@ internal fun canPopNavigationBackStack(
     hasCurrentBackStackEntry: Boolean,
     hasPreviousBackStackEntry: Boolean
 ): Boolean = hasCurrentBackStackEntry && hasPreviousBackStackEntry
+
+internal fun resolveEffectivePredictiveBackEnabled(
+    predictiveBackGestureEnabled: Boolean,
+    isBios: Boolean
+): Boolean = predictiveBackGestureEnabled && !isBios
 
 internal fun shouldInterceptNonPredictiveBack(
     predictiveBackGestureEnabled: Boolean,

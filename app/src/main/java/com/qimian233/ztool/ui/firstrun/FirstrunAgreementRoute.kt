@@ -91,8 +91,10 @@ import com.qimian233.ztool.ui.components.ZToolCard
 import com.qimian233.ztool.ui.components.ZToolOutlinedTextField
 import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolTextButton
+import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalThemeRevealController
 import com.qimian233.ztool.ui.theme.LocalUseAlternativeIcon
+import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.ui.theme.appLogoRes
 import com.qimian233.ztool.ui.theme.ztoolRevealCoverColor
 import com.qimian233.ztool.viewmodel.FirstrunAgreementViewModel
@@ -237,6 +239,7 @@ fun FirstrunAgreementRoute(
         if (index <= 0) onAgreementDeclined() else currentPageState.value = pages[index - 1]
     }
 
+    val isBios = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
     ZToolPageSurface(modifier = Modifier.fillMaxSize()) {
         Surface(modifier = Modifier.fillMaxSize(), color = LocalZToolColorScheme.current.background) {
             AnimatedContent(
@@ -246,7 +249,7 @@ fun FirstrunAgreementRoute(
                 targetState = currentPageState.value,
                 label = "firstrun_pages",
                 transitionSpec = {
-                    if (revealNavigation) {
+                    if (revealNavigation || isBios) {
                         EnterTransition.None togetherWith ExitTransition.None
                     } else {
                         val forward = pages.indexOf(targetState) > pages.indexOf(initialState)

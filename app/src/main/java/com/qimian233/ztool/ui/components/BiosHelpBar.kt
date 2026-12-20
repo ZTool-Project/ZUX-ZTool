@@ -31,6 +31,9 @@ import com.qimian233.ztool.ui.theme.BiosColors
 /** Indicates whether a bottom navigation bar sits beneath the current BIOS scaffold. */
 internal val LocalBiosBottomNavPresent = compositionLocalOf { false }
 
+/** Indicates whether MainTabletShell hosts the top BIOS banner and navigation strip. */
+internal val LocalBiosTopNavHosted = compositionLocalOf { false }
+
 /** Tracks the active BIOS setting row and its summary for the bottom help bar. */
 @Stable
 class BiosHelpState(val hostedByScaffold: Boolean = false) {

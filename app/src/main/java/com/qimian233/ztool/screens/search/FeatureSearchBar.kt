@@ -120,10 +120,11 @@ fun FeatureSearchBar(
     }
     val uiState by viewModel.uiState.collectAsState()
 
+    val isBios = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn() + slideInVertically { -it / 4 },
-        exit = fadeOut() + slideOutVertically { -it / 4 }
+        enter = if (isBios) EnterTransition.None else fadeIn() + slideInVertically { -it / 4 },
+        exit = if (isBios) ExitTransition.None else fadeOut() + slideOutVertically { -it / 4 }
     ) {
         Column(
             modifier = modifier

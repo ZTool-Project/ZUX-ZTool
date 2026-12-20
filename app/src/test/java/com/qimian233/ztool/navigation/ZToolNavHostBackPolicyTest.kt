@@ -72,6 +72,14 @@ class ZToolNavHostBackPolicyTest {
     }
 
     @Test
+    fun resolveEffectivePredictiveBackEnabled_disabledInBiosMode() {
+        assertFalse(resolveEffectivePredictiveBackEnabled(predictiveBackGestureEnabled = true, isBios = true))
+        assertFalse(resolveEffectivePredictiveBackEnabled(predictiveBackGestureEnabled = false, isBios = true))
+        assertTrue(resolveEffectivePredictiveBackEnabled(predictiveBackGestureEnabled = true, isBios = false))
+        assertFalse(resolveEffectivePredictiveBackEnabled(predictiveBackGestureEnabled = false, isBios = false))
+    }
+
+    @Test
     fun mainRouteFromName_handlesTargetQueryAndNull() {
         assertEquals(MainRoute.Home, MainRoute.fromName("Home?target={target}"))
         assertNull(MainRoute.fromName(null))

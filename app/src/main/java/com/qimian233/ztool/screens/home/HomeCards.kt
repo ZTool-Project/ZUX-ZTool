@@ -1,7 +1,13 @@
 package com.qimian233.ztool.screens.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -139,7 +145,12 @@ internal fun HomeCardStack(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        AnimatedVisibility(visible = state.environmentReady && state.updateInfo != null) {
+        val isBios = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
+        AnimatedVisibility(
+            visible = state.environmentReady && state.updateInfo != null,
+            enter = if (isBios) EnterTransition.None else fadeIn() + expandVertically(),
+            exit = if (isBios) ExitTransition.None else fadeOut() + shrinkVertically()
+        ) {
             state.updateInfo?.let { update ->
                 Column {
                     UpdateCard(

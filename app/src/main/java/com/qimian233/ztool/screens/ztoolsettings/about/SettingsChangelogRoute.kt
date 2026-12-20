@@ -1,6 +1,12 @@
 package com.qimian233.ztool.screens.ztoolsettings.about
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +41,9 @@ import com.qimian233.ztool.ui.components.ZToolMarkdownText
 import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
 
@@ -133,7 +141,12 @@ private fun ChangelogEntryCard(
                     modifier = Modifier.rotate(if (expanded) 180f else 0f)
                 )
             }
-            AnimatedVisibility(visible = expanded) {
+            val isBios = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
+            AnimatedVisibility(
+                visible = expanded,
+                enter = if (isBios) EnterTransition.None else fadeIn() + expandVertically(),
+                exit = if (isBios) ExitTransition.None else fadeOut() + shrinkVertically()
+            ) {
                 ZToolMarkdownText(
                     markdown = entry.markdown,
                     style = MaterialTheme.typography.bodyMedium,
