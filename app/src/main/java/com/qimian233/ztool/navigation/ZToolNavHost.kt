@@ -7,6 +7,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavBackStackEntry
@@ -93,6 +94,8 @@ internal fun MainRouteNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController,
     predictiveBackGestureEnabled: Boolean,
+    canShowHomeUpgradeNotice: Boolean = true,
+    isFreshFirstRun: Boolean = false,
     onEnvironmentStateChanged: (Boolean) -> Unit,
     useHorizontalAnimation: Boolean = false
 ) {
@@ -216,6 +219,9 @@ internal fun MainRouteNavHost(
         )
     }
 
+    val canShowHomeUpgradeNoticeState = rememberUpdatedState(canShowHomeUpgradeNotice)
+    val isFreshFirstRunState = rememberUpdatedState(isFreshFirstRun)
+
     val mainNavGraph: androidx.navigation.NavGraphBuilder.() -> Unit = {
         composable(
             route = routeWithTarget(MainRoute.Home.name),
@@ -225,7 +231,11 @@ internal fun MainRouteNavHost(
             popExitTransition = mainRoutePopExit,
             arguments = highlightTargetArguments
         ) { backStackEntry ->
-            HomeMainRoute(onEnvironmentStateChanged = onEnvironmentStateChanged)
+            HomeMainRoute(
+                canShowUpgradeNotice = canShowHomeUpgradeNoticeState.value,
+                isFreshFirstRun = isFreshFirstRunState.value,
+                onEnvironmentStateChanged = onEnvironmentStateChanged
+            )
         }
         composable(
             route = routeWithTarget(MainRoute.Features.name),

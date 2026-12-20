@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity(),
     private var currentRoute by mutableStateOf(MainRoute.Home)
     private var themeSettings by mutableStateOf(ZToolThemeSettings())
     private var firstrunDisplayMode by mutableStateOf<FirstrunDisplayMode?>(null)
+    private var startedAsFirstRun by mutableStateOf(false)
     private var firstrunIntroRevealPending by mutableStateOf(false)
     private var lastClickTime = 0L
     private var unregisterThemeSettingsObserver: (() -> Unit)? = null
@@ -120,9 +121,13 @@ class MainActivity : ComponentActivity(),
             isEnvironmentReady = savedInstanceState.getBoolean(KEY_ENVIRONMENT_READY, false)
             firstrunDisplayMode = savedInstanceState.getString(KEY_FIRSTRUN_DISPLAY_MODE)
                 ?.let(FirstrunDisplayMode::valueOf)
+            startedAsFirstRun = savedInstanceState.getBoolean(KEY_STARTED_AS_FIRST_RUN, false)
         }
         if (firstrunDisplayMode == null) {
             firstrunDisplayMode = resolveFirstrunDisplayMode()
+            if (savedInstanceState == null) {
+                startedAsFirstRun = firstrunDisplayMode == FirstrunDisplayMode.FirstRun
+            }
         }
         firstrunIntroRevealPending = savedInstanceState == null && firstrunDisplayMode != null
 
@@ -149,11 +154,15 @@ class MainActivity : ComponentActivity(),
                     ProvideZToolWindowLayout {
                         val searchOverlay = remember { SearchOverlayState() }
                         var biosPostCompletedInSession by rememberSaveable { mutableStateOf(false) }
+                        val canShowHomeUpgradeNotice = firstrunDisplayMode == null &&
+                            (themeSettings.frontendStyle != FrontendStyle.Bios || biosPostCompletedInSession)
                         CompositionLocalProvider(LocalSearchOverlayState provides searchOverlay) {
                             MainTabletShell(
                                 environmentReady = isEnvironmentReady,
                                 selectedRoute = currentRoute,
                                 themeSettings = themeSettings,
+                                canShowHomeUpgradeNotice = canShowHomeUpgradeNotice,
+                                isFreshFirstRun = startedAsFirstRun,
                                 onDestinationSelected = ::navigateFromRail,
                                 onEnvironmentStateChanged = ::onEnvironmentStateChanged,
                                 onRouteChanged = ::setCurrentRouteFromHost
@@ -221,6 +230,7 @@ class MainActivity : ComponentActivity(),
         outState.putString(KEY_CURRENT_ROUTE, currentRoute.name)
         outState.putBoolean(KEY_ENVIRONMENT_READY, isEnvironmentReady)
         firstrunDisplayMode?.let { outState.putString(KEY_FIRSTRUN_DISPLAY_MODE, it.name) }
+        outState.putBoolean(KEY_STARTED_AS_FIRST_RUN, startedAsFirstRun)
     }
 
     override fun onDestroy() {
@@ -325,6 +335,7 @@ class MainActivity : ComponentActivity(),
         private const val KEY_CURRENT_ROUTE = "current_route"
         private const val KEY_ENVIRONMENT_READY = "environment_ready"
         private const val KEY_FIRSTRUN_DISPLAY_MODE = "firstrun_display_mode"
+        private const val KEY_STARTED_AS_FIRST_RUN = "started_as_first_run"
 
         private val maintenanceStarted = AtomicBoolean(false)
         private val lsposedLogSyncStarted = AtomicBoolean(false)
@@ -336,6 +347,8 @@ private fun MainTabletShell(
     environmentReady: Boolean,
     selectedRoute: MainRoute,
     themeSettings: ZToolThemeSettings,
+    canShowHomeUpgradeNotice: Boolean,
+    isFreshFirstRun: Boolean,
     onDestinationSelected: (MainRoute) -> Unit,
     onEnvironmentStateChanged: (Boolean) -> Unit,
     onRouteChanged: (MainRoute) -> Unit
@@ -389,6 +402,8 @@ private fun MainTabletShell(
         }
 
     val predictiveBackGestureEnabledState = rememberUpdatedState(themeSettings.predictiveBackGestureEnabled)
+    val canShowHomeUpgradeNoticeState = rememberUpdatedState(canShowHomeUpgradeNotice)
+    val isFreshFirstRunState = rememberUpdatedState(isFreshFirstRun)
     val onEnvironmentStateChangedState = rememberUpdatedState(onEnvironmentStateChanged)
     // Hoist the NavHost across rail/bottom-bar branches so resizing preserves scroll and back stack.
     val routeNavHost = remember(navController) {
@@ -398,6 +413,8 @@ private fun MainTabletShell(
                 modifier = hostModifier,
                 navController = navController,
                 predictiveBackGestureEnabled = predictiveBackGestureEnabledState.value,
+                canShowHomeUpgradeNotice = canShowHomeUpgradeNoticeState.value,
+                isFreshFirstRun = isFreshFirstRunState.value,
                 onEnvironmentStateChanged = onEnvironmentStateChangedState.value
             )
         }

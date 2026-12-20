@@ -142,6 +142,9 @@
     <string name="page_home_restart_system_button">Reboot now</string>
     <string name="page_home_do_not_restart_system_button">Do not reboot</string>
     <string name="page_home_have_not_restart_warn">New config will not take effect until next reboot</string>
+    <string name="page_home_app_upgraded_notice_title">App updated</string>
+    <string name="page_home_app_upgraded_notice_message">After updating the app, manually rebooting the device is recommended so new hooks take effect. If any features behave abnormally after upgrading, check their toggle states and manually refresh the DexKit index.</string>
+    <string name="page_home_app_upgraded_notice_button">Got it</string>
     <string name="page_home_slot_a">Slot A</string>
     <string name="page_home_slot_b">Slot B</string>
     <string name="page_features_title">Features Management</string>

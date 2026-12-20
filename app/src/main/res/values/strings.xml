@@ -152,6 +152,9 @@
     <string name="page_home_restart_system_button">立即重启</string>
     <string name="page_home_do_not_restart_system_button">稍后</string>
     <string name="page_home_have_not_restart_warn">在您重启系统之前，配置将不会生效！</string>
+    <string name="page_home_app_upgraded_notice_title">应用已更新</string>
+    <string name="page_home_app_upgraded_notice_message">更新应用后建议手动重启整机，以便新 Hook 生效。如发现部分功能升级后异常，请检查开关状态，然后手动刷新 DexKit 索引。</string>
+    <string name="page_home_app_upgraded_notice_button">知道了</string>
     <string name="page_home_slot_a">A槽</string>
     <string name="page_home_slot_b">B槽</string>
     <!--功能管理页资源值-->

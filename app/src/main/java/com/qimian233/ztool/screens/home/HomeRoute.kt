@@ -49,6 +49,8 @@ interface EnvironmentStateListener {
 
 @Composable
 fun HomeMainRoute(
+    canShowUpgradeNotice: Boolean = true,
+    isFreshFirstRun: Boolean = false,
     onEnvironmentStateChanged: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -77,6 +79,12 @@ fun HomeMainRoute(
     LaunchedEffect(Unit) {
         viewModel.start()
         viewModel.checkDexIndexOnEntry(context.applicationContext)
+    }
+
+    LaunchedEffect(canShowUpgradeNotice, isFreshFirstRun) {
+        if (canShowUpgradeNotice) {
+            viewModel.checkAppVersionUpgrade(isFreshInstall = isFreshFirstRun)
+        }
     }
 
     // DexKit index result toast (fired once after Firstrun background indexing /
@@ -132,6 +140,15 @@ fun HomeMainRoute(
 
     if (dexIndexState.refreshing) {
         DexIndexProgressDialog(progress = dexIndexState.progress)
+    }
+
+    if (uiState.appUpgradeNoticeDialogVisible &&
+        !dexIndexState.refreshing &&
+        !uiState.configUpgradeDialogVisible
+    ) {
+        AppUpgradeNoticeDialog(
+            onDismiss = viewModel::dismissAppUpgradeNoticeDialog
+        )
     }
 
     uiState.rebootConfirmation?.let { target ->
@@ -267,6 +284,23 @@ private fun ConfigUpgradeDialog(
         },
         dismissButton = {
             ZToolTextButton(onClick = onLater, text = stringResource(R.string.page_home_do_not_restart_system_button), isPrimary = false)
+        }
+    )
+}
+
+@Composable
+private fun AppUpgradeNoticeDialog(
+    onDismiss: () -> Unit
+) {
+    ZToolDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.page_home_app_upgraded_notice_title)) },
+        text = { Text(stringResource(R.string.page_home_app_upgraded_notice_message)) },
+        confirmButton = {
+            ZToolTextButton(
+                onClick = onDismiss,
+                text = stringResource(R.string.page_home_app_upgraded_notice_button)
+            )
         }
     )
 }

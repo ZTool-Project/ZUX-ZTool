@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.R
 import com.qimian233.ztool.ZToolApplication
+import com.qimian233.ztool.data.home.AppUpgradeNoticeDecision
 import com.qimian233.ztool.data.home.HomeRepository
 import com.qimian233.ztool.data.home.HomeTip
 import com.qimian233.ztool.data.home.HomeTipRepository
@@ -35,6 +36,7 @@ class HomeViewModel(
     private val isUpdatingSystemInfo = AtomicBoolean(false)
     private val isCheckingAppUpdate = AtomicBoolean(false)
     private val isDexIndexTaskRunning = AtomicBoolean(false)
+    private val appVersionUpgradeChecked = AtomicBoolean(false)
     private var started = false
 
     private val _dexIndexState = MutableStateFlow(DexIndexUiState())
@@ -196,7 +198,26 @@ class HomeViewModel(
     }
 
     fun dismissConfigUpgradeDialog() {
-        _uiState.value = _uiState.value.copy(configUpgradeDialogVisible = false)
+        _uiState.update { it.copy(configUpgradeDialogVisible = false) }
+    }
+
+    /** Records the highest launched version on Home entry and opens the notice dialog on upgrade. */
+    fun checkAppVersionUpgrade(isFreshInstall: Boolean) {
+        if (!appVersionUpgradeChecked.compareAndSet(false, true)) return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val decision = repository.checkAndUpdateHighestLaunchedVersion(isFreshInstall)
+                if (decision == AppUpgradeNoticeDecision.UPDATE_AND_PROMPT) {
+                    _uiState.update { it.copy(appUpgradeNoticeDialogVisible = true) }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "App version upgrade check failed", e)
+            }
+        }
+    }
+
+    fun dismissAppUpgradeNoticeDialog() {
+        _uiState.update { it.copy(appUpgradeNoticeDialogVisible = false) }
     }
 
     fun toggleUpdateExpanded() {
@@ -376,6 +397,7 @@ data class HomeUiState(
     val updateInfo: UpdateInfo? = null,
     val isPrereleaseUpdateEnabled: Boolean = false,
     val configUpgradeDialogVisible: Boolean = false,
+    val appUpgradeNoticeDialogVisible: Boolean = false,
     val rebootConfirmation: RebootTarget? = null,
     /** The tip card to show, or null on the launches that show none. */
     val tip: HomeTip? = null
