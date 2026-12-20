@@ -399,6 +399,7 @@ object PreferenceKeys : PreferenceKeyRegistry() {
     val LAUNCHER_SHARE_APP_APKS = launcher.bool("launcher_share_app_apks", false)
     val LAUNCHER_POPUP_SHORTCUT_COLUMNS = launcher.bool("launcher_popup_shortcut_columns", false)
     val LAUNCHER_LIQUID_GLASS = launcher.bool("launcher_liquid_glass", false)
+    val LAUNCHER_INTERRUPT_SENSITIVITY = launcher.bool("launcher_interrupt_sensitivity", false)
     val LAUNCHER_QUICKSTEP_WALLPAPER_ZOOM = quickstepWallpaperZoom.bool("launcher_quickstep_wallpaper_zoom", false)
     val LAUNCHER_BIG_FOLDER_ALIGN = launcher.bool("big_folder_align", false)
     val LAUNCHER_BIG_FOLDER_SQUARE_STYLE = launcher.bool("launcher_big_folder_square_style", false)

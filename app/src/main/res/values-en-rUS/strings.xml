@@ -2010,6 +2010,8 @@
     <string name="ztool_screen_record_recording_busy_message" tools:ignore="UnusedResources">Cannot change settings while recording</string>
     <string name="launcher_liquid_glass_title">Enable Liquid Glass</string>
     <string name="launcher_liquid_glass_summary">Enable experimental Liquid Glass flags; non-final design and may be removed anytime.</string>
+    <string name="launcher_interrupt_sensitivity_title">Improve interrupt animation sensitivity</string>
+    <string name="launcher_interrupt_sensitivity_summary">Makes animation interruption easier to trigger; may cause minor frame drops</string>
     <plurals name="page_settings_about_bios_unlock_progress_message">
         <item quantity="one">Tap %1$d more time to unlock the hidden theme style</item>
         <item quantity="other">Tap %1$d more times to unlock the hidden theme style</item>

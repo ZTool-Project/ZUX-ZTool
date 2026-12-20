@@ -2068,6 +2068,8 @@
     <string name="ztool_screen_record_recording_busy_message" tools:ignore="UnusedResources">正在录屏，无法修改设置</string>
     <string name="launcher_liquid_glass_title">启用液态玻璃</string>
     <string name="launcher_liquid_glass_summary">开启实验性液态玻璃特性位；非最终效果，后续版本随时可能移除</string>
+    <string name="launcher_interrupt_sensitivity_title">优化打断动画灵敏度</string>
+    <string name="launcher_interrupt_sensitivity_summary">让打断动画更容易被触发，可能引起轻微丢帧问题</string>
     <plurals name="page_settings_about_bios_unlock_progress_message">
         <item quantity="other">再点击 %1$d 次即可解锁隐藏的主题风格</item>
     </plurals>

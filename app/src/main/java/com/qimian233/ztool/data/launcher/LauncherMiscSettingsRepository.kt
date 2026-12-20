@@ -36,6 +36,9 @@ class LauncherMiscSettingsRepository(
                 KEY_LAUNCHER_LIQUID_GLASS,
                 PreferenceKeys.LAUNCHER_LIQUID_GLASS.default
             ),
+            launcherInterruptSensitivity = prefsUtils.load(
+                PreferenceKeys.LAUNCHER_INTERRUPT_SENSITIVITY
+            ),
         )
     }
 
@@ -85,6 +88,10 @@ class LauncherMiscSettingsRepository(
 
     fun saveLauncherLiquidGlass(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_LIQUID_GLASS, enabled)
+    }
+
+    fun saveLauncherInterruptSensitivity(enabled: Boolean) {
+        prefsUtils.save(PreferenceKeys.LAUNCHER_INTERRUPT_SENSITIVITY, enabled)
     }
 
     fun loadUserInstalledPackageNames(): List<String> {

@@ -89,6 +89,11 @@ internal object LauncherMiscCatalog : ScreenCatalog(
         titleRes = R.string.launcher_liquid_glass_title,
         summaryRes = R.string.launcher_liquid_glass_summary
     )
+    val INTERRUPT_SENSITIVITY = prefRow(
+        pref = PreferenceKeys.LAUNCHER_INTERRUPT_SENSITIVITY,
+        titleRes = R.string.launcher_interrupt_sensitivity_title,
+        summaryRes = R.string.launcher_interrupt_sensitivity_summary
+    )
 }
 
 @Composable
@@ -152,6 +157,7 @@ fun LauncherMiscSettingsRoute(
             onCloudFolderDismissChanged = viewModel::setCloudFolderAutoDismiss,
             onLauncherBatchUninstallChanged = viewModel::setLauncherBatchUninstall,
             onLauncherLiquidGlassChanged = viewModel::setLauncherLiquidGlass,
+            onLauncherInterruptSensitivityChanged = viewModel::setLauncherInterruptSensitivity,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -191,6 +197,7 @@ private fun LauncherMiscSettingsScreen(
     onCloudFolderDismissChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
     onLauncherLiquidGlassChanged: (Boolean) -> Unit,
+    onLauncherInterruptSensitivityChanged: (Boolean) -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry,
 ) {
@@ -237,6 +244,7 @@ private fun LauncherMiscSettingsScreen(
                         onCloudFolderDismissChanged = onCloudFolderDismissChanged,
                         onLauncherBatchUninstallChanged = onLauncherBatchUninstallChanged,
                         onLauncherLiquidGlassChanged = onLauncherLiquidGlassChanged,
+                        onLauncherInterruptSensitivityChanged = onLauncherInterruptSensitivityChanged,
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -254,6 +262,7 @@ private fun launcherMiscSettingsSections(
     onCloudFolderDismissChanged: (Boolean) -> Unit,
     onLauncherBatchUninstallChanged: (Boolean) -> Unit,
     onLauncherLiquidGlassChanged: (Boolean) -> Unit,
+    onLauncherInterruptSensitivityChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
     val items = buildList {
         add(
@@ -294,6 +303,12 @@ private fun launcherMiscSettingsSections(
             LauncherMiscCatalog.LIQUID_GLASS.switchItem(
                 checked = state.launcherLiquidGlass,
                 onCheckedChange = onLauncherLiquidGlassChanged
+            )
+        )
+        add(
+            LauncherMiscCatalog.INTERRUPT_SENSITIVITY.switchItem(
+                checked = state.launcherInterruptSensitivity,
+                onCheckedChange = onLauncherInterruptSensitivityChanged
             )
         )
     }

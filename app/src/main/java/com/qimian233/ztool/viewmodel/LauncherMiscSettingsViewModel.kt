@@ -75,6 +75,11 @@ class LauncherMiscSettingsViewModel(
         repository.saveLauncherLiquidGlass(enabled)
     }
 
+    fun setLauncherInterruptSensitivity(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(launcherInterruptSensitivity = enabled)
+        repository.saveLauncherInterruptSensitivity(enabled)
+    }
+
     fun showRestartScopeDialog(availableScopes: List<Scope>) {
         val current = _uiState.value
         _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
@@ -152,6 +157,7 @@ data class LauncherMiscSettingsUiState(
     val cloudFolderDismiss: Boolean = false,
     val launcherBatchUninstall: Boolean = false,
     val launcherLiquidGlass: Boolean = false,
+    val launcherInterruptSensitivity: Boolean = false,
     val restartState: ScopeRestartUiState = ScopeRestartUiState(),
 ) {
     val forceStopWhitelistCount: Int
