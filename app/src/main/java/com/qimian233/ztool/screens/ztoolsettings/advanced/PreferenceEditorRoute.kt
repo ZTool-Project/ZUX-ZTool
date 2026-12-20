@@ -2,19 +2,23 @@ package com.qimian233.ztool.screens.ztoolsettings.advanced
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,16 +40,19 @@ import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolPopupMenuSettingRow
 import com.qimian233.ztool.ui.components.ZToolScaffold
+import com.qimian233.ztool.ui.components.ZToolSelectableListItem
 import com.qimian233.ztool.ui.components.ZToolSettingsList
+import com.qimian233.ztool.ui.components.ZToolSettingsSectionHeader
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.viewmodel.PreferenceEditorPendingConfirm
 import com.qimian233.ztool.viewmodel.PreferenceEditorUiState
 import com.qimian233.ztool.viewmodel.PreferenceEditorViewModel
-import com.qimian233.ztool.ui.layout.zToolContentWidthCap
-import com.qimian233.ztool.ui.layout.zToolPagePadding
 
 /**
  * SharedPreference Editor screen: read/write/list/delete raw preference values
@@ -70,6 +77,10 @@ fun PreferenceEditorRoute(
     }
     val uiState by viewModel.uiState.collectAsState()
 
+    LaunchedEffect(viewModel) {
+        viewModel.refreshEntries()
+    }
+
     if (uiState.pendingConfirm != null) {
         PreferenceEditorConfirmDialog(
             pending = uiState.pendingConfirm!!,
@@ -84,6 +95,7 @@ fun PreferenceEditorRoute(
         onTargetSelected = viewModel::selectTarget,
         onKeyChange = viewModel::updateKeyText,
         onValueChange = viewModel::updateValueText,
+        onEntrySelected = viewModel::selectEntry,
         onRead = viewModel::read,
         onWrite = viewModel::write,
         onList = viewModel::listAll,
@@ -98,6 +110,7 @@ private fun PreferenceEditorScreen(
     onTargetSelected: (PreferenceEditorTarget) -> Unit,
     onKeyChange: (String) -> Unit,
     onValueChange: (String) -> Unit,
+    onEntrySelected: (String) -> Unit,
     onRead: () -> Unit,
     onWrite: () -> Unit,
     onList: () -> Unit,
@@ -124,72 +137,105 @@ private fun PreferenceEditorScreen(
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
-            Column(
+            val layoutSpec = LocalZToolLayoutSpec.current
+            val verticalPadding = if (layoutSpec.tier == Tier.Narrow) 16.dp else 24.dp
+            val statusOutcome = state.outcome?.takeUnless { it is PreferenceEditOutcome.ListAll }
+            val nullValueLabel = stringResource(R.string.preference_editor_value_null)
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .zToolContentWidthCap()
-                    .verticalScroll(rememberScrollState())
-                    .zToolPagePadding()
+                    .zToolContentWidthCap(),
+                contentPadding = PaddingValues(
+                    horizontal = layoutSpec.pageHorizontalPadding,
+                    vertical = verticalPadding
+                )
             ) {
-                ZToolSettingsList(
-                    sections = listOf(
-                        SettingSection(
-                            items = listOfNotNull(
-                                SettingItem.Custom(
-                                    content = {
-                                        // SettingItem.Dropdown doesn't expose the field
-                                        // width knobs; render the row directly so the long
-                                        // prefs file names fit the value field.
-                                        ZToolPopupMenuSettingRow(
-                                            title = stringResource(R.string.preference_editor_target_label),
-                                            value = state.target.prefsFileName,
-                                            options = PreferenceEditorTarget.entries,
-                                            optionLabel = { it.prefsFileName },
-                                            onOptionSelected = onTargetSelected,
-                                            fieldMinWidth = 220.dp,
-                                            fieldMaxWidth = 320.dp
-                                        )
-                                    },
-                                    key = "deco_pref_editor_target"
-                                ),
-                                SettingItem.TextInput(
-                                    key = "deco_pref_editor_key",
-                                    label = stringResource(R.string.preference_editor_key_label),
-                                    value = state.keyText,
-                                    onValueChange = onKeyChange
-                                ),
-                                SettingItem.TextInput(
-                                    key = "deco_pref_editor_value",
-                                    label = stringResource(R.string.preference_editor_value_label),
-                                    value = state.valueText,
-                                    onValueChange = onValueChange
-                                ),
-                                state.outcome?.let { outcome ->
+                item(key = "deco_pref_editor_controls") {
+                    ZToolSettingsList(
+                        sections = listOf(
+                            SettingSection(
+                                items = listOfNotNull(
                                     SettingItem.Custom(
-                                        content = { PreferenceEditorResultCard(outcome) },
-                                        key = "deco_pref_editor_result"
-                                    )
-                                }
-                            )
-                        ),
-                        SettingSection(
-                            items = listOf(
-                                SettingItem.Custom(
-                                    content = {
-                                        PreferenceEditorButtons(
-                                            onRead = onRead,
-                                            onWrite = onWrite,
-                                            onList = onList,
-                                            onDelete = onDelete
+                                        content = {
+                                            // SettingItem.Dropdown doesn't expose the field
+                                            // width knobs; render the row directly so the long
+                                            // prefs file names fit the value field.
+                                            ZToolPopupMenuSettingRow(
+                                                title = stringResource(R.string.preference_editor_target_label),
+                                                value = state.target.prefsFileName,
+                                                options = PreferenceEditorTarget.entries,
+                                                optionLabel = { it.prefsFileName },
+                                                onOptionSelected = onTargetSelected,
+                                                fieldMinWidth = 220.dp,
+                                                fieldMaxWidth = 320.dp
+                                            )
+                                        },
+                                        key = "deco_pref_editor_target"
+                                    ),
+                                    SettingItem.TextInput(
+                                        key = "deco_pref_editor_key",
+                                        label = stringResource(R.string.preference_editor_key_label),
+                                        value = state.keyText,
+                                        onValueChange = onKeyChange
+                                    ),
+                                    SettingItem.TextInput(
+                                        key = "deco_pref_editor_value",
+                                        label = stringResource(R.string.preference_editor_value_label),
+                                        value = state.valueText,
+                                        onValueChange = onValueChange
+                                    ),
+                                    statusOutcome?.let { outcome ->
+                                        SettingItem.Custom(
+                                            content = { PreferenceEditorResultCard(outcome) },
+                                            key = "deco_pref_editor_result"
                                         )
-                                    },
-                                    key = "deco_pref_editor_buttons"
+                                    }
+                                )
+                            ),
+                            SettingSection(
+                                items = listOf(
+                                    SettingItem.Custom(
+                                        content = {
+                                            PreferenceEditorButtons(
+                                                onRead = onRead,
+                                                onWrite = onWrite,
+                                                onList = onList,
+                                                onDelete = onDelete
+                                            )
+                                        },
+                                        key = "deco_pref_editor_buttons"
+                                    )
                                 )
                             )
+                        ),
+                        bottomPadding = 16.dp
+                    )
+                }
+                item(key = "deco_pref_editor_entries_header") {
+                    ZToolSettingsSectionHeader(
+                        title = stringResource(
+                            R.string.preference_editor_result_list_header,
+                            state.entries.size
                         )
-                    ),
-                    bottomPadding = 32.dp
-                )
+                    )
+                }
+                itemsIndexed(
+                    items = state.entries,
+                    key = { _, entry -> entry.key }
+                ) { index, entry ->
+                    ZToolSelectableListItem(
+                        title = entry.key,
+                        summary = entry.value?.toString() ?: nullValueLabel,
+                        trailingLabel = entry.typeName,
+                        selected = entry.key == state.selectedKey,
+                        onClick = { onEntrySelected(entry.key) },
+                        index = index,
+                        count = state.entries.size
+                    )
+                }
+                item(key = "deco_pref_editor_bottom_spacer") {
+                    Spacer(modifier = Modifier.height(32.dp))
+                }
             }
         }
     }
@@ -284,20 +330,7 @@ private fun PreferenceEditorResultCard(outcome: PreferenceEditOutcome) {
                     )
                     ViaRemoteFooter(outcome.viaRemote)
                 }
-                is PreferenceEditOutcome.ListAll -> {
-                    ResultTitle(
-                        text = stringResource(
-                            R.string.preference_editor_result_list_header,
-                            outcome.entries.size
-                        )
-                    )
-                    outcome.entries.forEach { (key, value) ->
-                        Text(
-                            text = "$key = $value (${value.javaClass.simpleName})",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
+                is PreferenceEditOutcome.ListAll -> Unit
                 is PreferenceEditOutcome.Failure -> {
                     val reasonText = when (outcome.reason) {
                         PreferenceEditorFailureReason.TYPE_ERROR ->

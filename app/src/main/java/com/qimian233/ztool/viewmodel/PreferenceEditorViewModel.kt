@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.preferences.PreferenceEditOutcome
+import com.qimian233.ztool.data.preferences.PreferenceEditorDataSource
 import com.qimian233.ztool.data.preferences.PreferenceEditorFailureReason
 import com.qimian233.ztool.data.preferences.PreferenceEditorRepository
 import com.qimian233.ztool.data.preferences.PreferenceEditorTarget
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,38 +28,78 @@ sealed interface PreferenceEditorPendingConfirm {
     data class DeleteRegisteredKey(val key: String) : PreferenceEditorPendingConfirm
 }
 
+/** One stored preference row shown in the editor list. */
+data class PreferenceEditorEntry(
+    val key: String,
+    val value: Any?,
+    val typeName: String
+)
+
 data class PreferenceEditorUiState(
     val target: PreferenceEditorTarget = PreferenceEditorTarget.XPOSED_MODULE_CONFIG,
     val keyText: String = "",
     val valueText: String = "",
     val outcome: PreferenceEditOutcome? = null,
+    val entries: List<PreferenceEditorEntry> = emptyList(),
     val pendingConfirm: PreferenceEditorPendingConfirm? = null
-)
+) {
+    val selectedKey: String?
+        get() = keyText.trim().takeIf { it.isNotEmpty() }
+}
 
 /**
  * ViewModel for the SharedPreference Editor screen. All preference I/O runs on
- * [Dispatchers.IO] through [PreferenceEditorRepository].
+ * [ioDispatcher] through [PreferenceEditorDataSource].
  */
-class PreferenceEditorViewModel(
-    context: Context
+class PreferenceEditorViewModel internal constructor(
+    private val repository: PreferenceEditorDataSource,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val scopeOverride: CoroutineScope? = null
 ) : ViewModel() {
 
-    private val repository = PreferenceEditorRepository(context.applicationContext)
+    constructor(context: Context) : this(
+        repository = PreferenceEditorRepository(context.applicationContext)
+    )
+
+    private val workScope: CoroutineScope
+        get() = scopeOverride ?: viewModelScope
 
     private val _uiState = MutableStateFlow(PreferenceEditorUiState())
     val uiState: StateFlow<PreferenceEditorUiState> = _uiState.asStateFlow()
 
-    fun selectTarget(target: PreferenceEditorTarget) = _uiState.update {
-        it.copy(target = target, outcome = null)
+    init {
+        refreshEntries()
+    }
+
+    fun selectTarget(target: PreferenceEditorTarget) {
+        _uiState.update {
+            it.copy(target = target, outcome = null, entries = emptyList())
+        }
+        refreshEntries()
     }
 
     fun updateKeyText(text: String) = _uiState.update { it.copy(keyText = text) }
 
+    fun selectEntry(key: String) = _uiState.update { it.copy(keyText = key) }
+
     fun updateValueText(text: String) = _uiState.update { it.copy(valueText = text) }
+
+    fun refreshEntries() {
+        val target = _uiState.value.target
+        workScope.launch(ioDispatcher) {
+            val result = repository.listAll(target)
+            if (result is PreferenceEditOutcome.ListAll) {
+                val mapped = result.entries.toEditorEntries()
+                _uiState.update { current ->
+                    if (current.target == target) current.copy(entries = mapped) else current
+                }
+            }
+        }
+    }
 
     fun read() {
         val key = currentKey() ?: return
-        runOperation { repository.read(it.target, key) }
+        runOperation { target -> repository.read(target, key) }
     }
 
     fun write() {
@@ -87,7 +130,22 @@ class PreferenceEditorViewModel(
         performDelete(key)
     }
 
-    fun listAll() = runOperation { repository.listAll(it.target) }
+    fun listAll() {
+        val target = _uiState.value.target
+        workScope.launch(ioDispatcher) {
+            val result = repository.listAll(target)
+            _uiState.update { current ->
+                if (current.target != target) return@update current
+                when (result) {
+                    is PreferenceEditOutcome.ListAll -> current.copy(
+                        entries = result.entries.toEditorEntries(),
+                        outcome = null
+                    )
+                    else -> current.copy(outcome = result)
+                }
+            }
+        }
+    }
 
     fun confirmPending() {
         val pending = _uiState.value.pendingConfirm ?: return
@@ -107,13 +165,11 @@ class PreferenceEditorViewModel(
         rawValue: String,
         allowUnregistered: Boolean = false
     ) {
-        val target = _uiState.value.target
-        runOperation { repository.write(target, key, rawValue, allowUnregistered) }
+        runMutation { target -> repository.write(target, key, rawValue, allowUnregistered) }
     }
 
     private fun performDelete(key: String) {
-        val target = _uiState.value.target
-        runOperation { repository.delete(target, key) }
+        runMutation { target -> repository.delete(target, key) }
     }
 
     private fun currentKey(): String? {
@@ -132,10 +188,48 @@ class PreferenceEditorViewModel(
         return key
     }
 
-    private fun runOperation(operation: (PreferenceEditorUiState) -> PreferenceEditOutcome) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val outcome = operation(_uiState.value)
-            _uiState.update { it.copy(outcome = outcome) }
+    private fun runOperation(operation: (PreferenceEditorTarget) -> PreferenceEditOutcome) {
+        val target = _uiState.value.target
+        workScope.launch(ioDispatcher) {
+            val outcome = operation(target)
+            _uiState.update { current ->
+                if (current.target == target) current.copy(outcome = outcome) else current
+            }
+        }
+    }
+
+    private fun runMutation(operation: (PreferenceEditorTarget) -> PreferenceEditOutcome) {
+        val target = _uiState.value.target
+        workScope.launch(ioDispatcher) {
+            val outcome = operation(target)
+            val refreshed = if (
+                outcome is PreferenceEditOutcome.Write || outcome is PreferenceEditOutcome.Delete
+            ) {
+                (repository.listAll(target) as? PreferenceEditOutcome.ListAll)
+                    ?.entries
+                    ?.toEditorEntries()
+            } else {
+                null
+            }
+            _uiState.update { current ->
+                if (current.target == target) {
+                    current.copy(
+                        outcome = outcome,
+                        entries = refreshed ?: current.entries
+                    )
+                } else {
+                    current
+                }
+            }
         }
     }
 }
+
+private fun Map<String, Any>.toEditorEntries(): List<PreferenceEditorEntry> =
+    entries.map { (key, value) ->
+        PreferenceEditorEntry(
+            key = key,
+            value = value,
+            typeName = value.javaClass.simpleName
+        )
+    }

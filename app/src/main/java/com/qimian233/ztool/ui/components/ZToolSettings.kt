@@ -3,6 +3,7 @@ package com.qimian233.ztool.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -167,6 +169,248 @@ fun ZListItem(
             { Row(verticalAlignment = Alignment.CenterVertically, content = it) }
         }
     )
+}
+
+/** Style-aware clickable, selectable row for grouped or lazy lists. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ZToolSelectableListItem(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    trailingLabel: String? = null,
+    padding: Dp? = null
+) {
+    val effectivePadding = padding ?: LocalZToolLayoutSpec.current.rowHorizontalPadding
+    when (LocalZToolThemeSpec.current.style) {
+        FrontendStyle.Bios -> {
+            val containerColor = if (selected) BiosColors.Red else BiosColors.Blue
+            val titleColor = if (selected) BiosColors.Yellow else BiosColors.White
+            val summaryColor = if (selected) BiosColors.White else BiosColors.LightGray
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(top = if (index > 0) 2.dp else 0.dp)
+                    .background(containerColor)
+                    .border(1.dp, if (selected) BiosColors.Yellow else BiosColors.LightGray)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(
+                            selected = selected,
+                            onClick = onClick,
+                            role = Role.RadioButton
+                        )
+                        .padding(horizontal = effectivePadding, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (selected) {
+                        Text(
+                            text = "▶ ",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = BiosColors.Yellow
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = titleColor,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (summary != null) {
+                            Text(
+                                text = summary,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = summaryColor,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (trailingLabel != null) {
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = "[$trailingLabel]",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = BiosColors.Yellow,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        FrontendStyle.Miuix -> {
+            val colorScheme = LocalZToolColorScheme.current
+            val topRadius = if (index == 0) 16.dp else 0.dp
+            val bottomRadius = if (index == count - 1) 16.dp else 0.dp
+            val shape = RoundedCornerShape(
+                topStart = topRadius,
+                topEnd = topRadius,
+                bottomStart = bottomRadius,
+                bottomEnd = bottomRadius
+            )
+            val containerColor = if (selected) {
+                colorScheme.primaryContainer
+            } else {
+                colorScheme.surfaceContainer
+            }
+            val titleColor = if (selected) {
+                colorScheme.onPrimaryContainer
+            } else {
+                colorScheme.onSurface
+            }
+            val summaryColor = if (selected) {
+                colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+            } else {
+                colorScheme.onSurfaceVariant
+            }
+            val trailingColor = if (selected) {
+                colorScheme.onPrimaryContainer
+            } else {
+                colorScheme.onSurfaceVariant
+            }
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(containerColor)
+            ) {
+                if (index > 0) {
+                    ZToolSettingsDivider()
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(
+                            selected = selected,
+                            onClick = onClick,
+                            role = Role.RadioButton
+                        )
+                        .padding(horizontal = effectivePadding, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = titleColor,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (summary != null) {
+                            Text(
+                                text = summary,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = summaryColor,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (trailingLabel != null || selected) {
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (trailingLabel != null) {
+                                Text(
+                                    text = trailingLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = trailingColor,
+                                    maxLines = 1
+                                )
+                            }
+                            if (selected) {
+                                if (trailingLabel != null) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Icon(
+                                    imageVector = ZToolIcons.Check,
+                                    contentDescription = null,
+                                    tint = trailingColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        FrontendStyle.Material3Expressive -> {
+            val colorScheme = LocalZToolColorScheme.current
+            val shapes = ListItemDefaults.segmentedShapes(index = index, count = count)
+            val colors = ListItemDefaults.segmentedColors(
+                containerColor = colorScheme.surfaceContainerHigh,
+                selectedContainerColor = colorScheme.secondaryContainer,
+                selectedContentColor = colorScheme.onSecondaryContainer,
+                selectedSupportingContentColor = colorScheme.onSecondaryContainer,
+                selectedTrailingContentColor = colorScheme.onSecondaryContainer
+            )
+            SegmentedListItem(
+                selected = selected,
+                onClick = onClick,
+                shapes = shapes,
+                colors = colors,
+                contentPadding = PaddingValues(horizontal = effectivePadding, vertical = 12.dp),
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(top = if (index > 0) 4.dp else 0.dp),
+                supportingContent = summary?.let {
+                    {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                },
+                trailingContent = if (trailingLabel != null || selected) {
+                    {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (trailingLabel != null) {
+                                Text(
+                                    text = trailingLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1
+                                )
+                            }
+                            if (selected) {
+                                if (trailingLabel != null) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Icon(
+                                    imageVector = ZToolIcons.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    null
+                },
+                content = {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            )
+        }
+    }
 }
 
 @Composable

@@ -47,16 +47,24 @@ sealed interface PreferenceEditOutcome {
     ) : PreferenceEditOutcome
 }
 
+/** Read/write/list/delete contract for preference editor targets. */
+interface PreferenceEditorDataSource {
+    fun isRegisteredKey(target: PreferenceEditorTarget, key: String): Boolean
+    fun read(target: PreferenceEditorTarget, key: String): PreferenceEditOutcome
+    fun write(
+        target: PreferenceEditorTarget,
+        key: String,
+        rawValue: String,
+        allowUnregisteredAsString: Boolean
+    ): PreferenceEditOutcome
+    fun delete(target: PreferenceEditorTarget, key: String): PreferenceEditOutcome
+    fun listAll(target: PreferenceEditorTarget): PreferenceEditOutcome
+}
+
 /**
  * Read/write/list/delete access to the editor target preference files.
- *
- * Type discipline:
- * - xposed_module_config: registered [PreferenceKeys] are clamped to their
- *   declared type; unregistered keys write as Strings after user confirmation.
- * - ztool_ui_theme_preferences: [THEME_KEY_TYPES] maps known theme keys to
- *   their stored type; unknown keys write as Strings after user confirmation.
  */
-class PreferenceEditorRepository(context: Context) {
+class PreferenceEditorRepository(context: Context) : PreferenceEditorDataSource {
 
     private val appContext = context.applicationContext ?: context
     private val moduleUtils = ModulePreferencesUtils(appContext)
@@ -65,12 +73,12 @@ class PreferenceEditorRepository(context: Context) {
     val xposedViaRemote: Boolean
         get() = moduleUtils.isRemoteSyncAvailable
 
-    fun isRegisteredKey(target: PreferenceEditorTarget, key: String): Boolean = when (target) {
+    override fun isRegisteredKey(target: PreferenceEditorTarget, key: String): Boolean = when (target) {
         PreferenceEditorTarget.XPOSED_MODULE_CONFIG -> isXposedKeyRegistered(key)
         PreferenceEditorTarget.UI_THEME_PREFERENCES -> THEME_KEY_TYPES.containsKey(key)
     }
 
-    fun read(target: PreferenceEditorTarget, key: String): PreferenceEditOutcome = when (target) {
+    override fun read(target: PreferenceEditorTarget, key: String): PreferenceEditOutcome = when (target) {
         PreferenceEditorTarget.XPOSED_MODULE_CONFIG -> readXposed(key)
         PreferenceEditorTarget.UI_THEME_PREFERENCES -> readTheme(key)
     }
@@ -79,7 +87,7 @@ class PreferenceEditorRepository(context: Context) {
      * Write with type clamping. [allowUnregisteredAsString] must only be true
      * after the caller has confirmed the unregistered-key warning with the user.
      */
-    fun write(
+    override fun write(
         target: PreferenceEditorTarget,
         key: String,
         rawValue: String,
@@ -91,12 +99,12 @@ class PreferenceEditorRepository(context: Context) {
             writeThemeOutcome(key, rawValue, allowUnregisteredAsString)
     }
 
-    fun delete(target: PreferenceEditorTarget, key: String): PreferenceEditOutcome = when (target) {
+    override fun delete(target: PreferenceEditorTarget, key: String): PreferenceEditOutcome = when (target) {
         PreferenceEditorTarget.XPOSED_MODULE_CONFIG -> deleteXposed(key)
         PreferenceEditorTarget.UI_THEME_PREFERENCES -> deleteTheme(key)
     }
 
-    fun listAll(target: PreferenceEditorTarget): PreferenceEditOutcome = when (target) {
+    override fun listAll(target: PreferenceEditorTarget): PreferenceEditOutcome = when (target) {
         PreferenceEditorTarget.XPOSED_MODULE_CONFIG -> listAllXposed()
         PreferenceEditorTarget.UI_THEME_PREFERENCES -> listAllTheme()
     }
