@@ -1708,6 +1708,7 @@
     <string name="system_framework_pen_haptic_rules_title">Redirect rules</string>
     <string name="system_framework_pen_haptic_rules_summary">When the left waveform is requested, play the right one instead. Applies to apps that support writing feedback.</string>
     <string name="system_framework_pen_haptic_rules_empty_message">No rules yet</string>
+    <string name="system_framework_pen_haptic_rule_mapping_label">%1$s mapped to %2$s</string>
     <string name="system_framework_pen_haptic_add_rule_button">Add rule</string>
     <string name="system_framework_pen_haptic_edit_rule_title">Edit rule</string>
     <string name="system_framework_pen_haptic_source_label">Source</string>

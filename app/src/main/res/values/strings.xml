@@ -1766,6 +1766,7 @@
     <string name="system_framework_pen_haptic_rules_title">重定向规则</string>
     <string name="system_framework_pen_haptic_rules_summary">左侧波形被请求时改为播放右侧波形，仅对支持书写反馈的应用生效。</string>
     <string name="system_framework_pen_haptic_rules_empty_message">尚未添加规则</string>
+    <string name="system_framework_pen_haptic_rule_mapping_label">%1$s 映射到 %2$s</string>
     <string name="system_framework_pen_haptic_add_rule_button">添加规则</string>
     <string name="system_framework_pen_haptic_edit_rule_title">修改规则</string>
     <string name="system_framework_pen_haptic_source_label">原始波形</string>

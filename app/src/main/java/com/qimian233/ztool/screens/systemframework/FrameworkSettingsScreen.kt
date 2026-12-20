@@ -968,6 +968,8 @@ private fun PenHapticRedirectRuleRow(
     onRemove: () -> Unit
 ) {
     val colorScheme = LocalZToolColorScheme.current
+    val sourceName = names[rule.sourceId] ?: rule.sourceId.toString()
+    val targetName = names[rule.targetId] ?: rule.targetId.toString()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -982,26 +984,14 @@ private fun PenHapticRedirectRuleRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = names[rule.sourceId] ?: rule.sourceId.toString(),
+            text = stringResource(
+                R.string.system_framework_pen_haptic_rule_mapping_label,
+                sourceName,
+                targetName
+            ),
             style = MaterialTheme.typography.bodyLarge,
             color = colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        Icon(
-            imageVector = ZToolIcons.ArrowForward,
-            contentDescription = null,
-            tint = colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .padding(horizontal = 8.dp)
-                .size(18.dp)
-        )
-        Text(
-            text = names[rule.targetId] ?: rule.targetId.toString(),
-            style = MaterialTheme.typography.bodyLarge,
-            color = colorScheme.primary,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
