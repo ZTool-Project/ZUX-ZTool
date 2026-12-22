@@ -468,6 +468,8 @@ object PreferenceKeys : PreferenceKeyRegistry() {
 
     val CHARGE_ANIMATION_FIX = wallpaperSettings.bool("charge_animation_fix", false)
     val DESKTOP_LIVE_WALLPAPER = systemUi.bool("desktop_live_wallpaper", false)
+    // Auto-brightness curve offset maintained via Settings.System screen_auto_brightness_adj
+    val AUTO_BRIGHTNESS_OFFSET = systemUi.bool("auto_brightness_offset", false)
 
     val DOCUMENTS_UI_BYPASS = documentsUi.bool("documents_ui_bypass", false)
 
@@ -536,6 +538,8 @@ object PreferenceKeys : PreferenceKeyRegistry() {
     val CUSTOM_HEAD_UP_TILE_2_LABEL_COLOR_VAL = systemUi.int("custom_head_up_tile_2_label_color_val", 0xFFFFFFFF.toInt())
     val CUSTOM_HEAD_UP_TILE_2_SECOND_LABEL_COLOR_VAL = systemUi.int("custom_head_up_tile_2_second_label_color_val", 0xbfffffff.toInt())
     val NOTIFICATION_CENTER_BLUR_PERCENT = systemUi.int("notification_center_blur_percent", 0)
+    // Signed percentage in [-100, 100] mapped linearly to screen_auto_brightness_adj [-1.0, 1.0]
+    val AUTO_BRIGHTNESS_OFFSET_VALUE = systemUi.int("auto_brightness_offset_value", 0)
     val SCREEN_ON_OFF_ANIMATION_MS = systemServer.int("screen_on_off_animation_ms", 400)
     val QS_PANEL_WIDTH_PERCENT = systemUi.int("qs_panel_width_percent", 80)
     val QS_TILE_COLUMNS = systemUi.int("qs_tile_columns", 7)

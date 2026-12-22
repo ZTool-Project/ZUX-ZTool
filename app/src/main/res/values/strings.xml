@@ -761,6 +761,10 @@
     <string name="system_ui_misc_aosp_power_menu_complete_actions_title">补全菜单选项</string>
     <string name="system_ui_misc_aosp_power_menu_complete_actions_summary">补全紧急通话与锁定设备项（分别需电话能力与锁屏密码）</string>
     <string name="system_ui_misc_zui_phone_power_menu_title">ZUI 关机界面</string>
+    <string name="system_ui_misc_auto_brightness_offset_title">自动亮度偏移量</string>
+    <string name="system_ui_misc_auto_brightness_offset_summary">通过系统自动亮度曲线偏移在自动亮度基础上增减亮度，不干扰手动亮度与临时滑块调节</string>
+    <string name="system_ui_misc_auto_brightness_offset_value_title">亮度偏移量</string>
+    <string name="system_ui_misc_auto_brightness_offset_value_summary">负值偏暗、正值偏亮，中段亮度区间偏移最明显</string>
     <!--系统界面 状态栏时钟页资源值-->
     <string name="system_ui_status_bar_clock_settings_title">状态栏时钟</string>
     <string name="system_ui_status_bar_display_seconds_title">显示秒数</string>

@@ -3,6 +3,7 @@ package com.qimian233.ztool.data.systemui
 import android.content.Context
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.hook.modules.systemui.misc.AutoBrightnessOffsetPolicy
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.utils.ScopeUtils
 
@@ -47,6 +48,10 @@ class SystemUiMiscSettingsRepository(context: Context) {
             zuiScreenRecordEnhance = prefsUtils.loadBooleanSetting(
                 KEY_ZUI_SCREEN_RECORD_ENHANCE,
                 PreferenceKeys.ZUI_SCREEN_RECORD_ENHANCE.default
+            ),
+            autoBrightnessOffset = prefsUtils.load(PreferenceKeys.AUTO_BRIGHTNESS_OFFSET),
+            autoBrightnessOffsetValue = AutoBrightnessOffsetPolicy.normalizePercent(
+                prefsUtils.load(PreferenceKeys.AUTO_BRIGHTNESS_OFFSET_VALUE)
             ),
             freeformFullscreenThreshold = prefsUtils.loadBooleanSetting(
                 KEY_LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD,
@@ -130,6 +135,15 @@ class SystemUiMiscSettingsRepository(context: Context) {
         prefsUtils.saveBooleanSetting(KEY_ZUI_SCREEN_RECORD_LIVE_CHIP, enabled)
     fun saveZuiScreenRecordEnhance(enabled: Boolean) =
         prefsUtils.saveBooleanSetting(KEY_ZUI_SCREEN_RECORD_ENHANCE, enabled)
+
+    fun saveAutoBrightnessOffset(enabled: Boolean) =
+        prefsUtils.save(PreferenceKeys.AUTO_BRIGHTNESS_OFFSET, enabled)
+
+    fun saveAutoBrightnessOffsetValue(percent: Int) =
+        prefsUtils.save(
+            PreferenceKeys.AUTO_BRIGHTNESS_OFFSET_VALUE,
+            AutoBrightnessOffsetPolicy.normalizePercent(percent)
+        )
 
     fun saveFreeformFullscreenThreshold(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD, enabled)
@@ -283,6 +297,8 @@ data class SystemUiMiscSettingsUiState(
     val zuiPhonePowerMenu: Boolean = false,
     val zuiScreenRecordLiveChip: Boolean = false,
     val zuiScreenRecordEnhance: Boolean = false,
+    val autoBrightnessOffset: Boolean = false,
+    val autoBrightnessOffsetValue: Int = 0,
     val freeformFullscreenThreshold: Boolean = false,
     val freeformFullscreenWidthPercent: Int = 85,
     val freeformFullscreenHeightPercent: Int = 85,

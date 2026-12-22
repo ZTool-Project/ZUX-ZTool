@@ -45,9 +45,12 @@ import com.qimian233.ztool.viewmodel.SystemUiMiscSettingsViewModel
 import com.qimian233.ztool.ui.layout.zToolContentWidthCap
 import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.hook.modules.systemui.misc.AutoBrightnessOffsetPolicy
 import com.qimian233.ztool.navigation.HiddenRoute
 import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.sliderItem
 import com.qimian233.ztool.ui.components.switchItem
+import kotlin.math.roundToInt
 
 /** Searchable setting rows for this screen. */
 internal object SystemUiMiscCatalog : ScreenCatalog(
@@ -114,6 +117,19 @@ internal object SystemUiMiscCatalog : ScreenCatalog(
         titleRes = R.string.system_ui_misc_zui_phone_power_menu_title,
         keywords = listOf("关机", "重启", "电源", "界面", "菜单", "滑动", "手机", "ZUI", "power", "menu", "shutdown", "reboot", "swipe")
     )
+    val AUTO_BRIGHTNESS_OFFSET = prefRow(
+        pref = PreferenceKeys.AUTO_BRIGHTNESS_OFFSET,
+        titleRes = R.string.system_ui_misc_auto_brightness_offset_title,
+        summaryRes = R.string.system_ui_misc_auto_brightness_offset_summary,
+        keywords = listOf("自动亮度", "亮度", "偏移", "偏移量", "曲线", "调亮", "调暗", "auto", "brightness", "offset", "adjustment")
+    )
+    val AUTO_BRIGHTNESS_OFFSET_VALUE = prefRow(
+        pref = PreferenceKeys.AUTO_BRIGHTNESS_OFFSET_VALUE,
+        titleRes = R.string.system_ui_misc_auto_brightness_offset_value_title,
+        summaryRes = R.string.system_ui_misc_auto_brightness_offset_value_summary,
+        parent = AUTO_BRIGHTNESS_OFFSET,
+        keywords = listOf("自动亮度", "亮度", "偏移", "偏移量", "auto", "brightness", "offset")
+    )
 }
 
 @Composable
@@ -164,6 +180,8 @@ fun SystemUiMiscSettingsRoute(
             onZuiPhonePowerMenuChanged = viewModel::setZuiPhonePowerMenu,
             onZuiScreenRecordLiveChipChanged = viewModel::setZuiScreenRecordLiveChip,
             onZuiScreenRecordEnhanceChanged = viewModel::setZuiScreenRecordEnhance,
+            onAutoBrightnessOffsetChanged = viewModel::setAutoBrightnessOffset,
+            onAutoBrightnessOffsetValueChanged = viewModel::setAutoBrightnessOffsetValue,
             onRestartScope = viewModel::showRestartDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -215,6 +233,8 @@ private fun SystemUiMiscSettingsScreen(
     onZuiPhonePowerMenuChanged: (Boolean) -> Unit,
     onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
     onZuiScreenRecordEnhanceChanged: (Boolean) -> Unit,
+    onAutoBrightnessOffsetChanged: (Boolean) -> Unit,
+    onAutoBrightnessOffsetValueChanged: (Int) -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -268,6 +288,8 @@ private fun SystemUiMiscSettingsScreen(
                         onZuiPhonePowerMenuChanged = onZuiPhonePowerMenuChanged,
                         onZuiScreenRecordLiveChipChanged = onZuiScreenRecordLiveChipChanged,
                         onZuiScreenRecordEnhanceChanged = onZuiScreenRecordEnhanceChanged,
+                        onAutoBrightnessOffsetChanged = onAutoBrightnessOffsetChanged,
+                        onAutoBrightnessOffsetValueChanged = onAutoBrightnessOffsetValueChanged,
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -291,6 +313,8 @@ private fun systemUiMiscSettingsSections(
     onZuiPhonePowerMenuChanged: (Boolean) -> Unit,
     onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
     onZuiScreenRecordEnhanceChanged: (Boolean) -> Unit,
+    onAutoBrightnessOffsetChanged: (Boolean) -> Unit,
+    onAutoBrightnessOffsetValueChanged: (Int) -> Unit,
 ): List<SettingSection> {
     return listOf(
         SettingSection(
@@ -374,6 +398,35 @@ private fun systemUiMiscSettingsSections(
                         onCheckedChange = onZuiPhonePowerMenuChanged
                     )
                 )
+                add(
+                    SystemUiMiscCatalog.AUTO_BRIGHTNESS_OFFSET.switchItem(
+                        checked = state.autoBrightnessOffset,
+                        onCheckedChange = onAutoBrightnessOffsetChanged
+                    )
+                )
+                if (state.autoBrightnessOffset) {
+                    val formattedOffset = if (state.autoBrightnessOffsetValue > 0) {
+                        "+${state.autoBrightnessOffsetValue}%"
+                    } else {
+                        "${state.autoBrightnessOffsetValue}%"
+                    }
+                    add(
+                        SystemUiMiscCatalog.AUTO_BRIGHTNESS_OFFSET_VALUE.sliderItem(
+                            value = state.autoBrightnessOffsetValue.toFloat(),
+                            valueText = formattedOffset,
+                            valueRange = AutoBrightnessOffsetPolicy.OFFSET_MIN_PERCENT.toFloat()..
+                                AutoBrightnessOffsetPolicy.OFFSET_MAX_PERCENT.toFloat(),
+                            steps = (AutoBrightnessOffsetPolicy.OFFSET_MAX_PERCENT -
+                                AutoBrightnessOffsetPolicy.OFFSET_MIN_PERCENT) /
+                                AutoBrightnessOffsetPolicy.OFFSET_STEP_PERCENT - 1,
+                            onValueChange = {
+                                onAutoBrightnessOffsetValueChanged(
+                                    AutoBrightnessOffsetPolicy.normalizePercent(it.roundToInt())
+                                )
+                            }
+                        )
+                    )
+                }
             }
         )
     )

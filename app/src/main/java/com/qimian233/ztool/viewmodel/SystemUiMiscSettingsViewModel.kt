@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsRepository
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsUiState
+import com.qimian233.ztool.hook.modules.systemui.misc.AutoBrightnessOffsetPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -98,6 +99,17 @@ class SystemUiMiscSettingsViewModel(
     fun setZuiScreenRecordEnhance(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(zuiScreenRecordEnhance = enabled)
         repository.saveZuiScreenRecordEnhance(enabled)
+    }
+
+    fun setAutoBrightnessOffset(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(autoBrightnessOffset = enabled)
+        repository.saveAutoBrightnessOffset(enabled)
+    }
+
+    fun setAutoBrightnessOffsetValue(percent: Int) {
+        val normalized = AutoBrightnessOffsetPolicy.normalizePercent(percent)
+        _uiState.value = _uiState.value.copy(autoBrightnessOffsetValue = normalized)
+        repository.saveAutoBrightnessOffsetValue(normalized)
     }
 
     fun setFreeformFullscreenThreshold(enabled: Boolean) {

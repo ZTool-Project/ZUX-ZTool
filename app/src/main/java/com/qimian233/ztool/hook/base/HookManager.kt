@@ -149,6 +149,7 @@ import com.qimian233.ztool.hook.modules.systemui.misc.AospPowerMenuActionsHook
 import com.qimian233.ztool.hook.modules.systemui.misc.AospPowerMenuHook
 import com.qimian233.ztool.hook.modules.systemui.misc.AospScreenRecordHook
 import com.qimian233.ztool.hook.modules.systemui.misc.AospScrollCaptureHook
+import com.qimian233.ztool.hook.modules.systemui.misc.AutoBrightnessOffsetHook
 import com.qimian233.ztool.hook.modules.systemui.misc.CustomChargeAnimation
 import com.qimian233.ztool.hook.modules.systemui.misc.FineVolumeStepsSliderHook
 import com.qimian233.ztool.hook.modules.systemui.misc.CustomControlCenterDate
@@ -316,6 +317,7 @@ object HookManager {
         registerHookModule(SystemUIBatteryHook())
         registerHookModule(ForceImmersiveMode())
         registerHookModule(AospScrollCaptureHook())
+        registerHookModule(AutoBrightnessOffsetHook())
         registerHookModule(ShadeReboundFix())
         registerHookModule(ScreenshotCropMinSizeHook())
         registerHookModule(AospPowerMenuHook())
