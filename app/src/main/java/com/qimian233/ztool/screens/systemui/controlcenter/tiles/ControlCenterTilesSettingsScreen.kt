@@ -107,6 +107,11 @@ internal object ControlCenterTilesCatalog : ScreenCatalog(
         pref = PreferenceKeys.HIDE_SMALL_TILE_DETAIL_INDICATOR,
         titleRes = R.string.system_ui_control_center_hide_small_tile_detail_indicator_title
     )
+    val SMALL_TILE_LONG_PRESS_DETAIL = prefRow(
+        pref = PreferenceKeys.SMALL_TILE_LONG_PRESS_DETAIL,
+        titleRes = R.string.system_ui_control_center_small_tile_long_press_detail_title,
+        summaryRes = R.string.system_ui_control_center_small_tile_long_press_detail_summary
+    )
     val CUSTOM_HEAD_UP_TILES = prefRow(
         pref = PreferenceKeys.CUSTOM_HEAD_UP_TILES,
         titleRes = R.string.system_ui_control_center_custom_head_up_tiles_title,
@@ -339,6 +344,7 @@ fun ControlCenterTilesSettingsRoute(
             onControlCenterLongPressChanged = viewModel::setControlCenterLongPressEnabled,
             onHideDetailIndicatorChanged = viewModel::setHideDetailIndicatorEnabled,
             onHideSmallTileDetailIndicatorChanged = viewModel::setHideSmallTileDetailIndicatorEnabled,
+            onSmallTileLongPressDetailChanged = viewModel::setSmallTileLongPressDetailEnabled,
             onCustomHeadUpTilesChanged = viewModel::setCustomHeadUpTiles,
             onOpenHeadUpSlotPicker = viewModel::openHeadUpSlotPicker,
             onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
@@ -408,6 +414,7 @@ private fun ControlCenterTilesSettingsScreen(
     onControlCenterLongPressChanged: (Boolean) -> Unit,
     onHideDetailIndicatorChanged: (Boolean) -> Unit,
     onHideSmallTileDetailIndicatorChanged: (Boolean) -> Unit,
+    onSmallTileLongPressDetailChanged: (Boolean) -> Unit,
     onCustomHeadUpTilesChanged: (Boolean) -> Unit,
     onOpenHeadUpSlotPicker: (Int) -> Unit,
     onRestartScope: () -> Unit,
@@ -474,6 +481,7 @@ private fun ControlCenterTilesSettingsScreen(
                         onControlCenterLongPressChanged = onControlCenterLongPressChanged,
                         onHideDetailIndicatorChanged = onHideDetailIndicatorChanged,
                         onHideSmallTileDetailIndicatorChanged = onHideSmallTileDetailIndicatorChanged,
+                        onSmallTileLongPressDetailChanged = onSmallTileLongPressDetailChanged,
                         onCustomHeadUpTilesChanged = onCustomHeadUpTilesChanged,
                         onOpenHeadUpSlotPicker = onOpenHeadUpSlotPicker
                     ),
@@ -509,6 +517,7 @@ private fun controlCenterTilesSettingsSections(
     onControlCenterLongPressChanged: (Boolean) -> Unit,
     onHideDetailIndicatorChanged: (Boolean) -> Unit,
     onHideSmallTileDetailIndicatorChanged: (Boolean) -> Unit,
+    onSmallTileLongPressDetailChanged: (Boolean) -> Unit,
     onCustomHeadUpTilesChanged: (Boolean) -> Unit,
     onOpenHeadUpSlotPicker: (Int) -> Unit
 ): List<SettingSection> {
@@ -799,6 +808,12 @@ private fun controlCenterTilesSettingsSections(
                     ControlCenterTilesCatalog.HIDE_SMALL_TILE_DETAIL_INDICATOR.switchItem(
                         checked = state.hideSmallTileDetailIndicatorEnabled,
                         onCheckedChange = onHideSmallTileDetailIndicatorChanged
+                    )
+                )
+                add(
+                    ControlCenterTilesCatalog.SMALL_TILE_LONG_PRESS_DETAIL.switchItem(
+                        checked = state.smallTileLongPressDetailEnabled,
+                        onCheckedChange = onSmallTileLongPressDetailChanged
                     )
                 )
                 add(

@@ -276,6 +276,7 @@ object PreferenceKeys : PreferenceKeyRegistry() {
     val VOLUME_DETAIL_PANEL = systemUi.bool("volume_detail_panel", false)
     val HIDE_DETAIL_INDICATOR = systemUi.bool("hide_detail_indicator", false)
     val HIDE_SMALL_TILE_DETAIL_INDICATOR = systemUi.bool("hide_small_tile_detail_indicator", false)
+    val SMALL_TILE_LONG_PRESS_DETAIL = systemUi.bool("small_tile_long_press_detail", false)
     val QS_COLOR = systemUi.bool("qs_color", false)
     val NOTIFICATION_CENTER_BLUR = systemUi.bool("notification_center_blur", false)
     val GUEST_MODE_CONTROLLER = systemUi.bool("guest_mode_controller", false)

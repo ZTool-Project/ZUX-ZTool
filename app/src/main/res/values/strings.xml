@@ -1510,6 +1510,8 @@
     <string name="system_ui_volume_detail_panel_title">音量详情面板</string>
     <string name="system_ui_control_center_hide_detail_indicator_title">隐藏磁贴详情指示按钮</string>
     <string name="system_ui_control_center_hide_small_tile_detail_indicator_title">隐藏小磁贴详情指示器</string>
+    <string name="system_ui_control_center_small_tile_long_press_detail_title">小磁贴长按打开详情面板</string>
+    <string name="system_ui_control_center_small_tile_long_press_detail_summary">长按小磁贴图标区域打开对应详情面板，保留文字区域原有点击行为；无详情面板的磁贴保持原长按逻辑</string>
     <string name="system_ui_control_center_custom_head_up_tiles_title">替换顶部大磁贴</string>
     <string name="system_ui_control_center_custom_head_up_tiles_summary">替换顶部大磁贴并将原磁贴移至下方；不可用时回退默认</string>
     <string name="system_ui_control_center_head_up_tile_slot_1_title">顶部磁贴 1</string>

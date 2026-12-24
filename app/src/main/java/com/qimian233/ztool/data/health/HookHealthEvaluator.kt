@@ -126,6 +126,7 @@ object HookHealthEvaluator {
         PreferenceKeys.VOLUME_DETAIL_PANEL,
         PreferenceKeys.HIDE_DETAIL_INDICATOR,
         PreferenceKeys.HIDE_SMALL_TILE_DETAIL_INDICATOR,
+        PreferenceKeys.SMALL_TILE_LONG_PRESS_DETAIL,
         PreferenceKeys.NOTIFICATION_CENTER_BLUR,
         PreferenceKeys.GUEST_MODE_CONTROLLER,
         PreferenceKeys.PORTRAIT_SPLIT_SHADE,

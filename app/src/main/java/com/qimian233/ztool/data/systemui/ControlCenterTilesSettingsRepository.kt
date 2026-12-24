@@ -43,6 +43,7 @@ class ControlCenterTilesSettingsRepository(
             controlCenterLongPressEnabled = prefsUtils.loadBooleanSetting(KEY_CONTROL_CENTER_LONG_PRESS, false),
             hideDetailIndicatorEnabled = prefsUtils.loadBooleanSetting(KEY_HIDE_DETAIL_INDICATOR, false),
             hideSmallTileDetailIndicatorEnabled = prefsUtils.load(PreferenceKeys.HIDE_SMALL_TILE_DETAIL_INDICATOR),
+            smallTileLongPressDetailEnabled = prefsUtils.load(PreferenceKeys.SMALL_TILE_LONG_PRESS_DETAIL),
             customHeadUpTiles = prefsUtils.loadBooleanSetting(KEY_CUSTOM_HEAD_UP_TILES, false),
             headUpTileSlot1 = prefsUtils.loadStringSetting(KEY_HEAD_UP_TILE_SLOT_1, ""),
             headUpTileSlot2 = prefsUtils.loadStringSetting(KEY_HEAD_UP_TILE_SLOT_2, "")
@@ -169,6 +170,10 @@ class ControlCenterTilesSettingsRepository(
 
     fun saveHideSmallTileDetailIndicatorEnabled(enabled: Boolean) {
         prefsUtils.save(PreferenceKeys.HIDE_SMALL_TILE_DETAIL_INDICATOR, enabled)
+    }
+
+    fun saveSmallTileLongPressDetailEnabled(enabled: Boolean) {
+        prefsUtils.save(PreferenceKeys.SMALL_TILE_LONG_PRESS_DETAIL, enabled)
     }
 
     fun saveCustomHeadUpTiles(enabled: Boolean) {
