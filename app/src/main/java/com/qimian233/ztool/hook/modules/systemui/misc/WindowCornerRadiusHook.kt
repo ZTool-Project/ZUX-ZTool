@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.misc
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
 import android.view.Display
@@ -11,6 +12,7 @@ import io.github.libxposed.api.XposedModuleInterface
 /**
  * Overrides window transition corner radius in SystemUI and Launcher via `ScreenDecorationsUtils`.
  */
+@SuppressLint("PrivateApi")
 class WindowCornerRadiusHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS.name
@@ -24,7 +26,7 @@ class WindowCornerRadiusHook : AppHookModule() {
     override fun handleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
         val classLoader = param.defaultClassLoader
         try {
-            val utilsClass = classLoader.loadClass(SCREEN_DECORATIONS_UTILS_CLASS)
+            val utilsClass = classLoader.loadClass("com.android.internal.policy.ScreenDecorationsUtils")
             val supportsRoundedMethod = findMethod(
                 utilsClass,
                 "supportsRoundedCornersOnWindows",
@@ -85,8 +87,6 @@ class WindowCornerRadiusHook : AppHookModule() {
     }
 
     companion object {
-        private const val SCREEN_DECORATIONS_UTILS_CLASS =
-            "com.android.internal.policy.ScreenDecorationsUtils"
         private const val DISPLAY_TYPE_INTERNAL = 1
 
         // Minimum 1 dp avoids returning 0.0f and triggering Launcher's dimen fallback.

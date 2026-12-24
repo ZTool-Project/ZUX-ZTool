@@ -46,8 +46,6 @@ class SignTbEngineLocalOta : AppHookModule() {
         private const val PUBLIC_KEY_PROPERTY = "public_key"
         private const val PUBLIC_KEY_PEM_PATH = "/data/ota_package/ztool_ota_pub.pem"
         private const val SYSTEM_OTACERTS_PATH = "/system/etc/security/otacerts.zip"
-        private const val OTA_PACKAGE_MANAGER_CLASS = "com.lenovo.tbengine.core.otapackage.OtaPackageManager"
-        private const val OTA_PACKAGE_INFO_CLASS = "com.lenovo.tbengine.core.otapackage.OtaPackageInfo"
         private const val PREF_SIGN_STATE = "ztool_local_ota_sign_state"
         private const val KEY_LAST_CONSUMED_TOKEN = "last_consumed_oneshot_token"
     }
@@ -223,8 +221,8 @@ class SignTbEngineLocalOta : AppHookModule() {
 
     private fun resolveLocalInstallZip(context: Context, classLoader: ClassLoader): File? {
         val localPath = try {
-            val pkgMgrClass = classLoader.loadClass(OTA_PACKAGE_MANAGER_CLASS)
-            val pkgInfoClass = classLoader.loadClass(OTA_PACKAGE_INFO_CLASS)
+            val pkgMgrClass = classLoader.loadClass("com.lenovo.tbengine.core.otapackage.OtaPackageManager")
+            val pkgInfoClass = classLoader.loadClass("com.lenovo.tbengine.core.otapackage.OtaPackageInfo")
             val pkgInfo = findMethod(pkgMgrClass, "getLastSavedPackageInfo", Context::class.java)
                 .invoke(null, context)
             pkgInfo?.let {

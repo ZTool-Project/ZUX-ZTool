@@ -14,10 +14,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 class AospScreenRecordHook : AppHookModule() {
 
     companion object {
-        private const val XSYSTEM_UTIL_CLASS = "com.android.systemui.utils.XSystemUtil"
-        private const val SCREEN_RECORD_TILE_CLASS = "com.android.systemui.qs.tiles.ScreenRecordTile"
         private const val SCREEN_RECORD_TILE_INNER_PREFIX = $$"com.android.systemui.qs.tiles.ScreenRecordTile$"
-        private const val ID_IS_CTS_GTS_TEST = "aosp_screen_record_is_cts_gts_test"
         private const val MAX_CALLER_SCAN_DEPTH = 16
     }
 
@@ -30,9 +27,9 @@ class AospScreenRecordHook : AppHookModule() {
 
         val cl = param.defaultClassLoader
         try {
-            val xSystemUtilClass = cl.loadClass(XSYSTEM_UTIL_CLASS)
+            val xSystemUtilClass = cl.loadClass("com.android.systemui.utils.XSystemUtil")
             val isCtsGtsMethod = findMethod(xSystemUtilClass, "isCTSGTSTest")
-            hookWithId(isCtsGtsMethod, ID_IS_CTS_GTS_TEST) { chain ->
+            hookWithId(isCtsGtsMethod, "aosp_screen_record_is_cts_gts_test") { chain ->
                 if (!isEnabled()) {
                     return@hookWithId chain.proceed()
                 }
@@ -42,7 +39,7 @@ class AospScreenRecordHook : AppHookModule() {
                     var matched = false
                     for (i in 0 until limit) {
                         val className = stackTrace[i].className
-                        if (className == SCREEN_RECORD_TILE_CLASS ||
+                        if (className == "com.android.systemui.qs.tiles.ScreenRecordTile" ||
                             className.startsWith(SCREEN_RECORD_TILE_INNER_PREFIX)
                         ) {
                             matched = true

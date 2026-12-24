@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.gametool
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -16,6 +17,7 @@ import java.lang.reflect.Method
      * Automatically enables ZUI game assistant's mistake-touch prevention
      * for specific games.
      */
+@SuppressLint("PrivateApi")
 class AutoMistakeTouchHook : AppHookModule() {
 
     // Persistent interception flag: when mistake touch is auto-enabled by this hook,

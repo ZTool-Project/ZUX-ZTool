@@ -99,7 +99,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
         val processName = resolveProcessName()
         when {
             processName.endsWith(":settings") -> installSettingsProcessHooks(param.defaultClassLoader)
-            processName == PROCESS_RECORDER -> installRecorderProcessHooks(param.defaultClassLoader)
+            processName == "com.zui.screenrecorder" -> installRecorderProcessHooks(param.defaultClassLoader)
         }
     }
 
@@ -139,11 +139,11 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
 
     private fun installPreferencePaddingHooks(cl: ClassLoader) {
         runCatching {
-            val holderClass = cl.loadClass(CLASS_PREF_VIEW_HOLDER)
+            val holderClass = cl.loadClass("androidx.preference.PreferenceViewHolder")
             val itemViewField = findField(holderClass, "itemView")
             val targets = listOf(
-                CLASS_ZUI_ARROW_PREF to ID_ARROW_PREF_BIND,
-                CLASS_RADIO_PREF to ID_RADIO_PREF_BIND,
+                CLASS_ZUI_ARROW_PREF to "zui_sr_enhance_arrow_pref_bind",
+                CLASS_RADIO_PREF to "zui_sr_enhance_radio_pref_bind",
             )
             for ((className, hookId) in targets) {
                 runCatching {
@@ -171,11 +171,11 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
 
     private fun installSizeSettingsFragmentHooks(cl: ClassLoader) {
         try {
-            val sizeFragClass = cl.loadClass(CLASS_SIZE_SETTINGS_FRAGMENT)
+            val sizeFragClass = cl.loadClass("com.zui.screenrecorder.settings.ScreenRecordSizeSettingsFragment")
             val prefFragClass = cl.loadClass(CLASS_PREF_FRAGMENT)
             val prefGroupClass = cl.loadClass(CLASS_PREF_GROUP)
             val prefClass = cl.loadClass(CLASS_PREF)
-            val twoStateClass = cl.loadClass(CLASS_TWO_STATE_PREF)
+            val twoStateClass = cl.loadClass("androidx.preference.TwoStatePreference")
             val radioPrefClass = cl.loadClass(CLASS_RADIO_PREF)
 
             val findPrefMethod = findMethod(prefFragClass, "findPreference", CharSequence::class.java)
@@ -188,7 +188,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
             val radioCtor = radioPrefClass.getConstructor(Context::class.java, AttributeSet::class.java)
 
             val onCreateMethod = findMethod(sizeFragClass, "onCreate", Bundle::class.java)
-            hookWithId(onCreateMethod, ID_SIZE_ON_CREATE) { chain ->
+            hookWithId(onCreateMethod, "zui_sr_enhance_size_on_create") { chain ->
                 val result = chain.proceed()
                 if (!isEnabled()) return@hookWithId result
                 val fragment = chain.thisObject as? Fragment ?: return@hookWithId result
@@ -203,7 +203,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
             }
 
             val onResumeMethod = findMethod(sizeFragClass, "onResume")
-            hookWithId(onResumeMethod, ID_SIZE_ON_RESUME) { chain ->
+            hookWithId(onResumeMethod, "zui_sr_enhance_size_on_resume") { chain ->
                 val result = chain.proceed()
                 if (!isEnabled()) return@hookWithId result
                 val fragment = chain.thisObject as? Fragment ?: return@hookWithId result
@@ -251,7 +251,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
 
             runCatching {
                 val updateUiMethod = findMethod(sizeFragClass, "updateUI")
-                hookWithId(updateUiMethod, ID_SIZE_UPDATE_UI) { chain ->
+                hookWithId(updateUiMethod, "zui_sr_enhance_size_update_ui") { chain ->
                     val result = chain.proceed()
                     if (!isEnabled()) return@hookWithId result
                     val fragment = chain.thisObject as? Fragment ?: return@hookWithId result
@@ -263,7 +263,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
             }
 
             val treeClickMethod = findMethod(sizeFragClass, "onPreferenceTreeClick", prefClass)
-            hookWithId(treeClickMethod, ID_SIZE_PREF_CLICK) { chain ->
+            hookWithId(treeClickMethod, "zui_sr_enhance_size_pref_click") { chain ->
                 if (!isEnabled()) return@hookWithId chain.proceed()
                 val fragment = chain.thisObject as? Fragment ?: return@hookWithId chain.proceed()
                 val activity = fragment.activity ?: return@hookWithId chain.proceed()
@@ -317,10 +317,10 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
         onAttachedMethod: Method,
     ): SizePageState? {
         sizePageStates[fragment]?.let { return it }
-        val category = findPrefMethod.invoke(fragment, KEY_SIZE_CATEGORY) ?: return null
-        val p1080 = findPrefMethod.invoke(fragment, KEY_1080P)
-        val p720 = findPrefMethod.invoke(fragment, KEY_720P)
-        val p640 = findPrefMethod.invoke(fragment, KEY_640P)
+        val category = findPrefMethod.invoke(fragment, "screenrecorder_preferecnescreen_size_setting_category") ?: return null
+        val p1080 = findPrefMethod.invoke(fragment, "settings_1080p")
+        val p720 = findPrefMethod.invoke(fragment, "settings_720p")
+        val p640 = findPrefMethod.invoke(fragment, "settings_640p")
         var added = false
         val ultraPref = findPrefMethod.invoke(fragment, KEY_ULTRA_PREF)
             ?: radioCtor.newInstance(activity, null).also {
@@ -365,12 +365,12 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
 
     private fun installMainSettingsFragmentHooks(cl: ClassLoader) {
         try {
-            val mainFragClass = cl.loadClass(CLASS_MAIN_SETTINGS_FRAGMENT)
+            val mainFragClass = cl.loadClass("com.zui.screenrecorder.settings.ScreenRecordSettingsFragment")
             val prefFragClass = cl.loadClass(CLASS_PREF_FRAGMENT)
             val prefGroupClass = cl.loadClass(CLASS_PREF_GROUP)
             val prefClass = cl.loadClass(CLASS_PREF)
             val arrowPrefClass = runCatching { cl.loadClass(CLASS_ZUI_ARROW_PREF) }
-                .getOrElse { cl.loadClass(CLASS_ZUI_PREF) }
+                .getOrElse { cl.loadClass("zui.appcompat.preference.Preference") }
 
             val findPrefMethod = findMethod(prefFragClass, "findPreference", CharSequence::class.java)
             val addPrefMethod = findMethod(prefGroupClass, "addPreference", prefClass)
@@ -383,7 +383,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
             val prefCtor = arrowPrefClass.getConstructor(Context::class.java)
 
             val onCreateMethod = findMethod(mainFragClass, "onCreate", Bundle::class.java)
-            hookWithId(onCreateMethod, ID_MAIN_ON_CREATE) { chain ->
+            hookWithId(onCreateMethod, "zui_sr_enhance_main_on_create") { chain ->
                 val result = chain.proceed()
                 if (!isEnabled()) return@hookWithId result
                 val fragment = chain.thisObject as? Fragment ?: return@hookWithId result
@@ -426,7 +426,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
             }
 
             val onDestroyViewMethod = findMethod(mainFragClass, "onDestroyView")
-            hookWithId(onDestroyViewMethod, ID_MAIN_ON_DESTROY_VIEW) { chain ->
+            hookWithId(onDestroyViewMethod, "zui_sr_enhance_main_on_destroy_view") { chain ->
                 val fragment = chain.thisObject as? Fragment
                 val state = fragment?.let { mainPageStates.remove(it) }
                 val observer = state?.observer
@@ -438,7 +438,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
             }
 
             val onResumeMethod = findMethod(mainFragClass, "onResume")
-            hookWithId(onResumeMethod, ID_MAIN_ON_RESUME) { chain ->
+            hookWithId(onResumeMethod, "zui_sr_enhance_main_on_resume") { chain ->
                 val result = chain.proceed()
                 if (!isEnabled()) return@hookWithId result
                 val fragment = chain.thisObject as? Fragment ?: return@hookWithId result
@@ -456,7 +456,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
             }
 
             val treeClickMethod = findMethod(mainFragClass, "onPreferenceTreeClick", prefClass)
-            hookWithId(treeClickMethod, ID_MAIN_PREF_CLICK) { chain ->
+            hookWithId(treeClickMethod, "zui_sr_enhance_main_pref_click") { chain ->
                 if (!isEnabled()) return@hookWithId chain.proceed()
                 val fragment = chain.thisObject as? Fragment ?: return@hookWithId chain.proceed()
                 val activity = fragment.activity ?: return@hookWithId chain.proceed()
@@ -508,11 +508,11 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
         mainPageStates[fragment]?.let { existing ->
             return existing
         }
-        val category = findPrefMethod.invoke(fragment, KEY_RECORDER_CATEGORY) ?: return null
-        findPrefMethod.invoke(fragment, KEY_RECORDER_SHORTCUT)?.let { setOrderMethod.invoke(it, 0) }
+        val category = findPrefMethod.invoke(fragment, "pre_category_screen_recorder_setting") ?: return null
+        findPrefMethod.invoke(fragment, "pre_screen_recorder_shortcut")?.let { setOrderMethod.invoke(it, 0) }
         findPrefMethod.invoke(fragment, KEY_MAIN_RESOLUTION)?.let { setOrderMethod.invoke(it, 1) }
-        findPrefMethod.invoke(fragment, KEY_MAIN_SOUND_SOURCE)?.let { setOrderMethod.invoke(it, 4) }
-        findPrefMethod.invoke(fragment, KEY_MAIN_SHOW_TOUCH)?.let { setOrderMethod.invoke(it, 5) }
+        findPrefMethod.invoke(fragment, "pre_sound_source")?.let { setOrderMethod.invoke(it, 4) }
+        findPrefMethod.invoke(fragment, "pre_show_touch_point_setting")?.let { setOrderMethod.invoke(it, 5) }
 
         var added = false
         val fpsPref = findPrefMethod.invoke(fragment, KEY_MAIN_FPS)
@@ -670,7 +670,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                 Int::class.javaPrimitiveType,
                 DialogInterface.OnClickListener::class.java
             )
-            hookWithId(setPosMethod, ID_FLOAT_POSITIVE_BTN) { chain ->
+            hookWithId(setPosMethod, "zui_sr_enhance_float_positive_btn") { chain ->
                 if (!isEnabled()) return@hookWithId chain.proceed()
                 val ctx = resolveApplicationContext() ?: return@hookWithId chain.proceed()
                 val saveResId = ctx.resources.getIdentifier(
@@ -710,7 +710,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
 
         try {
             val dialogShowMethod = findMethod(Dialog::class.java, "show")
-            hookWithId(dialogShowMethod, ID_FLOAT_DIALOG_SHOW) { chain ->
+            hookWithId(dialogShowMethod, "zui_sr_enhance_float_dialog_show") { chain ->
                 val result = chain.proceed()
                 if (!isEnabled()) return@hookWithId result
                 val dialog = chain.thisObject as? Dialog ?: return@hookWithId result
@@ -1128,7 +1128,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                 MediaCrypto::class.java,
                 Int::class.javaPrimitiveType
             )
-            hookWithId(configureMethod, ID_MEDIACODEC_CONFIGURE) { chain ->
+            hookWithId(configureMethod, "zui_sr_enhance_mediacodec_configure") { chain ->
                 if (!isEnabled()) return@hookWithId chain.proceed()
                 val ctx = resolveApplicationContext() ?: return@hookWithId chain.proceed()
                 val codec = chain.thisObject as? MediaCodec
@@ -1259,7 +1259,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                 VirtualDisplay.Callback::class.java,
                 Handler::class.java
             )
-            hookWithId(createVdMethod, ID_VD_LEGACY) { chain ->
+            hookWithId(createVdMethod, "zui_sr_enhance_vd_legacy") { chain ->
                 if (!isEnabled()) return@hookWithId chain.proceed()
                 val name = chain.args.getOrNull(0) as? String
                 if (name != RECORDING_DISPLAY_NAME) return@hookWithId chain.proceed()
@@ -1284,7 +1284,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                     Int::class.javaPrimitiveType,
                     Int::class.javaPrimitiveType
                 )
-                hookWithId(builderCtor, ID_VD_CONFIG_BUILDER) { chain ->
+                hookWithId(builderCtor, "zui_sr_enhance_vd_config_builder") { chain ->
                     if (!isEnabled()) return@hookWithId chain.proceed()
                     val name = chain.args.getOrNull(0) as? String
                     if (name != RECORDING_DISPLAY_NAME) return@hookWithId chain.proceed()
@@ -1321,7 +1321,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                 Int::class.javaPrimitiveType,
                 Int::class.javaPrimitiveType
             )
-            hookWithId(setSizeMethod, ID_MR_VIDEO_SIZE) { chain ->
+            hookWithId(setSizeMethod, "zui_sr_enhance_mr_video_size") { chain ->
                 if (!isEnabled()) return@hookWithId chain.proceed()
                 val ctx = resolveApplicationContext() ?: return@hookWithId chain.proceed()
                 if (!ZuiScreenRecordConfig.isUltraResolutionEnabled(ctx)) {
@@ -1344,7 +1344,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                 "setVideoFrameRate",
                 Int::class.javaPrimitiveType
             )
-            hookWithId(setFpsMethod, ID_MR_VIDEO_FPS) { chain ->
+            hookWithId(setFpsMethod, "zui_sr_enhance_mr_video_fps") { chain ->
                 if (!isEnabled()) return@hookWithId chain.proceed()
                 val ctx = resolveApplicationContext() ?: return@hookWithId chain.proceed()
                 val targetFps = ZuiScreenRecordConfig.getTargetFps(ctx)
@@ -1366,7 +1366,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                 "setVideoEncodingBitRate",
                 Int::class.javaPrimitiveType
             )
-            hookWithId(setBitrateMethod, ID_MR_VIDEO_BITRATE) { chain ->
+            hookWithId(setBitrateMethod, "zui_sr_enhance_mr_video_bitrate") { chain ->
                 if (!isEnabled()) return@hookWithId chain.proceed()
                 val ctx = resolveApplicationContext() ?: return@hookWithId chain.proceed()
                 val mbps = ZuiScreenRecordConfig.getTargetBitrateMbps(ctx)
@@ -1384,7 +1384,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                 Int::class.javaPrimitiveType,
                 Int::class.javaPrimitiveType
             )
-            hookWithId(setProfileMethod, ID_MR_PROFILE_LEVEL) { chain ->
+            hookWithId(setProfileMethod, "zui_sr_enhance_mr_profile_level") { chain ->
                 if (!isEnabled()) return@hookWithId chain.proceed()
                 val ctx = resolveApplicationContext() ?: return@hookWithId chain.proceed()
                 val needsBypass = ZuiScreenRecordConfig.isUltraResolutionEnabled(ctx) ||
@@ -1438,59 +1438,24 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
         (value * context.resources.displayMetrics.density).roundToInt()
 
     companion object {
-        private const val PROCESS_RECORDER = "com.zui.screenrecorder"
         private const val RECORDING_DISPLAY_NAME = "Recording Display"
 
-        private const val CLASS_SIZE_SETTINGS_FRAGMENT =
-            "com.zui.screenrecorder.settings.ScreenRecordSizeSettingsFragment"
-        private const val CLASS_MAIN_SETTINGS_FRAGMENT =
-            "com.zui.screenrecorder.settings.ScreenRecordSettingsFragment"
         private const val CLASS_PREF_FRAGMENT = "androidx.preference.PreferenceFragment"
         private const val CLASS_PREF_GROUP = "androidx.preference.PreferenceGroup"
         private const val CLASS_PREF = "androidx.preference.Preference"
-        private const val CLASS_PREF_VIEW_HOLDER = "androidx.preference.PreferenceViewHolder"
-        private const val CLASS_TWO_STATE_PREF = "androidx.preference.TwoStatePreference"
         private const val CLASS_RADIO_PREF =
             "com.zui.screenrecorder.settings.ScreenRecordRadioButtonPreference"
         private const val CLASS_ZUI_ARROW_PREF = "zui.appcompat.preference.PreferenceWithArrow"
-        private const val CLASS_ZUI_PREF = "zui.appcompat.preference.Preference"
         private const val CLASS_ZUI_DIALOG_BUILDER = $$"zui.app.MessageDialog$Builder"
 
-        private const val KEY_SIZE_CATEGORY = "screenrecorder_preferecnescreen_size_setting_category"
-        private const val KEY_1080P = "settings_1080p"
-        private const val KEY_720P = "settings_720p"
-        private const val KEY_640P = "settings_640p"
         private const val KEY_ULTRA_PREF = "settings_ztool_native"
 
-        private const val KEY_RECORDER_CATEGORY = "pre_category_screen_recorder_setting"
-        private const val KEY_RECORDER_SHORTCUT = "pre_screen_recorder_shortcut"
         private const val KEY_MAIN_RESOLUTION = "pre_resolution_setting"
         private const val KEY_MAIN_FPS = "pre_ztool_fps_setting"
         private const val KEY_MAIN_BITRATE = "pre_ztool_bitrate_setting"
-        private const val KEY_MAIN_SOUND_SOURCE = "pre_sound_source"
-        private const val KEY_MAIN_SHOW_TOUCH = "pre_show_touch_point_setting"
 
         private const val TAG_ENHANCED_MARKER = 0x7A540001
         private const val FALLBACK_ACCENT_COLOR = 0xFF2B6BF3.toInt()
 
-        private const val ID_ARROW_PREF_BIND = "zui_sr_enhance_arrow_pref_bind"
-        private const val ID_RADIO_PREF_BIND = "zui_sr_enhance_radio_pref_bind"
-        private const val ID_SIZE_ON_CREATE = "zui_sr_enhance_size_on_create"
-        private const val ID_SIZE_ON_RESUME = "zui_sr_enhance_size_on_resume"
-        private const val ID_SIZE_UPDATE_UI = "zui_sr_enhance_size_update_ui"
-        private const val ID_SIZE_PREF_CLICK = "zui_sr_enhance_size_pref_click"
-        private const val ID_MAIN_ON_CREATE = "zui_sr_enhance_main_on_create"
-        private const val ID_MAIN_ON_DESTROY_VIEW = "zui_sr_enhance_main_on_destroy_view"
-        private const val ID_MAIN_ON_RESUME = "zui_sr_enhance_main_on_resume"
-        private const val ID_MAIN_PREF_CLICK = "zui_sr_enhance_main_pref_click"
-        private const val ID_FLOAT_POSITIVE_BTN = "zui_sr_enhance_float_positive_btn"
-        private const val ID_FLOAT_DIALOG_SHOW = "zui_sr_enhance_float_dialog_show"
-        private const val ID_MEDIACODEC_CONFIGURE = "zui_sr_enhance_mediacodec_configure"
-        private const val ID_VD_LEGACY = "zui_sr_enhance_vd_legacy"
-        private const val ID_VD_CONFIG_BUILDER = "zui_sr_enhance_vd_config_builder"
-        private const val ID_MR_VIDEO_SIZE = "zui_sr_enhance_mr_video_size"
-        private const val ID_MR_VIDEO_FPS = "zui_sr_enhance_mr_video_fps"
-        private const val ID_MR_VIDEO_BITRATE = "zui_sr_enhance_mr_video_bitrate"
-        private const val ID_MR_PROFILE_LEVEL = "zui_sr_enhance_mr_profile_level"
     }
 }

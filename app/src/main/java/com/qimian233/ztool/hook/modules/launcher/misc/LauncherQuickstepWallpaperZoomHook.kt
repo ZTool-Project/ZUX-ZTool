@@ -66,7 +66,7 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
         val getZoomUtilsMethod: Method
         val zoomUtilsZoomMethod: Method
         try {
-            statefulActivityClass = classLoader.loadClass(STATEFUL_ACTIVITY)
+            statefulActivityClass = classLoader.loadClass("com.android.launcher3.statemanager.StatefulActivity")
             getZoomUtilsMethod = findMethod(statefulActivityClass, "getWallpaperZoomUtils")
             val zoomUtilsClass = getZoomUtilsMethod.returnType
             zoomUtilsZoomMethod = resolveZoomUtilsMethod(zoomUtilsClass, module)
@@ -76,7 +76,7 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
             return
         }
 
-        val launcherStateClass = loadClassOrNull(classLoader, LAUNCHER_STATE)
+        val launcherStateClass = loadClassOrNull(classLoader, "com.android.launcher3.LauncherState")
         val ordinalField = launcherStateClass?.let { optionalField(it, "ordinal") }
 
         hookZoomUtilsGate(zoomUtilsZoomMethod)
@@ -148,8 +148,8 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
         ordinalField: Field?
     ) {
         val stateHooks = listOf(
-            OVERVIEW_STATE to "launcher_quickstep_suppress_overview",
-            BACKGROUND_APP_STATE to "launcher_quickstep_suppress_bgapp"
+            "com.android.launcher3.uioverrides.states.OverviewState" to "launcher_quickstep_suppress_overview",
+            "com.android.launcher3.uioverrides.states.BackgroundAppState" to "launcher_quickstep_suppress_bgapp"
         )
         for ((className, hookId) in stateHooks) {
             try {
@@ -198,7 +198,7 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
         module: JsonObject?
     ) {
         try {
-            val detectorClass = classLoader.loadClass(BOTH_AXES_SWIPE_DETECTOR)
+            val detectorClass = classLoader.loadClass("com.android.launcher3.touch.BothAxesSwipeDetector")
             val mListenerField = resolveDetectorListenerField(classLoader, detectorClass, module)
                 ?: throw NoSuchFieldException("mListener in ${detectorClass.name}")
 
@@ -318,7 +318,7 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
         module: JsonObject?
     ) {
         try {
-            val ctrlClass = classLoader.loadClass(NO_BUTTON_NAVBAR_TO_OVERVIEW_CONTROLLER)
+            val ctrlClass = classLoader.loadClass("com.android.launcher3.uioverrides.touchcontrollers.NoButtonNavbarToOverviewTouchController")
             val indexedHandlingName = readString(
                 module,
                 DexIndexConstants.Keys.WALLPAPER_ZOOM_HOME_HANDLING_METHOD
@@ -411,7 +411,7 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
         module: JsonObject?
     ) {
         try {
-            val depthClass = classLoader.loadClass(BASE_DEPTH_CONTROLLER_IMPL)
+            val depthClass = classLoader.loadClass("com.android.quickstep.util.BaseDepthControllerImpl")
             val indexedSetDepthName = readString(
                 module,
                 DexIndexConstants.Keys.WALLPAPER_ZOOM_DEPTH_SET_METHOD
@@ -428,7 +428,7 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
                 Float::class.javaPrimitiveType!!
             ) ?: throw NoSuchFieldException("mDepth in ${depthClass.name}")
 
-            val launcherClass = loadClassOrNull(classLoader, LAUNCHER_CLASS)
+            val launcherClass = loadClassOrNull(classLoader, "com.android.launcher3.Launcher")
             val getStateManagerMethod = launcherClass?.let { optionalMethod(it, "getStateManager") }
             val mStateManagerField = launcherClass?.let { optionalField(it, "mStateManager") }
             val smClass = getStateManagerMethod?.returnType ?: mStateManagerField?.type
@@ -510,8 +510,8 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
         zoomUtilsZoomMethod: Method
     ) {
         try {
-            val logicClass = classLoader.loadClass(SWIPE_UP_ANIMATION_LOGIC)
-            val absHandlerClass = classLoader.loadClass(ABS_SWIPE_UP_HANDLER)
+            val logicClass = classLoader.loadClass("com.android.quickstep.SwipeUpAnimationLogic")
+            val absHandlerClass = classLoader.loadClass("com.android.quickstep.AbsSwipeUpHandler")
             val mCurrentShiftField = findField(logicClass, "mCurrentShift")
             val mValueField = findField(mCurrentShiftField.type, "value")
             val mContainerField = findField(absHandlerClass, "mContainer")
@@ -678,22 +678,8 @@ class LauncherQuickstepWallpaperZoomHook : AppHookModule() {
     )
 
     companion object {
-        private const val STATEFUL_ACTIVITY = "com.android.launcher3.statemanager.StatefulActivity"
-        private const val LAUNCHER_CLASS = "com.android.launcher3.Launcher"
-        private const val LAUNCHER_STATE = "com.android.launcher3.LauncherState"
-        private const val OVERVIEW_STATE = "com.android.launcher3.uioverrides.states.OverviewState"
-        private const val BACKGROUND_APP_STATE =
-            "com.android.launcher3.uioverrides.states.BackgroundAppState"
-        private const val BOTH_AXES_SWIPE_DETECTOR =
-            "com.android.launcher3.touch.BothAxesSwipeDetector"
         private const val BOTH_AXES_SWIPE_DETECTOR_LISTENER =
             $$"com.android.launcher3.touch.BothAxesSwipeDetector$Listener"
-        private const val NO_BUTTON_NAVBAR_TO_OVERVIEW_CONTROLLER =
-            "com.android.launcher3.uioverrides.touchcontrollers.NoButtonNavbarToOverviewTouchController"
-        private const val BASE_DEPTH_CONTROLLER_IMPL =
-            "com.android.quickstep.util.BaseDepthControllerImpl"
-        private const val SWIPE_UP_ANIMATION_LOGIC = "com.android.quickstep.SwipeUpAnimationLogic"
-        private const val ABS_SWIPE_UP_HANDLER = "com.android.quickstep.AbsSwipeUpHandler"
 
         private const val ORDINAL_NORMAL = 0
         private const val ORDINAL_ALL_APPS = 5

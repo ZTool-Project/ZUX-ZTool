@@ -11,16 +11,9 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 
 /**
- * Bypasses the sharedUserId signature consistency restriction (requires the digest bypass to be enabled):
- * - Relaxes ReconcilePackageUtils.ALLOW_NON_PRELOADS_SYSTEM_SHAREDUIDS
- * - When SharedUserSetting members are added/removed, merges lineages based on the
- *   first member's signatures, avoiding sharedUser aggregate signature mismatch
- *   caused by member changes
- *
- * Capability flag comparison must use the original method (ORIGIN invoker):
- * the digest bypass in this feature group turns ordinary calls into always-true,
- * which would break the merge decision.
+ * Bypasses `sharedUserId` signature consistency checks (requires the digest bypass enabled).
  */
+// See docs/research/pm_signature_bypass_hooks.md
 @SuppressLint("PrivateApi")
 class PackageManagerSharedUserBypassHook : SystemHookModule() {
 

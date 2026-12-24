@@ -51,7 +51,7 @@ class RecentTaskMemoryViewHook : AppHookModule() {
     override fun handleLoadPackage(param: PackageLoadedParam) {
         val classLoader = param.defaultClassLoader
         val recentsViewClass = try {
-            classLoader.loadClass(RECENTS_VIEW_CLASS)
+            classLoader.loadClass("com.android.quickstep.views.RecentsView")
         } catch (t: Throwable) {
             logger.error("Failed to load RecentsView", t)
             return
@@ -383,8 +383,8 @@ class RecentTaskMemoryViewHook : AppHookModule() {
         if (template == null) {
             template = ModuleResources.getString(
                 context,
-                STRING_RAM_FORMATTER,
-                FALLBACK_RAM_FORMATTER,
+                "ztool_ram_formatter",
+                "%s | %s",
                 xposed,
                 logger
             )
@@ -399,8 +399,8 @@ class RecentTaskMemoryViewHook : AppHookModule() {
         if (value == null) {
             value = ModuleResources.getString(
                 context,
-                STRING_RAM_UNAVAILABLE,
-                FALLBACK_RAM_UNAVAILABLE,
+                "ztool_ram_unavailable",
+                "-- | --",
                 xposed,
                 logger
             )
@@ -432,16 +432,16 @@ class RecentTaskMemoryViewHook : AppHookModule() {
     }
 
     private fun getMemoryExpansionSize(): String? {
-        if ("true" != getSystemProperty(PROP_MEMORY_EXPANSION_ENABLED, "false")) {
+        if ("true" != getSystemProperty("persist.sys.zram_wb_enabled", "false")) {
             return null
         }
 
-        val list = getSystemProperty(PROP_MEMORY_EXPANSION_LIST, "")
+        val list = getSystemProperty("persist.sys.zram_wb_list", "")
         if (list.isEmpty()) {
             return null
         }
 
-        return getSystemProperty(PROP_MEMORY_EXPANSION_SIZE, "0")
+        return getSystemProperty("persist.sys.zram_wb_size", "0")
     }
 
     private fun normalizeExpansionSize(size: String?): String {
@@ -502,8 +502,8 @@ class RecentTaskMemoryViewHook : AppHookModule() {
                 return method
             }
             try {
-                val clz = Class.forName(SYSTEM_PROPERTIES_CLASS)
-                method = clz.getMethod(SYSTEM_PROPERTIES_GET_WITH_DEFAULT, String::class.java, String::class.java)
+                val clz = Class.forName("android.os.SystemProperties")
+                method = clz.getMethod("get", String::class.java, String::class.java)
                 method.isAccessible = true
                 systemPropertiesGetWithDefaultMethod = method
                 return method
@@ -516,20 +516,10 @@ class RecentTaskMemoryViewHook : AppHookModule() {
 
     companion object {
         private val LAUNCHER_PACKAGE = ScopeKeys.LAUNCHER.packageName
-        private const val RECENTS_VIEW_CLASS = "com.android.quickstep.views.RecentsView"
         private const val MEMORY_VIEW_TAG = "ztool_recent_task_memory_view"
         private const val TOP_MARGIN_DP = 52
         private const val LEFT_MARGIN_DP = 16
         private const val REFRESH_INTERVAL_MS = 1000L
-        private const val STRING_RAM_FORMATTER = "ztool_ram_formatter"
-        private const val STRING_RAM_UNAVAILABLE = "ztool_ram_unavailable"
-        private const val FALLBACK_RAM_FORMATTER = "%s | %s"
-        private const val FALLBACK_RAM_UNAVAILABLE = "-- | --"
 
-        private const val PROP_MEMORY_EXPANSION_LIST = "persist.sys.zram_wb_list"
-        private const val PROP_MEMORY_EXPANSION_ENABLED = "persist.sys.zram_wb_enabled"
-        private const val PROP_MEMORY_EXPANSION_SIZE = "persist.sys.zram_wb_size"
-        private const val SYSTEM_PROPERTIES_CLASS = "android.os.SystemProperties"
-        private const val SYSTEM_PROPERTIES_GET_WITH_DEFAULT = "get"
     }
 }

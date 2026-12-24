@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.launcher.misc
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -12,6 +13,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Packs split APKs into a temporary uncached .apks archive for launcher app sharing. */
+@SuppressLint("PrivateApi")
 class LauncherShareAppApksHook : AppHookModule() {
 
     private val isPacking = AtomicBoolean(false)

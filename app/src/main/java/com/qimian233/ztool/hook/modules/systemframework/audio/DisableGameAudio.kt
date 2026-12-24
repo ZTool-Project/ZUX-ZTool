@@ -39,7 +39,7 @@ class DisableGameAudio : SystemHookModule() {
                 val key = chain.args[0] as String
                 val value = chain.args[1] as String
 
-                if (TARGET_PROPERTY == key) {
+                if ("sys.audio.game_name" == key) {
                     logger.debug("Blocked SystemProperties.set for $key = $value")
 
                     // Print the call stack for debugging
@@ -165,7 +165,6 @@ class DisableGameAudio : SystemHookModule() {
     }
 
     companion object {
-        private const val TARGET_PROPERTY = "sys.audio.game_name"
 
         // Candidate names used by ZUI builds that declared the listener as a named inner class
         private val LEGACY_LISTENER_CLASSES = listOf(

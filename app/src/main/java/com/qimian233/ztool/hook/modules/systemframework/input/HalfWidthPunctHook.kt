@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemframework.input
 
+import android.annotation.SuppressLint
 import android.os.Build
 import android.os.SystemClock
 import com.qimian233.ztool.data.keys.PreferenceKeys
@@ -13,9 +14,10 @@ import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
  * Forces configured full-width symbols to half-width ASCII across all IMEs
  * by intercepting proxied IRemoteInputConnection commits in system_server.
  */
+@SuppressLint("PrivateApi")
 class HalfWidthPunctHook : SystemHookModule(), InputConnectionInterceptor {
 
-    override val id: String = INTERCEPTOR_ID
+    override val id: String = "half_width_punct"
     override val priority: Int = 100
 
     private val configLock = Any()
@@ -95,7 +97,6 @@ class HalfWidthPunctHook : SystemHookModule(), InputConnectionInterceptor {
     }
 
     companion object {
-        private const val INTERCEPTOR_ID = "half_width_punct"
         private const val SNAPSHOT_REFRESH_INTERVAL_MS = 2_000L
     }
 }

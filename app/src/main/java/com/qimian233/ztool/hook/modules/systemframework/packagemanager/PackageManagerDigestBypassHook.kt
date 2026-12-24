@@ -8,17 +8,10 @@ import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
 import java.security.cert.Certificate
 
 /**
- * Bypasses signature identity (digest) comparison:
- * - SigningDetails.checkCapability / checkCapabilityRecover always true for non
- *   PERMISSION/APPLICATION capability flags (keeps the capability-flag check to
- *   avoid granting signature-protected privileges by mistake)
- * - KeySetManagerService upgrade KeySet verification always passes on the install path
- * - InstallPackageHelper.doesSignatureMatchForPermissions lets same-name packages
- *   through when "reuse previous signatures" is enabled
- * - StrictJarVerifier.verifyBytes extracts the certificate chain directly from the
- *   signature block when "reuse previous signatures" is disabled
- * - hasCommonAncestor lets sharedUser ancestry checks pass on the verifySignatures call path
+ * Bypasses PackageManager signature digest and KeySet comparisons while preserving
+ * `PERMISSION`/`APPLICATION` capability-flag checks.
  */
+// See docs/research/pm_signature_bypass_hooks.md
 @SuppressLint("PrivateApi")
 class PackageManagerDigestBypassHook : SystemHookModule() {
 

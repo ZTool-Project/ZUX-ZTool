@@ -216,8 +216,8 @@ class CustomControlCenterDate : AppHookModule() {
         val moduleResources = context?.let { ModuleResources.load(it, xposed, logger) }
         val defaultFormat = ModuleResources.getString(
             moduleResources,
-            STRING_DEFAULT_DATE_FORMAT,
-            FALLBACK_DEFAULT_DATE_FORMAT,
+            "ztool_control_center_default_date_example",
+            "yyyy年MM月dd日 EEEE",
             logger
         )
         return try {
@@ -409,7 +409,5 @@ class CustomControlCenterDate : AppHookModule() {
         private val SYSTEMUI_PACKAGE = ScopeKeys.SYSTEM_UI.packageName
         private const val VARIABLE_DATE_VIEW_CLASS = "com.android.systemui.statusbar.policy.VariableDateView"
         private const val VARIABLE_DATE_CONTROLLER_CLASS = "com.android.systemui.statusbar.policy.VariableDateViewController"
-        private const val STRING_DEFAULT_DATE_FORMAT = "ztool_control_center_default_date_example"
-        private const val FALLBACK_DEFAULT_DATE_FORMAT = "yyyy年MM月dd日 EEEE"
     }
 }

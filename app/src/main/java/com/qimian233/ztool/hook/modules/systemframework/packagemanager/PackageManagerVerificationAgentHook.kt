@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemframework.packagemanager
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.SystemHookModule
@@ -12,6 +13,7 @@ import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
  * - isVerificationEnabled / isAdbVerificationEnabled always return false,
  *   so verification requests are no longer broadcast to the verification agent
  */
+@SuppressLint("PrivateApi")
 class PackageManagerVerificationAgentHook : SystemHookModule() {
 
     override fun getModuleName(): String =

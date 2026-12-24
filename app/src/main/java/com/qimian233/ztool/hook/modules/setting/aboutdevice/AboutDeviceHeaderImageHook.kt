@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.setting.aboutdevice
 
+import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Environment
@@ -13,6 +14,7 @@ import java.io.FileInputStream
 import java.io.IOException
 
 /** Overrides the header device illustration on the Settings "About device" page. */
+@SuppressLint("PrivateApi")
 class AboutDeviceHeaderImageHook : AppHookModule() {
     override fun getModuleName(): String = PreferenceKeys.ABOUT_DEVICE_INFO_HEADER_ENABLED.name
 
@@ -21,7 +23,7 @@ class AboutDeviceHeaderImageHook : AppHookModule() {
     override fun handleLoadPackage(param: PackageLoadedParam) {
         try {
             val setImageMethod = param.defaultClassLoader
-                .loadClass(HEADER_VIEW_CLASS)
+                .loadClass("com.lenovo.settings.deviceinfo.aboutphone.PadTopImgPreference")
                 .getDeclaredMethod("setImage", ImageView::class.java)
             hookWithId(setImageMethod, "set_image") { chain ->
                 val result = chain.proceed()
@@ -73,7 +75,5 @@ class AboutDeviceHeaderImageHook : AppHookModule() {
     companion object {
         private const val DEVICE_IMAGE_PNG_PATH = "/Download/ZTool/device_info.png"
         private const val DEVICE_IMAGE_JPG_PATH = "/Download/ZTool/device_info.jpg"
-        private const val HEADER_VIEW_CLASS =
-            "com.lenovo.settings.deviceinfo.aboutphone.PadTopImgPreference"
     }
 }

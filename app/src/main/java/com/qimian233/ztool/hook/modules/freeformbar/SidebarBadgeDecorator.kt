@@ -11,15 +11,10 @@ import com.qimian233.ztool.data.keys.LogLevel
 import com.qimian233.ztool.hook.base.ModuleLog
 
 /**
- * Puts an add/remove badge on the top-right corner of every all-apps icon while the drawer is in
- * edit mode.
- *
- * The grid is the host's own RecyclerView, so instead of replacing its adapter the badges are
- * injected into the item views. Each badge's state is re-derived from its item's current adapter
- * position, which keeps it correct across view recycling. Item taps are swallowed with an
- * OnTouchListener rather than by clearing the adapter's OnClickListener, because the adapter
- * re-installs that listener on every bind.
+ * Injects add/remove badges onto all-apps grid icons while the drawer is in edit mode.
+ * State is derived from the item's adapter position to stay accurate across recycling.
  */
+// See docs/research/zux_freeform_bar_sidebar.md
 internal class SidebarBadgeDecorator(
     private val hostPackage: String,
     private val logger: ModuleLog

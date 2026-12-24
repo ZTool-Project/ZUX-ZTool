@@ -203,9 +203,9 @@ class AutoBrightnessOffsetHook : AppHookModule(
     }
 
     private fun hookSystemUiServiceOnCreate(classLoader: ClassLoader) {
-        val serviceClass = classLoader.loadClass(SYSTEM_UI_SERVICE_CLASS)
+        val serviceClass = classLoader.loadClass("com.android.systemui.SystemUIService")
         val onCreateMethod = findMethod(serviceClass, "onCreate")
-        hookWithId(onCreateMethod, HOOK_ID_SYSUI_ON_CREATE) { chain ->
+        hookWithId(onCreateMethod, "auto_brightness_offset_sysui_service_on_create") { chain ->
             val result = chain.proceed()
             val service = chain.thisObject as? Service
             val ctx = service?.applicationContext ?: service
@@ -218,7 +218,7 @@ class AutoBrightnessOffsetHook : AppHookModule(
 
     private fun hookUserSliderTrackers(classLoader: ClassLoader) {
         runCatching {
-            val controllerClass = classLoader.loadClass(BRIGHTNESS_CONTROLLER_CLASS)
+            val controllerClass = classLoader.loadClass("com.android.systemui.settings.brightness.BrightnessController")
             val onChangedMethod = findMethod(
                 controllerClass,
                 "onChanged",
@@ -229,7 +229,7 @@ class AutoBrightnessOffsetHook : AppHookModule(
             val externalChangeField = runCatching {
                 findField(controllerClass, "mExternalChange")
             }.getOrNull()
-            hookWithId(onChangedMethod, HOOK_ID_BRIGHTNESS_CONTROLLER_ON_CHANGED) { chain ->
+            hookWithId(onChangedMethod, "auto_brightness_offset_brightness_controller_on_changed") { chain ->
                 val isExternal = runCatching {
                     externalChangeField?.getBoolean(chain.thisObject) == true
                 }.getOrDefault(false)
@@ -243,14 +243,14 @@ class AutoBrightnessOffsetHook : AppHookModule(
         }
 
         runCatching {
-            val zuiSliderClass = classLoader.loadClass(ZUI_BRIGHTNESS_SLIDER_CONTROLLER_CLASS)
+            val zuiSliderClass = classLoader.loadClass("com.android.systemui.settings.brightness.ZuiBrightnessSliderController")
             val noListenerMethod = findMethod(
                 zuiSliderClass,
                 "onSeekBarProgressChangedWhenNoListener",
                 Int::class.javaPrimitiveType,
                 Boolean::class.javaPrimitiveType
             )
-            hookWithId(noListenerMethod, HOOK_ID_ZUI_SLIDER_ON_CHANGED) { chain ->
+            hookWithId(noListenerMethod, "auto_brightness_offset_zui_slider_on_changed") { chain ->
                 lastUserSliderTouchUptimeMs = SystemClock.uptimeMillis()
                 chain.proceed()
             }
@@ -485,7 +485,7 @@ class AutoBrightnessOffsetHook : AppHookModule(
         val runnable = Runnable {
             pendingNudgeRunnable = null
             runCatching {
-                val uri = Settings.System.getUriFor(SETTING_ZUI_SCREEN_ENHANCE_ENABLED)
+                val uri = Settings.System.getUriFor("zui_screen_enhance_enabled")
                 if (uri != null) {
                     context.contentResolver.notifyChange(uri, null)
                 }
@@ -567,19 +567,9 @@ class AutoBrightnessOffsetHook : AppHookModule(
     }
 
     companion object {
-        private const val SYSTEM_UI_SERVICE_CLASS = "com.android.systemui.SystemUIService"
-        private const val BRIGHTNESS_CONTROLLER_CLASS =
-            "com.android.systemui.settings.brightness.BrightnessController"
-        private const val ZUI_BRIGHTNESS_SLIDER_CONTROLLER_CLASS =
-            "com.android.systemui.settings.brightness.ZuiBrightnessSliderController"
 
-        private const val HOOK_ID_SYSUI_ON_CREATE = "auto_brightness_offset_sysui_service_on_create"
-        private const val HOOK_ID_BRIGHTNESS_CONTROLLER_ON_CHANGED =
-            "auto_brightness_offset_brightness_controller_on_changed"
-        private const val HOOK_ID_ZUI_SLIDER_ON_CHANGED = "auto_brightness_offset_zui_slider_on_changed"
 
         private const val SETTING_AUTO_BRIGHTNESS_ADJ = "screen_auto_brightness_adj"
-        private const val SETTING_ZUI_SCREEN_ENHANCE_ENABLED = "zui_screen_enhance_enabled"
         private const val ACTION_USER_SWITCHED = "android.intent.action.USER_SWITCHED"
 
         private const val USER_ALL = -1

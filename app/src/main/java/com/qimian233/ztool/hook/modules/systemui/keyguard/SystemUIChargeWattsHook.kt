@@ -26,7 +26,7 @@ class SystemUIChargeWattsHook : AppHookModule() {
     private fun hookKeyguardIndicationController(classLoader: ClassLoader) {
         try {
             // Hook computePowerIndication to add the charging wattage display
-            val computeMethod = classLoader.loadClass(TARGET_CLASS)
+            val computeMethod = classLoader.loadClass("com.android.systemui.statusbar.KeyguardIndicationController")
                 .getDeclaredMethod("computePowerIndication")
             hookWithId(computeMethod, "compute") { chain ->
                 try {
@@ -172,7 +172,5 @@ class SystemUIChargeWattsHook : AppHookModule() {
     }
 
     companion object {
-        private const val TARGET_CLASS =
-            "com.android.systemui.statusbar.KeyguardIndicationController"
     }
 }

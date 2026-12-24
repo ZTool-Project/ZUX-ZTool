@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.zuiui
 
+import android.annotation.SuppressLint
 import android.app.Dialog
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -12,6 +13,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * Hooks `android.app.Dialog.show()` and recognises ZUI dialogs by their
  * `zui.app.*` class hierarchy. See `docs/research/zui_dialog_button_style.md`.
  */
+@SuppressLint("PrivateApi")
 class ZuiDialogSkinHook : AppHookModule() {
 
     @Volatile

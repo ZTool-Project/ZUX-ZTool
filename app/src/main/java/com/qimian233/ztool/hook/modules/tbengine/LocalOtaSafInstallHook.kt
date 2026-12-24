@@ -146,7 +146,7 @@ class LocalOtaSafInstallHook : AppHookModule() {
 
     private fun installPipelineObservers(classLoader: ClassLoader) {
         try {
-            val payloadSpecsClass = classLoader.loadClass(PAYLOAD_SPECS_CLASS)
+            val payloadSpecsClass = classLoader.loadClass("com.lenovo.tbengine.abupdate.PayloadSpecs")
             val forNonStreaming = findMethod(payloadSpecsClass, "forNonStreaming", File::class.java)
             hookWithId(forNonStreaming, "tbengine_local_ota_saf_payload_spec") { chain ->
                 if (!isEnabled()) {
@@ -292,7 +292,7 @@ class LocalOtaSafInstallHook : AppHookModule() {
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val wakeLock = powerManager?.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
-            WAKE_LOCK_TAG
+            "ztool:LocalOtaSafStaging"
         )?.apply {
             setReferenceCounted(false)
             acquire(WAKE_LOCK_TIMEOUT_MS)
@@ -377,7 +377,7 @@ class LocalOtaSafInstallHook : AppHookModule() {
             )
         }
 
-        if (uri.authority != EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY) {
+        if (uri.authority != "com.android.externalstorage.documents") {
             logger.warn("Direct storage fallback skipped: unsupported authority=${uri.authority}")
             return null
         }
@@ -520,13 +520,10 @@ class LocalOtaSafInstallHook : AppHookModule() {
 
     companion object {
         private const val SWF_AB_INSTALLING_CLASS = "com.lenovo.tbengine.core.services.SwfABInstalling"
-        private const val PAYLOAD_SPECS_CLASS = "com.lenovo.tbengine.abupdate.PayloadSpecs"
         private const val OTA_PACKAGE_MANAGER_CLASS = "com.lenovo.tbengine.core.otapackage.OtaPackageManager"
         private const val OTA_PACKAGE_INFO_CLASS = "com.lenovo.tbengine.core.otapackage.OtaPackageInfo"
-        private const val EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY = "com.android.externalstorage.documents"
         private const val PREF_SAF_STATE = "ztool_local_ota_saf"
         private const val KEY_PENDING_URI = "pending_uri"
-        private const val WAKE_LOCK_TAG = "ztool:LocalOtaSafStaging"
         private const val WAKE_LOCK_TIMEOUT_MS = 15L * 60L * 1000L
         private const val COPY_BUFFER_BYTES = 256 * 1024
     }

@@ -41,17 +41,9 @@ class AospScrollCaptureHook : AppHookModule() {
 
         private const val LONG_SCREENSHOT_ACTIVITY =
             "com.android.systemui.screenshot.scroll.LongScreenshotActivity"
-        private const val LONG_SCREENSHOT_CLASS =
-            "com.android.systemui.screenshot.scroll.LongScreenshot"
 
-        private const val ID_CAN_LONG_SCREENSHOT = "aosp_scroll_can_long_screenshot"
-        private const val ID_INIT_APPLICATION_THREAD = "aosp_scroll_init_application_thread"
-        private const val ID_CAPTURE_CONTROLLER_CTOR = "aosp_scroll_capture_controller_ctor"
         private const val ID_CAPTURE_CONTROLLER_HANDLE = "aosp_scroll_capture_controller_handle"
-        private const val ID_CHIP_LISTENER = "aosp_scroll_chip_listener"
         private const val ID_ACTIVITY_LIFECYCLE = "aosp_scroll_activity_lifecycle"
-        private const val ID_ACTIVITY_TRANSITION = "aosp_scroll_activity_transition"
-        private const val ID_FATAL_TRACER = "aosp_scroll_fatal_tracer"
 
         private const val RESPONSE_TIMEOUT_MS = 10_000L
         private const val SESSION_START_TIMEOUT_MS = 10_000L
@@ -135,7 +127,7 @@ class AospScrollCaptureHook : AppHookModule() {
         val executorClass = executorField.type
         if (findFieldOrNull(executorClass, "scrollCaptureClient", quiet = true) == null) return false
         if (findFieldOrNull(executorClass, "scrollCaptureController", quiet = true) == null) return false
-        return tryLoadClass(cl, LONG_SCREENSHOT_CLASS) != null
+        return tryLoadClass(cl, "com.android.systemui.screenshot.scroll.LongScreenshot") != null
     }
 
     /**
@@ -225,7 +217,7 @@ class AospScrollCaptureHook : AppHookModule() {
             val activityField = findField(lambdaClass, $$"f$0")
             val topFractionField = findField(lambdaClass, $$"f$1")
             val bottomFractionField = findField(lambdaClass, $$"f$2")
-            hookWithId(runMethod, ID_ACTIVITY_TRANSITION) { chain ->
+            hookWithId(runMethod, "aosp_scroll_activity_transition") { chain ->
                 val self = chain.thisObject ?: return@hookWithId chain.proceed()
                 val classId = classIdField.getInt(self)
                 if (classId == 1) {
@@ -340,7 +332,7 @@ class AospScrollCaptureHook : AppHookModule() {
             val method = handlerClass.declaredMethods
                 .first { it.name == "uncaughtException" && it.parameterCount == 2 }
             method.isAccessible = true
-            hookWithId(method, ID_FATAL_TRACER) { chain ->
+            hookWithId(method, "aosp_scroll_fatal_tracer") { chain ->
                 val throwable = chain.args.getOrNull(1) as? Throwable
                 logE("FATAL uncaught exception in SystemUI process:\n" +
                     Log.getStackTraceString(throwable ?: Throwable("unknown")))
@@ -368,7 +360,7 @@ class AospScrollCaptureHook : AppHookModule() {
             return
         }
         try {
-            hookWithId(method, ID_CAN_LONG_SCREENSHOT) { _ -> true }
+            hookWithId(method, "aosp_scroll_can_long_screenshot") { _ -> true }
             logI("canLongScreenshot short-circuit true installed (params=${method.parameterCount}).")
         } catch (e: Throwable) {
             logE("Failed to hook canLongScreenshot", e)
@@ -387,7 +379,7 @@ class AospScrollCaptureHook : AppHookModule() {
         try {
             val method = findMethod(screenshotViewClass, "initApplicationThread")
             val flagField = findField(screenshotViewClass, "mCanBeLongScreenshotMotoFlag")
-            hookWithId(method, ID_INIT_APPLICATION_THREAD) { chain ->
+            hookWithId(method, "aosp_scroll_init_application_thread") { chain ->
                 chain.proceed()
                 try {
                     flagField.set(chain.thisObject, true)
@@ -415,7 +407,7 @@ class AospScrollCaptureHook : AppHookModule() {
         } else {
             try {
                 ctor.isAccessible = true
-                hookWithId(ctor, ID_CAPTURE_CONTROLLER_CTOR) { chain ->
+                hookWithId(ctor, "aosp_scroll_capture_controller_ctor") { chain ->
                     chain.proceed()
                     activeController.set(WeakReference(chain.thisObject))
                     logI("Captured ${controllerClass.simpleName} via constructor.")
@@ -457,7 +449,7 @@ class AospScrollCaptureHook : AppHookModule() {
         try {
             val method = findMethod(screenshotViewClass, "createScreenshotActionsShadeAnimation")
             val chipField = findField(screenshotViewClass, "mScrollChip")
-            hookWithId(method, ID_CHIP_LISTENER) { chain ->
+            hookWithId(method, "aosp_scroll_chip_listener") { chain ->
                 // Must return the proceeded ValueAnimator: the hooker's return
                 // value replaces the original method result, and the caller
                 // does createScreenshotActionsShadeAnimation().start().

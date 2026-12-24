@@ -219,7 +219,7 @@ class SystemUIBatteryHook : AppHookModule() {
 
     private fun hookSystemUIBattery(classLoader: ClassLoader) {
         try {
-            val viewClass = classLoader.loadClass(BATTERY_METER_VIEW_CLASS)
+            val viewClass = classLoader.loadClass("com.android.systemui.battery.BatteryMeterView")
             val host = resolveHost(viewClass)
 
             val ctor = viewClass.getDeclaredConstructor(
@@ -967,7 +967,6 @@ class SystemUIBatteryHook : AppHookModule() {
 
     companion object {
         private const val PREFS_NAME = "xposed_module_config"
-        private const val BATTERY_METER_VIEW_CLASS = "com.android.systemui.battery.BatteryMeterView"
         private const val KEY_GAME_HELPER_GAME_MODE = "game_helper_game_mode"
         private const val GAME_MODE_INACTIVE = -1
         private const val DEFAULT_PROTECTED_MIN_LEVEL = 40

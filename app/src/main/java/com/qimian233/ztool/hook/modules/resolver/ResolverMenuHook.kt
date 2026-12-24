@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.resolver
 
+import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -23,6 +24,7 @@ import java.util.concurrent.Executors
 
 /** Customizes Open-With, Share, and Direct Share target filtering/ordering in ZuiIntentResolver. */
 @Suppress("DEPRECATION")
+@SuppressLint("PrivateApi")
 class ResolverMenuHook : AppHookModule() {
 
     private val reportExecutor = Executors.newSingleThreadExecutor { runnable ->

@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemframework.misc
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.SystemHookModule
@@ -10,6 +11,7 @@ import kotlin.String
 import kotlin.Throwable
 import kotlin.arrayOf
 
+@SuppressLint("PrivateApi")
 class KeepRotation : SystemHookModule() {
     override fun getModuleName(): String = PreferenceKeys.KEEP_ROTATION.name
 

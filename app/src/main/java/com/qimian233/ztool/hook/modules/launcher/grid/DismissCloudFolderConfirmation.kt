@@ -12,11 +12,10 @@ import java.lang.reflect.Method
 /**
  * Auto-dismisses the cloud folder authorization dialog.
  */
+@SuppressLint("PrivateApi")
 class DismissCloudFolderConfirmation : AppHookModule() {
 
     companion object {
-        private const val TARGET_CLASS = "com.zui.launcher.cloudfolder.CloudUtils"
-        private const val LAUNCHER_CLASS = "com.android.launcher3.Launcher"
 
         // Android 17 renamed the method with a Prc suffix; the unsuffixed name is the pre-17 fallback.
         private val METHOD_NAMES = listOf(
@@ -47,7 +46,7 @@ class DismissCloudFolderConfirmation : AppHookModule() {
 
     private fun resolveDialogMethod(classLoader: ClassLoader): Method? {
         val targetClass = try {
-            classLoader.loadClass(TARGET_CLASS)
+            classLoader.loadClass("com.zui.launcher.cloudfolder.CloudUtils")
         } catch (_: Throwable) {
             return null
         }
@@ -55,7 +54,7 @@ class DismissCloudFolderConfirmation : AppHookModule() {
         try {
             paramCandidates.add(
                 arrayOf(
-                    classLoader.loadClass(LAUNCHER_CLASS),
+                    classLoader.loadClass("com.android.launcher3.Launcher"),
                     Runnable::class.java,
                     Runnable::class.java
                 )

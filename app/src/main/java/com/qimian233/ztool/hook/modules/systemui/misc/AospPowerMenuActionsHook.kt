@@ -12,18 +12,6 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 @SuppressLint("PrivateApi")
 class AospPowerMenuActionsHook : AppHookModule() {
 
-    companion object {
-        private const val GLOBAL_ACTIONS_DIALOG_LITE_CLASS =
-            "com.android.systemui.globalactions.GlobalActionsDialogLite"
-        private const val GLOBAL_ACTIONS_INTERACTOR_CLASS =
-            "com.android.systemui.globalactions.domain.interactor.GlobalActionsInteractor"
-        private const val GLOBAL_ACTIONS_REPO_CLASS =
-            "com.android.systemui.globalactions.data.repository.impl.GlobalActionsRepositoryImpl"
-        private const val GLOBAL_ACTION_TYPE_CLASS =
-            "com.android.systemui.globalactions.shared.model.GlobalActionType"
-        private const val ID_CREATE_ACTION_ITEMS =
-            "aosp_power_menu_actions_create_action_items"
-    }
 
     override fun getModuleName(): String = PreferenceKeys.AOSP_POWER_MENU_COMPLETE_ACTIONS.name
 
@@ -49,10 +37,10 @@ class AospPowerMenuActionsHook : AppHookModule() {
 
         val cl = param.defaultClassLoader
         try {
-            val dialogLiteClass = cl.loadClass(GLOBAL_ACTIONS_DIALOG_LITE_CLASS)
-            val interactorClass = cl.loadClass(GLOBAL_ACTIONS_INTERACTOR_CLASS)
-            val repoClass = cl.loadClass(GLOBAL_ACTIONS_REPO_CLASS)
-            val actionTypeClass = cl.loadClass(GLOBAL_ACTION_TYPE_CLASS)
+            val dialogLiteClass = cl.loadClass("com.android.systemui.globalactions.GlobalActionsDialogLite")
+            val interactorClass = cl.loadClass("com.android.systemui.globalactions.domain.interactor.GlobalActionsInteractor")
+            val repoClass = cl.loadClass("com.android.systemui.globalactions.data.repository.impl.GlobalActionsRepositoryImpl")
+            val actionTypeClass = cl.loadClass("com.android.systemui.globalactions.shared.model.GlobalActionType")
 
             val createActionItemsMethod = findMethod(dialogLiteClass, "createActionItems")
             val interactorField = findField(dialogLiteClass, "mInteractor")
@@ -64,7 +52,7 @@ class AospPowerMenuActionsHook : AppHookModule() {
             val hasTelephonyField =
                 runCatching { findField(dialogLiteClass, "mHasTelephonyCalling") }.getOrNull()
 
-            hookWithId(createActionItemsMethod, ID_CREATE_ACTION_ITEMS) { chain ->
+            hookWithId(createActionItemsMethod, "aosp_power_menu_actions_create_action_items") { chain ->
                 if (!isEnabled()) {
                     return@hookWithId chain.proceed()
                 }

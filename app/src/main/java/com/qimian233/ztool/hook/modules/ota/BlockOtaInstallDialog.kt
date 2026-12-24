@@ -1,23 +1,17 @@
 package com.qimian233.ztool.hook.modules.ota
 
+import android.annotation.SuppressLint
 import android.app.Dialog
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 /**
- * Block the NightConfrimDialog that appears after dismissing the OTA install
- * warning dialog, preventing night auto-installation from being silently enabled.
- *
- * The OTA dialog chain:
- * 1. InstallConfirmDialog — positive = reboot (preserved), negative = shows NightConfrimDialog
- * 2. NightConfrimDialog  — positive = enables night auto-install (silent reboot later),
- *                          negative = dismiss + finish
- *
- * By hooking NightConfrimDialog.show() to immediately dismiss, we prevent the
- * night auto-installation from being set up while still allowing intentional reboots
- * through the InstallConfirmDialog positive button.
+ * Dismisses `NightConfrimDialog` immediately to prevent silent night OTA auto-installation.
+ * Intentional reboots via `InstallConfirmDialog` remain unaffected.
  */
+// See docs/research/zui_ota_and_policy_hooks.md
+@SuppressLint("PrivateApi")
 class BlockOtaInstallDialog : AppHookModule() {
 
     override fun getModuleName(): String = "block_ota_install_dialog"

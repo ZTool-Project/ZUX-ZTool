@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.resolver
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.BroadcastOptions
 import android.content.ComponentName
@@ -39,6 +40,7 @@ import java.util.concurrent.Executors
  * and notifies system_server to perform deletion once the share target exits.
  */
 @Suppress("DEPRECATION")
+@SuppressLint("PrivateApi")
 class ShareDeleteScreenshotResolverHook : AppHookModule() {
 
     private class SessionState(

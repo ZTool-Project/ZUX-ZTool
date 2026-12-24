@@ -19,6 +19,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * (FileUnion): enables directly from the QS tile without collapsing Quick
  * Settings, and auto-confirms in-app warning dialogs.
  */
+@SuppressLint("PrivateApi")
 class BypassShareWarningHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.BYPASS_SHARE_WARNING.name

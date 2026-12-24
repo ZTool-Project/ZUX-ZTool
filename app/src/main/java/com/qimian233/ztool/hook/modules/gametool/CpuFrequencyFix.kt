@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.gametool
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
@@ -10,6 +11,7 @@ import java.io.File
  * Hooks HWDataInterface CPU frequency getters to read user-selected sysfs nodes.
  * See docs/research/gametool_hardware_telemetry.md
  */
+@SuppressLint("PrivateApi")
 class CpuFrequencyFix : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.FIX_CPU_CLOCK.name

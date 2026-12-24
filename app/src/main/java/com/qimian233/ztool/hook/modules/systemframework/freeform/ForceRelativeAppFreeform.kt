@@ -26,7 +26,6 @@ class ForceRelativeAppFreeform: SystemHookModule() {
 
     companion object {
         private const val WINDOWING_MODE_FREEFORM = 5
-        private const val KEY_LAUNCH_WINDOWING_MODE = "android.activity.windowingMode"
 
         // Default launcher package name cache
         @Volatile private var launcherPkgs: Set<String>? = null
@@ -147,7 +146,7 @@ class ForceRelativeAppFreeform: SystemHookModule() {
 
             if (isRelativeLaunch) {
                 val bundle = chain.getArg(10) as Bundle?
-                bundle?.putInt(KEY_LAUNCH_WINDOWING_MODE, WINDOWING_MODE_FREEFORM)
+                bundle?.putInt("android.activity.windowingMode", WINDOWING_MODE_FREEFORM)
 
                 val safeOpts = chain.getArg(13)
                 if (safeOpts != null) {

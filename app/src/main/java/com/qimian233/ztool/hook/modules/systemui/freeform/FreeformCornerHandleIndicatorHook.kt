@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.freeform
 
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.os.Build
 import android.os.Handler
@@ -18,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Shows the bottom-corner handles after creation or a corner resize, then hides them after 5 s.
  */
 @Suppress("PrivateApi")
+@SuppressLint("PrivateApi")
 class FreeformCornerHandleIndicatorHook : AppHookModule() {
     private val layouts = ConcurrentHashMap<Int, View>()
     private val hideTokens = ConcurrentHashMap<Int, Long>()

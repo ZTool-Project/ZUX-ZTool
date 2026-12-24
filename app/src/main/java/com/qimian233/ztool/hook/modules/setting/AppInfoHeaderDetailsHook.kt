@@ -49,7 +49,7 @@ class AppInfoHeaderDetailsHook : AppHookModule() {
         }
 
         val m: Method = classLoader
-            .loadClass(CONTROLLER_CLASS)
+            .loadClass("com.android.settings.applications.appinfo.AppHeaderViewPreferenceController")
             .getDeclaredMethod("setAppLabelAndIcon", PackageInfo::class.java, appEntryClass)
         hookWithId(m, "hook_76") { chain ->
             val result = chain.proceed()
@@ -122,10 +122,10 @@ class AppInfoHeaderDetailsHook : AppHookModule() {
     private fun buildAppInfo(context: Context, pkgInfo: PackageInfo): String {
         val moduleResources = ModuleResources.load(context, xposed, logger)
         val unknownLabel = ModuleResources.getString(
-            moduleResources, STRING_UNKNOWN_LABEL, FALLBACK_UNKNOWN_LABEL, logger
+            moduleResources, "ztool_app_info_header_unknown_label", "Unknown", logger
         )
         val summaryTemplate = ModuleResources.getString(
-            moduleResources, STRING_SUMMARY, FALLBACK_SUMMARY, logger
+            moduleResources, "ztool_app_info_header_summary", FALLBACK_SUMMARY, logger
         )
         val isFallback = moduleResources == null || summaryTemplate == FALLBACK_SUMMARY
         val appInfo: ApplicationInfo = pkgInfo.applicationInfo!!
@@ -224,8 +224,8 @@ class AppInfoHeaderDetailsHook : AppHookModule() {
             clipboard.setPrimaryClip(ClipData.newPlainText("app_info", text))
             val message = ModuleResources.getString(
                 context,
-                STRING_COPIED_MESSAGE,
-                FALLBACK_COPIED_MESSAGE,
+                "ztool_app_info_header_copied_message",
+                "Copied to clipboard $FALLBACK_MARKER",
                 xposed,
                 logger
             )
@@ -235,19 +235,12 @@ class AppInfoHeaderDetailsHook : AppHookModule() {
 
     companion object {
         private val TARGET_PACKAGE = ScopeKeys.SETTINGS.packageName
-        private const val CONTROLLER_CLASS =
-            "com.android.settings.applications.appinfo.AppHeaderViewPreferenceController"
         private const val APP_ENTRY_CLASS =
             $$"com.android.settingslib.applications.ApplicationsState$AppEntry"
 
-        private const val STRING_SUMMARY = "ztool_app_info_header_summary"
-        private const val STRING_UNKNOWN_LABEL = "ztool_app_info_header_unknown_label"
-        private const val STRING_COPIED_MESSAGE = "ztool_app_info_header_copied_message"
 
         private const val FALLBACK_MARKER = "[Fallback]"
         private const val FALLBACK_SUMMARY =
             "min %2\$d, target %3\$d, first installed %4\$s, last updated %5\$s, installed from: %6\$s. $FALLBACK_MARKER"
-        private const val FALLBACK_UNKNOWN_LABEL = "Unknown"
-        private const val FALLBACK_COPIED_MESSAGE = "Copied to clipboard $FALLBACK_MARKER"
     }
 }

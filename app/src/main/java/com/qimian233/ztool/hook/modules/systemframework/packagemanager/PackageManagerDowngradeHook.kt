@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemframework.packagemanager
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.SystemHookModule
@@ -12,6 +13,7 @@ import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
  * intercepting all of them stops versionCode comparisons from throwing
  * INSTALL_FAILED_VERSION_DOWNGRADE.
  */
+@SuppressLint("PrivateApi")
 class PackageManagerDowngradeHook : SystemHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.PKG_MGR_ALLOW_DOWNGRADE.name

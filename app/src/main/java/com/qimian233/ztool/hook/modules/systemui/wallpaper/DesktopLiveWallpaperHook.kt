@@ -15,27 +15,10 @@ import io.github.libxposed.api.XposedModuleInterface
 import java.io.File
 
 /**
- * Desktop live wallpaper - technical validation hook (MediaCodec direct Surface render).
- *
- * Hijacks ImageWallpaper.CanvasEngine:
- * - Hook onSurfaceCreated -> get the Engine's own Surface
- * - Hook drawFrameOnCanvas -> prevent static bitmap rendering
- * - Decode video directly into the Engine's Surface with MediaCodec (zero-copy)
- * - Loop the video automatically when playback finishes
- * - Orientation changes go through CanvasEngine's DisplayListener.onDisplayChanged
- *   callback (SystemUI wallpaper's own notification mechanism); additionally hooks
- *   onConfigurationChanged / onSurfaceChanged as fallback: reselect the video by the
- *   new orientation; if no video exists for that orientation, stop playback and
- *   actively trigger a SystemUI redraw to show the static wallpaper again
- *   (strict matching, no cross-orientation fallback)
- *
- * Video file paths:
- *   /sdcard/Download/ZTool/wallpaper_portrait.mp4  (portrait)
- *   /sdcard/Download/ZTool/wallpaper_land.mp4      (landscape)
- *
- * getModuleName() returns PreferenceKeys.DESKTOP_LIVE_WALLPAPER.name,
- * enabled via the frontend switch.
+ * Renders looping orientation-matched video onto `ImageWallpaper.CanvasEngine` via `MediaCodec`.
+ * Falls back to the static wallpaper when no matching video exists.
  */
+// See docs/research/systemui_hook_internals.md
 @SuppressLint("PrivateApi")
 class DesktopLiveWallpaperHook : AppHookModule() {
 
@@ -43,13 +26,8 @@ class DesktopLiveWallpaperHook : AppHookModule() {
         private val SYSTEMUI_PKG = ScopeKeys.SYSTEM_UI.packageName
         private const val ENGINE_CLASS =
             $$"com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine"
-        private const val CUSTOM_VIDEO_DIR = "/Download/ZTool"
-        private const val VIDEO_PORTRAIT = "wallpaper_portrait.mp4"
-        private const val VIDEO_LAND = "wallpaper_land.mp4"
         private const val DECODE_TIMEOUT_US = 10_000L
         // Video display mode preference values (one-to-one with frontend dropdown options)
-        private const val SCALE_MODE_FIT = "fit"
-        private const val SCALE_MODE_COVER = "cover"
     }
 
     // Playback state, one per Engine instance
@@ -212,10 +190,10 @@ class DesktopLiveWallpaperHook : AppHookModule() {
      * fallback); the caller should keep the static wallpaper.
      */
     private fun videoPathFor(orientation: Int): String? {
-        val baseDir = Environment.getExternalStorageDirectory().path + CUSTOM_VIDEO_DIR
+        val baseDir = Environment.getExternalStorageDirectory().path + "/Download/ZTool"
         val fileName = when (orientation) {
-            Configuration.ORIENTATION_LANDSCAPE -> VIDEO_LAND
-            else -> VIDEO_PORTRAIT // undefined/unknown orientations treated as portrait
+            Configuration.ORIENTATION_LANDSCAPE -> "wallpaper_land.mp4"
+            else -> "wallpaper_portrait.mp4" // undefined/unknown orientations treated as portrait
         }
         val path = "$baseDir/$fileName"
         return if (File(path).exists()) path else null
@@ -269,14 +247,8 @@ class DesktopLiveWallpaperHook : AppHookModule() {
     }
 
     /**
-     * Set the video display mode on the Surface according to user preference
-     * (official MediaCodec surface output scaling modes):
-     * - fit   -> VIDEO_SCALING_MODE_SCALE_TO_FIT (preserve aspect ratio, fully shown, may have black bars)
-     * - cover -> VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING (proportional crop filling the screen, no black bars, no distortion)
-     *
-     * The preference value is written to xposed_module_config by the frontend dropdown.
-     * Unknown values are not applied (keep system default behavior); failures are only
-     * logged and do not affect playback.
+     * Applies the configured `MediaCodec` video scaling mode (`fit` or `cover`) to the surface.
+     * Unknown values keep the system default; errors are logged without stopping playback.
      */
     private fun applyVideoScalingMode(codec: MediaCodec) {
         try {
@@ -286,8 +258,8 @@ class DesktopLiveWallpaperHook : AppHookModule() {
                     PreferenceKeys.DESKTOP_LIVE_WALLPAPER_SCALE_MODE.default
                 )
             val scalingMode = when (mode) {
-                SCALE_MODE_COVER -> MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
-                SCALE_MODE_FIT -> MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT
+                "cover" -> MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
+                "fit" -> MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT
                 else -> {
                     logger.warn("DesktopLiveWallpaper: unknown scale mode '$mode', keep default")
                     return
@@ -452,15 +424,10 @@ class DesktopLiveWallpaperHook : AppHookModule() {
     }
 
     /**
-     * When falling back to the static wallpaper, actively trigger a SystemUI redraw
-     * to clear the residual last video frame on the Surface.
-     *
-     * CanvasEngine's redraw entry (onSurfaceRedrawNeeded -> mLongExecutor) has an
-     * `if (!mDrawn)` check; once the static wallpaper has been drawn, mDrawn=true and
-     * it is skipped. Therefore reset mDrawn=false first, then call drawFrameInternal()
-     * directly under mLock synchronization (it draws the static bitmap via
-     * drawFrameOnCanvas internally).
+     * Resets `mDrawn = false` and invokes `drawFrameInternal()` under `mLock` to clear
+     * the last video frame when falling back to the static wallpaper.
      */
+    // See docs/research/systemui_hook_internals.md
     private fun redrawStaticWallpaper(engine: Any) {
         try {
             val engineClass = engine.javaClass

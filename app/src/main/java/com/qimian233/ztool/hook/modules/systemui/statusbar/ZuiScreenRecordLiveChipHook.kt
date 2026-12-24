@@ -61,12 +61,12 @@ class ZuiScreenRecordLiveChipHook : AppHookModule() {
 
     private fun hookOngoingChipsViewModelInit(cl: ClassLoader) {
         try {
-            val ctor = cl.loadClass(ONGOING_CHIPS_VM_CLASS).declaredConstructors.firstOrNull()
+            val ctor = cl.loadClass("com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel").declaredConstructors.firstOrNull()
             if (ctor == null) {
                 logger.error("OngoingActivityChipsViewModel constructor not found")
                 return
             }
-            hookWithId(ctor, ID_CHIPS_VM_CTOR) { chain ->
+            hookWithId(ctor, "zui_sr_chip_vm_ctor") { chain ->
                 val prev = inChipsViewModelInit.get() ?: 0
                 inChipsViewModelInit.set(prev + 1)
                 try {
@@ -87,7 +87,7 @@ class ZuiScreenRecordLiveChipHook : AppHookModule() {
 
     private fun hookFeaturesInteractor(cl: ClassLoader) {
         val featuresClass = try {
-            cl.loadClass(FEATURES_INTERACTOR_CLASS)
+            cl.loadClass("com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor")
         } catch (t: Throwable) {
             logger.error("Failed to load ScreenCaptureRecordFeaturesInteractor", t)
             return
@@ -95,7 +95,7 @@ class ZuiScreenRecordLiveChipHook : AppHookModule() {
 
         try {
             val isLargeScreenMethod = findMethod(featuresClass, "isLargeScreenScreencaptureEnabled")
-            hookWithId(isLargeScreenMethod, ID_LARGE_SCREEN_BYPASS) { chain ->
+            hookWithId(isLargeScreenMethod, "zui_sr_chip_large_screen_bypass") { chain ->
                 if (isEnabled() && (inChipsViewModelInit.get() ?: 0) > 0) {
                     logger.debug("Bypassing isLargeScreenScreencaptureEnabled during OngoingActivityChipsViewModel init")
                     false
@@ -110,7 +110,7 @@ class ZuiScreenRecordLiveChipHook : AppHookModule() {
 
         try {
             val showToolbarMethod = findMethod(featuresClass, "getShouldShowNewRecordingToolbar")
-            hookWithId(showToolbarMethod, ID_TOOLBAR_BYPASS) { chain ->
+            hookWithId(showToolbarMethod, "zui_sr_chip_toolbar_bypass") { chain ->
                 if (isEnabled() && isZuiRecording.get() && isCalledFromScreenRecordChipViewModel()) {
                     logger.debug("Routing ScreenRecordChipViewModel click to EndScreenRecordingDialogDelegate")
                     false
@@ -126,8 +126,8 @@ class ZuiScreenRecordLiveChipHook : AppHookModule() {
 
     private fun hookScreenRecordChipInteractorInit(cl: ClassLoader) {
         try {
-            val interactorClass = cl.loadClass(CHIP_INTERACTOR_CLASS)
-            val repoInterface = cl.loadClass(SCREEN_RECORD_REPO_CLASS)
+            val interactorClass = cl.loadClass("com.android.systemui.statusbar.chips.screenrecord.domain.interactor.ScreenRecordChipInteractor")
+            val repoInterface = cl.loadClass("com.android.systemui.screenrecord.data.repository.ScreenRecordRepository")
             val ctor = interactorClass.declaredConstructors.firstOrNull { c ->
                 c.parameterTypes.any { it == repoInterface }
             }
@@ -140,21 +140,21 @@ class ZuiScreenRecordLiveChipHook : AppHookModule() {
             val getScreenRecordStateMethod = repoInterface.getMethod("getScreenRecordState")
             val doingNothing = cl.loadClass(MODEL_DOING_NOTHING_CLASS).getField("INSTANCE").get(null)
             val recording = cl.loadClass(MODEL_RECORDING_CLASS).getField("INSTANCE").get(null)
-            val mutableStateFlowMethod = cl.loadClass(STATE_FLOW_KT_CLASS)
+            val mutableStateFlowMethod = cl.loadClass("kotlinx.coroutines.flow.StateFlowKt")
                 .getDeclaredMethod("MutableStateFlow", Any::class.java)
                 .apply { isAccessible = true }
-            val setValueMethod = cl.loadClass(STATE_FLOW_IMPL_CLASS)
+            val setValueMethod = cl.loadClass("kotlinx.coroutines.flow.StateFlowImpl")
                 .getMethod("setValue", Any::class.java)
-            val flowClass = cl.loadClass(FLOW_CLASS)
-            val function3Class = cl.loadClass(FUNCTION3_CLASS)
-            val flowKtClass = cl.loadClass(FLOW_KT_CLASS)
+            val flowClass = cl.loadClass("kotlinx.coroutines.flow.Flow")
+            val function3Class = cl.loadClass("kotlin.jvm.functions.Function3")
+            val flowKtClass = cl.loadClass("kotlinx.coroutines.flow.FlowKt")
             val flowCombineMethod = resolveFlowCombineMethod(flowKtClass, flowClass, function3Class)
             if (flowCombineMethod == null) {
                 logger.error("FlowKt.flowCombine(Flow, Flow, Function3) not found")
                 return
             }
 
-            hookWithId(ctor, ID_INTERACTOR_CTOR) { chain ->
+            hookWithId(ctor, "zui_sr_chip_interactor_ctor") { chain ->
                 if (!isEnabled()) return@hookWithId chain.proceed()
                 val args = chain.args.toMutableList()
                 val origRepo = args.getOrNull(repoArgIndex) ?: return@hookWithId chain.proceed()
@@ -251,7 +251,7 @@ class ZuiScreenRecordLiveChipHook : AppHookModule() {
             val limit = minOf(stack.size, MAX_CALLER_SCAN_DEPTH)
             for (i in 0 until limit) {
                 val className = stack[i].className
-                if (className == CHIP_VM_CLASS || className.startsWith(CHIP_VM_INNER_PREFIX)) {
+                if (className == "com.android.systemui.statusbar.chips.screenrecord.ui.viewmodel.ScreenRecordChipViewModel" || className.startsWith(CHIP_VM_INNER_PREFIX)) {
                     return true
                 }
             }
@@ -375,9 +375,9 @@ class ZuiScreenRecordLiveChipHook : AppHookModule() {
             logger.error("Cannot send stopVideoCapture broadcast: context is null")
             return
         }
-        val intent = Intent(ACTION_STOP_VIDEO_CAPTURE)
+        val intent = Intent("control_center_stopVideoCapture")
             .setPackage(ScopeKeys.SYSTEM_UI.packageName)
-            .putExtra(EXTRA_TOAST_MESSAGE, "")
+            .putExtra("toastMessage", "")
         val sentAsUser = runCatching {
             val userHandle = UserHandle::class.java
                 .getMethod("of", Int::class.javaPrimitiveType)
@@ -396,40 +396,19 @@ class ZuiScreenRecordLiveChipHook : AppHookModule() {
     }
 
     companion object {
-        private const val ONGOING_CHIPS_VM_CLASS =
-            "com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel"
-        private const val FEATURES_INTERACTOR_CLASS =
-            "com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor"
-        private const val CHIP_INTERACTOR_CLASS =
-            "com.android.systemui.statusbar.chips.screenrecord.domain.interactor.ScreenRecordChipInteractor"
-        private const val CHIP_VM_CLASS =
-            "com.android.systemui.statusbar.chips.screenrecord.ui.viewmodel.ScreenRecordChipViewModel"
         private const val CHIP_VM_INNER_PREFIX =
             $$"com.android.systemui.statusbar.chips.screenrecord.ui.viewmodel.ScreenRecordChipViewModel$"
-        private const val SCREEN_RECORD_REPO_CLASS =
-            "com.android.systemui.screenrecord.data.repository.ScreenRecordRepository"
         private const val MODEL_DOING_NOTHING_CLASS =
             $$"com.android.systemui.screenrecord.data.model.ScreenRecordModel$DoingNothing"
         private const val MODEL_RECORDING_CLASS =
             $$"com.android.systemui.screenrecord.data.model.ScreenRecordModel$Recording"
-        private const val STATE_FLOW_KT_CLASS = "kotlinx.coroutines.flow.StateFlowKt"
-        private const val STATE_FLOW_IMPL_CLASS = "kotlinx.coroutines.flow.StateFlowImpl"
-        private const val FLOW_KT_CLASS = "kotlinx.coroutines.flow.FlowKt"
-        private const val FLOW_CLASS = "kotlinx.coroutines.flow.Flow"
-        private const val FUNCTION3_CLASS = "kotlin.jvm.functions.Function3"
 
         private const val SETTINGS_KEY_SCREENRECORD_STATE = "screenrecordstate"
-        private const val ACTION_STOP_VIDEO_CAPTURE = "control_center_stopVideoCapture"
-        private const val EXTRA_TOAST_MESSAGE = "toastMessage"
         private const val STATE_RECORDING = 1
         private const val USER_ALL = -1
         private const val MAX_CALLER_SCAN_DEPTH = 16
         private const val MAX_OBSERVER_RETRY = 10
         private const val OBSERVER_RETRY_DELAY_MS = 500L
 
-        private const val ID_CHIPS_VM_CTOR = "zui_sr_chip_vm_ctor"
-        private const val ID_LARGE_SCREEN_BYPASS = "zui_sr_chip_large_screen_bypass"
-        private const val ID_TOOLBAR_BYPASS = "zui_sr_chip_toolbar_bypass"
-        private const val ID_INTERACTOR_CTOR = "zui_sr_chip_interactor_ctor"
     }
 }

@@ -24,7 +24,7 @@ class ZToolSettingsEntryHook : AppHookModule() {
         val classLoader = param.defaultClassLoader
         try {
             logger.info("Installing hook.")
-            val topLevelSettingsClass = classLoader.loadClass(TARGET_CLASS)
+            val topLevelSettingsClass = classLoader.loadClass("com.android.settings.homepage.TopLevelSettings")
             val (targetMethod, hookId) = resolveHookTarget(topLevelSettingsClass)
             hookWithId(targetMethod, hookId) { chain ->
                 val target = chain.thisObject
@@ -56,7 +56,7 @@ class ZToolSettingsEntryHook : AppHookModule() {
                         .getDeclaredConstructor(Context::class.java)
                     val category: Any = categoryCtor.newInstance(context)
                     val setKey = findMethod(preferenceCategoryClass, "setKey", String::class.java)
-                    setKey.invoke(category, CATEGORY_KEY)
+                    setKey.invoke(category, "ztool_settings_category")
                     val setOrder = findMethod(
                         preferenceCategoryClass,
                         "setOrder",
@@ -69,7 +69,7 @@ class ZToolSettingsEntryHook : AppHookModule() {
                     val entry: Any = prefCtor.newInstance(context)
                     setKey.invoke(entry, ENTRY_KEY)
                     val setTitle = findMethod(preferenceClass, "setTitle", CharSequence::class.java)
-                    setTitle.invoke(entry, ENTRY_TITLE)
+                    setTitle.invoke(entry, "ZTool")
                     setOrder.invoke(entry, Int.MIN_VALUE + 1)
 
                     val intent = Intent()
@@ -115,14 +115,14 @@ class ZToolSettingsEntryHook : AppHookModule() {
                 "onCreatePreferences",
                 Bundle::class.java,
                 String::class.java
-            ) to HOOK_ID_ON_CREATE_PREFERENCES
+            ) to "ztool_settings_entry_on_create_preferences"
         } catch (_: NoSuchMethodException) {
         }
         try {
             return topLevelSettingsClass.getDeclaredMethod(
                 "onCreate",
                 Bundle::class.java
-            ) to HOOK_ID_ON_CREATE
+            ) to "ztool_settings_entry_on_create"
         } catch (_: NoSuchMethodException) {
         }
         logger.warn("TopLevelSettings declares neither onCreatePreferences nor onCreate; falling back to superclass onCreatePreferences.")
@@ -131,18 +131,11 @@ class ZToolSettingsEntryHook : AppHookModule() {
             "onCreatePreferences",
             Bundle::class.java,
             String::class.java
-        ) to HOOK_ID_ON_CREATE_PREFERENCES_FALLBACK
+        ) to "ztool_settings_entry_on_create_preferences_fallback"
     }
 
     companion object {
-        private const val TARGET_CLASS = "com.android.settings.homepage.TopLevelSettings"
-        private const val HOOK_ID_ON_CREATE_PREFERENCES = "ztool_settings_entry_on_create_preferences"
-        private const val HOOK_ID_ON_CREATE = "ztool_settings_entry_on_create"
-        private const val HOOK_ID_ON_CREATE_PREFERENCES_FALLBACK =
-            "ztool_settings_entry_on_create_preferences_fallback"
         private const val ENTRY_KEY = "ztool_settings_entry"
-        private const val CATEGORY_KEY = "ztool_settings_category"
         private const val APP_PACKAGE = "com.qimian233.ztool"
-        private const val ENTRY_TITLE = "ZTool"
     }
 }

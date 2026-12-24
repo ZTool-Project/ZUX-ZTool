@@ -74,7 +74,7 @@ class SystemUIClockHook : AppHookModule() {
     }
 
     private fun resolveHost(classLoader: ClassLoader): Host {
-        val clockClass = classLoader.loadClass(CLOCK_CLASS)
+        val clockClass = classLoader.loadClass("com.android.systemui.statusbar.policy.Clock")
         return Host(
             clockClass = clockClass,
             showSecondsField = findField(clockClass, "mShowSeconds"),
@@ -552,7 +552,6 @@ class SystemUIClockHook : AppHookModule() {
     }
 
     companion object {
-        private const val CLOCK_CLASS = "com.android.systemui.statusbar.policy.Clock"
         private const val TOUCH_BOUNDS_MARGIN_DP = 16f
     }
 }

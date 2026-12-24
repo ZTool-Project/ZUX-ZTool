@@ -12,7 +12,7 @@ import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
  * allowing installation and loading of APKs with targetSdk R+ whose resources.arsc
  * is not packaged with the required uncompressed alignment.
  */
-@SuppressLint("BlockedPrivateApi")
+@SuppressLint("PrivateApi", "BlockedPrivateApi")
 class PackageManagerArscBypassHook : SystemHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.PKG_MGR_BYPASS_ARSC_RESTRICTION.name

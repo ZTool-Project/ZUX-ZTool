@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.setting
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.graphics.drawable.Drawable
@@ -14,6 +15,7 @@ import java.lang.reflect.Method
  * `FastBitmapDrawable` results with raw package resource icons.
  */
 // See docs/research/settings_app_icon_unmask.md.
+@SuppressLint("PrivateApi")
 class SettingsAppIconUnmaskHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.SETTINGS_APP_ICON_UNMASK.name
@@ -29,9 +31,9 @@ class SettingsAppIconUnmaskHook : AppHookModule() {
         }
         val cl = param.defaultClassLoader
         try {
-            val utilsClass = cl.loadClass(CLASS_SETTINGSLIB_UTILS)
+            val utilsClass = cl.loadClass("com.android.settingslib.Utils")
             val fastBitmapDrawableClass = try {
-                cl.loadClass(CLASS_FAST_BITMAP_DRAWABLE)
+                cl.loadClass("com.android.launcher3.icons.FastBitmapDrawable")
             } catch (e: ClassNotFoundException) {
                 logger.error("FastBitmapDrawable not found in settings package, hook disabled.", e)
                 return
@@ -89,8 +91,5 @@ class SettingsAppIconUnmaskHook : AppHookModule() {
 
     companion object {
         private val TARGET_PACKAGE = ScopeKeys.SETTINGS.packageName
-        private const val CLASS_SETTINGSLIB_UTILS = "com.android.settingslib.Utils"
-        private const val CLASS_FAST_BITMAP_DRAWABLE =
-            "com.android.launcher3.icons.FastBitmapDrawable"
     }
 }

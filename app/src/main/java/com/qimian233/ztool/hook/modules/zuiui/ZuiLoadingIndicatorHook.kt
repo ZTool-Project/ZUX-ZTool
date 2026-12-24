@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.zuiui
 
+import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.Context
 import android.util.TypedValue
@@ -23,6 +24,7 @@ import java.lang.reflect.Method
  * layout `ResetAppsHelper` swaps in after `show()`; the dialog class is matched by
  * name, the view by type. See docs/research/zui_progress_dialog_x_indicator.md §3.
  */
+@SuppressLint("PrivateApi")
 class ZuiLoadingIndicatorHook : AppHookModule() {
 
     @Volatile

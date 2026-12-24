@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.ota
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Bundle
 import android.util.TypedValue
@@ -15,6 +16,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 /**
  * Adjusts changelog TextView line spacing in Lenovo OTA's new-version and update-log screens.
  */
+@SuppressLint("PrivateApi")
 class OtaChangelogLineSpacingHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.OTA_CHANGELOG_LINE_SPACING.name
@@ -30,7 +32,7 @@ class OtaChangelogLineSpacingHook : AppHookModule() {
 
     private fun hookLogActivity(classLoader: ClassLoader) {
         try {
-            val activityClass = classLoader.loadClass(LOG_ACTIVITY_CLASS)
+            val activityClass = classLoader.loadClass("com.lenovo.row.ota.core.d.ui.LogActivity")
             val onCreate = findMethod(activityClass, "onCreate", Bundle::class.java)
             hookWithId(onCreate, "ota_log_activity_line_spacing") { chain ->
                 val result = chain.proceed()
@@ -64,7 +66,7 @@ class OtaChangelogLineSpacingHook : AppHookModule() {
 
     private fun hookNewVersionFragment(classLoader: ClassLoader) {
         try {
-            val fragmentClass = classLoader.loadClass(NEW_VERSION_FRAG_CLASS)
+            val fragmentClass = classLoader.loadClass("com.lenovo.row.ota.core.d.ui.FragNewVersionFound")
             val onCreateView = findMethod(
                 fragmentClass,
                 "onCreateView",
@@ -133,8 +135,6 @@ class OtaChangelogLineSpacingHook : AppHookModule() {
     }
 
     companion object {
-        private const val LOG_ACTIVITY_CLASS = "com.lenovo.row.ota.core.d.ui.LogActivity"
-        private const val NEW_VERSION_FRAG_CLASS = "com.lenovo.row.ota.core.d.ui.FragNewVersionFound"
         private const val MIN_DP = -4
         private const val MAX_DP = 16
     }

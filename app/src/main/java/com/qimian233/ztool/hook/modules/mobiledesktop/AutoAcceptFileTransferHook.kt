@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.mobiledesktop
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -10,6 +11,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * Auto-accepts the PC→phone file transfer confirmation dialog of Super
  * Interconnect (FileUnion).
  */
+@SuppressLint("PrivateApi")
 class AutoAcceptFileTransferHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.AUTO_ACCEPT_FILE_TRANSFER.name

@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.misc
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
@@ -7,16 +8,11 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Shrinks the PC taskbar's right-hand control cluster in SystemUI.
- *
- * The PC navigation bar is inflated from the `config_navBarLayout_work2` string, whose second group
- * assigns fixed dp widths to the search / wifi+volume / notification / battery / clock buttons. On
- * a 2000 px bar that group takes ~1300 px and leaves `tasks[F]` (the running-app icons) ~130 px.
- * This module rewrites those widths in the inflater string, per button name, so every sw bucket
- * keeps its own layout and only the values shrink.
- *
- * Gated by [PreferenceKeys.WORK_MODE_PORTRAIT]; see docs/research/zui_work_mode_desktop_hook_survey.md
+ * Shrinks the PC taskbar right-hand control cluster widths in `config_navBarLayout_work2`.
+ * Gated by [PreferenceKeys.WORK_MODE_PORTRAIT].
  */
+// See docs/research/zui_work_mode_desktop_hook_survey.md
+@SuppressLint("PrivateApi")
 class PcTaskbarCompactControls : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.WORK_MODE_PORTRAIT.name

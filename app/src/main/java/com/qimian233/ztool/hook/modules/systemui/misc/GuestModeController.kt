@@ -13,6 +13,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * Fixes the auto guest user creation logic in SystemUI.
  * Prevents automatically adding a guest user when the user switcher is disabled.
  */
+@SuppressLint("PrivateApi")
 class GuestModeController : AppHookModule() {
     override fun getModuleName(): String = PreferenceKeys.GUEST_MODE_CONTROLLER.name
 

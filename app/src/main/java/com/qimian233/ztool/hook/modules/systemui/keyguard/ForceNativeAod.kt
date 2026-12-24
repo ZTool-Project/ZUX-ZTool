@@ -25,7 +25,7 @@ class ForceNativeAod : ForcedAodHookModule() {
 
     private fun hookGetAlwaysOn(classLoader: ClassLoader) {
         try {
-            val dozeParamsClass = classLoader.loadClass(DOZE_PARAMETERS_CLASS)
+            val dozeParamsClass = classLoader.loadClass("com.android.systemui.statusbar.phone.DozeParameters")
             val getAlwaysOnMethod = dozeParamsClass.getDeclaredMethod("getAlwaysOn")
             hookWithId(getAlwaysOnMethod, "get_always_on") {
                 logger.debug("ForceNativeAOD: getAlwaysOn() -> true")
@@ -40,7 +40,7 @@ class ForceNativeAod : ForcedAodHookModule() {
     @SuppressLint("BlockedPrivateApi")
     private fun hookAlwaysOnEnabled() {
         try {
-            val configClass = Class.forName(AMBIENT_DISPLAY_CONFIG_CLASS)
+            val configClass = Class.forName("android.hardware.display.AmbientDisplayConfiguration")
             val alwaysOnEnabledMethod = configClass.getDeclaredMethod(
                 "alwaysOnEnabled", Int::class.javaPrimitiveType
             )
@@ -55,9 +55,5 @@ class ForceNativeAod : ForcedAodHookModule() {
     }
 
     companion object {
-        private const val DOZE_PARAMETERS_CLASS =
-            "com.android.systemui.statusbar.phone.DozeParameters"
-        private const val AMBIENT_DISPLAY_CONFIG_CLASS =
-            "android.hardware.display.AmbientDisplayConfiguration"
     }
 }

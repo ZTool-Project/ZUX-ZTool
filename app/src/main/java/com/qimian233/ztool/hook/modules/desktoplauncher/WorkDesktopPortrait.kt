@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.desktoplauncher
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
@@ -19,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * Gated by [PreferenceKeys.WORK_MODE_PORTRAIT].
  */
 // See docs/research/zui_work_mode_desktop_hook_survey.md
+@SuppressLint("PrivateApi")
 class WorkDesktopPortrait : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.WORK_MODE_PORTRAIT.name

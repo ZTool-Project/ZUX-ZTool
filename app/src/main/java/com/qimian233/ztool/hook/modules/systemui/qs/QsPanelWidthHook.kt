@@ -183,16 +183,9 @@ class QsPanelWidthHook : AppHookModule() {
             Int::class.javaPrimitiveType!!
         )
 
-        // Native portrait default of the PagedTileLayout pages: SideLabelTileLayout.
-        // updateResources() derives mColumns as min(mResourceColumns, mMaxColumns) with
-        // mResourceColumns read from R.integer.quick_settings_num_columns. Resolve that
-        // resource eagerly from the SystemUI APK here — capturing it lazily inside the
-        // onMeasure hook is unreliable because the first measure can arrive with empty
-        // pages, or after the field was already mutated.
-        // Eagerly read from a bare AssetManager it resolves the DEFAULT (portrait)
-        // config value, which can differ from the real landscape value; used only as
-        // a fallback. The authoritative native landscape value is captured lazily
-        // below, from live pages before/after any overwrite.
+        // Resolve portrait default `quick_settings_num_columns` eagerly as fallback;
+        // capturing inside onMeasure can see empty pages or mutated fields.
+        // Authoritative landscape values are captured lazily from live pages below.
         var pagedDefaultColumns = -1
         // Lazily captured native landscape mColumns, observed on live pages.
         var pagedLandscapeColumns = -1

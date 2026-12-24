@@ -18,8 +18,6 @@ class ScreenshotCropMinSizeHook : AppHookModule() {
         // Keep >= 1 px so DrawClipWindow.mFrame stays non-empty and fitCenter/onHoming avoid 0/0.
         private const val MIN_CROP_SIZE_PX = 1.0f
         private const val MIN_AREA_CLIP_SIZE_PX = 1
-        private const val ID_EDIT_MIN_CROP_SIZE = "screenshot_edit_min_crop_size"
-        private const val ID_AREA_CLIP_MIN_CROP_SIZE = "screenshot_areaclip_min_crop_size"
     }
 
     override fun getModuleName(): String = PreferenceKeys.SCREENSHOT_REMOVE_MIN_CROP_SIZE.name
@@ -40,7 +38,7 @@ class ScreenshotCropMinSizeHook : AppHookModule() {
                 RectF::class.java,
                 Float::class.javaPrimitiveType
             )
-            hookWithId(cohesionMethod, ID_EDIT_MIN_CROP_SIZE) { chain ->
+            hookWithId(cohesionMethod, "screenshot_edit_min_crop_size") { chain ->
                 val modifiedArgs = try {
                     val offset = chain.args.getOrNull(1) as? Float
                     if (offset != null && offset > MIN_CROP_SIZE_PX) {
@@ -77,7 +75,7 @@ class ScreenshotCropMinSizeHook : AppHookModule() {
                 cl.loadClass("com.android.systemui.screenshot.areaclip.XIMGEditView")
             val minSizeField = findField(ximgEditViewClass, "minSize")
             val reCalcMethod = findMethod(ximgEditViewClass, "reCalculationClipSize")
-            hookWithId(reCalcMethod, ID_AREA_CLIP_MIN_CROP_SIZE) { chain ->
+            hookWithId(reCalcMethod, "screenshot_areaclip_min_crop_size") { chain ->
                 try {
                     val self = chain.thisObject
                     if (self != null) {

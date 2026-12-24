@@ -9,21 +9,10 @@ import com.qimian233.ztool.hook.base.SystemHookModule
 import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
 
 /**
- * Raises the media stream (STREAM_MUSIC) volume scale from the stock step count
- * (e.g. 15) to [TARGET_STEPS] steps, HyperOS-style.
- *
- * [android.media.AudioService.VolumeStreamState] derives its index range from the
- * static `MAX_STREAM_VOLUME[stream] * 10` in its constructor and propagates it to
- * audioserver via `AudioSystem.initStreamVolume()` inside `updateIndexFactors()`,
- * so raising the array element before `createStreamStates()` runs covers the whole
- * chain: in-memory range, native range, `AudioManager.getStreamMaxVolume()` and
- * therefore every client slider.
- *
- * Persisted `volume_music*` Settings.System values are rescaled once from the
- * stock scale, guarded by a Settings.Global marker. Turning the feature off
- * restores 15 steps and clamps the persisted index, so the volume may need
- * re-adjusting.
+ * Raises `STREAM_MUSIC` max volume steps from stock (e.g. 15) to [TARGET_STEPS].
+ * Persisted `volume_music*` values are rescaled once and restored when disabled.
  */
+// See docs/research/fine_volume_steps_and_hbm.md
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
 class FineVolumeSteps : SystemHookModule() {
 
@@ -36,7 +25,7 @@ class FineVolumeSteps : SystemHookModule() {
         try {
             val audioServiceClass = classLoader.loadClass("com.android.server.audio.AudioService")
             val createStreamStates = findMethod(audioServiceClass, "createStreamStates")
-            hookWithId(createStreamStates, HOOK_ID) { chain ->
+            hookWithId(createStreamStates, "fine_volume_steps_create_stream_states") { chain ->
                 try {
                     applyFineVolumeSteps(audioServiceClass, chain.thisObject)
                 } catch (t: Throwable) {
@@ -109,8 +98,8 @@ class FineVolumeSteps : SystemHookModule() {
         try {
             contentResolver.query(
                 Settings.System.CONTENT_URI,
-                arrayOf(NAME_COLUMN, VALUE_COLUMN),
-                "$NAME_COLUMN LIKE '$MUSIC_SETTING_PREFIX%'",
+                arrayOf(NAME_COLUMN, "value"),
+                "$NAME_COLUMN LIKE 'volume_music%'",
                 null,
                 null
             )?.use { cursor ->
@@ -134,7 +123,6 @@ class FineVolumeSteps : SystemHookModule() {
     }
 
     companion object {
-        private const val HOOK_ID = "fine_volume_steps_create_stream_states"
 
         /** android.media.AudioManager.STREAM_MUSIC */
         private const val STREAM_MUSIC = 3
@@ -142,9 +130,7 @@ class FineVolumeSteps : SystemHookModule() {
         /** Target step count (fine scale, pairs with VolumeKeyNonlinearRamp). */
         private const val TARGET_STEPS = 150
 
-        private const val MUSIC_SETTING_PREFIX = "volume_music"
         private const val NAME_COLUMN = "name"
-        private const val VALUE_COLUMN = "value"
         private const val MIGRATION_MARKER = "ztool_fine_volume_steps_migrated"
     }
 }

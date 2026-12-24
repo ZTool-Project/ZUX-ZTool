@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.launcher.misc
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.provider.Settings
 import com.qimian233.ztool.data.keys.PreferenceKeys
@@ -11,6 +12,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Modifier
 
 /** Forces ZUI Launcher Liquid Glass feature flag and material setting on. */
+@SuppressLint("PrivateApi")
 class LauncherLiquidGlassHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.LAUNCHER_LIQUID_GLASS.name

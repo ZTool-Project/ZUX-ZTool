@@ -128,9 +128,6 @@ class RemoteInputConnectionClient private constructor(
     }
 
     companion object {
-        private const val HEADER_CLASS =
-            "com.android.internal.inputmethod.InputConnectionCommandHeader"
-        private const val FUTURE_CLASS = "com.android.internal.infra.AndroidFuture"
         private const val READ_TIMEOUT_MS = 800L
 
         fun create(
@@ -138,12 +135,12 @@ class RemoteInputConnectionClient private constructor(
             spec: InputConnectionWireSpec,
             logger: ModuleLog
         ): RemoteInputConnectionClient? = runCatching {
-            val headerClass = classLoader.loadClass(HEADER_CLASS)
+            val headerClass = classLoader.loadClass("com.android.internal.inputmethod.InputConnectionCommandHeader")
             val headerCtor = headerClass.getDeclaredConstructor(Int::class.javaPrimitiveType)
                 .apply { isAccessible = true }
             val wildcardHeader = headerCtor.newInstance(Int.MIN_VALUE)
 
-            val futureClass = classLoader.loadClass(FUTURE_CLASS)
+            val futureClass = classLoader.loadClass("com.android.internal.infra.AndroidFuture")
             val futureCtor = futureClass.getDeclaredConstructor().apply { isAccessible = true }
 
             val ic = spec.remoteIcClass

@@ -71,7 +71,7 @@ class BatchUninstall : AppHookModule() {
         val launcherFieldName = readString(module, DexIndexConstants.Keys.BATCH_UNINSTALL_LAUNCHER_FIELD)
 
         try {
-            val panelClass = classLoader.loadClass(EDIT_MODE_PANEL_CLASS)
+            val panelClass = classLoader.loadClass("com.zui.launcher.uiextend.ZuiEditModePanel")
             val handles = PanelHandles(
                 clearMethod = clearName?.let { tryDeclaredMethod(panelClass, it) }
                     ?: tryDeclaredMethod(panelClass, "clearSelectedItems"),
@@ -252,7 +252,7 @@ class BatchUninstall : AppHookModule() {
         val button = TextView(context).apply {
             tag = BUTTON_TAG
             id = View.generateViewId()
-            text = moduleString(context, STRING_BUTTON, FALLBACK_BUTTON)
+            text = moduleString(context, "ztool_batch_uninstall_button", FALLBACK_BUTTON)
             isAllCaps = false
             isClickable = true
             isFocusable = true
@@ -637,7 +637,7 @@ class BatchUninstall : AppHookModule() {
             if (plan.isEmpty) {
                 Toast.makeText(
                     context,
-                    moduleString(context, STRING_NO_APPS, FALLBACK_NO_APPS),
+                    moduleString(context, "ztool_batch_uninstall_no_apps", FALLBACK_NO_APPS),
                     Toast.LENGTH_SHORT
                 ).show()
                 return
@@ -658,7 +658,7 @@ class BatchUninstall : AppHookModule() {
         handles: PanelHandles
     ): Boolean {
         val message = buildConfirmMessage(context, plan)
-        val title = moduleString(context, STRING_DIALOG_TITLE, FALLBACK_DIALOG_TITLE)
+        val title = moduleString(context, "ztool_batch_uninstall_dialog_title", FALLBACK_DIALOG_TITLE)
         val packages = plan.uninstallTargets.map { it.packageName }
         val onConfirm = Runnable {
             // Icons are removed after the uninstall is dispatched so a failed
@@ -690,19 +690,19 @@ class BatchUninstall : AppHookModule() {
         return when {
             plan.uninstallTargets.isEmpty() -> String.format(
                 locale,
-                moduleString(context, STRING_DIALOG_MESSAGE_ICONS, FALLBACK_DIALOG_MESSAGE_ICONS),
+                moduleString(context, "ztool_batch_uninstall_dialog_message_icons", FALLBACK_DIALOG_MESSAGE_ICONS),
                 plan.removableIcons.size,
                 iconList
             )
             plan.removableIcons.isEmpty() -> String.format(
                 locale,
-                moduleString(context, STRING_DIALOG_MESSAGE, FALLBACK_DIALOG_MESSAGE),
+                moduleString(context, "ztool_batch_uninstall_dialog_message", FALLBACK_DIALOG_MESSAGE),
                 plan.uninstallTargets.size,
                 appList
             )
             else -> String.format(
                 locale,
-                moduleString(context, STRING_DIALOG_MESSAGE_MIXED, FALLBACK_DIALOG_MESSAGE_MIXED),
+                moduleString(context, "ztool_batch_uninstall_dialog_message_mixed", FALLBACK_DIALOG_MESSAGE_MIXED),
                 plan.uninstallTargets.size,
                 plan.removableIcons.size,
                 appList + "\n" + iconList
@@ -835,8 +835,8 @@ class BatchUninstall : AppHookModule() {
     private fun dispatchBatchUninstall(panel: ViewGroup, context: Context, packages: List<String>): Boolean {
         try {
             val intent = Intent()
-            intent.setClassName(MODULE_PACKAGE, ACTIVITY_CLASS)
-            intent.putStringArrayListExtra(EXTRA_PACKAGES, ArrayList(packages))
+            intent.setClassName(MODULE_PACKAGE, "com.qimian233.ztool.uninstall.BatchUninstallActivity")
+            intent.putStringArrayListExtra("ztool_extra_batch_uninstall_packages", ArrayList(packages))
             // Auth proof: create a PendingIntent under the launcher identity and carry it
             // with the Intent. The creator is bound by the system (creatorPackage=launcher);
             // third parties can neither forge the creator nor obtain the launcher-created
@@ -846,10 +846,10 @@ class BatchUninstall : AppHookModule() {
             val proof = PendingIntent.getActivity(
                 context,
                 0,
-                Intent(AUTH_PROOF_ACTION).setPackage(MODULE_PACKAGE),
+                Intent("com.qimian233.ztool.action.BATCH_UNINSTALL_PROOF").setPackage(MODULE_PACKAGE),
                 PendingIntent.FLAG_IMMUTABLE
             )
-            intent.putExtra(EXTRA_PROOF, proof)
+            intent.putExtra("ztool_extra_batch_uninstall_proof", proof)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             val activity = context as? Activity
             if (activity == null) {
@@ -1079,23 +1079,12 @@ class BatchUninstall : AppHookModule() {
 
     companion object {
         private const val MODULE_PACKAGE = "com.qimian233.ztool"
-        private const val EDIT_MODE_PANEL_CLASS = "com.zui.launcher.uiextend.ZuiEditModePanel"
-        private const val ACTIVITY_CLASS = "com.qimian233.ztool.uninstall.BatchUninstallActivity"
-        private const val EXTRA_PACKAGES = "ztool_extra_batch_uninstall_packages"
-        private const val EXTRA_PROOF = "ztool_extra_batch_uninstall_proof"
-        private const val AUTH_PROOF_ACTION = "com.qimian233.ztool.action.BATCH_UNINSTALL_PROOF"
         private const val DISPATCH_REQUEST_CODE = 21001
         private const val BUTTON_TAG = "ztool_edit_mode_batch_uninstall"
         private const val CONSTRAINT_LAYOUT_LP =
             $$"androidx.constraintlayout.widget.ConstraintLayout$LayoutParams"
         private const val ITEM_TYPE_APPLICATION = 0
 
-        private const val STRING_BUTTON = "ztool_batch_uninstall_button"
-        private const val STRING_NO_APPS = "ztool_batch_uninstall_no_apps"
-        private const val STRING_DIALOG_TITLE = "ztool_batch_uninstall_dialog_title"
-        private const val STRING_DIALOG_MESSAGE = "ztool_batch_uninstall_dialog_message"
-        private const val STRING_DIALOG_MESSAGE_ICONS = "ztool_batch_uninstall_dialog_message_icons"
-        private const val STRING_DIALOG_MESSAGE_MIXED = "ztool_batch_uninstall_dialog_message_mixed"
         private const val STRING_DISPATCH_FAILED = "ztool_batch_uninstall_dispatch_failed"
 
         /** Matches EditModeRemoveDropTarget's confirmation dialog: TYPE_APPLICATION_OVERLAY. */

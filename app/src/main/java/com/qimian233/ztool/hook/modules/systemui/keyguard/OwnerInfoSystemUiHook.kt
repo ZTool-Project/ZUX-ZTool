@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.keyguard
 
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -21,6 +22,7 @@ import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Displays cached network or local quotes through the keyguard owner's native reader. */
+@SuppressLint("PrivateApi")
 class OwnerInfoSystemUiHook : AppHookModule() {
     private val cache = OwnerInfoQuoteCache()
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }

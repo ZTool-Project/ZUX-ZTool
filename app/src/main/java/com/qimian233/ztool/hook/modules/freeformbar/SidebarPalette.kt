@@ -30,7 +30,7 @@ internal class SidebarPalette(
             val theme = context.theme
             val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
-            val primary = visible(hostColor(resources, theme, hostPackage, GRID_NAME_COLOR))
+            val primary = visible(hostColor(resources, theme, hostPackage, "grid_pkg_name_color"))
                 ?.let(::opaque)
                 ?: if (night) ON_DARK else ON_LIGHT
             return SidebarPalette(
@@ -42,24 +42,20 @@ internal class SidebarPalette(
                 buttonFill = withAlpha(primary, 0x33),
                 buttonFillPressed = withAlpha(primary, 0x80),
                 pressHighlight = withAlpha(primary, 0x33),
-                railInactive = visible(hostColor(resources, theme, hostPackage, INDEX_TEXT_COLOR))
+                railInactive = visible(hostColor(resources, theme, hostPackage, "alphabetic_index_bar_text_color"))
                     ?: withAlpha(primary, 0x99),
                 railFocusedText =
-                    visible(hostColor(resources, theme, hostPackage, INDEX_FOCUSED_TEXT))
+                    visible(hostColor(resources, theme, hostPackage, "alphabetic_index_bar_focused_text_color"))
                         ?: primary,
                 railFocusFill =
-                    visible(hostColor(resources, theme, hostPackage, INDEX_FOCUSED_FILL))
+                    visible(hostColor(resources, theme, hostPackage, "alphabetic_index_bar_focused_background"))
                         ?: withAlpha(primary, 0x59)
             )
         }
 
         /** The all-apps grid's own app-name colour: the panel's primary text colour. */
-        private const val GRID_NAME_COLOR = "grid_pkg_name_color"
 
         /** The host index bar this rail replaces, so its letters keep the host's colours. */
-        private const val INDEX_TEXT_COLOR = "alphabetic_index_bar_text_color"
-        private const val INDEX_FOCUSED_TEXT = "alphabetic_index_bar_focused_text_color"
-        private const val INDEX_FOCUSED_FILL = "alphabetic_index_bar_focused_background"
 
         /** Only used when the host colour is unreachable; mirrors ZUI's dark panel. */
         private const val ON_DARK = 0xFFFFFFFF.toInt()

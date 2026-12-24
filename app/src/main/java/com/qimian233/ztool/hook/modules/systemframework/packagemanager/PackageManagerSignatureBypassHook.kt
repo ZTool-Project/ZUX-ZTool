@@ -215,7 +215,7 @@ class PackageManagerSignatureBypassHook : SystemHookModule() {
         // Older builds declare reset() on the ParseInput interface; Android 17 keeps it on ParseTypeImpl only
         val resetParseInput = runCatching { parseInputClass.getMethod("reset") }.getOrNull()
             ?: runCatching {
-                classLoader.loadClass(PARSE_TYPE_IMPL_CLASS).getMethod("reset")
+                classLoader.loadClass("android.content.pm.parsing.result.ParseTypeImpl").getMethod("reset")
             }.getOrNull()
             ?: return null
 
@@ -306,7 +306,6 @@ class PackageManagerSignatureBypassHook : SystemHookModule() {
     companion object {
         private const val INSTALL_PARSE_FAILED_NO_CERTIFICATES = -103
 
-        private const val PARSE_TYPE_IMPL_CLASS = "android.content.pm.parsing.result.ParseTypeImpl"
 
         // Placeholder signature (not a real certificate): when V1 fails and no certificate
         // can be extracted from the APK, gives signature-related logic a stable comparable value

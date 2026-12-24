@@ -11,7 +11,7 @@ internal class ThermalZoneSource(
     private val logger: ModuleLog,
     private val preferredType: String = "",
     private val preferredIndexHint: Int = -1,
-    private val thermalRoot: File = File(THERMAL_ROOT)
+    private val thermalRoot: File = File("/sys/class/thermal")
 ) {
 
     @Volatile
@@ -43,7 +43,7 @@ internal class ThermalZoneSource(
         val targetType = preferredType.trim()
         if (targetType.isNotEmpty()) {
             if (preferredIndexHint >= 0) {
-                readIfMatches(File(thermalRoot, "$ZONE_PREFIX$preferredIndexHint"), targetType)?.let {
+                readIfMatches(File(thermalRoot, "thermal_zone$preferredIndexHint"), targetType)?.let {
                     return it
                 }
             }
@@ -101,8 +101,6 @@ internal class ThermalZoneSource(
     private data class ResolvedZone(val type: String, val tempFile: File, val value: Int)
 
     companion object {
-        private const val THERMAL_ROOT = "/sys/class/thermal"
-        private const val ZONE_PREFIX = "thermal_zone"
         private const val TYPE_FILE = "type"
         private const val TEMP_FILE = "temp"
         private const val RESOLVE_COOLDOWN_MS = 30_000L

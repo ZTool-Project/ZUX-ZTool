@@ -1,8 +1,10 @@
 package com.qimian233.ztool.hook.modules.setting.aboutdevice
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.hook.base.AppHookModule
 
 /** Base hook module for overriding Settings "About device" summary rows. */
+@SuppressLint("PrivateApi")
 abstract class AboutDeviceSummaryHookModule : AppHookModule() {
     protected fun hookSummary(
         classLoader: ClassLoader,

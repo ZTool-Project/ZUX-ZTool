@@ -1,11 +1,13 @@
 package com.qimian233.ztool.hook.modules.ota
 
+import android.annotation.SuppressLint
 import android.content.Context
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Method
 
+@SuppressLint("PrivateApi")
 class HideOtaNotifications: AppHookModule() {
     override fun getModuleName(): String = "hide_ota_notifications"
 

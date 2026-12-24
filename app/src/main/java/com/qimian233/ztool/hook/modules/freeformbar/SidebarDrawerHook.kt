@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.freeformbar
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
@@ -15,6 +16,7 @@ import java.lang.reflect.Method
  * Expands the `com.zui.freeform.sidebar` 1.18.02 drawer past 5 slots and adds reordering/search.
  * Retired on Android 17+ (> API 36) and skipped on obfuscated `1.18.5.x` sidebar builds.
  */
+@SuppressLint("PrivateApi")
 class SidebarDrawerHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.SIDEBAR_DRAWER_ENHANCE.name

@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.safecenter
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Context
 import android.os.Bundle
@@ -10,6 +11,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
 
+@SuppressLint("PrivateApi")
 class DisableAllVirusScans : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.DISABLE_ALL_VIRUS_SCANS.name
@@ -192,7 +194,7 @@ class DisableAllVirusScans : AppHookModule() {
     }
 
     private fun isSafeCenterIconSetting(key: String): Boolean {
-        return KEY_DYNAMIC_ICONS == key || KEY_SAFE_CENTER_ICON == key
+        return "com.zui.safecenter.dynamic_icons" == key || "safecentericon" == key
     }
 
     private fun disableAutoScan(classLoader: ClassLoader) {
@@ -215,7 +217,5 @@ class DisableAllVirusScans : AppHookModule() {
     }
 
     companion object {
-        private const val KEY_DYNAMIC_ICONS = "com.zui.safecenter.dynamic_icons"
-        private const val KEY_SAFE_CENTER_ICON = "safecentericon"
     }
 }

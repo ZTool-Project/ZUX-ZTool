@@ -28,7 +28,7 @@ import java.lang.reflect.Proxy
 @SuppressLint("PrivateApi")
 class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
 
-    override val id: String = INTERCEPTOR_ID
+    override val id: String = "ai_input_expand"
     override val priority: Int = 50
 
     private val configLock = Any()
@@ -280,7 +280,7 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
 
     private fun hookLgsiFeatures(classLoader: ClassLoader) {
         val featureClass = try {
-            classLoader.loadClass(LGSI_FEATURES_CLASS)
+            classLoader.loadClass("com.lgsi.config.LgsiFeatures")
         } catch (_: ClassNotFoundException) {
             nativeAppAiEnabled = false
             return
@@ -291,7 +291,7 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
             nativeAppAiEnabled = runCatching {
                 enabledStr.invoke(null, "AIInput") as? Boolean
             }.getOrNull() ?: true
-            hookWithId(enabledStr, LGSI_STR_HOOK_ID) { chain ->
+            hookWithId(enabledStr, "ai_input_lgsi_enabled_str") { chain ->
                 val feature = chain.args.getOrNull(0) as? String
                 if (isActive() && feature in FORCED_LGSI_FEATURES) {
                     true
@@ -305,7 +305,7 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
 
         try {
             val enabledInt = featureClass.getDeclaredMethod("enabled", Int::class.javaPrimitiveType)
-            hookWithId(enabledInt, LGSI_INT_HOOK_ID) { chain ->
+            hookWithId(enabledInt, "ai_input_lgsi_enabled_int") { chain ->
                 if (isActive()) true else chain.proceed()
             }
         } catch (_: NoSuchMethodException) {
@@ -327,7 +327,7 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
                 String::class.java,
                 remoteCallbackClass
             )
-            hookWithId(requestGenMethod, NATIVE_GENERATE_HOOK_ID) { chain ->
+            hookWithId(requestGenMethod, "ai_input_native_generate") { chain ->
                 // External app IPC calls own the current AI session; do not intercept their delete.
                 synchronized(taskLock) { activeTask = null }
                 chain.proceed()
@@ -339,7 +339,7 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
                 "deleteAIInputText",
                 Int::class.javaPrimitiveType
             )
-            hookWithId(deleteMethod, DELETE_AI_TEXT_HOOK_ID) { chain ->
+            hookWithId(deleteMethod, "ai_input_delete_text") { chain ->
                 if (!isActive()) return@hookWithId chain.proceed()
                 val task = synchronized(taskLock) { activeTask }
                     ?: return@hookWithId chain.proceed()
@@ -541,12 +541,12 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
 
         companion object {
             fun resolve(classLoader: ClassLoader, logger: ModuleLog): ImmsAiHandles? = runCatching {
-                val delegateClass = classLoader.loadClass(DELEGATE_CLASS)
+                val delegateClass = classLoader.loadClass("com.android.server.inputmethod.InputMethodManagerServiceDelegate")
                 val immsClass = classLoader.loadClass(IMMS_CLASS)
-                val userDataClass = classLoader.loadClass(USER_DATA_CLASS)
-                val clientStateClass = classLoader.loadClass(CLIENT_STATE_CLASS)
+                val userDataClass = classLoader.loadClass("com.android.server.inputmethod.UserData")
+                val clientStateClass = classLoader.loadClass("com.android.server.inputmethod.ClientState")
                 val remoteCallbackClass = classLoader.loadClass(REMOTE_CALLBACK_CLASS)
-                val listenerClass = classLoader.loadClass(REMOTE_CALLBACK_LISTENER_CLASS)
+                val listenerClass = classLoader.loadClass("android.os.RemoteCallback\$OnResultListener")
                 val callbackCtor = remoteCallbackClass.getConstructor(
                     listenerClass,
                     Handler::class.java
@@ -591,29 +591,15 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
     }
 
     companion object {
-        private const val INTERCEPTOR_ID = "ai_input_expand"
         private const val SNAPSHOT_REFRESH_INTERVAL_MS = 2_000L
         private const val POST_DELETE_COMMIT_DELAY_MS = 300L
         private const val WPS_THROTTLE_INTERVAL_MS = 150L
         private const val STATUS_FINISHED = 2
 
-        private const val LGSI_FEATURES_CLASS = "com.lgsi.config.LgsiFeatures"
-        private const val DELEGATE_CLASS =
-            "com.android.server.inputmethod.InputMethodManagerServiceDelegate"
         private const val IMMS_CLASS =
             "com.android.server.inputmethod.InputMethodManagerService"
-        private const val USER_DATA_CLASS =
-            "com.android.server.inputmethod.UserData"
-        private const val CLIENT_STATE_CLASS =
-            "com.android.server.inputmethod.ClientState"
         private const val REMOTE_CALLBACK_CLASS = "android.os.RemoteCallback"
-        private const val REMOTE_CALLBACK_LISTENER_CLASS =
-            "android.os.RemoteCallback\$OnResultListener"
 
-        private const val LGSI_STR_HOOK_ID = "ai_input_lgsi_enabled_str"
-        private const val LGSI_INT_HOOK_ID = "ai_input_lgsi_enabled_int"
-        private const val NATIVE_GENERATE_HOOK_ID = "ai_input_native_generate"
-        private const val DELETE_AI_TEXT_HOOK_ID = "ai_input_delete_text"
 
         private val FORCED_LGSI_FEATURES = setOf("AIInput", "ZuiIMMS", "ZuiIms")
     }

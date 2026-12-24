@@ -22,7 +22,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * Covers the `*Extra` install activities, `mChoicePanel`, custom uninstall dialog,
  * recovery alert activity, and safe-center intro page using shared [DialogButtonSkinPolicy].
  */
-@SuppressLint("DiscouragedApi")
+@SuppressLint("PrivateApi", "DiscouragedApi")
 class PackageInstallerButtonSkinHook : AppHookModule() {
 
     @Volatile

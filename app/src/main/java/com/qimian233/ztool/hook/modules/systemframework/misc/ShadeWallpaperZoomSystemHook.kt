@@ -55,8 +55,8 @@ class ShadeWallpaperZoomSystemHook : SystemHookModule() {
     override fun handleSystemServerStarting(param: SystemServerStartingParam) {
         val classLoader = param.classLoader
         try {
-            val wallpaperControllerClass = classLoader.loadClass(WALLPAPER_CONTROLLER)
-            val windowStateClass = classLoader.loadClass(WINDOW_STATE)
+            val wallpaperControllerClass = classLoader.loadClass("com.android.server.wm.WallpaperController")
+            val windowStateClass = classLoader.loadClass("com.android.server.wm.WindowState")
 
             val setWallpaperZoomOutMethod = findMethod(
                 wallpaperControllerClass,
@@ -123,7 +123,7 @@ class ShadeWallpaperZoomSystemHook : SystemHookModule() {
                         cachedZoomSize = try {
                             Settings.System.getFloat(
                                 context.contentResolver,
-                                SETTING_WALLPAPER_ZOOM_SIZE,
+                                "wallpaper_rate_1",
                                 DEFAULT_ZOOM_SIZE
                             )
                         } catch (_: Throwable) {
@@ -210,11 +210,8 @@ class ShadeWallpaperZoomSystemHook : SystemHookModule() {
         }
 
     companion object {
-        private const val WALLPAPER_CONTROLLER = "com.android.server.wm.WallpaperController"
-        private const val WINDOW_STATE = "com.android.server.wm.WindowState"
         private const val TYPE_BASE_APPLICATION = 1
         private const val TYPE_NOTIFICATION_SHADE = 2040
-        private const val SETTING_WALLPAPER_ZOOM_SIZE = "wallpaper_rate_1"
         private const val DEFAULT_ZOOM_SIZE = 0.1f
         private const val ZOOM_SIZE_CACHE_TTL_MS = 5000L
     }

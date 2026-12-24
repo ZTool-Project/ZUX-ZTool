@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemframework.packagemanager
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.SystemHookModule
@@ -9,6 +10,7 @@ import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
  * Bypasses exact signature matching: SigningDetails.signaturesMatchExactly always returns true.
  * Affects the installer's "must exactly match the installed version's signature" check.
  */
+@SuppressLint("PrivateApi")
 class PackageManagerExactSigMatchBypassHook : SystemHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.PKG_MGR_BYPASS_EXACT_SIG_MATCH.name

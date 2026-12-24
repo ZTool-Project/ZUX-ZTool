@@ -25,6 +25,7 @@ import java.util.function.Supplier
  *
  * Resolves unified and legacy icon entry points by capability, using offline DexIndex hints when available.
  */
+@SuppressLint("PrivateApi")
 class LauncherIconPackHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.LAUNCHER_ICON_PACK.name

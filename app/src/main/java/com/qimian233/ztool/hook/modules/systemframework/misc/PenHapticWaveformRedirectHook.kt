@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemframework.misc
 
+import android.annotation.SuppressLint
 import android.os.Build
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -13,6 +14,7 @@ import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
  * setHapticContinuousParams / setHapticImpactParams and their Android 17 *WithStatus siblings.
  * See docs/research/lenovo-pen-haptic/waveform-kinds.md.
  */
+@SuppressLint("PrivateApi")
 class PenHapticWaveformRedirectHook : SystemHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.PEN_HAPTIC_WAVEFORM_REDIRECT.name

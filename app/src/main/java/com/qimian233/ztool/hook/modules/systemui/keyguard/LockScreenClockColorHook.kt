@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.keyguard
 
+import android.annotation.SuppressLint
 import android.os.Build
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -7,26 +8,11 @@ import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
 /**
- * Lock screen clock color hook module.
- *
- * The ZUI lock screen clock is rendered by SystemUI's AnimatableClockViewWithDate:
- * onAttachedToWindow and a ContentObserver callback read Settings.System's
- * lock_screen_clock_color (-1 means automatic black/white based on wallpaper
- * brightness), store it in mCustomizedColor, then call updateColor(int), which
- * writes the color onto the clock and date TextViews.
- *
- * This module hooks updateColor(int) and replaces its argument with the
- * user-defined ARGB color. updateColor first stores its argument into
- * mCustomizedColor, and the system theme color path setColors(int) returns
- * immediately when mCustomizedColor != -1, so the replaced color is not
- * overwritten by wallpaper/theme sync, and both initial load and dynamic
- * changes go through the same entry point.
- *
- * Starting from ZUXOS 1.5 (Android 16), the system natively provides this
- * capability under Settings -> Wallpaper & theme style -> Lock screen. When
- * SDK >= 36 is detected, the hook is not installed to avoid conflicting with
- * the native feature.
+ * Overrides the ZUI lock screen clock color via `AnimatableClockViewWithDate.updateColor(int)`.
+ * Skipped on SDK >= 36 where ZUXOS provides this natively.
  */
+// See docs/research/systemui_hook_internals.md
+@SuppressLint("PrivateApi")
 class LockScreenClockColorHook : AppHookModule() {
     override fun getModuleName(): String = PreferenceKeys.LOCK_SCREEN_CLOCK_COLOR_CUSTOM.name
 

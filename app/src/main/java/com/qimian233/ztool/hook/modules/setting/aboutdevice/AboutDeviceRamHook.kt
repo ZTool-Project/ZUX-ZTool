@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.setting.aboutdevice
 
+import android.annotation.SuppressLint
 import android.content.Context
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -8,6 +9,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
 /** Overrides the RAM summary on the Settings "About device" page. */
 // See docs/research/about_device_ram_reflection.md
+@SuppressLint("PrivateApi")
 class AboutDeviceRamHook : AboutDeviceSummaryHookModule() {
     override fun getModuleName(): String = PreferenceKeys.ABOUT_DEVICE_INFO_RAM_ENABLED.name
 

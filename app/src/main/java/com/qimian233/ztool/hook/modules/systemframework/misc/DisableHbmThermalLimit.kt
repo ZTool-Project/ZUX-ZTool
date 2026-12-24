@@ -7,18 +7,10 @@ import com.qimian233.ztool.hook.base.SystemHookModule
 import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
 
 /**
- * Disables the ZUI high-temperature brightness reduction (HBM high brightness mode thermal protection).
- *
- * ZuiDisplayService (services.jar) turns off HBM when the hbm temperature sensor
- * (type==SKIN, name=="hbm") reaches the quitTemperature threshold, limiting screen
- * brightness below the normal cap (temperature check inside setHbmBrightness / setHbmLux).
- *
- * This hook pins ZuiDisplayService.pullTemperatureLocked() to return 0 (treated as
- * low temperature) so the temperature check never triggers, allowing HBM even at
- * high temperatures.
- *
- * Takes effect after a system reboot (system_server process).
+ * Disables ZUI HBM thermal brightness reduction by pinning `ZuiDisplayService.pullTemperatureLocked()` to `0`.
  */
+// See docs/research/fine_volume_steps_and_hbm.md
+@SuppressLint("PrivateApi")
 class DisableHbmThermalLimit : SystemHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.DISABLE_HBM_THERMAL_LIMIT.name

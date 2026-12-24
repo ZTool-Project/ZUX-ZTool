@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.launcher.misc
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.PointF
@@ -15,6 +16,7 @@ import java.lang.reflect.Field
  * fling/slop thresholds, routing opening-animation swipes through non-transient Home interrupts,
  * bypassing transient nav-bar-hidden blocking, and removing the 30 ms mergeAnimation delay.
  */
+@SuppressLint("PrivateApi")
 class LauncherInterruptSensitivityHook : AppHookModule(
     PreferenceKeys.LAUNCHER_INTERRUPT_SENSITIVITY,
     ScopeKeys.LAUNCHER

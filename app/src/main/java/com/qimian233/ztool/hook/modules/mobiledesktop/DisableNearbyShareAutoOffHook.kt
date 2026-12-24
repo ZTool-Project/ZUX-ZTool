@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.mobiledesktop
 
+import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Message
 import com.qimian233.ztool.data.keys.PreferenceKeys
@@ -11,6 +12,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * Disables the 10-minute auto-off countdown of nearby sharing in Super
  * Interconnect (FileUnion).
  */
+@SuppressLint("PrivateApi")
 class DisableNearbyShareAutoOffHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.DISABLE_NEARBY_SHARE_COUNTDOWN.name

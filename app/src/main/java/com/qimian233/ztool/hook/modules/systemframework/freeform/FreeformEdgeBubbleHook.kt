@@ -41,8 +41,6 @@ class FreeformEdgeBubbleHook : SystemHookModule() {
     override fun getTargetPackages(): Array<out String> = arrayOf(ScopeKeys.SYSTEM_SERVER.packageName)
 
     companion object {
-        private const val ACTION_COMMAND = "com.qimian233.ztool.action.FREEFORM_BUBBLE_COMMAND"
-        private const val ACTION_EVENT = "com.qimian233.ztool.action.FREEFORM_BUBBLE_EVENT"
         private const val ZTOOL_PACKAGE = "com.qimian233.ztool"
 
         // Command ids (app->server, extra "cmd"), mirrored in app-side FreeformBubbleBridge.
@@ -137,7 +135,7 @@ class FreeformEdgeBubbleHook : SystemHookModule() {
             thread.start()
             eventPostHandler = Handler(thread.looper)
         }
-        val filter = IntentFilter(ACTION_COMMAND)
+        val filter = IntentFilter("com.qimian233.ztool.action.FREEFORM_BUBBLE_COMMAND")
         val receiver = CommandReceiver(classLoader)
         val registerReceiver = systemContext.javaClass.getMethod(
             "registerReceiver",
@@ -1171,7 +1169,7 @@ class FreeformEdgeBubbleHook : SystemHookModule() {
         handler.post {
             try {
                 val context = eventPostContext ?: return@post
-                val intent = Intent(ACTION_EVENT).setPackage(ZTOOL_PACKAGE)
+                val intent = Intent("com.qimian233.ztool.action.FREEFORM_BUBBLE_EVENT").setPackage(ZTOOL_PACKAGE)
                     .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
                 intent.putExtra("event", event)
                 payload(intent)

@@ -17,10 +17,6 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 class ZuiPhonePowerMenuHook : AppHookModule() {
 
     companion object {
-        private const val ZUI_GLOBAL_ACTIONS_DIALOG_CLASS =
-            "com.android.systemui.globalactions.ZuiGlobalActionsDialog"
-        private const val ID_HANDLE_SHOW = "zui_phone_power_menu_handle_show"
-        private const val ID_LAYOUT_INFLATER_FROM = "zui_phone_power_menu_layout_inflater_from"
         private const val PAD_SW_THRESHOLD_DP = 480
         private const val PHONE_SMALLEST_SCREEN_WIDTH_DP = 360
     }
@@ -45,13 +41,13 @@ class ZuiPhonePowerMenuHook : AppHookModule() {
 
         val cl = param.defaultClassLoader
         try {
-            val dialogClass = cl.loadClass(ZUI_GLOBAL_ACTIONS_DIALOG_CLASS)
+            val dialogClass = cl.loadClass("com.android.systemui.globalactions.ZuiGlobalActionsDialog")
             val handleShowMethod = findMethod(dialogClass, "handleShow")
             val rootViewField = runCatching { findField(dialogClass, "mRootView") }.getOrNull()
             val layoutInflaterFromMethod =
                 findMethod(LayoutInflater::class.java, "from", Context::class.java)
 
-            hookWithId(handleShowMethod, ID_HANDLE_SHOW) { chain ->
+            hookWithId(handleShowMethod, "zui_phone_power_menu_handle_show") { chain ->
                 if (!isEnabled()) {
                     return@hookWithId chain.proceed()
                 }
@@ -68,7 +64,7 @@ class ZuiPhonePowerMenuHook : AppHookModule() {
                 result
             }
 
-            hookWithId(layoutInflaterFromMethod, ID_LAYOUT_INFLATER_FROM) { chain ->
+            hookWithId(layoutInflaterFromMethod, "zui_phone_power_menu_layout_inflater_from") { chain ->
                 if (inZuiHandleShow.get() != true) {
                     return@hookWithId chain.proceed()
                 }

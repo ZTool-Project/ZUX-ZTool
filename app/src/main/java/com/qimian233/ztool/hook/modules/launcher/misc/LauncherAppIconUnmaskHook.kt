@@ -47,7 +47,7 @@ class LauncherAppIconUnmaskHook : AppHookModule() {
             ?.getAsJsonObject(DexIndexConstants.ModuleKeys.LAUNCHER_APP_ICON_UNMASK)
 
         val factoryClassName = readString(module, DexIndexConstants.Keys.UNMASK_FACTORY_CLASS)
-            ?: DEFAULT_FACTORY_CLASS
+            ?: "com.android.launcher3.icons.BaseIconFactory"
         val optionsClassName = readString(module, DexIndexConstants.Keys.UNMASK_OPTIONS_CLASS)
             ?: DEFAULT_OPTIONS_CLASS
         val factoryClass = try {
@@ -123,7 +123,7 @@ class LauncherAppIconUnmaskHook : AppHookModule() {
         module: JsonObject?
     ): IconUnmaskHandles? {
         val bitmapInfoClassName = readString(module, DexIndexConstants.Keys.UNMASK_BITMAP_INFO_CLASS)
-            ?: DEFAULT_BITMAP_INFO_CLASS
+            ?: "com.android.launcher3.icons.BitmapInfo"
         val bitmapInfoClass = runCatching { cl.loadClass(bitmapInfoClassName) }.getOrNull()
             ?: return null
 
@@ -149,7 +149,7 @@ class LauncherAppIconUnmaskHook : AppHookModule() {
         )
 
         val atLeastT = runCatching {
-            cl.loadClass(DEFAULT_ICON_PROVIDER_CLASS).getField("ATLEAST_T").getBoolean(null)
+            cl.loadClass("com.android.launcher3.icons.IconProvider").getField("ATLEAST_T").getBoolean(null)
         }.getOrDefault(false)
 
         val themeControllerField = tryField(
@@ -164,7 +164,7 @@ class LauncherAppIconUnmaskHook : AppHookModule() {
             ?.let { runCatching { cl.loadClass(it) }.getOrNull() }
             ?: themeControllerField?.type
             ?: themeControllerMethod?.returnType
-            ?: runCatching { cl.loadClass(DEFAULT_THEME_CONTROLLER_CLASS) }.getOrNull()
+            ?: runCatching { cl.loadClass("com.android.launcher3.icons.mono.MonoIconThemeController") }.getOrNull()
 
         val createThemedName = readString(module, DexIndexConstants.Keys.UNMASK_CREATE_THEMED_METHOD)
             ?: "createThemedBitmap"
@@ -176,7 +176,7 @@ class LauncherAppIconUnmaskHook : AppHookModule() {
         }
 
         val themedBitmapClassName = readString(module, DexIndexConstants.Keys.UNMASK_THEMED_BITMAP_CLASS)
-            ?: DEFAULT_THEMED_BITMAP_CLASS
+            ?: "com.android.launcher3.icons.ThemedBitmap"
         val themedBitmapClass = runCatching { cl.loadClass(themedBitmapClassName) }.getOrNull()
         val themedBitmapField = tryField(
             bitmapInfoClass,
@@ -227,7 +227,7 @@ class LauncherAppIconUnmaskHook : AppHookModule() {
             bitmapInfoClass,
             factoryClass
         )?.let { return it }
-        val sourceHintClass = runCatching { cl.loadClass(DEFAULT_SOURCE_HINT_CLASS) }.getOrNull()
+        val sourceHintClass = runCatching { cl.loadClass("com.android.launcher3.icons.SourceHint") }.getOrNull()
             ?: return null
         return tryMethod(
             controllerClass,
@@ -377,14 +377,8 @@ class LauncherAppIconUnmaskHook : AppHookModule() {
 
     companion object {
         private val TARGET_PACKAGE = ScopeKeys.LAUNCHER.packageName
-        private const val DEFAULT_FACTORY_CLASS = "com.android.launcher3.icons.BaseIconFactory"
         private const val DEFAULT_OPTIONS_CLASS = $$"com.android.launcher3.icons.BaseIconFactory$IconOptions"
-        private const val DEFAULT_BITMAP_INFO_CLASS = "com.android.launcher3.icons.BitmapInfo"
         private const val DEFAULT_EXTENDER_CLASS = $$"com.android.launcher3.icons.BitmapInfo$Extender"
-        private const val DEFAULT_ICON_PROVIDER_CLASS = "com.android.launcher3.icons.IconProvider"
-        private const val DEFAULT_THEME_CONTROLLER_CLASS = "com.android.launcher3.icons.mono.MonoIconThemeController"
-        private const val DEFAULT_THEMED_BITMAP_CLASS = "com.android.launcher3.icons.ThemedBitmap"
-        private const val DEFAULT_SOURCE_HINT_CLASS = "com.android.launcher3.icons.SourceHint"
 
         /** AdaptiveIcon visible-area ratio: 66dp visible in 72dp grid; full bleed scales foreground by its inverse. */
         private const val ADAPTIVE_VISIBLE_RATIO = 66f / 72f

@@ -140,7 +140,7 @@ class VolumeKeyNonlinearRamp : SystemHookModule() {
             )
             adjust.isAccessible = true
             adjustMethod = adjust
-            hookWithId(adjust, HOOK_ID) { chain ->
+            hookWithId(adjust, "volume_key_nonlinear_adjust_suggested") { chain ->
                 val direction = chain.args[0] as? Int
                 val flags = chain.args[2] as? Int ?: 0
                 if (direction == null || flags and FLAG_FROM_KEY == 0 || driving) {
@@ -195,7 +195,7 @@ class VolumeKeyNonlinearRamp : SystemHookModule() {
                 intT, intT, Boolean.TYPE
             )
             suppress.isAccessible = true
-            hookWithId(suppress, HOOK_ID_SUPPRESS) { chain ->
+            hookWithId(suppress, "volume_ramp_suppress_adjustment") { chain ->
                 if (driverActive) false else chain.proceed()
             }
             logger.info("Ramp: long-press suppression bypass installed")
@@ -274,13 +274,8 @@ class VolumeKeyNonlinearRamp : SystemHookModule() {
     }
 
     /**
-     * Applies absolute multi-step updates once the press is known to act on the
-     * media stream.
-     *
-     * The first tick has already run, so a press that moved the stream reads
-     * differently than [sessionStartVolume]. The test is "changed in the press
-     * direction by any amount", not "by one": a muted stream reports 0 while its
-     * real index is preserved, so unmuting can move a long way in one step.
+     * Applies absolute multi-step updates once the press is confirmed to act on media volume.
+     * Tests directional change against [sessionStartVolume] to handle unmuting jumps.
      */
     private fun probeAbsoluteMode() {
         if (setStreamVolumeMethod == null || curve.stepsPerUpdate <= 1) return
@@ -360,8 +355,6 @@ class VolumeKeyNonlinearRamp : SystemHookModule() {
     }
 
     companion object {
-        private const val HOOK_ID = "volume_key_nonlinear_adjust_suggested"
-        private const val HOOK_ID_SUPPRESS = "volume_ramp_suppress_adjustment"
 
         /** android.media.AudioManager.STREAM_MUSIC / FLAG_FROM_KEY */
         private const val STREAM_MUSIC = 3

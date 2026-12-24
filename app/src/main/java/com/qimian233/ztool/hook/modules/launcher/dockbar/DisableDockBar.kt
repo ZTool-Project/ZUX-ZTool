@@ -1,11 +1,13 @@
 package com.qimian233.ztool.hook.modules.launcher.dockbar
 
+import android.annotation.SuppressLint
 import android.view.View
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
+@SuppressLint("PrivateApi")
 class DisableDockBar : AppHookModule() {
     override fun getModuleName(): String = PreferenceKeys.DISABLE_DOCK_BAR.name
 

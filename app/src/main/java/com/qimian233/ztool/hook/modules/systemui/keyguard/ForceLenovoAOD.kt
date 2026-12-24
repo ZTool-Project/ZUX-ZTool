@@ -43,7 +43,7 @@ class ForceLenovoAOD : ForcedAodHookModule() {
             val scheduledField = findField(zuiTriggersField.type, "mIsAodScheduled")
             val contextField = findField(zuiTriggersField.type, "mContext")
             val isAodEnabled = findMethod(
-                classLoader.loadClass(X_SYSTEM_UTIL_CLASS), "isAodEnabled", Context::class.java
+                classLoader.loadClass("com.android.systemui.utils.XSystemUtil"), "isAodEnabled", Context::class.java
             )
 
             hookWithId(transition, "lenovo_aod_initialized_sensor_bypass") { chain ->
@@ -63,7 +63,7 @@ class ForceLenovoAOD : ForcedAodHookModule() {
                     if (isAodEnabled.invoke(null, context) != true) return@hookWithId result
                     val powerManager = context.getSystemService(PowerManager::class.java)
                     if (powerManager?.isPowerSaveMode == true && Settings.Global.getInt(
-                            context.contentResolver, POWER_SAVE_DISABLE_AOD_SETTING, 1
+                            context.contentResolver, "zui_power_save_disable_aod_notification_enabled", 1
                         ) != 0
                     ) {
                         return@hookWithId result
@@ -84,7 +84,7 @@ class ForceLenovoAOD : ForcedAodHookModule() {
 
     private fun hookZuiDozeTriggers(classLoader: ClassLoader) {
         try {
-            val triggersClass = classLoader.loadClass(ZUI_DOZE_TRIGGERS_CLASS)
+            val triggersClass = classLoader.loadClass("com.android.systemui.doze.ZuiDozeTriggers")
             val startAodField = findField(triggersClass, "mIsGoingToStartAOD")
             val ctor = triggersClass
                 .getDeclaredConstructor(
@@ -141,11 +141,7 @@ class ForceLenovoAOD : ForcedAodHookModule() {
     }
 
     companion object {
-        private const val ZUI_DOZE_TRIGGERS_CLASS = "com.android.systemui.doze.ZuiDozeTriggers"
         private const val DOZE_TRIGGERS_CLASS = "com.android.systemui.doze.DozeTriggers"
         private const val DOZE_STATE_CLASS = $$"com.android.systemui.doze.DozeMachine$State"
-        private const val X_SYSTEM_UTIL_CLASS = "com.android.systemui.utils.XSystemUtil"
-        private const val POWER_SAVE_DISABLE_AOD_SETTING =
-            "zui_power_save_disable_aod_notification_enabled"
     }
 }

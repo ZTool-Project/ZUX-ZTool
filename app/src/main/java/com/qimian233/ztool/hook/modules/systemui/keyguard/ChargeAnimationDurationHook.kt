@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.keyguard
 
+import android.annotation.SuppressLint
 import android.os.Handler
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -10,6 +11,7 @@ import java.lang.reflect.Modifier
 
 /** Customizes the lock-screen charging animation finish timeout. */
 // See docs/research/systemui_charging_animation_android17.md.
+@SuppressLint("PrivateApi")
 class ChargeAnimationDurationHook : AppHookModule() {
     override fun getModuleName(): String = PreferenceKeys.CHARGE_ANIMATION_DURATION.name
 

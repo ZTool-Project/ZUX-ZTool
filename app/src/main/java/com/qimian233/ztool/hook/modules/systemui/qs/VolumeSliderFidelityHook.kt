@@ -12,39 +12,10 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Field
 
 /**
- * Keeps the control-center media volume slider faithful to the real stream
- * level when a volume write is refused instead of applied.
- *
- * ZUI's `zui.widget.SeekBarNps` drives touch itself and, on ACTION_UP /
- * ACTION_CANCEL, starts a 150 ms settle animation *before* notifying the
- * listener:
- *
- *     a(a(x));                              // start settle ValueAnimator
- *     listener.onStopTrackingTouch(this);   // ToggleSliderView$2 -> updateMusicSlider()
- *
- * `ToggleSliderView.updateMusicSlider()` re-reads `AudioManager.getStreamVolume(3)`
- * and snaps the bar back to the real level, so the correction itself is already
- * there. But the animator was started one statement earlier and keeps calling
- * `setProgress(target)` on every frame for the next 150 ms, overwriting that
- * correction. It is built as `ValueAnimator.ofInt(getProgress(), target)` and by
- * ACTION_UP both endpoints are already the dragged value (ACTION_MOVE applied it
- * live through `setProgressExternal(..., true, false)`), so the animation is a
- * numeric no-op whose only effect is to clobber.
- *
- * The symptom shows up exactly when the write is dropped rather than applied:
- * the safe media volume gate (`SoundDoseHelper.checkSafeMediaVolume_l`) posts the
- * high-volume warning and discards the volume command, and a dropped write emits
- * no `VOLUME_CHANGED_ACTION`, so nothing re-syncs the bar until some unrelated
- * volume change arrives. Cancelling the settle animator right after
- * `onTouchEvent` returns lets the existing correction become the last write.
- * In the normal (accepted) case cancelling the no-op animation is visually
- * indistinguishable.
- *
- * Scope is limited to volume sliders: the bar its ToggleSliderView exposes as
- * `mMediaVolumeSlider`, plus the ZTool volume panel's own bars (tagged). Since
- * Android 17 the brightness bar shares the `ToggleSeekBar` class, so a
- * ToggleSliderView ancestor alone no longer identifies a volume bar.
+ * Cancels `SeekBarNps`'s no-op settle animator after `onTouchEvent` so rejected volume writes
+ * snap back cleanly to the real stream level. Scoped to volume bars only.
  */
+// See docs/research/systemui_hook_internals.md
 @SuppressLint("PrivateApi")
 class VolumeSliderFidelityHook : AppHookModule() {
 

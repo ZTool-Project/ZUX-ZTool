@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.launcher.misc
 
+import android.annotation.SuppressLint
 import android.view.View
 import android.widget.LinearLayout
 import com.google.gson.JsonObject
@@ -16,13 +17,11 @@ import java.lang.reflect.Modifier
 /**
  * Removes the launcher global-search hot word card and the search box hint word.
  */
+@SuppressLint("PrivateApi")
 class CleanGlobalSearch : AppHookModule() {
 
     companion object {
         // Android 17 moved the class into globalsearch; the old FQN is the pre-17 fallback.
-        private const val TARGET_CLASS = "com.zui.launcher.globalsearch.GlobalSearchView"
-        private const val TARGET_CLASS_LEGACY = "com.zui.launcher.GlobalSearchView"
-        private const val HOT_WORD_VIEW_CLASS = "com.zui.launcher.globalsearch.HotWordView"
 
         private val HOT_WORD_INIT_FALLBACKS = listOf("hotWordView", "K0", "T0")
         private val HOT_WORD_DATA_FALLBACKS = listOf("handleWordView", "E0")
@@ -63,7 +62,7 @@ class CleanGlobalSearch : AppHookModule() {
         classLoader: ClassLoader,
         indexedClass: String?
     ): Class<*>? {
-        val candidates = (listOfNotNull(indexedClass) + listOf(TARGET_CLASS, TARGET_CLASS_LEGACY)).distinct()
+        val candidates = (listOfNotNull(indexedClass) + listOf("com.zui.launcher.globalsearch.GlobalSearchView", "com.zui.launcher.GlobalSearchView")).distinct()
         for (name in candidates) {
             try {
                 return classLoader.loadClass(name)
@@ -159,7 +158,7 @@ class CleanGlobalSearch : AppHookModule() {
 
         val byName = fields.singleOrNull { field ->
             val type = runCatching { field.type }.getOrNull() ?: return@singleOrNull false
-            type.name == HOT_WORD_VIEW_CLASS || type.simpleName == "HotWordView"
+            type.name == "com.zui.launcher.globalsearch.HotWordView" || type.simpleName == "HotWordView"
         }
         if (byName != null) {
             byName.isAccessible = true

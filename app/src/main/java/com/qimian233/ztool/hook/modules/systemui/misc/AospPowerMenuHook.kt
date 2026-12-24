@@ -16,26 +16,12 @@ import java.lang.reflect.Modifier
 class AospPowerMenuHook : AppHookModule() {
 
     companion object {
-        private const val GLOBAL_ACTIONS_IMPL_CLASS =
-            "com.android.systemui.globalactions.GlobalActionsImpl"
         private const val GLOBAL_ACTIONS_MANAGER_CLASS =
             $$"com.android.systemui.plugins.GlobalActions$GlobalActionsManager"
-        private const val CUSTOM_FOOTER_BINDER_CLASS =
-            "com.android.systemui.qs.footer.ui.binder.CustomFooterActionsViewBinder"
-        private const val CUSTOM_ICON_HOLDER_CLASS =
-            "com.android.systemui.qs.footer.ui.binder.CustomIconButtonViewHolder"
-        private const val FOOTER_BUTTON_VM_CLASS =
-            "com.android.systemui.qs.footer.ui.viewmodel.FooterActionsButtonViewModel"
         private const val POWER_ACTION_VM_CLASS =
             $$"com.android.systemui.qs.footer.ui.viewmodel.FooterActionsButtonViewModel$PowerActionViewModel"
-        private const val EXPANDABLE_CLASS = "com.android.systemui.animation.Expandable"
         private const val EXPANDABLE_COMPANION_CLASS =
             $$"com.android.systemui.animation.Expandable$Companion"
-        private const val FUNCTION1_CLASS = "kotlin.jvm.functions.Function1"
-        private const val ID_SHOW_ZUI_GLOBAL_ACTIONS =
-            "aosp_power_menu_show_zui_global_actions"
-        private const val ID_FOOTER_BIND_BUTTON =
-            "aosp_power_menu_footer_bind_button"
     }
 
     override fun getModuleName(): String = PreferenceKeys.AOSP_POWER_MENU.name
@@ -57,7 +43,7 @@ class AospPowerMenuHook : AppHookModule() {
         val cl = param.defaultClassLoader
 
         try {
-            val globalActionsImplClass = cl.loadClass(GLOBAL_ACTIONS_IMPL_CLASS)
+            val globalActionsImplClass = cl.loadClass("com.android.systemui.globalactions.GlobalActionsImpl")
             val managerClass = cl.loadClass(GLOBAL_ACTIONS_MANAGER_CLASS)
             val showZuiMethod =
                 findMethod(globalActionsImplClass, "showZuiGlobalActions", managerClass)
@@ -67,7 +53,7 @@ class AospPowerMenuHook : AppHookModule() {
                 findMethod(globalActionsImplClass, "showGlobalActions", managerClass)
             }
 
-            hookWithId(showZuiMethod, ID_SHOW_ZUI_GLOBAL_ACTIONS) { chain ->
+            hookWithId(showZuiMethod, "aosp_power_menu_show_zui_global_actions") { chain ->
                 if (!isEnabled()) {
                     return@hookWithId chain.proceed()
                 }
@@ -86,9 +72,9 @@ class AospPowerMenuHook : AppHookModule() {
         }
 
         try {
-            val binderClass = cl.loadClass(CUSTOM_FOOTER_BINDER_CLASS)
-            val holderClass = cl.loadClass(CUSTOM_ICON_HOLDER_CLASS)
-            val buttonVmClass = cl.loadClass(FOOTER_BUTTON_VM_CLASS)
+            val binderClass = cl.loadClass("com.android.systemui.qs.footer.ui.binder.CustomFooterActionsViewBinder")
+            val holderClass = cl.loadClass("com.android.systemui.qs.footer.ui.binder.CustomIconButtonViewHolder")
+            val buttonVmClass = cl.loadClass("com.android.systemui.qs.footer.ui.viewmodel.FooterActionsButtonViewModel")
             val powerActionVmClass = cl.loadClass(POWER_ACTION_VM_CLASS)
 
             val bindButtonMethod =
@@ -96,7 +82,7 @@ class AospPowerMenuHook : AppHookModule() {
             val holderViewField = findField(holderClass, "view")
             val getOnClickMethod = findMethod(buttonVmClass, "getOnClick")
             val function1InvokeMethod =
-                findMethod(cl.loadClass(FUNCTION1_CLASS), "invoke", Any::class.java)
+                findMethod(cl.loadClass("kotlin.jvm.functions.Function1"), "invoke", Any::class.java)
 
             var fromViewMethod: Method? = null
             var fromViewReceiver: Any? = null
@@ -106,7 +92,7 @@ class AospPowerMenuHook : AppHookModule() {
                 if (Modifier.isStatic(candidate.modifiers)) {
                     fromViewMethod = candidate
                 } else {
-                    val expandableClass = cl.loadClass(EXPANDABLE_CLASS)
+                    val expandableClass = cl.loadClass("com.android.systemui.animation.Expandable")
                     fromViewReceiver = findField(expandableClass, "Companion").get(null)
                     fromViewMethod = candidate
                 }
@@ -116,7 +102,7 @@ class AospPowerMenuHook : AppHookModule() {
                 )
             }
 
-            hookWithId(bindButtonMethod, ID_FOOTER_BIND_BUTTON) { chain ->
+            hookWithId(bindButtonMethod, "aosp_power_menu_footer_bind_button") { chain ->
                 val result = chain.proceed()
                 if (!isEnabled()) {
                     return@hookWithId result

@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemframework.misc
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ResolveInfo
 import com.qimian233.ztool.data.keys.PreferenceKeys
@@ -9,6 +10,7 @@ import com.qimian233.ztool.hook.base.SystemHookModule
 import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
 
 /** Bypasses ResolverActivity when Open-With block rules leave exactly one eligible target. */
+@SuppressLint("PrivateApi")
 class ResolverSingleTargetHook : SystemHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.RESOLVER_MENU_ENHANCE.name

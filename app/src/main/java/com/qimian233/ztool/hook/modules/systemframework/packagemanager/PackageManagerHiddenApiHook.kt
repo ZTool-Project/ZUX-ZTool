@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemframework.packagemanager
 
+import android.annotation.SuppressLint
 import android.content.pm.ApplicationInfo
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -11,6 +12,7 @@ import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
  * ApplicationInfo.isPackageWhitelistedForHiddenApis always returns true for system /
  * updated system apps, even when their signature is not the platform signature.
  */
+@SuppressLint("PrivateApi")
 class PackageManagerHiddenApiHook : SystemHookModule() {
 
     override fun getModuleName(): String =

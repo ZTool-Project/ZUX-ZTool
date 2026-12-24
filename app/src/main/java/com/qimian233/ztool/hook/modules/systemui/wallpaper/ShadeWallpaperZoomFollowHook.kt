@@ -78,7 +78,7 @@ class ShadeWallpaperZoomFollowHook : AppHookModule() {
         val classLoader = param.defaultClassLoader
 
         val setScaleZoomMethod: Method? = try {
-            val animUtilsClass = classLoader.loadClass(QS_WALLPAPER_ANIM_UTILS)
+            val animUtilsClass = classLoader.loadClass("com.android.systemui.util.QsWallpaperAnimUtils")
             findMethod(
                 animUtilsClass,
                 "setWallpaperScaleZoom",
@@ -103,7 +103,7 @@ class ShadeWallpaperZoomFollowHook : AppHookModule() {
         }
 
         try {
-            val npvcClass = classLoader.loadClass(NOTIFICATION_PANEL_VIEW_CONTROLLER)
+            val npvcClass = classLoader.loadClass("com.android.systemui.shade.NotificationPanelViewController")
             val updateExpansionMethod = findMethod(npvcClass, "updateExpansionAndVisibility")
             val viewField = findField(npvcClass, "mView")
             val barStateField = findField(npvcClass, "mBarState")
@@ -359,9 +359,6 @@ class ShadeWallpaperZoomFollowHook : AppHookModule() {
         }
 
     companion object {
-        private const val QS_WALLPAPER_ANIM_UTILS = "com.android.systemui.util.QsWallpaperAnimUtils"
-        private const val NOTIFICATION_PANEL_VIEW_CONTROLLER =
-            "com.android.systemui.shade.NotificationPanelViewController"
         private const val SHADE_BAR_STATE = 0
         private const val DEFAULT_PANEL_HEIGHT = 1500
         private const val MAX_PROGRESS = 1.55f

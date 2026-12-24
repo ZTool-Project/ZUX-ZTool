@@ -1,11 +1,13 @@
 package com.qimian233.ztool.hook.modules.safecenter
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Field
 
+@SuppressLint("PrivateApi")
 class EnableAutorunByDefault : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.DEFAULT_ENABLE_AUTORUN.name

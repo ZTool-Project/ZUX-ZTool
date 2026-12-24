@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.ota
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
@@ -16,6 +17,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * Replaces the stock `/sdcard/ota.zip` check with a system document picker (SAF)
  * and forwards the selected archive URI to tbengine.
  */
+@SuppressLint("PrivateApi")
 class LocalOtaSafPickerHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.OTA_LOCAL_INSTALL_SAF.name
@@ -111,9 +113,9 @@ class LocalOtaSafPickerHook : AppHookModule() {
                         Intent.FLAG_GRANT_READ_URI_PERMISSION
                     ) == PackageManager.PERMISSION_GRANTED
                     logger.info("grantUriPermission -> tbengine done (callerHasRead=$callerGranted)")
-                    activity.getSharedPreferences(PREF_OTA_PACKAGE_BRIEF, Context.MODE_PRIVATE)
+                    activity.getSharedPreferences("otaPackageBrief", Context.MODE_PRIVATE)
                         .edit()
-                        .putBoolean(KEY_PACKAGE_VERIFIED, true)
+                        .putBoolean("PackageVerified", true)
                         .commit()
 
                     val installIntent = Intent(LocalOtaSafContract.ACTION_AB_INSTALLING).apply {
@@ -144,7 +146,5 @@ class LocalOtaSafPickerHook : AppHookModule() {
     companion object {
         private const val MAIN_ACTIVITY = "com.lenovo.row.ota.core.d.ui.MainActivity"
         private const val REQUEST_CODE_LOCAL_OTA_PICKER = 0x5A4F
-        private const val PREF_OTA_PACKAGE_BRIEF = "otaPackageBrief"
-        private const val KEY_PACKAGE_VERIFIED = "PackageVerified"
     }
 }
