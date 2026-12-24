@@ -1,6 +1,6 @@
 # SystemUI (Android 17) — target audit for the unchecked hook TODOs
 
-Scope: the seven unchecked items under `系统界面 → 状态栏 / 锁屏` in `TODOS.md`. For each
+Scope: the seven unchecked items under `系统界面 → 状态栏 / 锁屏` in `../../TODO.md`. For each
 one, this note records the exact members the current hook expects and whether the bundled
 SystemUI still provides them.
 

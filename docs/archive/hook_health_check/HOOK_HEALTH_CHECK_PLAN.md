@@ -75,4 +75,4 @@ Agent-oriented execution checklist for ZTool's Module Health Self-Check feature.
 - [x] **Step 6 — Unit Tests, Build Verification, Plan Archival & Commit**
   - Add `HookHealthStoreTest.kt` and `HookHealthEvaluatorTest.kt` (verifying `HookManager` 100% module coverage, versionCode filtering, disabled-switch suppression, multi-process deduplication, sibling-class non-clobbering, and umbrella row mapping).
   - Run `python tools/check_unused_strings.py`, `.\gradlew.bat testDebugUnitTest`, `.\gradlew.bat assembleDebug`, and `git diff --check`.
-  - Archive `HOOK_HEALTH_CHECK_PLAN.md` -> `docs/archive/hook_health_check/HOOK_HEALTH_CHECK_PLAN.md` and commit (leaving `TODOS.md` untouched).
+  - Archive `HOOK_HEALTH_CHECK_PLAN.md` -> `docs/archive/hook_health_check/HOOK_HEALTH_CHECK_PLAN.md` and commit (leaving `../../../TODO.md` untouched).

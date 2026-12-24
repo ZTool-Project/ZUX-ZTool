@@ -6,7 +6,7 @@ Scope: Remove the requested freeform background keep-alive (`小窗后台保活`
 - [x] Delete hook implementations (`FreeformKeepAliveLauncherHook`, `FreeformKeepAliveSystemHook`) and unregister them in `HookManager`.
 - [x] Remove preference keys (`FREEFORM_KEEP_ALIVE_ENABLED`, `FREEFORM_KEEP_ALIVE_PACKAGES`), repository state/persistence, and ViewModel setters/state (`LauncherSettings*`, `FreeformHub*`).
 - [x] Remove UI switch/package-picker row/callbacks in `FreeformHubSettingsScreen` and entries in `SearchIndex`.
-- [x] Remove localized strings in both `values/` and `values-en-rUS/`, update `README.md`, and tick `TODOS.md` L189.
+- [x] Remove localized strings in both `values/` and `values-en-rUS/`, update `README.md`, and tick `../../../TODO.md` L189.
 - [x] Verify grep cleanup, `check_unused_strings.py`, `SearchIndexConsistencyTest`, `ZToolIconsContractTest`, `assembleDebug`, and `git diff --check`.
 - [x] Archive this plan under `docs/archive/freeform_keep_alive/`, stage only scoped changes without disturbing unrelated dirty files, and commit.
 

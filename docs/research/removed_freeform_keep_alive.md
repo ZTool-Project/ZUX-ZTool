@@ -1,6 +1,6 @@
 # Removed freeform background keep-alive hooks
 
-The freeform background keep-alive (`小窗后台保活`) feature was removed because it conflicted with existing keep-alive functionality (`TODOS.md`). This records the reverse-engineering findings and targets from the former launcher and `system_server` hooks (`PreferenceKeys.FREEFORM_KEEP_ALIVE_ENABLED` / `freeform_keep_alive_enabled`, `PreferenceKeys.FREEFORM_KEEP_ALIVE_PACKAGES` / `freeform_keep_alive_packages`).
+The freeform background keep-alive (`小窗后台保活`) feature was removed because it conflicted with existing keep-alive functionality (`../../TODO.md`). This records the reverse-engineering findings and targets from the former launcher and `system_server` hooks (`PreferenceKeys.FREEFORM_KEEP_ALIVE_ENABLED` / `freeform_keep_alive_enabled`, `PreferenceKeys.FREEFORM_KEEP_ALIVE_PACKAGES` / `freeform_keep_alive_packages`).
 
 ## 1. Launcher Hook (`com.zui.launcher`, former `FreeformKeepAliveLauncherHook`)
 
