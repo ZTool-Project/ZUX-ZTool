@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui
 
+import com.qimian233.ztool.hook.modules.systemui.freeform.FreeformAnimOptions
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

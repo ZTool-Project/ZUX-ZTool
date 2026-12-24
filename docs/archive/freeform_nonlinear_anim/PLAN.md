@@ -6,7 +6,7 @@
   - [x] Add `SYSTEM_UI_FREEFORM_NONLINEAR_ANIM` to `PreferenceKeys.kt` and register in `booleanKeys`
   - [x] Create `app/src/main/java/com/qimian233/ztool/data/freeform/FreeformAnimContract.kt`
 - [x] **Step 2: Nonlinear Physics Curves, Geometry Math & Unit Tests**
-  - [x] Create `app/src/main/java/com/qimian233/ztool/hook/modules/systemui/FreeformAnimCurves.kt`
+  - [x] Create `../../../app/src/main/java/com/qimian233/ztool/hook/modules/systemui/freeform/FreeformAnimCurves.kt`
   - [x] Create `app/src/test/java/com/qimian233/ztool/hook/modules/systemui/FreeformAnimCurvesTest.kt`
 - [x] **Step 3: SystemUI Hook (`FreeformNonlinearAnimationHook.kt`) + Registration**
   - [x] Part A: Open / Close / Minimize nonlinear animations (`OvfTransitionAnimation`, `OvfScaleTransitionUtils`)
