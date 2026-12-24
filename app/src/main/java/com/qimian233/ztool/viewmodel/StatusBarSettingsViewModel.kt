@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.systemui.StatusBarSettingsRepository
+import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryBlinkSpec
 import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorPolicy
 import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorStyle
 import com.qimian233.ztool.hook.modules.systemui.statusbar.SegmentedChargingStyle
@@ -283,6 +284,21 @@ class StatusBarSettingsViewModel(
         repository.saveBatterySegmentedChargingStyle(style)
     }
 
+    fun setBatteryLowBlinkEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(batteryLowBlinkEnabled = enabled)
+        repository.saveBatteryLowBlinkEnabled(enabled)
+    }
+
+    fun setBatteryLowBlinkThreshold(threshold: Int) {
+        val clamped = threshold.coerceIn(
+            BatteryIndicatorPolicy.LOW_BATTERY_BLINK_MIN_THRESHOLD,
+            BatteryIndicatorPolicy.LOW_BATTERY_BLINK_MAX_THRESHOLD
+        )
+        if (_uiState.value.batteryLowBlinkThreshold == clamped) return
+        _uiState.value = _uiState.value.copy(batteryLowBlinkThreshold = clamped)
+        repository.saveBatteryLowBlinkThreshold(clamped)
+    }
+
     fun setBatteryLowColorEnabled(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(batteryLowColorEnabled = enabled)
         repository.saveBatteryLowColorEnabled(enabled)
@@ -492,6 +508,8 @@ data class StatusBarSettingsUiState(
     val batteryStyle: BatteryIndicatorStyle = BatteryIndicatorStyle.DEFAULT_FRAMED,
     val batterySegmentedClassicColor: Boolean = true,
     val batterySegmentedChargingStyle: SegmentedChargingStyle = SegmentedChargingStyle.FILL_FROM_EMPTY,
+    val batteryLowBlinkEnabled: Boolean = true,
+    val batteryLowBlinkThreshold: Int = BatteryBlinkSpec.DEFAULT_THRESHOLD_PERCENT,
     val batteryLowColorEnabled: Boolean = false,
     val batteryPowerSaveColorEnabled: Boolean = false,
     val batteryHealthFrameColorEnabled: Boolean = false,

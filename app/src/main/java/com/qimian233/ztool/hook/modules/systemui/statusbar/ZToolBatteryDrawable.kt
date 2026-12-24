@@ -50,13 +50,14 @@ class ZToolBatteryDrawable(
     private val animationTickRunnable = object : Runnable {
         override fun run() {
             isAnimationScheduled = false
-            if (!shouldAnimate()) {
+            val animSpec = currentAnimationSpec()
+            if (animSpec == null) {
                 animationStep = 0
                 return
             }
-            animationStep = (animationStep + 1) % SEGMENTED_ANIMATION_STEP_MODULUS
+            animationStep = (animationStep + 1) % animSpec.stepModulus
             invalidateSelf()
-            scheduleNextTick()
+            scheduleNextTick(animSpec.tickIntervalMs)
         }
     }
 
@@ -76,12 +77,17 @@ class ZToolBatteryDrawable(
         val chargingChanged = currentState.isCharging != state.isCharging
         val chargingStyleChanged =
             currentOptions.segmentedChargingStyle != options.segmentedChargingStyle
+        val prevAnimSpec = BatteryIndicatorPolicy.resolveAnimationSpec(currentState, currentOptions)
+        val nextAnimSpec = BatteryIndicatorPolicy.resolveAnimationSpec(state, options)
+        val animationChanged = prevAnimSpec != nextAnimSpec
         currentState = state
         currentOptions = options
         if (styleChanged) {
             renderer = rendererForStyle(options.style)
         }
-        syncAnimationState(resetStep = styleChanged || chargingChanged || chargingStyleChanged)
+        syncAnimationState(
+            resetStep = styleChanged || chargingChanged || chargingStyleChanged || animationChanged
+        )
         invalidateSelf()
     }
 
@@ -104,10 +110,15 @@ class ZToolBatteryDrawable(
     override fun draw(canvas: Canvas) {
         val b = bounds
         if (b.isEmpty) return
-        if (shouldAnimate() && !isAnimationScheduled) {
-            scheduleNextTick()
+        val animSpec = currentAnimationSpec()
+        if (animSpec != null && !isAnimationScheduled) {
+            scheduleNextTick(animSpec.tickIntervalMs)
         }
-        val baseColors = BatteryIndicatorPolicy.resolveColors(currentState, currentOptions)
+        val baseColors = BatteryIndicatorPolicy.resolveColors(
+            state = currentState,
+            options = currentOptions,
+            animationStep = animationStep
+        )
         val scaledColors = if (drawableAlpha == 255) {
             baseColors
         } else {
@@ -119,35 +130,34 @@ class ZToolBatteryDrawable(
         renderer.draw(canvas, b, currentState, scaledColors, currentOptions, animationStep)
     }
 
-    private fun shouldAnimate(): Boolean {
-        if (currentOptions.style != BatteryIndicatorStyle.SEGMENTED || !currentState.isCharging) {
-            return false
-        }
-        if (!isVisible) return false
-        val cb = callback ?: return false
-        return cb !is View || cb.isAttachedToWindow
+    private fun currentAnimationSpec(): BatteryAnimationSpec? {
+        if (!isVisible) return null
+        val cb = callback ?: return null
+        if (cb is View && !cb.isAttachedToWindow) return null
+        return BatteryIndicatorPolicy.resolveAnimationSpec(currentState, currentOptions)
     }
 
     private fun syncAnimationState(resetStep: Boolean) {
         if (resetStep) {
             animationStep = 0
         }
-        if (shouldAnimate()) {
+        val animSpec = currentAnimationSpec()
+        if (animSpec != null) {
             if (resetStep) {
                 unscheduleSelf(animationTickRunnable)
                 isAnimationScheduled = false
             }
             if (!isAnimationScheduled) {
-                scheduleNextTick()
+                scheduleNextTick(animSpec.tickIntervalMs)
             }
         } else {
             stopAnimation(resetStep = true)
         }
     }
 
-    private fun scheduleNextTick() {
+    private fun scheduleNextTick(delayMs: Long) {
         isAnimationScheduled = true
-        scheduleSelf(animationTickRunnable, SystemClock.uptimeMillis() + SEGMENTED_ANIMATION_TICK_MS)
+        scheduleSelf(animationTickRunnable, SystemClock.uptimeMillis() + delayMs)
     }
 
     private fun stopAnimation(resetStep: Boolean) {
@@ -185,14 +195,12 @@ class ZToolBatteryDrawable(
         BatteryIndicatorStyle.RING -> RingBatteryRenderer()
         BatteryIndicatorStyle.PIE -> PieBatteryRenderer()
         BatteryIndicatorStyle.SEGMENTED -> SegmentedBatteryRenderer()
+        BatteryIndicatorStyle.CAMERA_SEGMENTED -> CameraSegmentedBatteryRenderer()
     }
 
     companion object {
         // 0.4dp per viewport unit matches stock stat_sys_battery_*.xml (66x67 -> 26.4dp x 26.8dp).
         private const val DP_PER_VIEWPORT_UNIT = 0.4f
-        private const val SEGMENTED_ANIMATION_TICK_MS = 500L
-        // Divisible by 2, 3, 4, and 5 so every charging cycle wraps seamlessly.
-        private const val SEGMENTED_ANIMATION_STEP_MODULUS = 60
     }
 }
 
@@ -738,21 +746,24 @@ class SegmentedBatteryRenderer : BatteryShapeRenderer {
         animationStep: Int
     ) {
         drawInCenteredViewport(canvas, bounds, viewportWidth, viewportHeight) {
-            framePaint.color = colors.frameColor
-            framePaint.alpha = colors.frameAlpha
-            canvas.drawRect(FRAME_RECT, framePaint)
+            if (colors.frameAlpha > 0) {
+                framePaint.color = colors.frameColor
+                framePaint.alpha = colors.frameAlpha
+                canvas.drawRect(FRAME_RECT, framePaint)
 
-            capPaint.color = colors.frameColor
-            capPaint.alpha = colors.frameAlpha
-            canvas.drawRect(CAP_RECT, capPaint)
+                capPaint.color = colors.frameColor
+                capPaint.alpha = colors.frameAlpha
+                canvas.drawRect(CAP_RECT, capPaint)
+            }
 
             val litCount = BatteryIndicatorPolicy.resolveSegmentedLitCount(
+                style = BatteryIndicatorStyle.SEGMENTED,
                 level = state.clampedLevel,
                 isCharging = state.isCharging,
                 chargingStyle = options.segmentedChargingStyle,
                 step = animationStep
             )
-            if (litCount > 0) {
+            if (litCount > 0 && colors.fillAlpha > 0) {
                 fillPaint.color = colors.fillColor
                 fillPaint.alpha = colors.fillAlpha
                 for (index in 0 until litCount) {
@@ -773,5 +784,118 @@ class SegmentedBatteryRenderer : BatteryShapeRenderer {
         private const val CELL_BOTTOM = 45f
         private const val CELL_WIDTH = 9.5f
         private const val CELL_GAP = 3f
+    }
+}
+
+/** Renders a retro digital camera LCD battery with 4 cells separated by `/` slanted gaps. */
+class CameraSegmentedBatteryRenderer : BatteryShapeRenderer {
+    override val viewportWidth: Float = HorizontalBatteryGeometry.VIEWPORT_WIDTH
+    override val viewportHeight: Float = HorizontalBatteryGeometry.VIEWPORT_HEIGHT
+    override val previewGlyphHeightFraction: Float = GLYPH_HEIGHT / viewportHeight
+
+    private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = FRAME_STROKE_WIDTH
+        strokeJoin = Paint.Join.MITER
+        strokeCap = Paint.Cap.SQUARE
+    }
+    private val capPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+
+    override fun draw(
+        canvas: Canvas,
+        bounds: Rect,
+        state: BatteryIndicatorState,
+        colors: BatteryResolvedColors,
+        options: BatteryIndicatorOptions,
+        animationStep: Int
+    ) {
+        drawInCenteredViewport(canvas, bounds, viewportWidth, viewportHeight) {
+            if (colors.frameAlpha > 0) {
+                framePaint.color = colors.frameColor
+                framePaint.alpha = colors.frameAlpha
+                canvas.drawRect(FRAME_RECT, framePaint)
+
+                capPaint.color = colors.frameColor
+                capPaint.alpha = colors.frameAlpha
+                canvas.drawRect(CAP_RECT, capPaint)
+            }
+
+            val litCount = BatteryIndicatorPolicy.resolveSegmentedLitCount(
+                style = BatteryIndicatorStyle.CAMERA_SEGMENTED,
+                level = state.clampedLevel,
+                isCharging = state.isCharging,
+                chargingStyle = options.segmentedChargingStyle,
+                step = animationStep
+            ).coerceAtMost(CELL_PATHS.size)
+            if (litCount > 0 && colors.fillAlpha > 0) {
+                fillPaint.color = colors.fillColor
+                fillPaint.alpha = colors.fillAlpha
+                for (index in 0 until litCount) {
+                    canvas.drawPath(CELL_PATHS[index], fillPaint)
+                }
+            }
+        }
+    }
+
+    companion object {
+        private const val FRAME_STROKE_WIDTH = 4f
+        private const val GLYPH_HEIGHT = 36f
+        private val FRAME_RECT = RectF(3f, 18f, 60f, 50f)
+        private val CAP_RECT = RectF(62f, 28f, 65f, 40f)
+
+        private const val INNER_LEFT = 8f
+        private const val INNER_RIGHT = 55f
+        private const val CELL_TOP = 23f
+        private const val CELL_BOTTOM = 45f
+        private const val CELL_COUNT = 4
+        // Horizontal gap along X and bottom-to-top `/` slant offset (~18 deg off vertical).
+        private const val DIVIDER_GAP_X = 3.3f
+        private const val SLANT_OFFSET_X = 7.2f
+
+        private val CELL_PATHS: Array<Path> = buildSlantedCellPaths()
+
+        private fun buildSlantedCellPaths(): Array<Path> {
+            val totalWidth = INNER_RIGHT - INNER_LEFT
+            val avgCellWidth = (totalWidth - (CELL_COUNT - 1) * DIVIDER_GAP_X) / CELL_COUNT
+            val halfGap = DIVIDER_GAP_X / 2f
+            val halfSlant = SLANT_OFFSET_X / 2f
+            val dividerCenters = FloatArray(CELL_COUNT - 1) { index ->
+                INNER_LEFT + (index + 1) * avgCellWidth + index * DIVIDER_GAP_X + halfGap
+            }
+            return Array(CELL_COUNT) { index ->
+                val topLeft = if (index == 0) {
+                    INNER_LEFT
+                } else {
+                    dividerCenters[index - 1] + halfGap + halfSlant
+                }
+                val bottomLeft = if (index == 0) {
+                    INNER_LEFT
+                } else {
+                    dividerCenters[index - 1] + halfGap - halfSlant
+                }
+                val topRight = if (index == CELL_COUNT - 1) {
+                    INNER_RIGHT
+                } else {
+                    dividerCenters[index] - halfGap + halfSlant
+                }
+                val bottomRight = if (index == CELL_COUNT - 1) {
+                    INNER_RIGHT
+                } else {
+                    dividerCenters[index] - halfGap - halfSlant
+                }
+                Path().apply {
+                    moveTo(topLeft, CELL_TOP)
+                    lineTo(topRight, CELL_TOP)
+                    lineTo(bottomRight, CELL_BOTTOM)
+                    lineTo(bottomLeft, CELL_BOTTOM)
+                    close()
+                }
+            }
+        }
     }
 }

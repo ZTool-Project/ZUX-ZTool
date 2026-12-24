@@ -4,6 +4,7 @@ import com.qimian233.ztool.data.keys.PreferenceKeys
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -82,6 +83,7 @@ class BatteryIndicatorPolicyTest {
         assertEquals(BatteryIndicatorStyle.RING, BatteryIndicatorStyle.fromPref("ring"))
         assertEquals(BatteryIndicatorStyle.PIE, BatteryIndicatorStyle.fromPref("pie"))
         assertEquals(BatteryIndicatorStyle.SEGMENTED, BatteryIndicatorStyle.fromPref("segmented"))
+        assertEquals(BatteryIndicatorStyle.CAMERA_SEGMENTED, BatteryIndicatorStyle.fromPref("camera_segmented"))
         assertEquals(BatteryIndicatorStyle.DEFAULT_FRAMED, BatteryIndicatorStyle.fromPref("unknown"))
         assertEquals(BatteryIndicatorStyle.DEFAULT_FRAMED, BatteryIndicatorStyle.fromPref(null))
     }
@@ -967,6 +969,10 @@ class BatteryIndicatorPolicyTest {
             BatteryIndicatorPolicy.COLOR_HEALTH_FRAME,
             PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE.default
         )
+        assertEquals(
+            BatteryBlinkSpec.DEFAULT_THRESHOLD_PERCENT,
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_BLINK_THRESHOLD.default
+        )
     }
 
     @Test
@@ -1037,6 +1043,302 @@ class BatteryIndicatorPolicyTest {
                 options = segmentedOptions,
                 systemShowPercent = true
             )
+        )
+    }
+
+    @Test
+    fun `built-in style specs declare expected container mode segmentation and blink capabilities`() {
+        assertEquals(BatteryContainerKind.FRAMED, BatteryIndicatorStyle.DEFAULT_FRAMED.spec.containerKind)
+        assertEquals(BatteryLevelMode.Continuous, BatteryIndicatorStyle.DEFAULT_FRAMED.spec.levelMode)
+        assertFalse(BatteryIndicatorStyle.DEFAULT_FRAMED.spec.supportsBlink)
+
+        assertEquals(BatteryContainerKind.HOLLOW_RING, BatteryIndicatorStyle.RING.spec.containerKind)
+        assertEquals(InnerPercentLayoutSpec.RING, BatteryIndicatorStyle.RING.spec.innerPercentLayout)
+
+        val segmented = BatteryIndicatorStyle.SEGMENTED.spec.segmentedMode
+        assertEquals(listOf(1, 26, 51, 76), segmented?.segmentMinLevels)
+        assertEquals(4, segmented?.segmentCount)
+        assertTrue(BatteryIndicatorStyle.SEGMENTED.spec.supportsClassicSegmentedColor)
+        assertTrue(BatteryIndicatorStyle.SEGMENTED.spec.supportsSegmentedChargingAnimation)
+        assertFalse(BatteryIndicatorStyle.SEGMENTED.spec.supportsBlink)
+    }
+
+    @Test
+    fun `segmented level mode infers count from lower bounds and treats equality as reached`() {
+        val threeBarCamera = BatteryLevelMode.Segmented(
+            segmentMinLevels = listOf(15, 45, 75),
+            supportsClassicColor = false,
+            supportsChargingAnimation = false
+        )
+        assertEquals(3, threeBarCamera.segmentCount)
+        assertEquals(0, BatteryIndicatorPolicy.resolveSegmentedTargetCount(threeBarCamera, 0, isCharging = false))
+        assertEquals(0, BatteryIndicatorPolicy.resolveSegmentedTargetCount(threeBarCamera, 14, isCharging = false))
+        assertEquals(1, BatteryIndicatorPolicy.resolveSegmentedTargetCount(threeBarCamera, 15, isCharging = false))
+        assertEquals(1, BatteryIndicatorPolicy.resolveSegmentedTargetCount(threeBarCamera, 44, isCharging = false))
+        assertEquals(2, BatteryIndicatorPolicy.resolveSegmentedTargetCount(threeBarCamera, 45, isCharging = false))
+        assertEquals(2, BatteryIndicatorPolicy.resolveSegmentedTargetCount(threeBarCamera, 74, isCharging = false))
+        assertEquals(3, BatteryIndicatorPolicy.resolveSegmentedTargetCount(threeBarCamera, 75, isCharging = false))
+        assertEquals(3, BatteryIndicatorPolicy.resolveSegmentedTargetCount(threeBarCamera, 100, isCharging = false))
+
+        assertEquals(1, BatteryIndicatorPolicy.resolveSegmentedTargetCount(threeBarCamera, 10, isCharging = true))
+        assertEquals(
+            2,
+            BatteryIndicatorPolicy.resolveSegmentedLitCount(
+                segmented = threeBarCamera,
+                level = 60,
+                isCharging = true,
+                chargingStyle = SegmentedChargingStyle.FILL_FROM_EMPTY,
+                step = 0
+            )
+        )
+
+        assertEquals(0, BatteryIndicatorPolicy.resolveSegmentedTargetCount(BatteryIndicatorStyle.DEFAULT_FRAMED, 80, isCharging = false))
+        assertThrows(IllegalArgumentException::class.java) {
+            BatteryLevelMode.Segmented(emptyList())
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BatteryLevelMode.Segmented(listOf(20, 20, 60))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BatteryLevelMode.Segmented(listOf(-1, 50))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BatteryLevelMode.Segmented(listOf(10, 101))
+        }
+    }
+
+    @Test
+    fun `blink spec resolves thresholds targets periods and layer visibility`() {
+        val bothTargetsSpec = BatteryStyleSpec(
+            containerKind = BatteryContainerKind.FRAMED,
+            supportsInnerPercent = false,
+            levelMode = BatteryLevelMode.Segmented(
+                segmentMinLevels = listOf(15, 45, 75),
+                supportsChargingAnimation = true
+            ),
+            blinkSpec = BatteryBlinkSpec(
+                defaultThresholdPercent = 20,
+                targets = setOf(BatteryBlinkTarget.FRAME, BatteryBlinkTarget.FILL),
+                periodMs = 1200L,
+                allowUserThresholdOverride = true
+            )
+        )
+        assertEquals(600L, bothTargetsSpec.blinkSpec?.toggleIntervalMs)
+        assertEquals(20, BatteryIndicatorPolicy.resolveEffectiveBlinkThreshold(bothTargetsSpec))
+        assertEquals(30, BatteryIndicatorPolicy.resolveEffectiveBlinkThreshold(bothTargetsSpec, userThreshold = 30))
+        assertEquals(0, BatteryIndicatorPolicy.resolveEffectiveBlinkThreshold(bothTargetsSpec, userThreshold = -5))
+        assertEquals(100, BatteryIndicatorPolicy.resolveEffectiveBlinkThreshold(bothTargetsSpec, userThreshold = 150))
+
+        assertTrue(BatteryIndicatorPolicy.shouldBlinkLowBattery(BatteryIndicatorState(level = 20, isCharging = false), bothTargetsSpec))
+        assertFalse(BatteryIndicatorPolicy.shouldBlinkLowBattery(BatteryIndicatorState(level = 21, isCharging = false), bothTargetsSpec))
+        assertFalse(BatteryIndicatorPolicy.shouldBlinkLowBattery(BatteryIndicatorState(level = 10, isCharging = true), bothTargetsSpec))
+        assertFalse(BatteryIndicatorPolicy.shouldBlinkLowBattery(BatteryIndicatorState(level = 10, isCharging = false), bothTargetsSpec, userThreshold = 0))
+        assertTrue(BatteryIndicatorPolicy.shouldBlinkLowBattery(BatteryIndicatorState(level = 25, isCharging = false), bothTargetsSpec, userThreshold = 25))
+
+        val lowState = BatteryIndicatorState(level = 15, isCharging = false)
+        assertEquals(
+            BatteryBlinkVisibility(showFrame = true, showFill = true),
+            BatteryIndicatorPolicy.resolveBlinkVisibility(lowState, bothTargetsSpec, animationStep = 0)
+        )
+        assertEquals(
+            BatteryBlinkVisibility(showFrame = false, showFill = false),
+            BatteryIndicatorPolicy.resolveBlinkVisibility(lowState, bothTargetsSpec, animationStep = 1)
+        )
+
+        val frameOnlySpec = bothTargetsSpec.copy(
+            blinkSpec = BatteryBlinkSpec(
+                defaultThresholdPercent = 15,
+                targets = setOf(BatteryBlinkTarget.FRAME),
+                periodMs = 800L,
+                allowUserThresholdOverride = false
+            )
+        )
+        assertEquals(15, BatteryIndicatorPolicy.resolveEffectiveBlinkThreshold(frameOnlySpec, userThreshold = 40))
+        assertEquals(
+            BatteryBlinkVisibility(showFrame = false, showFill = true),
+            BatteryIndicatorPolicy.resolveBlinkVisibility(lowState, frameOnlySpec, animationStep = 1)
+        )
+
+        val fillOnlySpec = bothTargetsSpec.copy(
+            blinkSpec = BatteryBlinkSpec(
+                defaultThresholdPercent = 15,
+                targets = setOf(BatteryBlinkTarget.FILL),
+                periodMs = 800L
+            )
+        )
+        val fillHidden = BatteryIndicatorPolicy.resolveBlinkVisibility(lowState, fillOnlySpec, animationStep = 1)
+        assertEquals(BatteryBlinkVisibility(showFrame = true, showFill = false), fillHidden)
+        val baseColors = BatteryIndicatorPolicy.resolveColors(lowState, BatteryIndicatorOptions(), fillOnlySpec)
+        val maskedColors = BatteryIndicatorPolicy.applyBlinkVisibility(baseColors, fillHidden)
+        assertEquals(baseColors.frameAlpha, maskedColors.frameAlpha)
+        assertEquals(0, maskedColors.fillAlpha)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            BatteryBlinkSpec(targets = emptySet())
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BatteryBlinkSpec(periodMs = 0L)
+        }
+    }
+
+    @Test
+    fun `resolveAnimationSpec prioritizes charging animation over low-battery blink`() {
+        val spec = BatteryStyleSpec(
+            containerKind = BatteryContainerKind.FRAMED,
+            supportsInnerPercent = false,
+            levelMode = BatteryLevelMode.Segmented(
+                segmentMinLevels = listOf(15, 45, 75),
+                supportsChargingAnimation = true,
+                chargingTickIntervalMs = 500L
+            ),
+            blinkSpec = BatteryBlinkSpec(
+                defaultThresholdPercent = 20,
+                targets = setOf(BatteryBlinkTarget.FRAME, BatteryBlinkTarget.FILL),
+                periodMs = 1000L
+            )
+        )
+
+        assertEquals(
+            BatteryAnimationSpec(
+                kind = BatteryAnimationKind.SEGMENTED_CHARGING,
+                tickIntervalMs = 500L,
+                stepModulus = 12
+            ),
+            BatteryIndicatorPolicy.resolveAnimationSpec(
+                state = BatteryIndicatorState(level = 10, isCharging = true),
+                spec = spec
+            )
+        )
+        assertEquals(
+            BatteryAnimationSpec(
+                kind = BatteryAnimationKind.LOW_BATTERY_BLINK,
+                tickIntervalMs = 500L,
+                stepModulus = 2
+            ),
+            BatteryIndicatorPolicy.resolveAnimationSpec(
+                state = BatteryIndicatorState(level = 20, isCharging = false),
+                spec = spec
+            )
+        )
+        assertNull(
+            BatteryIndicatorPolicy.resolveAnimationSpec(
+                state = BatteryIndicatorState(level = 50, isCharging = false),
+                spec = spec
+            )
+        )
+        assertEquals(
+            BatteryAnimationSpec(
+                kind = BatteryAnimationKind.SEGMENTED_CHARGING,
+                tickIntervalMs = 500L,
+                stepModulus = 60
+            ),
+            BatteryIndicatorPolicy.resolveAnimationSpec(
+                state = BatteryIndicatorState(level = 50, isCharging = true),
+                options = BatteryIndicatorOptions(style = BatteryIndicatorStyle.SEGMENTED)
+            )
+        )
+    }
+
+    @Test
+    fun `camera segmented style couples low-battery threshold for blinking frame tint and fill color`() {
+        val spec = BatteryIndicatorStyle.CAMERA_SEGMENTED.spec
+        assertEquals(BatteryContainerKind.FRAMED, spec.containerKind)
+        assertFalse(spec.supportsInnerPercent)
+        assertTrue(spec.tintFrameOnLowBattery)
+        assertEquals(4, spec.segmentedMode?.segmentCount)
+        assertEquals(listOf(1, 26, 51, 76), spec.segmentedMode?.segmentMinLevels)
+        assertTrue(spec.supportsClassicSegmentedColor)
+        assertTrue(spec.supportsSegmentedChargingAnimation)
+        assertEquals(15, spec.blinkSpec?.defaultThresholdPercent)
+        assertEquals(setOf(BatteryBlinkTarget.FRAME, BatteryBlinkTarget.FILL), spec.blinkSpec?.targets)
+        assertEquals(1000L, spec.blinkSpec?.periodMs)
+
+        val customThresholdOptions = BatteryIndicatorOptions(
+            enabled = true,
+            style = BatteryIndicatorStyle.CAMERA_SEGMENTED,
+            lowBatteryBlinkEnabled = true,
+            lowBatteryBlinkThreshold = 25,
+            customLowBatteryColor = true,
+            lowBatteryColorValue = 0xFFFF3344.toInt()
+        )
+        val atThreshold = BatteryIndicatorState(level = 25, isCharging = false)
+        assertTrue(BatteryIndicatorPolicy.shouldBlinkLowBattery(atThreshold, customThresholdOptions))
+        assertEquals(
+            BatteryAnimationSpec(
+                kind = BatteryAnimationKind.LOW_BATTERY_BLINK,
+                tickIntervalMs = 500L,
+                stepModulus = 2
+            ),
+            BatteryIndicatorPolicy.resolveAnimationSpec(atThreshold, customThresholdOptions)
+        )
+        val visibleColors = BatteryIndicatorPolicy.resolveColors(atThreshold, customThresholdOptions, animationStep = 0)
+        assertEquals(0xFFFF3344.toInt(), visibleColors.frameColor)
+        assertEquals(BatteryIndicatorPolicy.ALPHA_OPAQUE, visibleColors.frameAlpha)
+        assertEquals(0xFFFF3344.toInt(), visibleColors.fillColor)
+        assertEquals(BatteryIndicatorPolicy.ALPHA_OPAQUE, visibleColors.fillAlpha)
+
+        val hiddenColors = BatteryIndicatorPolicy.resolveColors(atThreshold, customThresholdOptions, animationStep = 1)
+        assertEquals(0, hiddenColors.frameAlpha)
+        assertEquals(0, hiddenColors.fillAlpha)
+
+        val aboveThreshold = BatteryIndicatorState(level = 26, isCharging = false)
+        assertFalse(BatteryIndicatorPolicy.shouldBlinkLowBattery(aboveThreshold, customThresholdOptions))
+        val normalColors = BatteryIndicatorPolicy.resolveColors(aboveThreshold, customThresholdOptions, animationStep = 1)
+        assertEquals(BatteryIndicatorPolicy.COLOR_WHITE, normalColors.frameColor)
+        assertEquals(BatteryIndicatorPolicy.COLOR_SEGMENTED_CLASSIC_FILL, normalColors.fillColor)
+        assertEquals(BatteryIndicatorPolicy.ALPHA_OPAQUE, normalColors.fillAlpha)
+
+        val blinkOffOptions = customThresholdOptions.copy(lowBatteryBlinkEnabled = false)
+        assertFalse(BatteryIndicatorPolicy.shouldBlinkLowBattery(atThreshold, blinkOffOptions))
+        assertNull(BatteryIndicatorPolicy.resolveAnimationSpec(atThreshold, blinkOffOptions))
+        val blinkOffAt25 = BatteryIndicatorPolicy.resolveColors(atThreshold, blinkOffOptions, animationStep = 1)
+        assertEquals(BatteryIndicatorPolicy.COLOR_WHITE, blinkOffAt25.frameColor)
+        assertEquals(BatteryIndicatorPolicy.COLOR_SEGMENTED_CLASSIC_FILL, blinkOffAt25.fillColor)
+        val blinkOffAt15 = BatteryIndicatorPolicy.resolveColors(
+            BatteryIndicatorState(level = 15, isCharging = false),
+            blinkOffOptions,
+            animationStep = 1
+        )
+        assertEquals(0xFFFF3344.toInt(), blinkOffAt15.frameColor)
+        assertEquals(0xFFFF3344.toInt(), blinkOffAt15.fillColor)
+        assertEquals(BatteryIndicatorPolicy.ALPHA_OPAQUE, blinkOffAt15.frameAlpha)
+    }
+
+    @Test
+    fun `power save and high performance modes do not suppress low-battery blinking`() {
+        val options = BatteryIndicatorOptions(
+            enabled = true,
+            style = BatteryIndicatorStyle.CAMERA_SEGMENTED,
+            performanceModeColor = true,
+            lowBatteryBlinkEnabled = true,
+            lowBatteryBlinkThreshold = 20
+        )
+
+        val powerSaveLow = BatteryIndicatorState(level = 18, isCharging = false, isPowerSave = true)
+        assertTrue(BatteryIndicatorPolicy.shouldBlinkLowBattery(powerSaveLow, options))
+        assertEquals(
+            BatteryAnimationKind.LOW_BATTERY_BLINK,
+            BatteryIndicatorPolicy.resolveAnimationSpec(powerSaveLow, options)?.kind
+        )
+        val powerSaveHidden = BatteryIndicatorPolicy.resolveColors(powerSaveLow, options, animationStep = 1)
+        assertEquals(0, powerSaveHidden.frameAlpha)
+        assertEquals(0, powerSaveHidden.fillAlpha)
+
+        val highPerfLow = BatteryIndicatorState(level = 18, isCharging = false, isHighPerformance = true)
+        assertTrue(BatteryIndicatorPolicy.shouldBlinkLowBattery(highPerfLow, options))
+        assertEquals(
+            BatteryAnimationKind.LOW_BATTERY_BLINK,
+            BatteryIndicatorPolicy.resolveAnimationSpec(highPerfLow, options)?.kind
+        )
+        val highPerfVisible = BatteryIndicatorPolicy.resolveColors(highPerfLow, options, animationStep = 0)
+        assertEquals(BatteryIndicatorPolicy.COLOR_LOW_BATTERY_FILL, highPerfVisible.frameColor)
+        assertEquals(BatteryIndicatorPolicy.COLOR_HIGH_PERFORMANCE_FILL, highPerfVisible.fillColor)
+
+        val chargingLow = BatteryIndicatorState(level = 10, isCharging = true)
+        assertFalse(BatteryIndicatorPolicy.shouldBlinkLowBattery(chargingLow, options))
+        assertEquals(
+            BatteryAnimationKind.SEGMENTED_CHARGING,
+            BatteryIndicatorPolicy.resolveAnimationSpec(chargingLow, options)?.kind
         )
     }
 }

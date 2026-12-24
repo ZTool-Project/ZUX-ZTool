@@ -260,6 +260,8 @@ object PreferenceKeys : PreferenceKeyRegistry() {
     val SYSTEMUI_BATTERY_PERCENT_BOLD = systemUi.bool("systemui_battery_percent_bold", false)
     val SYSTEMUI_BATTERY_SEGMENTED_CLASSIC_COLOR =
         systemUi.bool("systemui_battery_segmented_classic_color", true)
+    val SYSTEMUI_BATTERY_LOW_BLINK =
+        systemUi.bool("systemui_battery_low_blink", true)
     val SYSTEMUI_BATTERY_LOW_COLOR = systemUi.bool("systemui_battery_low_color", false)
     val SYSTEMUI_BATTERY_POWER_SAVE_COLOR = systemUi.bool("systemui_battery_power_save_color", false)
     val SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR = systemUi.bool("systemui_battery_health_frame_color", false)
@@ -515,6 +517,7 @@ object PreferenceKeys : PreferenceKeyRegistry() {
     val SYSTEMUI_BATTERY_LOW_COLOR_VALUE = systemUi.int("systemui_battery_low_color_value", 0xFFFF0000.toInt())
     val SYSTEMUI_BATTERY_POWER_SAVE_COLOR_VALUE = systemUi.int("systemui_battery_power_save_color_value", 0xFFCC8E47.toInt())
     val SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE = systemUi.int("systemui_battery_health_frame_color_value", 0xFF18AD74.toInt())
+    val SYSTEMUI_BATTERY_LOW_BLINK_THRESHOLD = systemUi.int("systemui_battery_low_blink_threshold", 15)
     // ZUI dialog pills: corner radius in dp (0 = square, > half the button height = pill)
     // and the two fills used when ZUI_DIALOG_FOLLOW_SYSTEM_COLORS is off.
     val ZUI_DIALOG_BUTTON_RADIUS = userManaged.int("zui_dialog_button_radius_dp", 22)

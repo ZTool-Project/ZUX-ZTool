@@ -132,6 +132,14 @@ class SystemUIBatteryHook : AppHookModule() {
                 PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE.default
             )
         )
+        val lowBatteryBlinkEnabled = prefs.getBoolean(
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_BLINK.name,
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_BLINK.default
+        )
+        val lowBatteryBlinkThreshold = prefs.getInt(
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_BLINK_THRESHOLD.name,
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_BLINK_THRESHOLD.default
+        )
         val normalChargingColorValue = prefs.getInt(
             PreferenceKeys.SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE.name,
             PreferenceKeys.SYSTEMUI_BATTERY_NORMAL_CHARGING_COLOR_VALUE.default
@@ -192,6 +200,8 @@ class SystemUIBatteryHook : AppHookModule() {
             style = style,
             segmentedClassicColor = segmentedClassicColor,
             segmentedChargingStyle = segmentedChargingStyle,
+            lowBatteryBlinkEnabled = lowBatteryBlinkEnabled,
+            lowBatteryBlinkThreshold = lowBatteryBlinkThreshold,
             normalChargingColorValue = normalChargingColorValue,
             fastChargingColorValue = fastChargingColorValue,
             performanceModeColorValue = performanceModeColorValue,

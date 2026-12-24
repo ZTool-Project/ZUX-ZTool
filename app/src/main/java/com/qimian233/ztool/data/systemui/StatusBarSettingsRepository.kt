@@ -54,6 +54,17 @@ class StatusBarSettingsRepository(
                 PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE.default
             )
         )
+        val batteryLowBlinkEnabled = prefsUtils.loadBooleanSetting(
+            KEY_BATTERY_LOW_BLINK,
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_BLINK.default
+        )
+        val batteryLowBlinkThreshold = prefsUtils.loadIntegerSetting(
+            KEY_BATTERY_LOW_BLINK_THRESHOLD,
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_BLINK_THRESHOLD.default
+        ).coerceIn(
+            BatteryIndicatorPolicy.LOW_BATTERY_BLINK_MIN_THRESHOLD,
+            BatteryIndicatorPolicy.LOW_BATTERY_BLINK_MAX_THRESHOLD
+        )
         val batteryIndicatorEnabled = loadBatteryIndicatorEnabled(
             batteryExternal = batteryExternal,
             batteryChargingColor = batteryChargingColor,
@@ -88,6 +99,8 @@ class StatusBarSettingsRepository(
             batteryStyle = batteryStyle,
             batterySegmentedClassicColor = batterySegmentedClassicColor,
             batterySegmentedChargingStyle = batterySegmentedChargingStyle,
+            batteryLowBlinkEnabled = batteryLowBlinkEnabled,
+            batteryLowBlinkThreshold = batteryLowBlinkThreshold,
             batteryLowColorEnabled = prefsUtils.loadBooleanSetting(
                 KEY_BATTERY_LOW_COLOR,
                 PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR.default
@@ -371,6 +384,14 @@ class StatusBarSettingsRepository(
         prefsUtils.saveStringSetting(KEY_BATTERY_SEGMENTED_CHARGING_STYLE, style.prefValue)
     }
 
+    fun saveBatteryLowBlinkEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_BATTERY_LOW_BLINK, enabled)
+    }
+
+    fun saveBatteryLowBlinkThreshold(threshold: Int) {
+        prefsUtils.saveIntegerSetting(KEY_BATTERY_LOW_BLINK_THRESHOLD, threshold)
+    }
+
     fun saveBatteryLowColorEnabled(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_BATTERY_LOW_COLOR, enabled)
     }
@@ -488,6 +509,9 @@ class StatusBarSettingsRepository(
             PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CLASSIC_COLOR.name
         private val KEY_BATTERY_SEGMENTED_CHARGING_STYLE =
             PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CHARGING_STYLE.name
+        private val KEY_BATTERY_LOW_BLINK = PreferenceKeys.SYSTEMUI_BATTERY_LOW_BLINK.name
+        private val KEY_BATTERY_LOW_BLINK_THRESHOLD =
+            PreferenceKeys.SYSTEMUI_BATTERY_LOW_BLINK_THRESHOLD.name
         private val KEY_BATTERY_LOW_COLOR = PreferenceKeys.SYSTEMUI_BATTERY_LOW_COLOR.name
         private val KEY_BATTERY_POWER_SAVE_COLOR = PreferenceKeys.SYSTEMUI_BATTERY_POWER_SAVE_COLOR.name
         private val KEY_BATTERY_HEALTH_FRAME_COLOR =

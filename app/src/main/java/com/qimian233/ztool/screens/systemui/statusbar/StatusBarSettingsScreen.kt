@@ -279,7 +279,10 @@ internal object StatusBarCatalog : ScreenCatalog(
         titleRes = R.string.system_ui_status_bar_battery_style_label,
         summaryRes = R.string.system_ui_status_bar_battery_style_summary,
         parent = BATTERY_INDICATOR,
-        keywords = listOf("立式电池", "圆环", "饼图", "经典分段", "分段", "Vertical", "Ring", "Pie", "Segmented")
+        keywords = listOf(
+            "立式电池", "圆环", "饼图", "经典分段", "数码相机", "复古相机", "斜切分段", "分段",
+            "Vertical", "Ring", "Pie", "Segmented", "Camera", "Slanted"
+        )
     )
     val BATTERY_SEGMENTED_CLASSIC_COLOR = prefRow(
         pref = PreferenceKeys.SYSTEMUI_BATTERY_SEGMENTED_CLASSIC_COLOR,
@@ -292,6 +295,18 @@ internal object StatusBarCatalog : ScreenCatalog(
         titleRes = R.string.system_ui_status_bar_battery_segmented_charging_style_label,
         summaryRes = R.string.system_ui_status_bar_battery_segmented_charging_style_summary,
         parent = BATTERY_STYLE
+    )
+    val BATTERY_LOW_BLINK = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_LOW_BLINK,
+        titleRes = R.string.system_ui_status_bar_battery_low_blink_title,
+        summaryRes = R.string.system_ui_status_bar_battery_low_blink_summary,
+        parent = BATTERY_STYLE
+    )
+    val BATTERY_LOW_BLINK_THRESHOLD = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_BATTERY_LOW_BLINK_THRESHOLD,
+        titleRes = R.string.system_ui_status_bar_battery_low_blink_threshold_title,
+        summaryRes = R.string.system_ui_status_bar_battery_low_blink_threshold_summary,
+        parent = BATTERY_LOW_BLINK
     )
     val BATTERY_EXTERNAL = prefRow(
         pref = PreferenceKeys.SYSTEMUI_BATTERY_PERCENTAGE,
@@ -467,6 +482,8 @@ fun StatusBarSettingsRoute(
             onBatteryStyleChanged = viewModel::setBatteryStyle,
             onBatterySegmentedClassicColorChanged = viewModel::setBatterySegmentedClassicColor,
             onBatterySegmentedChargingStyleChanged = viewModel::setBatterySegmentedChargingStyle,
+            onBatteryLowBlinkEnabledChanged = viewModel::setBatteryLowBlinkEnabled,
+            onBatteryLowBlinkThresholdChanged = viewModel::setBatteryLowBlinkThreshold,
             onBatteryLowColorEnabledChanged = viewModel::setBatteryLowColorEnabled,
             onBatteryPowerSaveColorEnabledChanged = viewModel::setBatteryPowerSaveColorEnabled,
             onBatteryHealthFrameColorEnabledChanged = viewModel::setBatteryHealthFrameColorEnabled,
@@ -580,6 +597,8 @@ private fun StatusBarSettingsScreen(
     onBatteryStyleChanged: (BatteryIndicatorStyle) -> Unit,
     onBatterySegmentedClassicColorChanged: (Boolean) -> Unit,
     onBatterySegmentedChargingStyleChanged: (SegmentedChargingStyle) -> Unit,
+    onBatteryLowBlinkEnabledChanged: (Boolean) -> Unit,
+    onBatteryLowBlinkThresholdChanged: (Int) -> Unit,
     onBatteryLowColorEnabledChanged: (Boolean) -> Unit,
     onBatteryPowerSaveColorEnabledChanged: (Boolean) -> Unit,
     onBatteryHealthFrameColorEnabledChanged: (Boolean) -> Unit,
@@ -673,6 +692,8 @@ private fun StatusBarSettingsScreen(
                         onBatteryStyleChanged = onBatteryStyleChanged,
                         onBatterySegmentedClassicColorChanged = onBatterySegmentedClassicColorChanged,
                         onBatterySegmentedChargingStyleChanged = onBatterySegmentedChargingStyleChanged,
+                        onBatteryLowBlinkEnabledChanged = onBatteryLowBlinkEnabledChanged,
+                        onBatteryLowBlinkThresholdChanged = onBatteryLowBlinkThresholdChanged,
                         onBatteryLowColorEnabledChanged = onBatteryLowColorEnabledChanged,
                         onBatteryPowerSaveColorEnabledChanged = onBatteryPowerSaveColorEnabledChanged,
                         onBatteryHealthFrameColorEnabledChanged = onBatteryHealthFrameColorEnabledChanged,
@@ -736,6 +757,8 @@ private fun statusBarSettingsSections(
     onBatteryStyleChanged: (BatteryIndicatorStyle) -> Unit,
     onBatterySegmentedClassicColorChanged: (Boolean) -> Unit,
     onBatterySegmentedChargingStyleChanged: (SegmentedChargingStyle) -> Unit,
+    onBatteryLowBlinkEnabledChanged: (Boolean) -> Unit,
+    onBatteryLowBlinkThresholdChanged: (Int) -> Unit,
     onBatteryLowColorEnabledChanged: (Boolean) -> Unit,
     onBatteryPowerSaveColorEnabledChanged: (Boolean) -> Unit,
     onBatteryHealthFrameColorEnabledChanged: (Boolean) -> Unit,
@@ -1009,13 +1032,16 @@ private fun statusBarSettingsSections(
                             onOptionSelected = onBatteryStyleChanged
                         )
                     )
-                    if (state.batteryStyle == BatteryIndicatorStyle.SEGMENTED) {
+                    val styleSpec = state.batteryStyle.spec
+                    if (styleSpec.supportsClassicSegmentedColor) {
                         add(
                             StatusBarCatalog.BATTERY_SEGMENTED_CLASSIC_COLOR.switchItem(
                                 checked = state.batterySegmentedClassicColor,
                                 onCheckedChange = onBatterySegmentedClassicColorChanged
                             )
                         )
+                    }
+                    if (styleSpec.supportsSegmentedChargingAnimation) {
                         val chargingStyleLabels = SegmentedChargingStyle.entries.associateWith {
                             segmentedChargingStyleLabel(it)
                         }
@@ -1028,10 +1054,40 @@ private fun statusBarSettingsSections(
                             )
                         )
                     }
+                    if (styleSpec.supportsBlink) {
+                        add(
+                            StatusBarCatalog.BATTERY_LOW_BLINK.switchItem(
+                                checked = state.batteryLowBlinkEnabled,
+                                onCheckedChange = onBatteryLowBlinkEnabledChanged
+                            )
+                        )
+                        if (state.batteryLowBlinkEnabled) {
+                            add(
+                                StatusBarCatalog.BATTERY_LOW_BLINK_THRESHOLD.customItem(
+                                    content = {
+                                        ZToolSliderRow(
+                                            title = stringResource(
+                                                R.string.system_ui_status_bar_battery_low_blink_threshold_title
+                                            ),
+                                            summary = stringResource(
+                                                R.string.system_ui_status_bar_battery_low_blink_threshold_summary
+                                            ),
+                                            value = state.batteryLowBlinkThreshold.toFloat(),
+                                            onValueChange = { onBatteryLowBlinkThresholdChanged(it.roundToInt()) },
+                                            valueRange = BatteryIndicatorPolicy.LOW_BATTERY_BLINK_MIN_THRESHOLD.toFloat()..
+                                                BatteryIndicatorPolicy.LOW_BATTERY_BLINK_MAX_THRESHOLD.toFloat(),
+                                            valueText = String.format(Locale.US, "%d%%", state.batteryLowBlinkThreshold),
+                                            modifier = Modifier.padding(horizontal = 0.dp)
+                                        )
+                                    }
+                                )
+                            )
+                        }
+                    }
                     add(
                         StatusBarCatalog.BATTERY_EXTERNAL.switchItem(
                             summary = stringResource(
-                                if (state.batteryStyle == BatteryIndicatorStyle.SEGMENTED) {
+                                if (!styleSpec.supportsInnerPercent) {
                                     R.string.system_ui_status_bar_battery_external_segmented_summary
                                 } else {
                                     R.string.system_ui_status_bar_syatus_battery_external_summary
@@ -1332,6 +1388,8 @@ private fun batteryStyleLabel(style: BatteryIndicatorStyle): String = when (styl
         stringResource(R.string.system_ui_status_bar_battery_style_pie_name)
     BatteryIndicatorStyle.SEGMENTED ->
         stringResource(R.string.system_ui_status_bar_battery_style_segmented_name)
+    BatteryIndicatorStyle.CAMERA_SEGMENTED ->
+        stringResource(R.string.system_ui_status_bar_battery_style_camera_segmented_name)
 }
 
 @Composable
