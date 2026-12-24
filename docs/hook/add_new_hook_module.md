@@ -11,6 +11,8 @@
 - 位置：`app/src/main/java/com/qimian233/ztool/hook/modules/<作用域>/`，按目标应用放入对应子包（如 `systemui/`、`launcher/`、`setting/`）。
 - 文件编码：显式使用 UTF-8（项目包含中文字符串）。
 - 测试 Hook：`getModuleName()` 返回 `PreferenceKeys.TEST_HOOK.name` 时恒启用，无需前端开关。
+- **Lint 注解**：全部 Hook 类必须在类上添加 `@SuppressLint("PrivateApi")`；若使用了涉及 `DiscouragedPrivateApi`、`SoonBlockedPrivateApi`、`SdkLintPrivateApi` 或 `BlockedPrivateApi` 的隐藏 API，需一并添加对应的 `@SuppressLint` 注解项。
+- **伴生对象约定**：不要将只使用一次的字符串值写入 `companion object` 字段（例如仅引用一次的类名、资源名、Hook ID 等应直接内联在调用处），只保留多处复用的常量或需要命名的魔法数值。
 
 ## 2. 继承 AppHookModule 或 SystemHookModule
 
@@ -23,6 +25,7 @@
 
 ```kotlin
 // 推荐写法：直接向基类构造器传入主开关 BoolKey 与目标 Scope，自动推导 getModuleName()、getTargetPackages() 与默认开关值
+@SuppressLint("PrivateApi")
 class ExampleHook : AppHookModule(
     PreferenceKeys.EXAMPLE_HOOK_ENABLED,
     ScopeKeys.SYSTEM_UI
@@ -31,6 +34,7 @@ class ExampleHook : AppHookModule(
 }
 
 // 系统框架 Hook 默认目标作用域即 ScopeKeys.SYSTEM_SERVER，只需传 BoolKey：
+@SuppressLint("PrivateApi")
 class ExampleSystemHook : SystemHookModule(PreferenceKeys.EXAMPLE_SYSTEM_HOOK) {
     // ...
 }
@@ -190,11 +194,13 @@ registerHookModule(ExampleHook())
 ```kotlin
 package com.qimian233.ztool.hook.modules.example
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
+@SuppressLint("PrivateApi")
 class ExampleHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.EXAMPLE_HOOK_ENABLED.name

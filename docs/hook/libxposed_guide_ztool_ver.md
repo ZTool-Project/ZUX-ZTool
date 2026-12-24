@@ -37,8 +37,9 @@ XposedInterface.Chain
 
 禁止直接继承 `BaseHookModule`, 这会对模块用途和 IDE 自动补全造成不便。
 
-```Kotlin
+```kotlin
 // 继承 AppHookModule（推荐直接传入主开关 BoolKey 与目标 Scope，自动推导 getModuleName / getTargetPackages）
+@SuppressLint("PrivateApi")
 class YourAppHooker : AppHookModule(PreferenceKeys.KEY_VAL_NAME, ScopeKeys.SYSTEM_UI) {
     // implement handleLoadPackage here...
 }
@@ -46,10 +47,20 @@ class YourAppHooker : AppHookModule(PreferenceKeys.KEY_VAL_NAME, ScopeKeys.SYSTE
 
 ```kotlin
 // 继承 SystemHookModule（自动将目标作用域设为 ScopeKeys.SYSTEM_SERVER）
+@SuppressLint("PrivateApi")
 class YourSystemServerHooker : SystemHookModule(PreferenceKeys.KEY_VAL_NAME) {
     // implement handleSystemServerStarting here...
 }
 ```
+
+### Lint 注解与伴生对象规范
+1. **Lint 注解**：所有 Hook 类都必须在类上标注 `@SuppressLint("PrivateApi")`。若类中使用了触发以下任意 Lint 检查的反射或隐藏 API，必须同时补充对应的抑制项：
+   - `DiscouragedPrivateApi`
+   - `SoonBlockedPrivateApi`
+   - `SdkLintPrivateApi`
+   - `BlockedPrivateApi`
+   例如：`@SuppressLint("PrivateApi", "DiscouragedPrivateApi")`。
+2. **伴生对象字段**：**不要将只使用一次的字符串字面量写入 `companion object` 字段**（如仅在一处使用的类名、方法名、资源名、Hook ID 等），直接内联在使用处即可；`companion object` 仅用于真正多处复用的常量或有明确语义的魔法数值。
 
 ### 实现必要的抽象方法
 Hook 类要实现三个方法：

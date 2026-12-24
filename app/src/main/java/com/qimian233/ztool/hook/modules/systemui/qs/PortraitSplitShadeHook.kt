@@ -17,42 +17,14 @@ import java.util.Collections
 import java.util.WeakHashMap
 
 /** Forces SystemUI split-shade in portrait, aligns portrait split-shade notifications, and optionally overrides portrait QS tile columns. */
-class PortraitSplitShadeHook : AppHookModule() {
+@SuppressLint("PrivateApi")
+class PortraitSplitShadeHook : AppHookModule(
+    PreferenceKeys.PORTRAIT_SPLIT_SHADE,
+    ScopeKeys.SYSTEM_UI
+) {
 
     companion object {
         private const val RES_NAME_SPLIT_SHADE = "config_use_split_notification_shade"
-        private const val RES_NAME_NUM_COLUMNS = "quick_settings_num_columns"
-        private const val RES_NAME_MAX_TILES = "quick_qs_panel_max_tiles"
-        private const val HOOK_ID_SPLIT_SHADE = "portrait_split_shade_res_bool"
-        private const val HOOK_ID_TILE_COLUMNS = "portrait_split_shade_res_int"
-        private const val HOOK_ID_SLIDER_WIDTH = "portrait_split_shade_slider_width"
-        private const val TOGGLE_SLIDER_VIEW_CLASS = "com.android.systemui.settings.ToggleSliderView"
-        private const val NSSL_CLASS =
-            "com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout"
-        private const val SWIPE_HELPER_CLASS =
-            "com.android.systemui.statusbar.notification.stack.NotificationSwipeHelper"
-        private const val SIZE_CALC_CLASS =
-            "com.android.systemui.statusbar.notification.stack.NotificationStackSizeCalculator"
-        private const val EMPTY_SHADE_VIEW_CLASS =
-            "com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeIconView"
-        private const val EMPTY_SHADE_VIEW_STATE_CLASS =
-            "com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeIconView\$EmptyShadeViewState"
-        private const val EXPANDABLE_VIEW_STATE_CLASS =
-            "com.android.systemui.statusbar.notification.stack.ExpandableViewState"
-        private const val ANIMATION_PROPERTIES_CLASS =
-            "com.android.systemui.statusbar.notification.stack.AnimationProperties"
-
-        private const val RES_HEADER_ACTIONS_HEIGHT = "qqs_header_footer_actions_height"
-        private const val RES_FIXED_QS_PADDING_TOP = "fixed_qs_panel_container_padding_top"
-        private const val RES_DEFAULT_NSSL_TOP_PADDING = "notification_stack_scroller_top_padding"
-
-        private const val HOOK_ID_INIT_VIEW = "portrait_split_shade_notif_align_init_view"
-        private const val HOOK_ID_UPDATE_SPLIT = "portrait_split_shade_notif_align_update_split"
-        private const val HOOK_ID_CONFIG_CHANGED = "portrait_split_shade_notif_align_config_changed"
-        private const val HOOK_ID_CLIP_PATH = "portrait_split_shade_notif_align_clip_path"
-        private const val HOOK_ID_EMPTY_APPLY = "portrait_split_shade_notif_align_empty_apply"
-        private const val HOOK_ID_EMPTY_ANIMATE = "portrait_split_shade_notif_align_empty_animate"
-
         private const val HORIZONTAL_SLIDER_TYPE = 2
         private const val MIN_TILE_COLUMNS = 2
         private const val MAX_TILE_COLUMNS = 8
@@ -86,10 +58,6 @@ class PortraitSplitShadeHook : AppHookModule() {
 
     private val suppressQsOverScroll = ThreadLocal.withInitial { false }
 
-    override fun getModuleName(): String = PreferenceKeys.PORTRAIT_SPLIT_SHADE.name
-
-    override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
-
     override fun handleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
         if (remotePreferences.getBoolean(
                 PreferenceKeys.EXPAND_QS_PANEL_PORTRAIT.name,
@@ -115,7 +83,7 @@ class PortraitSplitShadeHook : AppHookModule() {
             Int::class.javaPrimitiveType
         )
 
-        hookWithId(getBooleanMethod, HOOK_ID_SPLIT_SHADE) { chain ->
+        hookWithId(getBooleanMethod, "portrait_split_shade_res_bool") { chain ->
             val id = chain.args[0] as Int
             var targetId = cachedSplitShadeResId
             val res = chain.thisObject as? Resources
@@ -167,7 +135,7 @@ class PortraitSplitShadeHook : AppHookModule() {
             Int::class.javaPrimitiveType
         )
 
-        hookWithId(getIntegerMethod, HOOK_ID_TILE_COLUMNS) { chain ->
+        hookWithId(getIntegerMethod, "portrait_split_shade_res_int") { chain ->
             val id = chain.args[0] as Int
             var numColsId = cachedNumColumnsResId
             var maxTilesId = cachedMaxTilesResId
@@ -175,7 +143,7 @@ class PortraitSplitShadeHook : AppHookModule() {
             if ((numColsId == 0 || maxTilesId == 0) && (id ushr 24) != 0x01 && res != null) {
                 if (numColsId == 0) {
                     val resolved = res.getIdentifier(
-                        RES_NAME_NUM_COLUMNS,
+                        "quick_settings_num_columns",
                         "integer",
                         ScopeKeys.SYSTEM_UI.packageName
                     )
@@ -186,7 +154,7 @@ class PortraitSplitShadeHook : AppHookModule() {
                 }
                 if (maxTilesId == 0) {
                     val resolved = res.getIdentifier(
-                        RES_NAME_MAX_TILES,
+                        "quick_qs_panel_max_tiles",
                         "integer",
                         ScopeKeys.SYSTEM_UI.packageName
                     )
@@ -381,14 +349,14 @@ class PortraitSplitShadeHook : AppHookModule() {
 
     private fun hookHorizontalSliderWidth(classLoader: ClassLoader) {
         runCatching {
-            val toggleSliderClass = classLoader.loadClass(TOGGLE_SLIDER_VIEW_CLASS)
+            val toggleSliderClass = classLoader.loadClass("com.android.systemui.settings.ToggleSliderView")
             val fromTypeField = findField(toggleSliderClass, "mFromType")
             val refreshSeekBarMethod = findMethod(
                 toggleSliderClass,
                 "refreshSeekBar",
                 ProgressBar::class.java
             )
-            hookWithId(refreshSeekBarMethod, HOOK_ID_SLIDER_WIDTH) { chain ->
+            hookWithId(refreshSeekBarMethod, "portrait_split_shade_slider_width") { chain ->
                 val result = chain.proceed()
                 val sliderView = chain.thisObject
                 val progressBar = chain.args[0] as? ProgressBar ?: return@hookWithId result
@@ -416,9 +384,15 @@ class PortraitSplitShadeHook : AppHookModule() {
 
     private fun hookSplitShadeNotificationAlign(classLoader: ClassLoader) {
         runCatching {
-            val nsslClass = classLoader.loadClass(NSSL_CLASS)
-            val swipeHelperClass = classLoader.loadClass(SWIPE_HELPER_CLASS)
-            val sizeCalcClass = classLoader.loadClass(SIZE_CALC_CLASS)
+            val nsslClass = classLoader.loadClass(
+                "com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout"
+            )
+            val swipeHelperClass = classLoader.loadClass(
+                "com.android.systemui.statusbar.notification.stack.NotificationSwipeHelper"
+            )
+            val sizeCalcClass = classLoader.loadClass(
+                "com.android.systemui.statusbar.notification.stack.NotificationStackSizeCalculator"
+            )
 
             val shouldUseSplitField = findField(nsslClass, "mShouldUseSplitNotificationShade")
             val scrimTopPaddingField = findField(nsslClass, "mScrimTopPadding")
@@ -493,14 +467,14 @@ class PortraitSplitShadeHook : AppHookModule() {
                 swipeHelperClass,
                 sizeCalcClass
             )
-            hookWithId(initViewMethod, HOOK_ID_INIT_VIEW) { chain ->
+            hookWithId(initViewMethod, "portrait_split_shade_notif_align_init_view") { chain ->
                 val result = chain.proceed()
                 syncTopPadding(chain.thisObject, resetByHost = true)
                 result
             }
 
             val updateSplitMethod = findMethod(nsslClass, "updateSplitNotificationShade")
-            hookWithId(updateSplitMethod, HOOK_ID_UPDATE_SPLIT) { chain ->
+            hookWithId(updateSplitMethod, "portrait_split_shade_notif_align_update_split") { chain ->
                 val result = chain.proceed()
                 syncTopPadding(chain.thisObject)
                 result
@@ -511,7 +485,7 @@ class PortraitSplitShadeHook : AppHookModule() {
                 "onConfigurationChanged",
                 Configuration::class.java
             )
-            hookWithId(onConfigChangedMethod, HOOK_ID_CONFIG_CHANGED) { chain ->
+            hookWithId(onConfigChangedMethod, "portrait_split_shade_notif_align_config_changed") { chain ->
                 val result = chain.proceed()
                 val target = chain.thisObject
                 if (nsslClass.isInstance(target)) {
@@ -521,7 +495,7 @@ class PortraitSplitShadeHook : AppHookModule() {
             }
 
             val updateClipPathMethod = findMethod(nsslClass, "updateRoundedClipPath")
-            hookWithId(updateClipPathMethod, HOOK_ID_CLIP_PATH) { chain ->
+            hookWithId(updateClipPathMethod, "portrait_split_shade_notif_align_clip_path") { chain ->
                 val result = chain.proceed()
                 val nssl = chain.thisObject
                 if (!isAlignedSplitShadeActive(nssl)) return@hookWithId result
@@ -581,10 +555,18 @@ class PortraitSplitShadeHook : AppHookModule() {
         isAlignedSplitShadeActive: (Any) -> Boolean
     ) {
         runCatching {
-            val emptyShadeViewClass = classLoader.loadClass(EMPTY_SHADE_VIEW_CLASS)
-            val emptyShadeViewStateClass = classLoader.loadClass(EMPTY_SHADE_VIEW_STATE_CLASS)
-            val expandableViewStateClass = classLoader.loadClass(EXPANDABLE_VIEW_STATE_CLASS)
-            val animPropsClass = classLoader.loadClass(ANIMATION_PROPERTIES_CLASS)
+            val emptyShadeViewClass = classLoader.loadClass(
+                "com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeIconView"
+            )
+            val emptyShadeViewStateClass = classLoader.loadClass(
+                $$"com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeIconView$EmptyShadeViewState"
+            )
+            val expandableViewStateClass = classLoader.loadClass(
+                "com.android.systemui.statusbar.notification.stack.ExpandableViewState"
+            )
+            val animPropsClass = classLoader.loadClass(
+                "com.android.systemui.statusbar.notification.stack.AnimationProperties"
+            )
             val yTranslationField = findField(expandableViewStateClass, "mYTranslation")
 
             fun applyEmptyShadeOffset(viewState: Any, view: Any?) {
@@ -603,7 +585,7 @@ class PortraitSplitShadeHook : AppHookModule() {
                 "applyToView",
                 View::class.java
             )
-            hookWithId(applyToViewMethod, HOOK_ID_EMPTY_APPLY) { chain ->
+            hookWithId(applyToViewMethod, "portrait_split_shade_notif_align_empty_apply") { chain ->
                 applyEmptyShadeOffset(chain.thisObject, chain.args[0])
                 chain.proceed()
             }
@@ -614,7 +596,7 @@ class PortraitSplitShadeHook : AppHookModule() {
                 View::class.java,
                 animPropsClass
             )
-            hookWithId(animateToMethod, HOOK_ID_EMPTY_ANIMATE) { chain ->
+            hookWithId(animateToMethod, "portrait_split_shade_notif_align_empty_animate") { chain ->
                 val targetView = chain.args[0]
                 if (emptyShadeViewClass.isInstance(targetView)) {
                     applyEmptyShadeOffset(chain.thisObject, targetView)
@@ -633,9 +615,9 @@ class PortraitSplitShadeHook : AppHookModule() {
     }
 
     private fun resolveAlignedTopPadding(res: Resources): Int? {
-        val headerId = resolveDimenId(res, RES_HEADER_ACTIONS_HEIGHT, cachedHeaderActionsResId)
+        val headerId = resolveDimenId(res, "qqs_header_footer_actions_height", cachedHeaderActionsResId)
             .also { if (it != 0) cachedHeaderActionsResId = it }
-        val fixedTopId = resolveDimenId(res, RES_FIXED_QS_PADDING_TOP, cachedFixedQsPaddingTopResId)
+        val fixedTopId = resolveDimenId(res, "fixed_qs_panel_container_padding_top", cachedFixedQsPaddingTopResId)
             .also { if (it != 0) cachedFixedQsPaddingTopResId = it }
         if (headerId == 0 || fixedTopId == 0) return null
         val sum = res.getDimensionPixelSize(headerId) + res.getDimensionPixelSize(fixedTopId)
@@ -643,7 +625,7 @@ class PortraitSplitShadeHook : AppHookModule() {
     }
 
     private fun resolveDefaultTopPadding(res: Resources): Int? {
-        val defaultId = resolveDimenId(res, RES_DEFAULT_NSSL_TOP_PADDING, cachedDefaultTopPaddingResId)
+        val defaultId = resolveDimenId(res, "notification_stack_scroller_top_padding", cachedDefaultTopPaddingResId)
             .also { if (it != 0) cachedDefaultTopPaddingResId = it }
         if (defaultId == 0) return null
         return res.getDimensionPixelSize(defaultId)
