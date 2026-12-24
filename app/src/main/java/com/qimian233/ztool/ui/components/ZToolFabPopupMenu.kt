@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -75,15 +76,18 @@ fun ZToolFabPopupMenu(
         val triggerLabel = contentDescription ?: stringResource(R.string.common_bios_menu_title)
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
+        var isFocused by remember { mutableStateOf(false) }
         Box(modifier = modifier) {
             BiosDoubleBorderBox(
-                modifier = Modifier.clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    onClick = { setExpanded(!isExpanded) }
-                ),
-                containerColor = if (isPressed || isPrimary) BiosColors.Red else BiosColors.Blue,
-                borderColor = BiosColors.Yellow,
+                modifier = Modifier
+                    .onFocusChanged { isFocused = it.hasFocus }
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = { setExpanded(!isExpanded) }
+                    ),
+                containerColor = if (isPressed || isFocused || isPrimary) BiosColors.Red else BiosColors.Blue,
+                borderColor = if (isFocused) BiosColors.White else BiosColors.Yellow,
                 dropShadow = true,
                 fillMaxWidth = false,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)

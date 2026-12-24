@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -56,113 +57,135 @@ fun ZToolSearchField(
     val focusManager = LocalFocusManager.current
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
         var focused by remember { mutableStateOf(false) }
-        val borderColor = if (focused) BiosColors.Yellow else BiosColors.LightGray
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .background(BiosColors.Blue)
-                .border(1.dp, borderColor)
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        ZToolTwoStageTextEditBox(
+            modifier = modifier.fillMaxWidth(),
+            singleLine = true,
+            moveDownExitsEdit = true,
+            showBrowseRing = false
         ) {
-            Text(
-                text = "[/",
-                style = MaterialTheme.typography.bodyMedium,
-                color = BiosColors.Yellow
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Box(modifier = Modifier.weight(1f)) {
-                if (state.text.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BiosColors.LightGray,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+            val browseHighlighted = isBrowseFocused && !isEditing
+            val borderColor = if (focused || browseHighlighted) BiosColors.Yellow else BiosColors.LightGray
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(if (browseHighlighted) BiosColors.Red else BiosColors.Blue)
+                    .border(1.dp, borderColor)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "[/",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BiosColors.Yellow
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Box(modifier = Modifier.weight(1f)) {
+                    if (state.text.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (browseHighlighted) BiosColors.White else BiosColors.LightGray,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    BasicTextField(
+                        state = state,
+                        textStyle = LocalTextStyle.current.merge(
+                            MaterialTheme.typography.bodyMedium.copy(color = BiosColors.Yellow)
+                        ),
+                        cursorBrush = SolidColor(BiosColors.Yellow),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        onKeyboardAction = {
+                            focusManager.clearFocus()
+                            onSearch(state.text.toString())
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { focused = it.isFocused }
                     )
                 }
-                BasicTextField(
-                    state = state,
-                    textStyle = LocalTextStyle.current.merge(
-                        MaterialTheme.typography.bodyMedium.copy(color = BiosColors.Yellow)
-                    ),
-                    cursorBrush = SolidColor(BiosColors.Yellow),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    onKeyboardAction = {
-                        focusManager.clearFocus()
-                        onSearch(state.text.toString())
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { focused = it.isFocused }
-                )
-            }
-            if (state.text.isNotEmpty()) {
+                if (state.text.isNotEmpty()) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "[X]",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = BiosColors.Yellow,
+                        modifier = Modifier.clickable { state.setTextAndPlaceCursorAtEnd("") }
+                    )
+                }
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "[X]",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = BiosColors.Yellow,
-                    modifier = Modifier.clickable { state.setTextAndPlaceCursorAtEnd("") }
+                    text = "]",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BiosColors.Yellow
                 )
             }
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "]",
-                style = MaterialTheme.typography.bodyMedium,
-                color = BiosColors.Yellow
-            )
         }
         return
     }
 
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         var expanded by remember { mutableStateOf(false) }
-        top.yukonga.miuix.kmp.basic.InputField(
-            query = state.text.toString(),
-            onQueryChange = state::setTextAndPlaceCursorAtEnd,
-            onSearch = {
-                expanded = false
-                focusManager.clearFocus()
-                onSearch(it)
-            },
-            expanded = expanded,
-            onExpandedChange = { expanded = it },
+        ZToolTwoStageTextEditBox(
             modifier = modifier.fillMaxWidth(),
-            label = placeholder,
-            textStyle = ZToolFontFamilyTextStyle
-        )
+            singleLine = true,
+            moveDownExitsEdit = true,
+            browseRingShape = CircleShape
+        ) {
+            top.yukonga.miuix.kmp.basic.InputField(
+                query = state.text.toString(),
+                onQueryChange = state::setTextAndPlaceCursorAtEnd,
+                onSearch = {
+                    expanded = false
+                    focusManager.clearFocus()
+                    onSearch(it)
+                },
+                expanded = expanded,
+                onExpandedChange = { expanded = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = placeholder,
+                textStyle = ZToolFontFamilyTextStyle
+            )
+        }
         return
     }
 
     val searchBarState = rememberSearchBarState()
     val containerColor = SearchBarDefaults.colors().containerColor
-    SearchBarDefaults.InputField(
-        textFieldState = state,
-        searchBarState = searchBarState,
-        onSearch = {
-            focusManager.clearFocus()
-            onSearch(it)
-        },
+    ZToolTwoStageTextEditBox(
         modifier = modifier.fillMaxWidth(),
-        placeholder = { Text(placeholder) },
-        leadingIcon = { Icon(ZToolIcons.Search, contentDescription = null) },
-        trailingIcon = {
-            if (state.text.isNotEmpty()) {
-                IconButton(
-                    onClick = { state.setTextAndPlaceCursorAtEnd("") },
-                    shapes = IconButtonDefaults.shapes()
-                ) {
-                    Icon(
-                        ZToolIcons.Close,
-                        contentDescription = stringResource(R.string.common_search_clear_button)
-                    )
+        singleLine = true,
+        moveDownExitsEdit = true,
+        browseRingShape = CircleShape
+    ) {
+        SearchBarDefaults.InputField(
+            textFieldState = state,
+            searchBarState = searchBarState,
+            onSearch = {
+                focusManager.clearFocus()
+                onSearch(it)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(placeholder) },
+            leadingIcon = { Icon(ZToolIcons.Search, contentDescription = null) },
+            trailingIcon = {
+                if (state.text.isNotEmpty()) {
+                    IconButton(
+                        onClick = { state.setTextAndPlaceCursorAtEnd("") },
+                        shapes = IconButtonDefaults.shapes()
+                    ) {
+                        Icon(
+                            ZToolIcons.Close,
+                            contentDescription = stringResource(R.string.common_search_clear_button)
+                        )
+                    }
                 }
-            }
-        },
-        colors = SearchBarDefaults.inputFieldColors(
-            focusedContainerColor = containerColor,
-            unfocusedContainerColor = containerColor
+            },
+            colors = SearchBarDefaults.inputFieldColors(
+                focusedContainerColor = containerColor,
+                unfocusedContainerColor = containerColor
+            )
         )
-    )
+    }
 }

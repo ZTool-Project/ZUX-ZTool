@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -667,7 +668,23 @@ fun ZToolSliderRow(
     verticalPadding: Dp = 16.dp
 ) {
     val effectiveHorizontalPadding = horizontalPadding ?: LocalZToolLayoutSpec.current.rowHorizontalPadding
-    ZToolSegmentedSettingContainer(modifier) {
+    val style = LocalZToolThemeSpec.current.style
+    val rowShape = if (style == FrontendStyle.Miuix) {
+        RoundedCornerShape(14.dp)
+    } else {
+        expressiveListShapes(modifier).shape
+    }
+    ZToolSegmentedSettingContainer(
+        modifier = modifier.ztoolKeyboardSliderRow(
+            value = value,
+            valueRange = valueRange,
+            steps = steps,
+            enabled = enabled,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            shape = rowShape
+        )
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -692,7 +709,9 @@ fun ZToolSliderRow(
                     valueRange = valueRange,
                     steps = steps,
                     onValueChangeFinished = onValueChangeFinished,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .ztoolDisableChildFocus()
                 )
                 if (valueText != null) {
                     Spacer(modifier = Modifier.width(12.dp))
@@ -768,49 +787,69 @@ fun ZToolOutlinedTextField(
     isError: Boolean = false,
     supportingText: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    twoStageKeyboardEdit: Boolean = true,
+    showBrowseFocusRing: Boolean = true,
+    onEditModeExited: (() -> Unit)? = null,
+    onEditStateChanged: ((isEditing: Boolean, isBrowseFocused: Boolean) -> Unit)? = null
 ) {
-    when (LocalZToolThemeSpec.current.style) {
-        FrontendStyle.Bios -> BiosOutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = modifier,
-            label = label,
-            placeholder = placeholder,
-            singleLine = singleLine,
-            enabled = enabled,
-            readOnly = readOnly,
-            isError = isError,
-            supportingText = supportingText,
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions
-        )
-        FrontendStyle.Miuix -> MiuixTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = modifier,
-            label = label,
-            useLabelAsPlaceholder = placeholder != null,
-            singleLine = singleLine,
-            enabled = enabled,
-            readOnly = readOnly,
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions
-        )
-        FrontendStyle.Material3Expressive -> OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = modifier,
-            label = { Text(label) },
-            placeholder = placeholder?.let { { Text(it) } },
-            singleLine = singleLine,
-            enabled = enabled,
-            readOnly = readOnly,
-            isError = isError,
-            supportingText = supportingText?.let { { Text(it) } },
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions
-        )
+    val style = LocalZToolThemeSpec.current.style
+    val ringShape = if (style == FrontendStyle.Bios) RectangleShape else RoundedCornerShape(12.dp)
+    ZToolTwoStageTextEditBox(
+        modifier = modifier,
+        enabled = enabled,
+        readOnly = readOnly,
+        singleLine = singleLine,
+        twoStageEnabled = twoStageKeyboardEdit,
+        showBrowseRing = showBrowseFocusRing,
+        browseRingShape = ringShape,
+        onExitEditMode = onEditModeExited,
+        onStateChanged = onEditStateChanged
+    ) {
+        when (style) {
+            FrontendStyle.Bios -> BiosOutlinedTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = label,
+                placeholder = placeholder,
+                singleLine = singleLine,
+                enabled = enabled,
+                readOnly = readOnly,
+                isError = isError,
+                supportingText = supportingText,
+                isBrowseHighlighted = showBrowseFocusRing && isBrowseFocused,
+                highlightBackgroundOnBrowse = showBrowseFocusRing,
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions
+            )
+            FrontendStyle.Miuix -> MiuixTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = label,
+                useLabelAsPlaceholder = placeholder != null,
+                singleLine = singleLine,
+                enabled = enabled,
+                readOnly = readOnly,
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions
+            )
+            FrontendStyle.Material3Expressive -> OutlinedTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(label) },
+                placeholder = placeholder?.let { { Text(it) } },
+                singleLine = singleLine,
+                enabled = enabled,
+                readOnly = readOnly,
+                isError = isError,
+                supportingText = supportingText?.let { { Text(it) } },
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions
+            )
+        }
     }
 }
 
@@ -830,7 +869,19 @@ fun ZToolTextInputRow(
     verticalPadding: Dp = 16.dp
 ) {
     val effectiveHorizontalPadding = horizontalPadding ?: LocalZToolLayoutSpec.current.rowHorizontalPadding
-    ZToolSegmentedSettingContainer(modifier) {
+    val style = LocalZToolThemeSpec.current.style
+    val isKeyboardMode = isKeyboardInputMode()
+    var rowBrowseFocused by remember { mutableStateOf(false) }
+    val rowShape = if (style == FrontendStyle.Miuix) {
+        RoundedCornerShape(14.dp)
+    } else {
+        expressiveListShapes(modifier).shape
+    }
+    val showRowRing = enabled && shouldShowModernFocusRing(rowBrowseFocused, isKeyboardMode, style)
+
+    ZToolSegmentedSettingContainer(
+        modifier = modifier.ztoolExplicitFocusRing(visible = showRowRing, shape = rowShape)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -858,6 +909,10 @@ fun ZToolTextInputRow(
                 placeholder = placeholder,
                 singleLine = singleLine,
                 enabled = enabled,
+                showBrowseFocusRing = false,
+                onEditStateChanged = { isEditing, isBrowseFocused ->
+                    rowBrowseFocused = isBrowseFocused && !isEditing
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = if (title != null || summary != null) 12.dp else 0.dp)
@@ -943,8 +998,8 @@ fun ZToolArgbColorTextFieldRow(
                     .weight(1f)
                     .onFocusChanged { focusState ->
                         val wasFocused = isTextFieldFocused
-                        isTextFieldFocused = focusState.isFocused
-                        if (wasFocused && !focusState.isFocused) {
+                        isTextFieldFocused = focusState.hasFocus
+                        if (wasFocused && !focusState.hasFocus) {
                             if (suppressBlurFinish) {
                                 suppressBlurFinish = false
                             } else {
@@ -957,6 +1012,7 @@ fun ZToolArgbColorTextFieldRow(
                 isError = hasError,
                 supportingText = if (hasError) errorText else summary,
                 enabled = enabled,
+                onEditModeExited = { finishEditing() },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(
                     onDone = {
@@ -979,7 +1035,9 @@ fun ZToolArgbColorTextFieldRow(
                     onEditingFinished?.invoke()
                 },
                 enabled = resetEnabled,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier
+                    .size(40.dp)
+                    .ztoolFocusIndicator(shape = CircleShape, enabled = resetEnabled)
             ) {
                 Icon(
                     imageVector = ZToolIcons.Restore,
@@ -998,7 +1056,9 @@ fun ZToolArgbColorTextFieldRow(
                         showColorPickerDialog = true
                     },
                     enabled = enabled,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier
+                        .size(40.dp)
+                        .ztoolFocusIndicator(shape = CircleShape, enabled = enabled)
                 ) {
                     Icon(
                         imageVector = ZToolIcons.ArrowForward,

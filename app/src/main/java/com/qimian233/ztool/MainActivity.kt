@@ -8,7 +8,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -75,6 +77,7 @@ import com.qimian233.ztool.ui.components.ZToolNavigationRailItem
 import com.qimian233.ztool.ui.components.ZToolNavigationRailState
 import com.qimian233.ztool.ui.components.collapseNavigationRailOnPointerDown
 import com.qimian233.ztool.ui.components.rememberZToolNavigationRailState
+import com.qimian233.ztool.ui.components.ztoolFocusIndicator
 import com.qimian233.ztool.ui.firstrun.FirstrunDisplayMode
 import com.qimian233.ztool.ui.firstrun.FirstrunAgreementRoute
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
@@ -651,7 +654,9 @@ private fun MainNavigationBar(
             contentAlignment = Alignment.BottomCenter
         ) {
             FloatingBottomBar(
-                modifier = Modifier.padding(bottom = if (isNarrow) 16.dp else 24.dp),
+                modifier = Modifier
+                    .padding(bottom = if (isNarrow) 16.dp else 24.dp)
+                    .focusGroup(),
                 selectedIndex = { MainRoute.entriesInOrder.indexOf(selectedRouteState.value) },
                 onSelected = { index ->
                     MainRoute.entriesInOrder.getOrNull(index)
@@ -665,7 +670,12 @@ private fun MainNavigationBar(
                 MainRoute.entriesInOrder.forEach { destination ->
                     FloatingBottomBarItem(
                         onClick = { onDestinationSelectedState.value(destination) },
-                        modifier = Modifier.defaultMinSize(minWidth = if (isNarrow) 56.dp else 96.dp)
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = if (isNarrow) 56.dp else 96.dp)
+                            .ztoolFocusIndicator(
+                                shape = CircleShape,
+                                onActivate = { onDestinationSelectedState.value(destination) }
+                            )
                     ) {
                         MiuixIcon(
                             imageVector = ImageVector.vectorResource(destination.iconRes),

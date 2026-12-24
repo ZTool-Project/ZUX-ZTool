@@ -23,6 +23,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -145,10 +150,18 @@ fun ZToolDialog(
             }
         }
 
+        val escapeModifier = Modifier.onKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                onDismissRequest()
+                true
+            } else {
+                false
+            }
+        }
         val boxModifier = if (isPlatformDialog) {
-            Modifier
+            escapeModifier
         } else {
-            Modifier
+            escapeModifier
                 .padding(horizontal = if (isNarrow) 16.dp else 20.dp, vertical = 16.dp)
                 .widthIn(max = 560.dp)
         }
@@ -277,6 +290,14 @@ fun ZToolDialog(
                 ProvideZToolUiScale {
                     MiuixSurface(
                         modifier = Modifier
+                            .onKeyEvent { event ->
+                                if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                                    onDismissRequest()
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
                             .padding(horizontal = if (isNarrow) 16.dp else 20.dp, vertical = 16.dp)
                             .widthIn(max = 560.dp),
                         color = LocalZToolColorScheme.current.surfaceContainerHigh,

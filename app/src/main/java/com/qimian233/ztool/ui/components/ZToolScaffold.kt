@@ -3,6 +3,8 @@ package com.qimian233.ztool.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +55,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -153,6 +156,7 @@ fun ZToolScaffold(
             Column(
                 modifier = modifier
                     .fillMaxSize()
+                    .ztoolEscapeToBack()
                     .background(BiosColors.Blue)
             ) {
                 SubcomposeLayout(modifier = Modifier.fillMaxWidth()) { constraints ->
@@ -198,7 +202,11 @@ fun ZToolScaffold(
 
     CompositionLocalProvider(LocalMiuixTopAppBarScrollBehavior provides scrollBehavior) {
         if (useMiuix) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .ztoolEscapeToBack()
+            ) {
                 top.yukonga.miuix.kmp.basic.Scaffold(
                     modifier = scaffoldModifier,
                     topBar = topBar,
@@ -214,7 +222,7 @@ fun ZToolScaffold(
             }
         } else {
             Scaffold(
-                modifier = scaffoldModifier,
+                modifier = scaffoldModifier.ztoolEscapeToBack(),
                 topBar = topBar,
                 floatingActionButton = floatingActionButton,
                 containerColor = LocalZToolColorScheme.current.background,
@@ -540,12 +548,15 @@ fun ZToolNavigationRailItem(
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
-        val highlighted = selected || isPressed
+        var isFocused by remember { mutableStateOf(false) }
+        val highlighted = selected || isPressed || isFocused
         Box(
             modifier = modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 44.dp)
+                .onFocusChanged { isFocused = it.hasFocus }
                 .background(if (highlighted) BiosColors.Red else Color.Transparent)
+                .let { if (isFocused) it.border(1.dp, BiosColors.Yellow) else it }
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -571,12 +582,20 @@ fun ZToolNavigationRailItem(
     }
 
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
-        MiuixNavigationRailItem(
-            selected = selected,
-            onClick = onClick,
-            icon = icon,
-            label = label,
-        )
+        Box(
+            modifier = modifier.ztoolFocusIndicator(
+                shape = RoundedCornerShape(14.dp),
+                enabled = enabled,
+                onActivate = onClick
+            )
+        ) {
+            MiuixNavigationRailItem(
+                selected = selected,
+                onClick = onClick,
+                icon = icon,
+                label = label,
+            )
+        }
         return
     }
 
@@ -601,7 +620,7 @@ fun ZToolNavigationRailItem(
             unselectedIconColor = LocalZToolColorScheme.current.onSurfaceVariant,
             unselectedTextColor = LocalZToolColorScheme.current.onSurfaceVariant
         ),
-        modifier = modifier
+        modifier = modifier.ztoolFocusIndicator(shape = RoundedCornerShape(16.dp), enabled = enabled)
     )
 }
 
@@ -619,7 +638,11 @@ fun ZToolNavigationBar(
                 .navigationBarsPadding()
         ) {
             BiosDoubleHorizontalRule()
-            Row(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusGroup()
+            ) {
                 CompositionLocalProvider(LocalBiosNavigationRowScope provides this) {
                     content()
                 }
@@ -630,7 +653,10 @@ fun ZToolNavigationBar(
 
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         top.yukonga.miuix.kmp.basic.NavigationBar(
-            modifier = modifier.navigationBarsPadding().height(64.dp),
+            modifier = modifier
+                .navigationBarsPadding()
+                .height(64.dp)
+                .focusGroup(),
             color = LocalZToolColorScheme.current.surface,
         ) {
             CompositionLocalProvider(LocalMiuixNavigationRowScope provides this) { content() }
@@ -640,7 +666,7 @@ fun ZToolNavigationBar(
 
     // ShortNavigationBar's MeasurePolicy constrains items against incoming minWidth;
     // Box resets min constraints so caller fillMaxWidth() cannot stretch every item to bar width.
-    Box(modifier = modifier) {
+    Box(modifier = modifier.focusGroup()) {
         ShortNavigationBar(
             containerColor = LocalZToolColorScheme.current.surface,
             contentColor = LocalZToolColorScheme.current.onSurface,
@@ -663,14 +689,17 @@ fun ZToolNavigationBarItem(
         val rowScope = LocalBiosNavigationRowScope.current ?: return
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
-        val highlighted = selected || isPressed
+        var isFocused by remember { mutableStateOf(false) }
+        val highlighted = selected || isPressed || isFocused
         val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
         with(rowScope) {
             Box(
                 modifier = modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 44.dp)
+                    .onFocusChanged { isFocused = it.hasFocus }
                     .background(if (highlighted) BiosColors.Red else Color.Transparent)
+                    .let { if (isFocused) it.border(1.dp, BiosColors.Yellow) else it }
                     .clickable(
                         interactionSource = interactionSource,
                         indication = null,
@@ -711,7 +740,12 @@ fun ZToolNavigationBarItem(
                 modifier = modifier
                     .weight(1f)
                     .width(80.dp)
-                    .height(72.dp),
+                    .height(72.dp)
+                    .ztoolFocusIndicator(
+                        shape = RoundedCornerShape(14.dp),
+                        enabled = enabled,
+                        onActivate = onClick
+                    ),
                 enabled = enabled
             )
         }
@@ -729,7 +763,7 @@ fun ZToolNavigationBarItem(
             )
         },
         label = { Text(label) },
-        modifier = modifier,
+        modifier = modifier.ztoolFocusIndicator(shape = RoundedCornerShape(16.dp), enabled = enabled),
         enabled = enabled,
         colors = ShortNavigationBarItemDefaults.colors(
             selectedIconColor = LocalZToolColorScheme.current.onSecondaryContainer,
@@ -777,7 +811,11 @@ internal fun BiosTopNavigationBar(
                     .height(1.dp)
                     .background(BiosColors.LightGray)
             )
-            Row(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusGroup()
+            ) {
                 CompositionLocalProvider(LocalBiosNavigationRowScope provides this) {
                     content()
                 }
@@ -803,7 +841,10 @@ private fun BiosTopAppBarRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (addNavIcon) {
-            SubcomposeLayout { constraints ->
+            var navFocused by remember { mutableStateOf(false) }
+            SubcomposeLayout(
+                modifier = Modifier.onFocusChanged { navFocused = it.hasFocus }
+            ) { constraints ->
                 val navPlaceables = subcompose("navIcon", navigationIcon).map {
                     it.measure(constraints.copy(minWidth = 0, minHeight = 0))
                 }
@@ -815,8 +856,8 @@ private fun BiosTopAppBarRow(
                         Box(
                             modifier = Modifier
                                 .defaultMinSize(minHeight = 32.dp)
-                                .background(BiosColors.Blue)
-                                .border(1.dp, BiosColors.LightGray)
+                                .background(if (navFocused) BiosColors.Red else BiosColors.Blue)
+                                .border(1.dp, if (navFocused) BiosColors.Yellow else BiosColors.LightGray)
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {

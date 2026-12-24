@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.SmallExtendedFloatingActionButton
@@ -32,10 +33,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -63,24 +67,27 @@ fun ZToolButton(
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
+        var isFocused by remember { mutableStateOf(false) }
+        val highlighted = isPressed || isFocused
         val containerColor = when {
             !enabled -> BiosColors.DarkGray
-            isPressed -> BiosColors.Red
+            highlighted -> BiosColors.Red
             else -> BiosColors.Blue
         }
         val contentColor = when {
             !enabled -> BiosColors.LightGray
-            isPrimary -> BiosColors.Yellow
+            isPrimary || highlighted -> BiosColors.Yellow
             else -> BiosColors.White
         }
         val borderColor = when {
             !enabled -> BiosColors.DarkGray
-            isPrimary -> BiosColors.Yellow
+            isPrimary || highlighted -> BiosColors.Yellow
             else -> BiosColors.White
         }
         Row(
             modifier = effectiveModifier
                 .defaultMinSize(minHeight = 36.dp)
+                .onFocusChanged { isFocused = it.hasFocus }
                 .background(containerColor)
                 .border(1.dp, borderColor)
                 .clickable(
@@ -106,7 +113,11 @@ fun ZToolButton(
         val colors = if (isPrimary) MiuixButtonDefaults.buttonColorsPrimary() else MiuixButtonDefaults.buttonColors()
         MiuixButton(
             onClick = onClick,
-            modifier = effectiveModifier,
+            modifier = effectiveModifier.ztoolFocusIndicator(
+                shape = RoundedCornerShape(16.dp),
+                enabled = enabled,
+                onActivate = onClick
+            ),
             enabled = enabled,
             colors = colors
         ) {
@@ -121,11 +132,15 @@ fun ZToolButton(
         return
     }
 
+    val materialFocusModifier = effectiveModifier.ztoolFocusIndicator(
+        shape = CircleShape,
+        enabled = enabled
+    )
     if (isPrimary) {
         Button(
             shapes = ButtonDefaults.shapes(),
             onClick = onClick,
-            modifier = effectiveModifier,
+            modifier = materialFocusModifier,
             enabled = enabled,
             content = content
         )
@@ -133,7 +148,7 @@ fun ZToolButton(
         FilledTonalButton(
             shapes = ButtonDefaults.shapes(),
             onClick = onClick,
-            modifier = effectiveModifier,
+            modifier = materialFocusModifier,
             enabled = enabled,
             content = content
         )
@@ -167,7 +182,11 @@ fun ZToolTextButton(
         val colors = if (isPrimary) MiuixButtonDefaults.buttonColorsPrimary() else MiuixButtonDefaults.buttonColors()
         MiuixButton(
             onClick = onClick,
-            modifier = effectiveModifier,
+            modifier = effectiveModifier.ztoolFocusIndicator(
+                shape = RoundedCornerShape(16.dp),
+                enabled = enabled,
+                onActivate = onClick
+            ),
             enabled = enabled,
             colors = colors
         ) {
@@ -183,7 +202,7 @@ fun ZToolTextButton(
     TextButton(
         shapes = ButtonDefaults.shapes(),
         onClick = onClick,
-        modifier = effectiveModifier,
+        modifier = effectiveModifier.ztoolFocusIndicator(shape = CircleShape, enabled = enabled),
         enabled = enabled,
     ) {
         Text(text = text)
@@ -201,15 +220,18 @@ fun ZToolExtendedFloatingActionButton(
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
-        val fill = if (isPressed || isPrimary) BiosColors.Red else BiosColors.Blue
+        var isFocused by remember { mutableStateOf(false) }
+        val fill = if (isPressed || isFocused || isPrimary) BiosColors.Red else BiosColors.Blue
         BiosDoubleBorderBox(
-            modifier = modifier.clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ),
+            modifier = modifier
+                .onFocusChanged { isFocused = it.hasFocus }
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick
+                ),
             containerColor = fill,
-            borderColor = BiosColors.Yellow,
+            borderColor = if (isFocused) BiosColors.White else BiosColors.Yellow,
             dropShadow = true,
             fillMaxWidth = false,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
@@ -231,7 +253,10 @@ fun ZToolExtendedFloatingActionButton(
         val colors = if (isPrimary) MiuixButtonDefaults.buttonColorsPrimary() else MiuixButtonDefaults.buttonColors()
         MiuixButton(
             onClick = onClick,
-            modifier = modifier,
+            modifier = modifier.ztoolFocusIndicator(
+                shape = RoundedCornerShape(20.dp),
+                onActivate = onClick
+            ),
             colors = colors,
             minHeight = 64.dp
         ) {
@@ -252,7 +277,7 @@ fun ZToolExtendedFloatingActionButton(
         text = text,
         icon = icon,
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.ztoolFocusIndicator(shape = RoundedCornerShape(16.dp))
     )
 }
 
@@ -266,15 +291,18 @@ fun ZToolFloatingActionButton(
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
-        val fill = if (isPressed || isPrimary) BiosColors.Red else BiosColors.Blue
+        var isFocused by remember { mutableStateOf(false) }
+        val fill = if (isPressed || isFocused || isPrimary) BiosColors.Red else BiosColors.Blue
         BiosDoubleBorderBox(
-            modifier = modifier.clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ),
+            modifier = modifier
+                .onFocusChanged { isFocused = it.hasFocus }
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick
+                ),
             containerColor = fill,
-            borderColor = BiosColors.Yellow,
+            borderColor = if (isFocused) BiosColors.White else BiosColors.Yellow,
             dropShadow = true,
             fillMaxWidth = false,
             contentPadding = PaddingValues(10.dp)
@@ -290,7 +318,10 @@ fun ZToolFloatingActionButton(
         val colors = if (isPrimary) MiuixButtonDefaults.buttonColorsPrimary() else MiuixButtonDefaults.buttonColors()
         MiuixButton(
             onClick = onClick,
-            modifier = modifier,
+            modifier = modifier.ztoolFocusIndicator(
+                shape = RoundedCornerShape(20.dp),
+                onActivate = onClick
+            ),
             colors = colors,
             minWidth = 64.dp,
             minHeight = 64.dp
@@ -306,7 +337,7 @@ fun ZToolFloatingActionButton(
 
     MediumFloatingActionButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.ztoolFocusIndicator(shape = RoundedCornerShape(20.dp)),
         content = content
     )
 }
@@ -323,24 +354,26 @@ fun ZToolIconToggleButton(
     val colorScheme = LocalZToolColorScheme.current
     val style = LocalZToolThemeSpec.current.style
     if (style == FrontendStyle.Bios) {
+        var isFocused by remember { mutableStateOf(false) }
         val containerColor = when {
             !enabled -> BiosColors.DarkGray
-            checked -> BiosColors.Red
+            checked || isFocused -> BiosColors.Red
             else -> BiosColors.Blue
         }
         val contentColor = when {
             !enabled -> BiosColors.LightGray
-            checked -> BiosColors.Yellow
+            checked || isFocused -> BiosColors.Yellow
             else -> BiosColors.White
         }
         val borderColor = when {
             !enabled -> BiosColors.DarkGray
-            checked -> BiosColors.Yellow
+            checked || isFocused -> BiosColors.Yellow
             else -> BiosColors.LightGray
         }
         Box(
             modifier = modifier
                 .size(48.dp)
+                .onFocusChanged { isFocused = it.hasFocus }
                 .background(containerColor)
                 .border(1.dp, borderColor)
                 .toggleable(
@@ -389,6 +422,7 @@ fun ZToolIconToggleButton(
     Box(
         modifier = modifier
             .size(48.dp)
+            .ztoolFocusIndicator(shape = shape, enabled = enabled)
             .clip(shape)
             .background(effectiveContainerColor)
             .then(

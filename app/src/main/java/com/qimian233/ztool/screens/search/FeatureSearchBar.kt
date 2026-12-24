@@ -53,7 +53,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,7 +86,9 @@ import com.qimian233.ztool.search.SearchUiState
 import com.qimian233.ztool.search.SearchViewModel
 import com.qimian233.ztool.ui.components.BiosDoubleBorderBox
 import com.qimian233.ztool.ui.components.LocalSearchOverlayState
+import com.qimian233.ztool.ui.components.ZToolTwoStageTextEditBox
 import com.qimian233.ztool.ui.components.searchOverlayCutout
+import com.qimian233.ztool.ui.components.ztoolFocusIndicator
 import com.qimian233.ztool.ui.theme.BiosColors
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
@@ -226,21 +230,29 @@ private fun Material3FeatureSearchBar(
             .pointerInput(Unit) { detectTapGestures {} }
     ) {
         Column {
-            SearchBarDefaults.InputField(
-                // Stretch the tap/focus target to match the full-width bar around it.
+            ZToolTwoStageTextEditBox(
                 modifier = Modifier.fillMaxWidth(),
-                textFieldState = textFieldState,
-                searchBarState = searchBarState,
-                onSearch = { onExpandedChange(false) },
-                placeholder = { Text(stringResource(R.string.search_hint)) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = ZToolIcons.Search,
-                        contentDescription = null
-                    )
-                },
-                colors = colors.inputFieldColors
-            )
+                singleLine = true,
+                moveDownExitsEdit = true,
+                browseRingShape = SearchBarDefaults.dockedShape,
+                onEnterEditMode = { if (!expanded) onExpandedChange(true) }
+            ) {
+                SearchBarDefaults.InputField(
+                    // Stretch the tap/focus target to match the full-width bar around it.
+                    modifier = Modifier.fillMaxWidth(),
+                    textFieldState = textFieldState,
+                    searchBarState = searchBarState,
+                    onSearch = { onExpandedChange(false) },
+                    placeholder = { Text(stringResource(R.string.search_hint)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = ZToolIcons.Search,
+                            contentDescription = null
+                        )
+                    },
+                    colors = colors.inputFieldColors
+                )
+            }
 
             AnimatedVisibility(
                 visible = expanded,
@@ -294,16 +306,24 @@ private fun MiuixFeatureSearchBar(
     val resultCardShape = RoundedCornerShape(16.dp)
     top.yukonga.miuix.kmp.basic.SearchBar(
         inputField = {
-            top.yukonga.miuix.kmp.basic.InputField(
-                query = uiState.query,
-                onQueryChange = onQueryChanged,
-                onSearch = { onExpandedChange(false) },
-                expanded = expanded,
-                onExpandedChange = onExpandedChange,
-                modifier = Modifier.searchOverlayCutout(shape = CircleShape),
-                label = stringResource(R.string.search_hint),
-                textStyle = ZToolFontFamilyTextStyle
-            )
+            ZToolTwoStageTextEditBox(
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                moveDownExitsEdit = true,
+                browseRingShape = CircleShape,
+                onEnterEditMode = { if (!expanded) onExpandedChange(true) }
+            ) {
+                top.yukonga.miuix.kmp.basic.InputField(
+                    query = uiState.query,
+                    onQueryChange = onQueryChanged,
+                    onSearch = { onExpandedChange(false) },
+                    expanded = expanded,
+                    onExpandedChange = onExpandedChange,
+                    modifier = Modifier.searchOverlayCutout(shape = CircleShape),
+                    label = stringResource(R.string.search_hint),
+                    textStyle = ZToolFontFamilyTextStyle
+                )
+            }
         },
         expanded = expanded,
         onExpandedChange = onExpandedChange,
@@ -343,59 +363,71 @@ private fun BiosFeatureSearchBar(
             .zIndex(1f)
             .pointerInput(Unit) { detectTapGestures {} }
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .searchOverlayCutout(shape = RectangleShape)
-                .background(BiosColors.Blue)
-                .border(1.5.dp, if (expanded) BiosColors.Yellow else BiosColors.LightGray)
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+        ZToolTwoStageTextEditBox(
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            moveDownExitsEdit = true,
+            showBrowseRing = false,
+            onEnterEditMode = { if (!expanded) onExpandedChange(true) }
         ) {
-            Text(
-                text = "[SEARCH]",
-                style = MaterialTheme.typography.labelLarge,
-                color = BiosColors.Yellow
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Box(modifier = Modifier.weight(1f)) {
-                if (uiState.query.isEmpty()) {
-                    Text(
-                        text = hintText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BiosColors.LightGray,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+            val barHighlighted = isBrowseFocused && !isEditing
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .searchOverlayCutout(shape = RectangleShape)
+                    .background(if (barHighlighted) BiosColors.Red else BiosColors.Blue)
+                    .border(
+                        1.5.dp,
+                        if (expanded || barHighlighted) BiosColors.Yellow else BiosColors.LightGray
+                    )
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "[SEARCH]",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = BiosColors.Yellow
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(modifier = Modifier.weight(1f)) {
+                    if (uiState.query.isEmpty()) {
+                        Text(
+                            text = hintText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (barHighlighted) BiosColors.White else BiosColors.LightGray,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    BasicTextField(
+                        value = uiState.query,
+                        onValueChange = {
+                            onQueryChanged(it)
+                            if (!expanded) onExpandedChange(true)
+                        },
+                        singleLine = true,
+                        textStyle = LocalTextStyle.current.merge(
+                            MaterialTheme.typography.bodyMedium.copy(color = BiosColors.Yellow)
+                        ),
+                        cursorBrush = SolidColor(BiosColors.Yellow),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { onExpandedChange(false) }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { if (it.isFocused && !expanded) onExpandedChange(true) }
                     )
                 }
-                BasicTextField(
-                    value = uiState.query,
-                    onValueChange = {
-                        onQueryChanged(it)
-                        if (!expanded) onExpandedChange(true)
-                    },
-                    singleLine = true,
-                    textStyle = LocalTextStyle.current.merge(
-                        MaterialTheme.typography.bodyMedium.copy(color = BiosColors.Yellow)
-                    ),
-                    cursorBrush = SolidColor(BiosColors.Yellow),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onExpandedChange(false) }),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { if (it.isFocused && !expanded) onExpandedChange(true) }
-                )
-            }
-            if (expanded || uiState.query.isNotEmpty()) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (uiState.query.isNotEmpty()) "[CLR]" else "[ESC]",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = BiosColors.Yellow,
-                    modifier = Modifier.clickable {
-                        if (uiState.query.isNotEmpty()) onQueryChanged("") else onExpandedChange(false)
-                    }
-                )
+                if (expanded || uiState.query.isNotEmpty()) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (uiState.query.isNotEmpty()) "[CLR]" else "[ESC]",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = BiosColors.Yellow,
+                        modifier = Modifier.clickable {
+                            if (uiState.query.isNotEmpty()) onQueryChanged("") else onExpandedChange(false)
+                        }
+                    )
+                }
             }
         }
         if (expanded) {
@@ -498,6 +530,8 @@ private fun SearchResultRow(
     val isBios = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    var isFocused by remember { mutableStateOf(false) }
+    val biosHighlighted = isBios && (isPressed || isFocused)
 
     Row(
         modifier = Modifier
@@ -505,14 +539,17 @@ private fun SearchResultRow(
             .then(
                 if (isBios) {
                     Modifier
-                        .background(if (isPressed) BiosColors.Red else Color.Transparent)
+                        .onFocusChanged { isFocused = it.hasFocus }
+                        .background(if (biosHighlighted) BiosColors.Red else Color.Transparent)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
                             onClick = onClick
                         )
                 } else {
-                    Modifier.clickable(onClick = onClick)
+                    Modifier
+                        .ztoolFocusIndicator(shape = RoundedCornerShape(10.dp))
+                        .clickable(onClick = onClick)
                 }
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -522,7 +559,7 @@ private fun SearchResultRow(
             Text(
                 text = stringResource(entry.titleRes),
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isBios && isPressed) BiosColors.Yellow else LocalZToolColorScheme.current.onSurface,
+                color = if (biosHighlighted) BiosColors.Yellow else LocalZToolColorScheme.current.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

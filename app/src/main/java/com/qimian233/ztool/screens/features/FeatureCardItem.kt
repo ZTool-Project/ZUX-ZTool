@@ -24,11 +24,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,6 +45,7 @@ import com.qimian233.ztool.data.features.FeatureIconLoader
 import com.qimian233.ztool.data.features.FeatureIconSource
 import com.qimian233.ztool.ui.components.BiosDoubleBorderBox
 import com.qimian233.ztool.ui.components.ZToolCard
+import com.qimian233.ztool.ui.components.ztoolFocusIndicator
 import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
 import com.qimian233.ztool.ui.layout.Tier
 import com.qimian233.ztool.ui.theme.BiosColors
@@ -75,17 +79,24 @@ internal fun FeatureCardItem(
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
-        val containerColor = if (isPressed) BiosColors.Red else BiosColors.Blue
+        var isFocused by remember { mutableStateOf(false) }
+        val highlighted = isPressed || isFocused
+        val containerColor = if (highlighted) BiosColors.Red else BiosColors.Blue
         BiosDoubleBorderBox(
             modifier = modifier
                 .fillMaxWidth()
+                .onFocusChanged { isFocused = it.hasFocus }
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
                     onClick = onClick
                 ),
             containerColor = containerColor,
-            borderColor = if (state.inScope) BiosColors.LightGray else BiosColors.Red,
+            borderColor = when {
+                !state.inScope -> BiosColors.Red
+                isFocused -> BiosColors.Yellow
+                else -> BiosColors.LightGray
+            },
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -101,7 +112,7 @@ internal fun FeatureCardItem(
                     Text(
                         text = stringResource(card.descriptionRes),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (isPressed) BiosColors.White else BiosColors.LightGray,
+                        color = if (highlighted) BiosColors.White else BiosColors.LightGray,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -124,6 +135,7 @@ internal fun FeatureCardItem(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = FeatureCardHeight)
+            .ztoolFocusIndicator(shape = RoundedCornerShape(24.dp), onActivate = onClick)
             .clickable(onClick = onClick),
         containerColor = LocalZToolColorScheme.current.surfaceContainer
     ) {

@@ -31,17 +31,27 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -299,9 +309,11 @@ private fun BiosKeyValueRow(
     modifier: Modifier = Modifier
 ) {
     val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
+    val isKeyboardMode = isKeyboardInputMode()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val isHighlighted = isPressed || helpState?.selectedKey == itemKey
+    var hasFocus by remember { mutableStateOf(false) }
+    val isHighlighted = isPressed || hasFocus || (!isKeyboardMode && helpState?.selectedKey == itemKey)
     val hasError = LocalSettingRowHasError.current
     val titleColor = when {
         !enabled -> BiosColors.LightGray
@@ -315,6 +327,13 @@ private fun BiosKeyValueRow(
         .fillMaxWidth()
         .defaultMinSize(minHeight = 44.dp)
         .background(if (isHighlighted) BiosColors.Red else Color.Transparent)
+        .onFocusChanged { state ->
+            val nowFocused = state.hasFocus
+            if (nowFocused && !hasFocus) {
+                helpState?.select(itemKey, title, summary)
+            }
+            hasFocus = nowFocused
+        }
         .clickable(
             interactionSource = interactionSource,
             indication = null
@@ -403,9 +422,11 @@ private fun BiosColorPreviewRow(
     modifier: Modifier = Modifier
 ) {
     val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
+    val isKeyboardMode = isKeyboardInputMode()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val isHighlighted = isPressed || helpState?.selectedKey == item.key
+    var hasFocus by remember { mutableStateOf(false) }
+    val isHighlighted = isPressed || hasFocus || (!isKeyboardMode && helpState?.selectedKey == item.key)
     val hexText = formatBiosColorHex(item.color)
     val hasError = LocalSettingRowHasError.current
     val titleColor = when {
@@ -420,6 +441,13 @@ private fun BiosColorPreviewRow(
         .fillMaxWidth()
         .defaultMinSize(minHeight = 44.dp)
         .background(if (isHighlighted) BiosColors.Red else Color.Transparent)
+        .onFocusChanged { state ->
+            val nowFocused = state.hasFocus
+            if (nowFocused && !hasFocus) {
+                helpState?.select(item.key, item.title, summary)
+            }
+            hasFocus = nowFocused
+        }
         .clickable(
             interactionSource = interactionSource,
             indication = null
@@ -482,9 +510,11 @@ private fun BiosSliderRow(
     helpState: BiosHelpState?,
     modifier: Modifier = Modifier
 ) {
+    val isKeyboardMode = isKeyboardInputMode()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val isHighlighted = isPressed || helpState?.selectedKey == item.key
+    var hasFocus by remember { mutableStateOf(false) }
+    val isHighlighted = isPressed || hasFocus || (!isKeyboardMode && helpState?.selectedKey == item.key)
     val hasError = LocalSettingRowHasError.current
     val titleColor = when {
         !enabled -> BiosColors.LightGray
@@ -498,11 +528,23 @@ private fun BiosSliderRow(
         modifier = modifier
             .fillMaxWidth()
             .background(if (isHighlighted) BiosColors.Red else Color.Transparent)
-            .clickable(
+            .ztoolKeyboardSliderRow(
+                value = item.value,
+                valueRange = item.valueRange,
+                steps = item.steps,
+                enabled = enabled,
+                onValueChange = { next ->
+                    helpState?.select(item.key, item.title, summary)
+                    item.onValueChange(next)
+                },
+                onValueChangeFinished = item.onValueChangeFinished,
+                shape = RectangleShape,
                 interactionSource = interactionSource,
-                indication = null
-            ) {
-                helpState?.select(item.key, item.title, summary)
+                onFocused = { helpState?.select(item.key, item.title, summary) },
+                onFocusStateChanged = { hasFocus = it }
+            )
+            .pointerInput(item.key, item.title, summary) {
+                detectTapGestures { helpState?.select(item.key, item.title, summary) }
             }
             .semantics(mergeDescendants = true) {
                 contentDescription = "${item.title}: $valueDisplay"
@@ -559,7 +601,9 @@ private fun BiosSliderRow(
             steps = item.steps,
             onValueChangeFinished = item.onValueChangeFinished,
             enabled = enabled,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .ztoolDisableChildFocus()
         )
     }
 }
@@ -699,21 +743,16 @@ private fun BiosTextInputRow(
     helpState: BiosHelpState?,
     modifier: Modifier = Modifier
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val isHighlighted = isPressed || helpState?.selectedKey == item.key
+    val isKeyboardMode = isKeyboardInputMode()
+    var isEditing by remember { mutableStateOf(false) }
+    var isBrowseFocused by remember { mutableStateOf(false) }
     val headerTitle = item.title ?: item.label
+    val isHighlighted = isBrowseFocused || (!isKeyboardMode && !isEditing && helpState?.selectedKey == item.key)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(if (isHighlighted) BiosColors.Red else Color.Transparent)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null
-            ) {
-                helpState?.select(item.key, headerTitle, summary)
-            }
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Text(
@@ -721,23 +760,37 @@ private fun BiosTextInputRow(
             style = MaterialTheme.typography.titleMedium,
             color = when {
                 !enabled -> BiosColors.LightGray
-                isHighlighted -> BiosColors.Yellow
+                isHighlighted || isEditing -> BiosColors.Yellow
                 else -> BiosColors.White
             }
         )
         Spacer(modifier = Modifier.height(6.dp))
-        BiosOutlinedTextField(
-            value = item.value,
-            onValueChange = { next ->
-                helpState?.select(item.key, headerTitle, summary)
-                item.onValueChange(next)
-            },
-            label = if (item.title != null) item.label else "",
-            placeholder = item.placeholder,
-            singleLine = item.singleLine,
+        ZToolTwoStageTextEditBox(
+            modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
-            modifier = Modifier.fillMaxWidth()
-        )
+            singleLine = item.singleLine,
+            showBrowseRing = false,
+            onBrowseFocused = { helpState?.select(item.key, headerTitle, summary) },
+            onEnterEditMode = { helpState?.select(item.key, headerTitle, summary) },
+            onStateChanged = { editing, browseFocused ->
+                isEditing = editing
+                isBrowseFocused = browseFocused
+            }
+        ) {
+            BiosOutlinedTextField(
+                value = item.value,
+                onValueChange = { next ->
+                    helpState?.select(item.key, headerTitle, summary)
+                    item.onValueChange(next)
+                },
+                label = if (item.title != null) item.label else "",
+                placeholder = item.placeholder,
+                singleLine = item.singleLine,
+                enabled = enabled,
+                isBrowseHighlighted = this.isBrowseFocused,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 
@@ -754,6 +807,8 @@ internal fun BiosOutlinedTextField(
     readOnly: Boolean = false,
     isError: Boolean = false,
     supportingText: String? = null,
+    isBrowseHighlighted: Boolean = false,
+    highlightBackgroundOnBrowse: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
@@ -761,8 +816,13 @@ internal fun BiosOutlinedTextField(
     val borderColor = when {
         !enabled -> BiosColors.DarkGray
         isError -> BiosColors.Red
-        focused -> BiosColors.Yellow
+        focused || isBrowseHighlighted -> BiosColors.Yellow
         else -> BiosColors.LightGray
+    }
+    val boxBackground = if (isBrowseHighlighted && highlightBackgroundOnBrowse && !focused) {
+        BiosColors.Red
+    } else {
+        BiosColors.Blue
     }
     val textColor = if (enabled) BiosColors.Yellow else BiosColors.LightGray
 
@@ -778,7 +838,7 @@ internal fun BiosOutlinedTextField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(BiosColors.Blue)
+                .background(boxBackground)
                 .border(1.dp, borderColor)
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -847,6 +907,20 @@ internal fun <T> BiosOptionDialog(
     onDismissRequest: () -> Unit,
     optionSupportingText: ((T) -> String?)? = null
 ) {
+    val initialIndex = remember(options) {
+        options.indexOfFirst(selectedPredicate).coerceAtLeast(0)
+    }
+    val focusRequesters = remember(options.size) {
+        List(options.size) { FocusRequester() }
+    }
+    var focusedOptionIndex by remember(options.size) { mutableIntStateOf(-1) }
+
+    LaunchedEffect(options.size) {
+        if (options.isNotEmpty()) {
+            runCatching { focusRequesters[initialIndex].requestFocus() }
+        }
+    }
+
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -855,7 +929,37 @@ internal fun <T> BiosOptionDialog(
             BiosDoubleBorderBox(
                 modifier = Modifier
                     .padding(horizontal = 20.dp, vertical = 24.dp)
-                    .widthIn(max = 520.dp),
+                    .widthIn(max = 520.dp)
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (event.key) {
+                            Key.Escape -> {
+                                onDismissRequest()
+                                true
+                            }
+                            Key.DirectionUp -> {
+                                if (options.isNotEmpty()) {
+                                    val base = if (focusedOptionIndex >= 0) focusedOptionIndex else initialIndex
+                                    val next = cycleMenuHighlightIndex(base, options.size, -1)
+                                    runCatching { focusRequesters[next].requestFocus() }
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            Key.DirectionDown -> {
+                                if (options.isNotEmpty()) {
+                                    val base = if (focusedOptionIndex >= 0) focusedOptionIndex else initialIndex
+                                    val next = cycleMenuHighlightIndex(base, options.size, 1)
+                                    runCatching { focusRequesters[next].requestFocus() }
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            else -> false
+                        }
+                    },
                 title = title,
                 containerColor = BiosColors.Blue,
                 borderColor = BiosColors.White,
@@ -871,17 +975,27 @@ internal fun <T> BiosOptionDialog(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    options.forEach { option ->
+                    options.forEachIndexed { index, option ->
                         val isSelected = selectedPredicate(option)
                         val label = optionLabel(option)
                         val supporting = optionSupportingText?.invoke(option)?.takeIf { it.isNotBlank() }
                         val interactionSource = remember { MutableInteractionSource() }
                         val isPressed by interactionSource.collectIsPressedAsState()
-                        val highlighted = isSelected || isPressed
+                        var isItemFocused by remember { mutableStateOf(false) }
+                        val highlighted = isPressed || isItemFocused || (focusedOptionIndex < 0 && isSelected)
 
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .focusRequester(focusRequesters[index])
+                                .onFocusChanged { state ->
+                                    isItemFocused = state.hasFocus
+                                    if (state.hasFocus) {
+                                        focusedOptionIndex = index
+                                    } else if (focusedOptionIndex == index) {
+                                        focusedOptionIndex = -1
+                                    }
+                                }
                                 .background(if (highlighted) BiosColors.Red else Color.Transparent)
                                 .clickable(
                                     interactionSource = interactionSource,
@@ -939,25 +1053,28 @@ internal fun BiosSquareActionButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    var isFocused by remember { mutableStateOf(false) }
+    val highlighted = isPressed || isFocused
     val containerColor = when {
         !enabled -> BiosColors.DarkGray
-        isPressed -> BiosColors.Red
+        highlighted -> BiosColors.Red
         else -> BiosColors.Blue
     }
     val contentColor = when {
         !enabled -> BiosColors.LightGray
-        isPrimary -> BiosColors.Yellow
+        isPrimary || highlighted -> BiosColors.Yellow
         else -> BiosColors.White
     }
     val borderColor = when {
         !enabled -> BiosColors.DarkGray
-        isPrimary -> BiosColors.Yellow
+        isPrimary || highlighted -> BiosColors.Yellow
         else -> BiosColors.White
     }
 
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = 36.dp)
+            .onFocusChanged { isFocused = it.hasFocus }
             .background(containerColor)
             .border(1.dp, borderColor)
             .clickable(

@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,6 +50,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,9 +62,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -145,7 +155,14 @@ fun ZListItem(
     val effectivePadding = padding ?: LocalZToolLayoutSpec.current.rowHorizontalPadding
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         MiuixBasicComponent(
-            modifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() },
+            modifier = modifier
+                .fillMaxWidth()
+                .ztoolFocusIndicator(
+                    shape = RoundedCornerShape(14.dp),
+                    enabled = enabled && onClick != null,
+                    onActivate = onClick
+                )
+                .semantics { if (!enabled) disabled() },
             title = title,
             titleColor = miuixRowTitleColor(enabled),
             summary = summary,
@@ -200,15 +217,18 @@ fun ZToolSelectableListItem(
     val effectivePadding = padding ?: LocalZToolLayoutSpec.current.rowHorizontalPadding
     when (LocalZToolThemeSpec.current.style) {
         FrontendStyle.Bios -> {
-            val containerColor = if (selected) BiosColors.Red else BiosColors.Blue
-            val titleColor = if (selected) BiosColors.Yellow else BiosColors.White
-            val summaryColor = if (selected) BiosColors.White else BiosColors.LightGray
+            var isFocused by remember { mutableStateOf(false) }
+            val highlighted = selected || isFocused
+            val containerColor = if (highlighted) BiosColors.Red else BiosColors.Blue
+            val titleColor = if (highlighted) BiosColors.Yellow else BiosColors.White
+            val summaryColor = if (highlighted) BiosColors.White else BiosColors.LightGray
             Column(
                 modifier = modifier
                     .fillMaxWidth()
                     .padding(top = if (index > 0) 2.dp else 0.dp)
+                    .onFocusChanged { isFocused = it.hasFocus }
                     .background(containerColor)
-                    .border(1.dp, if (selected) BiosColors.Yellow else BiosColors.LightGray)
+                    .border(1.dp, if (highlighted) BiosColors.Yellow else BiosColors.LightGray)
             ) {
                 Row(
                     modifier = Modifier
@@ -293,6 +313,7 @@ fun ZToolSelectableListItem(
             Column(
                 modifier = modifier
                     .fillMaxWidth()
+                    .ztoolFocusIndicator(shape = shape)
                     .clip(shape)
                     .background(containerColor)
             ) {
@@ -375,7 +396,8 @@ fun ZToolSelectableListItem(
                 contentPadding = PaddingValues(horizontal = effectivePadding, vertical = 12.dp),
                 modifier = modifier
                     .fillMaxWidth()
-                    .padding(top = if (index > 0) 4.dp else 0.dp),
+                    .padding(top = if (index > 0) 4.dp else 0.dp)
+                    .ztoolFocusIndicator(shape = shapes.shape),
                 supportingContent = summary?.let {
                     {
                         Text(
@@ -499,6 +521,7 @@ private fun MiuixFullWidthSummaryToggleRow(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
+            .ztoolFocusIndicator(shape = RoundedCornerShape(14.dp), enabled = enabled)
             .then(interactiveModifier)
             .padding(horizontal = horizontalPadding, vertical = 16.dp)
     ) {
@@ -513,7 +536,9 @@ private fun MiuixFullWidthSummaryToggleRow(
                 modifier = Modifier.weight(1f)
             )
             Spacer(modifier = Modifier.width(12.dp))
-            control()
+            Box(modifier = Modifier.ztoolDisableChildFocus()) {
+                control()
+            }
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -540,7 +565,10 @@ private fun MaterialFullWidthSummaryToggleRow(
     val shapes = expressiveListShapes(modifier)
     val settingShapes = shapes.copy(selectedShape = shapes.shape)
     val colors = materialSegmentedSettingColors()
-    val rowModifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() }
+    val rowModifier = modifier
+        .fillMaxWidth()
+        .ztoolFocusIndicator(shape = shapes.shape, enabled = enabled)
+        .semantics { if (!enabled) disabled() }
 
     SegmentedListItem(
         checked = checked,
@@ -567,7 +595,9 @@ private fun MaterialFullWidthSummaryToggleRow(
                         LocalMinimumInteractiveComponentSize provides
                             trailingControlMinimumInteractiveSize(horizontalPadding)
                     ) {
-                        control()
+                        Box(modifier = Modifier.ztoolDisableChildFocus()) {
+                            control()
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
@@ -649,7 +679,14 @@ fun ZToolSwitchRow(
             return
         }
         MiuixBasicComponent(
-            modifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() },
+            modifier = modifier
+                .fillMaxWidth()
+                .ztoolFocusIndicator(
+                    shape = RoundedCornerShape(14.dp),
+                    enabled = enabled,
+                    onActivate = { onCheckedChange(!checked) }
+                )
+                .semantics { if (!enabled) disabled() },
             title = title,
             titleColor = miuixRowTitleColor(enabled),
             summary = summary,
@@ -658,11 +695,13 @@ fun ZToolSwitchRow(
                 { ZToolSettingLeadingIcon(icon = ic, enabled = enabled) }
             },
             endActions = {
-                MiuixSwitch(
-                    checked = checked,
-                    onCheckedChange = onCheckedChange,
-                    enabled = enabled
-                )
+                Box(modifier = Modifier.ztoolDisableChildFocus()) {
+                    MiuixSwitch(
+                        checked = checked,
+                        onCheckedChange = onCheckedChange,
+                        enabled = enabled
+                    )
+                }
             },
             // A 14dp inset keeps single-line Miuix switch rows at 56dp.
             insideMargin = PaddingValues(
@@ -750,7 +789,14 @@ fun ZToolCheckboxRow(
             return
         }
         MiuixBasicComponent(
-            modifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() },
+            modifier = modifier
+                .fillMaxWidth()
+                .ztoolFocusIndicator(
+                    shape = RoundedCornerShape(14.dp),
+                    enabled = enabled,
+                    onActivate = { onCheckedChange(!checked) }
+                )
+                .semantics { if (!enabled) disabled() },
             title = title,
             titleColor = miuixRowTitleColor(enabled),
             summary = summary,
@@ -759,11 +805,13 @@ fun ZToolCheckboxRow(
                 { ZToolSettingLeadingIcon(icon = ic, enabled = enabled) }
             },
             endActions = {
-                MiuixCheckbox(
-                    state = if (checked) ToggleableState.On else ToggleableState.Off,
-                    onClick = { onCheckedChange(!checked) },
-                    enabled = enabled
-                )
+                Box(modifier = Modifier.ztoolDisableChildFocus()) {
+                    MiuixCheckbox(
+                        state = if (checked) ToggleableState.On else ToggleableState.Off,
+                        onClick = { onCheckedChange(!checked) },
+                        enabled = enabled
+                    )
+                }
             },
             insideMargin = PaddingValues(
                 horizontal = effectivePadding,
@@ -819,9 +867,10 @@ fun ZToolCheckbox(
     enabled: Boolean = true
 ) {
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        var isFocused by remember { mutableStateOf(false) }
         val textColor = when {
             !enabled -> BiosColors.LightGray
-            checked -> BiosColors.Yellow
+            checked || isFocused -> BiosColors.Yellow
             else -> BiosColors.White
         }
         Text(
@@ -829,6 +878,8 @@ fun ZToolCheckbox(
             style = MaterialTheme.typography.titleMedium,
             color = textColor,
             modifier = modifier
+                .onFocusChanged { isFocused = it.hasFocus }
+                .background(if (isFocused && enabled) BiosColors.Red else Color.Transparent)
                 .toggleable(
                     value = checked,
                     enabled = enabled,
@@ -844,14 +895,14 @@ fun ZToolCheckbox(
         MiuixCheckbox(
             state = if (checked) ToggleableState.On else ToggleableState.Off,
             onClick = { onCheckedChange(!checked) },
-            modifier = modifier,
+            modifier = modifier.ztoolFocusIndicator(shape = RoundedCornerShape(6.dp), enabled = enabled),
             enabled = enabled
         )
     } else {
         Checkbox(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = modifier,
+            modifier = modifier.ztoolFocusIndicator(shape = RoundedCornerShape(6.dp), enabled = enabled),
             enabled = enabled
         )
     }
@@ -971,6 +1022,7 @@ fun <T> ZToolPopupMenuSettingRow(
                 modifier = modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
+                    .ztoolFocusIndicator(shape = RoundedCornerShape(14.dp), enabled = canOpen)
                     .semantics { if (!enabled) disabled() }
                     .clickable(enabled = canOpen || rippleOnly) {
                         if (canOpen) expanded = true
@@ -1010,7 +1062,9 @@ fun <T> ZToolPopupMenuSettingRow(
                     optionIcon = optionIcon,
                     onOptionSelected = onOptionSelected,
                     enabled = enabled,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .ztoolDisableChildFocus(),
                     externalExpanded = expanded,
                     onExternalExpandedChange = { expanded = it },
                     stacked = true
@@ -1024,7 +1078,10 @@ fun <T> ZToolPopupMenuSettingRow(
         SegmentedListItem(
             onClick = { if (canOpen) expanded = true },
             shapes = shapes,
-            modifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() },
+            modifier = modifier
+                .fillMaxWidth()
+                .ztoolFocusIndicator(shape = shapes.shape, enabled = canOpen)
+                .semantics { if (!enabled) disabled() },
             enabled = canOpen || rippleOnly,
             colors = colors,
             contentPadding = PaddingValues(horizontal = effectivePadding, vertical = 12.dp),
@@ -1063,7 +1120,9 @@ fun <T> ZToolPopupMenuSettingRow(
                         optionIcon = optionIcon,
                         onOptionSelected = onOptionSelected,
                         enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .ztoolDisableChildFocus(),
                         externalExpanded = expanded,
                         onExternalExpandedChange = { expanded = it },
                         stacked = true
@@ -1076,7 +1135,14 @@ fun <T> ZToolPopupMenuSettingRow(
 
     if (LocalZToolThemeSpec.current.style == FrontendStyle.Miuix) {
         MiuixBasicComponent(
-            modifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() },
+            modifier = modifier
+                .fillMaxWidth()
+                .ztoolFocusIndicator(
+                    shape = RoundedCornerShape(14.dp),
+                    enabled = canOpen,
+                    onActivate = { if (canOpen) expanded = true }
+                )
+                .semantics { if (!enabled) disabled() },
             title = title,
             titleColor = miuixRowTitleColor(enabled),
             summary = summary,
@@ -1093,7 +1159,9 @@ fun <T> ZToolPopupMenuSettingRow(
                     optionIcon = optionIcon,
                     onOptionSelected = onOptionSelected,
                     enabled = enabled,
-                    modifier = Modifier.widthIn(min = fieldMinWidth, max = fieldMaxWidth),
+                    modifier = Modifier
+                        .widthIn(min = fieldMinWidth, max = fieldMaxWidth)
+                        .ztoolDisableChildFocus(),
                     externalExpanded = expanded,
                     onExternalExpandedChange = { expanded = it }
                 )
@@ -1134,7 +1202,9 @@ fun <T> ZToolPopupMenuSettingRow(
                     optionIcon = optionIcon,
                     onOptionSelected = onOptionSelected,
                     enabled = enabled,
-                    modifier = Modifier.widthIn(min = fieldMinWidth, max = fieldMaxWidth),
+                    modifier = Modifier
+                        .widthIn(min = fieldMinWidth, max = fieldMaxWidth)
+                        .ztoolDisableChildFocus(),
                     externalExpanded = expanded,
                     onExternalExpandedChange = { expanded = it }
                 )
@@ -1167,6 +1237,10 @@ fun <T> ZToolPopupDialogField(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .ztoolFocusIndicator(
+                shape = RoundedCornerShape(10.dp),
+                enabled = enabled && options.isNotEmpty()
+            )
             .clickable(enabled = enabled && options.isNotEmpty()) {
                 pendingIndex = selectedIndex()
                 setShowDialog(true)
@@ -1201,7 +1275,9 @@ fun <T> ZToolPopupDialogField(
                 pendingIndex = selectedIndex()
                 setShowDialog(true)
             },
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier
+                .size(40.dp)
+                .ztoolDisableChildFocus()
         ) {
             Icon(
                 imageVector = ZToolIcons.ArrowForward,
@@ -1234,6 +1310,7 @@ fun <T> ZToolPopupDialogField(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .ztoolFocusIndicator(shape = RoundedCornerShape(14.dp))
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(
                                     color = if (selected && style == FrontendStyle.Material3Expressive) {
@@ -1246,16 +1323,18 @@ fun <T> ZToolPopupDialogField(
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (style == FrontendStyle.Miuix) {
-                                ZToolCheckbox(
-                                    checked = selected,
-                                    onCheckedChange = { pendingIndex = index }
-                                )
-                            } else {
-                                RadioButton(
-                                    selected = selected,
-                                    onClick = { pendingIndex = index }
-                                )
+                            Box(modifier = Modifier.ztoolDisableChildFocus()) {
+                                if (style == FrontendStyle.Miuix) {
+                                    ZToolCheckbox(
+                                        checked = selected,
+                                        onCheckedChange = { pendingIndex = index }
+                                    )
+                                } else {
+                                    RadioButton(
+                                        selected = selected,
+                                        onClick = { pendingIndex = index }
+                                    )
+                                }
                             }
                             Text(
                                 text = optionLabel(option),
@@ -1309,11 +1388,26 @@ private fun <T> ZToolMiuixPopupMenuField(
         (LocalConfiguration.current.screenWidthDp / LocalUiScaleFactor.current).dp - 24.dp
         ).coerceAtLeast(180.dp)
     val fieldShape = RoundedCornerShape(10.dp)
+    val isKeyboardMode = isKeyboardInputMode()
+    val popupFocusRequester = remember { FocusRequester() }
+    var highlightedIndex by remember(expanded, value, options) {
+        mutableIntStateOf(options.indexOfFirst { optionLabel(it) == value }.coerceAtLeast(0))
+    }
+
+    LaunchedEffect(expanded) {
+        if (expanded && options.isNotEmpty()) {
+            runCatching { popupFocusRequester.requestFocus() }
+        }
+    }
 
     Box(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .ztoolFocusIndicator(
+                    shape = fieldShape,
+                    enabled = enabled && options.isNotEmpty()
+                )
                 .let { base ->
                     if (stacked) {
                         base
@@ -1355,7 +1449,9 @@ private fun <T> ZToolMiuixPopupMenuField(
                 },
                 enabled = enabled && options.isNotEmpty(),
                 onClick = { setExpanded(true) },
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier
+                    .size(24.dp)
+                    .ztoolDisableChildFocus()
             ) {
                 Icon(
                     imageVector = ZToolIcons.DropdownIndicator,
@@ -1378,34 +1474,70 @@ private fun <T> ZToolMiuixPopupMenuField(
             minWidth = 0.dp
         ) {
             ProvideZToolUiScale {
-                MiuixListPopupColumn {
-                    options.forEachIndexed { index, option ->
-                        val label = optionLabel(option)
-                        val previewIcon = optionIcon?.invoke(option)
-                        MiuixDropdownImpl(
-                            item = MiuixDropdownItem(
-                                text = label,
-                                icon = previewIcon?.let { iconContent ->
-                                    { iconModifier ->
-                                        // Miuix IconCellModifier enforces sizeIn(minHeight = 26.dp); center shorter icons cleanly.
-                                        Box(
-                                            modifier = iconModifier,
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            iconContent()
-                                        }
-                                    }
-                                },
-                                summary = optionSupportingText?.invoke(option)?.takeIf { it.isNotBlank() }
-                            ),
-                            optionSize = options.size,
-                            isSelected = label == value,
-                            index = index,
-                            onSelectedIndexChange = {
-                                onOptionSelected(option)
-                                setExpanded(false)
+                Box(
+                    modifier = Modifier
+                        .focusRequester(popupFocusRequester)
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when {
+                                event.key == Key.Escape -> {
+                                    setExpanded(false)
+                                    true
+                                }
+                                event.key == Key.DirectionUp -> {
+                                    highlightedIndex = cycleMenuHighlightIndex(highlightedIndex, options.size, -1)
+                                    true
+                                }
+                                event.key == Key.DirectionDown -> {
+                                    highlightedIndex = cycleMenuHighlightIndex(highlightedIndex, options.size, 1)
+                                    true
+                                }
+                                isKeyboardActivateKey(event.key) -> {
+                                    options.getOrNull(highlightedIndex)?.let(onOptionSelected)
+                                    setExpanded(false)
+                                    true
+                                }
+                                else -> false
                             }
-                        )
+                        }
+                        .focusable()
+                ) {
+                    MiuixListPopupColumn {
+                        options.forEachIndexed { index, option ->
+                            val label = optionLabel(option)
+                            val previewIcon = optionIcon?.invoke(option)
+                            Box(
+                                modifier = Modifier.ztoolExplicitFocusRing(
+                                    visible = isKeyboardMode && index == highlightedIndex,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                            ) {
+                                MiuixDropdownImpl(
+                                    item = MiuixDropdownItem(
+                                        text = label,
+                                        icon = previewIcon?.let { iconContent ->
+                                            { iconModifier ->
+                                                // Miuix IconCellModifier enforces sizeIn(minHeight = 26.dp); center shorter icons cleanly.
+                                                Box(
+                                                    modifier = iconModifier,
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    iconContent()
+                                                }
+                                            }
+                                        },
+                                        summary = optionSupportingText?.invoke(option)?.takeIf { it.isNotBlank() }
+                                    ),
+                                    optionSize = options.size,
+                                    isSelected = label == value,
+                                    index = index,
+                                    onSelectedIndexChange = {
+                                        onOptionSelected(option)
+                                        setExpanded(false)
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1436,11 +1568,28 @@ private fun <T> ZToolMaterialPopupMenuField(
         (LocalConfiguration.current.screenWidthDp / LocalUiScaleFactor.current).dp - 24.dp
         ).coerceAtLeast(180.dp)
     val fieldShape = RoundedCornerShape(10.dp)
+    val initialSelectedIndex = remember(value, options) {
+        options.indexOfFirst { optionLabel(it) == value }.coerceAtLeast(0)
+    }
+    val itemFocusRequesters = remember(options.size) {
+        List(options.size) { FocusRequester() }
+    }
+    var focusedIndex by remember(expanded, options.size) { mutableIntStateOf(-1) }
+
+    LaunchedEffect(expanded, options.size) {
+        if (expanded && options.isNotEmpty()) {
+            runCatching { itemFocusRequesters[initialSelectedIndex].requestFocus() }
+        }
+    }
 
     Box(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .ztoolFocusIndicator(
+                    shape = fieldShape,
+                    enabled = enabled && options.isNotEmpty()
+                )
                 .let { base ->
                     if (stacked) {
                         base
@@ -1486,7 +1635,9 @@ private fun <T> ZToolMaterialPopupMenuField(
                 },
                 enabled = enabled && options.isNotEmpty(),
                 onClick = { setExpanded(true) },
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier
+                    .size(24.dp)
+                    .ztoolDisableChildFocus()
             ) {
                 Icon(
                     imageVector = ZToolIcons.DropdownIndicator,
@@ -1512,6 +1663,36 @@ private fun <T> ZToolMaterialPopupMenuField(
                         .widthIn(max = maxPopupWidth)
                         .heightIn(max = 360.dp)
                         .verticalScroll(rememberScrollState())
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (event.key) {
+                                Key.Escape -> {
+                                    setExpanded(false)
+                                    true
+                                }
+                                Key.DirectionUp -> {
+                                    if (options.isNotEmpty()) {
+                                        val base = if (focusedIndex >= 0) focusedIndex else initialSelectedIndex
+                                        val next = cycleMenuHighlightIndex(base, options.size, -1)
+                                        runCatching { itemFocusRequesters[next].requestFocus() }
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                Key.DirectionDown -> {
+                                    if (options.isNotEmpty()) {
+                                        val base = if (focusedIndex >= 0) focusedIndex else initialSelectedIndex
+                                        val next = cycleMenuHighlightIndex(base, options.size, 1)
+                                        runCatching { itemFocusRequesters[next].requestFocus() }
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                else -> false
+                            }
+                        }
                 ) {
                     val colorScheme = LocalZToolColorScheme.current
                     val itemColors = MenuDefaults.selectableItemColors(
@@ -1524,9 +1705,10 @@ private fun <T> ZToolMaterialPopupMenuField(
                         val label = optionLabel(option)
                         val supportingText = optionSupportingText?.invoke(option)?.takeIf { it.isNotBlank() }
                         val previewIcon = optionIcon?.invoke(option)
+                        val itemShapes = MenuDefaults.itemShape(index = index, count = options.size)
                         SelectableDropdownMenuItem(
                             selected = label == value,
-                            shapes = MenuDefaults.itemShape(index = index, count = options.size),
+                            shapes = itemShapes,
                             colors = itemColors,
                             text = { Text(label) },
                             supportingText = supportingText?.let { { Text(it) } },
@@ -1535,6 +1717,16 @@ private fun <T> ZToolMaterialPopupMenuField(
                                 onOptionSelected(option)
                                 setExpanded(false)
                             },
+                            modifier = Modifier
+                                .focusRequester(itemFocusRequesters[index])
+                                .onFocusChanged { state ->
+                                    if (state.hasFocus) {
+                                        focusedIndex = index
+                                    } else if (focusedIndex == index) {
+                                        focusedIndex = -1
+                                    }
+                                }
+                                .ztoolFocusIndicator(shape = itemShapes.shape),
                             selectedLeadingIcon = {
                                 Icon(ZToolIcons.Check, contentDescription = null)
                             }
@@ -1582,7 +1774,13 @@ private fun MaterialSettingListItem(
 ) {
     val shapes = expressiveListShapes(modifier)
     val colors = materialSegmentedSettingColors()
-    val rowModifier = modifier.fillMaxWidth().semantics { if (!enabled) disabled() }
+    val rowModifier = modifier
+        .fillMaxWidth()
+        .ztoolFocusIndicator(
+            shape = shapes.shape,
+            enabled = enabled && (checked != null || onClick != null)
+        )
+        .semantics { if (!enabled) disabled() }
     val content: @Composable () -> Unit = {
         Text(
             title,
