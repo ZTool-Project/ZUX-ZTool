@@ -53,6 +53,7 @@ object PreferenceKeys : PreferenceKeyRegistry() {
     private val appLocal = scopeGroup(ScopeRule.None)
     private val launcherAndSystemUi = fixedScope(ScopeKeys.LAUNCHER, ScopeKeys.SYSTEM_UI)
     private val systemServerAndSystemUi = fixedScope(ScopeKeys.SYSTEM_SERVER, ScopeKeys.SYSTEM_UI)
+    private val systemServerAndPenService = fixedScope(ScopeKeys.SYSTEM_SERVER, ScopeKeys.PEN_SERVICE)
     private val settingsAndSystemUi = fixedScope(ScopeKeys.SETTINGS, ScopeKeys.SYSTEM_UI)
     private val permissionController = fixedScope(
         ScopeKeys.SETTINGS,
@@ -125,6 +126,10 @@ object PreferenceKeys : PreferenceKeyRegistry() {
     val ALLOW_ALL_RESTRICTED_SETTINGS = systemServer.bool("allow_all_restricted_settings", false)
     val FORCE_SCREEN_ON_OFF_ANIMATION = systemServer.bool("force_screen_on_off_animation", false)
     val AI_INPUT_EXPAND = systemServer.bool("ai_input_expand", false)
+    val PREVENT_FREEWRITE_IME_HIJACK =
+        systemServerAndPenService.bool("prevent_freewrite_ime_hijack", false)
+    val DISABLE_SOFT_KEYBOARD_SUPPRESSION =
+        systemServer.bool("disable_soft_keyboard_suppression", false)
     val KEEP_ROTATION = systemServer.bool("keep_rotation", false)
     // PC/work desktop follows the device orientation instead of being pinned to landscape
     val WORK_MODE_PORTRAIT = workModePortrait.bool("work_mode_portrait", false)

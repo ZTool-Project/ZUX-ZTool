@@ -101,6 +101,11 @@ object ScopeKeys {
         R.string.freeform_sidebar_app_name
     )
     val ZUI_RESOLVER = register("com.zui.resolver", HowToRestart.AmStop, R.string.resolver_app_name)
+    val PEN_SERVICE = register(
+        "com.lenovo.penservice",
+        HowToRestart.KillAll,
+        R.string.common_restart_scope_pen_service_name
+    )
 
     /** Every registered [Scope] in declaration order. */
     val all: List<Scope>

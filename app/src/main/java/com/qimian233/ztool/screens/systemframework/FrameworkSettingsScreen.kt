@@ -231,6 +231,16 @@ internal object FrameworkCatalog : ScreenCatalog(
         titleRes = R.string.system_framework_clipboard_toast_apps_picker_title,
         parent = CLIPBOARD_ACCESS_TOAST
     )
+    val PREVENT_FREEWRITE_IME_HIJACK = prefRow(
+        pref = PreferenceKeys.PREVENT_FREEWRITE_IME_HIJACK,
+        titleRes = R.string.system_framework_prevent_freewrite_ime_hijack_title,
+        summaryRes = R.string.system_framework_prevent_freewrite_ime_hijack_summary
+    )
+    val DISABLE_SOFT_KEYBOARD_SUPPRESSION = prefRow(
+        pref = PreferenceKeys.DISABLE_SOFT_KEYBOARD_SUPPRESSION,
+        titleRes = R.string.system_framework_disable_soft_keyboard_suppression_title,
+        summaryRes = R.string.system_framework_disable_soft_keyboard_suppression_summary
+    )
     val AI_INPUT_EXPAND = prefRow(
         pref = PreferenceKeys.AI_INPUT_EXPAND,
         titleRes = R.string.system_framework_ai_input_expand_title,
@@ -282,6 +292,7 @@ fun FrameworkSettingsRoute(
         buildList {
             add(ScopeKeys.SYSTEM_SERVER)
             add(ScopeKeys.SYSTEM_UI)
+            add(ScopeKeys.PEN_SERVICE)
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) {
                 add(ScopeKeys.DESKTOP_LAUNCHER)
             }
@@ -305,6 +316,8 @@ fun FrameworkSettingsRoute(
             onAllowGetPackagesChanged = viewModel::setAllowGetPackages,
             onDisableFlagSecureChanged = viewModel::setDisableFlagSecure,
             onBypassWeakBiometricTimeoutChanged = viewModel::setBypassWeakBiometricTimeout,
+            onPreventFreewriteImeHijackChanged = viewModel::setPreventFreewriteImeHijack,
+            onDisableSoftKeyboardSuppressionChanged = viewModel::setDisableSoftKeyboardSuppression,
             onForceOnOffAnimationChanged = viewModel::setForceOnOffAnimation,
             onForceOnOffAnimationDurationChanged = viewModel::setOnOffScreenAnimationDuration,
             onAiInputExpandChanged = viewModel::setAiInputExpand,
@@ -397,6 +410,8 @@ private fun FrameworkSettingsScreen(
     onAllowGetPackagesChanged: (Boolean) -> Unit,
     onDisableFlagSecureChanged: (Boolean) -> Unit,
     onBypassWeakBiometricTimeoutChanged: (Boolean) -> Unit,
+    onPreventFreewriteImeHijackChanged: (Boolean) -> Unit,
+    onDisableSoftKeyboardSuppressionChanged: (Boolean) -> Unit,
     onForceOnOffAnimationChanged: (Boolean) -> Unit,
     onAllowUntrustedTouch: (Boolean) -> Unit,
     onAllowAllRestrictedSettingsChanged: (Boolean) -> Unit,
@@ -473,6 +488,8 @@ private fun FrameworkSettingsScreen(
                         onAllowGetPackagesChanged = onAllowGetPackagesChanged,
                         onDisableFlagSecureChanged = onDisableFlagSecureChanged,
                         onBypassWeakBiometricTimeoutChanged = onBypassWeakBiometricTimeoutChanged,
+                        onPreventFreewriteImeHijackChanged = onPreventFreewriteImeHijackChanged,
+                        onDisableSoftKeyboardSuppressionChanged = onDisableSoftKeyboardSuppressionChanged,
                         onForceOnOffAnimationChanged = onForceOnOffAnimationChanged,
                         onForceOnOffAnimationDurationChanged = onForceOnOffAnimationDurationChanged,
                         onAiInputExpandChanged = onAiInputExpandChanged,
@@ -521,6 +538,8 @@ private fun frameworkSettingsSections(
     onAllowGetPackagesChanged: (Boolean) -> Unit,
     onDisableFlagSecureChanged: (Boolean) -> Unit,
     onBypassWeakBiometricTimeoutChanged: (Boolean) -> Unit,
+    onPreventFreewriteImeHijackChanged: (Boolean) -> Unit,
+    onDisableSoftKeyboardSuppressionChanged: (Boolean) -> Unit,
     onForceOnOffAnimationChanged: (Boolean) -> Unit,
     onAllowUntrustedTouch: (Boolean) -> Unit,
     onAllowAllRestrictedSettingsChanged: (Boolean) -> Unit,
@@ -748,6 +767,23 @@ private fun frameworkSettingsSections(
                     FrameworkCatalog.FINE_VOLUME_STEPS.switchItem(
                         checked = state.fineVolumeSteps,
                         onCheckedChange = onFineVolumeStepsChanged
+                    )
+                )
+            }
+        ),
+        SettingSection(
+            title = stringResource(R.string.system_framework_input_section_title),
+            items = buildList {
+                add(
+                    FrameworkCatalog.PREVENT_FREEWRITE_IME_HIJACK.switchItem(
+                        checked = state.preventFreewriteImeHijack,
+                        onCheckedChange = onPreventFreewriteImeHijackChanged
+                    )
+                )
+                add(
+                    FrameworkCatalog.DISABLE_SOFT_KEYBOARD_SUPPRESSION.switchItem(
+                        checked = state.disableSoftKeyboardSuppression,
+                        onCheckedChange = onDisableSoftKeyboardSuppressionChanged
                     )
                 )
                 add(

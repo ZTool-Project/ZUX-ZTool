@@ -74,6 +74,7 @@ import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerButtonS
 import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerOemDialogHook
 import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerStyleHook
 import com.qimian233.ztool.hook.modules.packageinstaller.PackageInstallerV2DarkColorHook
+import com.qimian233.ztool.hook.modules.penservice.PenServiceDirectFreewriteHook
 import com.qimian233.ztool.hook.modules.pp.BlockGamePolicyUpdate
 import com.qimian233.ztool.hook.modules.pp.BlockPowerPolicySync
 import com.qimian233.ztool.hook.modules.resolver.ResolverMenuHook
@@ -97,6 +98,7 @@ import com.qimian233.ztool.hook.modules.setting.aboutdevice.AboutDeviceRamHook
 import com.qimian233.ztool.hook.modules.setting.aboutdevice.AboutDeviceRomHook
 import com.qimian233.ztool.hook.modules.setting.aboutdevice.AboutDeviceSoftwareHook
 import com.qimian233.ztool.hook.modules.setting.HideOtaUpdateHint
+import com.qimian233.ztool.hook.modules.setting.KeyboardRepeatKeysHook
 import com.qimian233.ztool.hook.modules.setting.LocaleListEditorHook
 import com.qimian233.ztool.hook.modules.setting.OneVisionCompletion
 import com.qimian233.ztool.hook.modules.setting.PermissionControllerHook
@@ -104,8 +106,10 @@ import com.qimian233.ztool.hook.modules.setting.SettingsAppIconUnmaskHook
 import com.qimian233.ztool.hook.modules.setting.SplitScreenMandatory as SettingSplitScreenMandatory
 import com.qimian233.ztool.hook.modules.setting.ZToolSettingsEntryHook
 import com.qimian233.ztool.hook.modules.sogouime.SogouEnterKeyHook
-import com.qimian233.ztool.hook.modules.systemframework.input.HalfWidthPunctHook
 import com.qimian233.ztool.hook.modules.systemframework.input.AiInputExpand
+import com.qimian233.ztool.hook.modules.systemframework.input.DisableSoftKeyboardSuppressionHook
+import com.qimian233.ztool.hook.modules.systemframework.input.HalfWidthPunctHook
+import com.qimian233.ztool.hook.modules.systemframework.input.PreventFreewriteImeHijackHook
 import com.qimian233.ztool.hook.modules.systemframework.security.AllowAllRestrictedSettings
 import com.qimian233.ztool.hook.modules.systemframework.security.AllowGetPackages
 import com.qimian233.ztool.hook.modules.systemframework.misc.AllowRelativeAppLaunch
@@ -247,6 +251,7 @@ object HookManager {
         registerZuiPerformanceModules()
         registerSogouImeModules()
         registerResolverModules()
+        registerPenServiceModules()
 
         for (module in hookModules) {
             module.setXposedInterface(xposed)
@@ -280,6 +285,8 @@ object HookManager {
         registerHookModule(DisableGameAudio())
         registerHookModule(HalfWidthPunctHook())
         registerHookModule(AiInputExpand())
+        registerHookModule(PreventFreewriteImeHijackHook())
+        registerHookModule(DisableSoftKeyboardSuppressionHook())
         registerHookModule(ShadeWallpaperZoomSystemHook())
         registerHookModule(ResolverSingleTargetHook())
         registerHookModule(ShareDeleteScreenshotSystemHook())
@@ -385,6 +392,7 @@ object HookManager {
         registerHookModule(AboutDeviceHeaderImageHook())
         registerHookModule(ZToolSettingsEntryHook())
         registerHookModule(HideOtaUpdateHint())
+        registerHookModule(KeyboardRepeatKeysHook())
         registerHookModule(LocaleListEditorHook())
         registerHookModule(SettingsAppIconUnmaskHook())
     }
@@ -518,6 +526,10 @@ object HookManager {
     private fun registerResolverModules() {
         registerHookModule(ResolverMenuHook())
         registerHookModule(ShareDeleteScreenshotResolverHook())
+    }
+
+    private fun registerPenServiceModules() {
+        registerHookModule(PenServiceDirectFreewriteHook())
     }
 
     fun registerHookModule(module: BaseHookModule) {

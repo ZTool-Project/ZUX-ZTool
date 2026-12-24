@@ -313,6 +313,7 @@
     <string name="common_restart_scope_wallpaper_settings_name">Wallpaper Settings</string>
     <string name="common_restart_scope_desktop_launcher_name">PC Mode Launcher</string>
     <string name="common_restart_scope_tab_pushout_name">Device Service Support</string>
+    <string name="common_restart_scope_pen_service_name">Stylus Service</string>
     <string name="common_select_default">Disabled</string>
     <string name="game_tool_select_all_games">All games</string>
     <string name="common_select_white_list">Whitelist only</string>
@@ -1078,6 +1079,11 @@
     <string name="system_framework_half_width_punct_summary" formatted="false">Commit listed symbols as half-width in Chinese mode (default #*-+=&amp;%^); CJK excluded.</string>
     <string name="system_framework_half_width_punct_hint">Symbols to force half-width</string>
     <string name="system_framework_half_width_punct_supporting" formatted="false">Full/half-width are equivalent; bracket pairs apply as a pair. Example: #*-+=&amp;%^</string>
+    <string name="system_framework_input_section_title">Input and keyboard</string>
+    <string name="system_framework_prevent_freewrite_ime_hijack_title">Prevent Freewrite IME hijack</string>
+    <string name="system_framework_prevent_freewrite_ime_hijack_summary">Unregister Freewrite\'s hidden IME and commit recognized text directly without switching the default IME.</string>
+    <string name="system_framework_disable_soft_keyboard_suppression_title">Prevent soft keyboard suppression</string>
+    <string name="system_framework_disable_soft_keyboard_suppression_summary">Always allow the on-screen keyboard to appear with physical, virtual, or remote-control keyboards.</string>
     <string name="system_framework_screen_and_display_title">Screen and Display</string>
     <string name="system_framework_keep_rotation_enable_title">Keep screen orientation portrait</string>
     <string name="system_framework_keep_rotation_enable_summary">Change the default screen orientation from landscape to portrait.</string>

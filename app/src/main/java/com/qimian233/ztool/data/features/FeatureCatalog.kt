@@ -132,7 +132,7 @@ object FeatureCatalog {
             descriptionRes = R.string.system_framework_app_description,
             icon = FeatureIconSource.Package(FRAMEWORK_ICON_PACKAGE),
             scope = FeatureScopeSource.Fixed(
-                listOf(ScopeKeys.SYSTEM_SERVER, ScopeKeys.SYSTEM_UI)
+                listOf(ScopeKeys.SYSTEM_SERVER, ScopeKeys.SYSTEM_UI, ScopeKeys.PEN_SERVICE)
             ),
             availability = FeatureAvailability.AlwaysAvailable
         ),

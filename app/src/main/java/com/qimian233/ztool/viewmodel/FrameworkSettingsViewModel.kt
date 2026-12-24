@@ -65,6 +65,16 @@ class FrameworkSettingsViewModel(
         repository.saveBypassWeakBiometricTimeout(enabled)
     }
 
+    fun setPreventFreewriteImeHijack(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(preventFreewriteImeHijack = enabled)
+        repository.savePreventFreewriteImeHijack(enabled)
+    }
+
+    fun setDisableSoftKeyboardSuppression(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(disableSoftKeyboardSuppression = enabled)
+        repository.saveDisableSoftKeyboardSuppression(enabled)
+    }
+
     fun setForceOnOffAnimation(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(forceOnOffAnimation = enabled)
         repository.saveForceScreenOnOffAnimation(enabled)
@@ -338,6 +348,8 @@ data class FrameworkSettingsUiState(
     val allowGetPackages: Boolean = false,
     val disableFlagSecure: Boolean = false,
     val bypassWeakBiometricTimeout: Boolean = false,
+    val preventFreewriteImeHijack: Boolean = false,
+    val disableSoftKeyboardSuppression: Boolean = false,
     val aiInputExpand: Boolean = false,
     val aiInputSigns: String = "",
     val aiInputSignsError: String? = null,

@@ -34,6 +34,14 @@ class FrameworkSettingsRepository(
                 PreferenceKeys.BYPASS_WEAK_BIOMETRIC_TIMEOUT.name,
                 PreferenceKeys.BYPASS_WEAK_BIOMETRIC_TIMEOUT.default
             ),
+            preventFreewriteImeHijack = prefsUtils.loadBooleanSetting(
+                PreferenceKeys.PREVENT_FREEWRITE_IME_HIJACK.name,
+                PreferenceKeys.PREVENT_FREEWRITE_IME_HIJACK.default
+            ),
+            disableSoftKeyboardSuppression = prefsUtils.loadBooleanSetting(
+                PreferenceKeys.DISABLE_SOFT_KEYBOARD_SUPPRESSION.name,
+                PreferenceKeys.DISABLE_SOFT_KEYBOARD_SUPPRESSION.default
+            ),
             aiInputExpand = prefsUtils.loadBooleanSetting(KEY_AI_INPUT_EXPAND, false),
             halfWidthPunct = prefsUtils.loadBooleanSetting(
                 KEY_HALF_WIDTH_PUNCT,
@@ -100,6 +108,17 @@ class FrameworkSettingsRepository(
 
     fun saveBypassWeakBiometricTimeout(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(PreferenceKeys.BYPASS_WEAK_BIOMETRIC_TIMEOUT.name, enabled)
+    }
+
+    fun savePreventFreewriteImeHijack(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(PreferenceKeys.PREVENT_FREEWRITE_IME_HIJACK.name, enabled)
+    }
+
+    fun saveDisableSoftKeyboardSuppression(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(
+            PreferenceKeys.DISABLE_SOFT_KEYBOARD_SUPPRESSION.name,
+            enabled
+        )
     }
 
     fun saveAiInputExpand(enabled: Boolean) {

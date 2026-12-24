@@ -397,6 +397,7 @@
     <string name="common_restart_scope_wallpaper_settings_name">壁纸与个性化</string>
     <string name="common_restart_scope_desktop_launcher_name">电脑模式桌面</string>
     <string name="common_restart_scope_tab_pushout_name">设备服务支持</string>
+    <string name="common_restart_scope_pen_service_name">手写笔服务</string>
     <!--游戏助手功能页资源值-->
     <string name="common_select_default">不开启</string>
     <string name="game_tool_select_all_games">全部游戏</string>
@@ -1092,6 +1093,11 @@
     <string name="system_framework_ai_input_expand_title">自定义唤起符</string>
     <string name="system_framework_ai_input_expand_summary">系统框架内启用 AI 全局输入并自定义唤起符（默认 &amp;&amp;）</string>
     <string name="system_framework_half_width_punct_title">强制半角符号输出</string>
+    <string name="system_framework_input_section_title">输入与键盘</string>
+    <string name="system_framework_prevent_freewrite_ime_hijack_title">防随手写劫持输入法</string>
+    <string name="system_framework_prevent_freewrite_ime_hijack_summary">移除随手写隐藏输入法注册并改由悬浮层直连提交文本，保留随手写且不切换默认输入法</string>
+    <string name="system_framework_disable_soft_keyboard_suppression_title">禁止系统屏蔽软键盘</string>
+    <string name="system_framework_disable_soft_keyboard_suppression_summary">连接实体键盘、虚拟键盘或无障碍远控时始终允许弹出屏幕软键盘</string>
     <string name="sogou_ime_app_name">搜狗输入法（联想OEM）</string>
     <string name="sogou_ime_app_description">输入法增强：外接键盘回车键行为调整</string>
     <string name="sogou_ime_enter_key_section_title">回车键行为</string>
