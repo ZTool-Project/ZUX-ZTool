@@ -56,7 +56,9 @@ class PortraitSplitShadeHook : AppHookModule() {
         private const val HORIZONTAL_SLIDER_TYPE = 2
         private const val MIN_TILE_COLUMNS = 2
         private const val MAX_TILE_COLUMNS = 8
+        private const val STATUS_BAR_STATE_SHADE = 0
         private const val STATUS_BAR_STATE_KEYGUARD = 1
+        private const val MAX_CONTAINER_PARENT_DEPTH = 4
     }
 
     @Volatile
@@ -82,11 +84,12 @@ class PortraitSplitShadeHook : AppHookModule() {
 
     private val isReadingNative = ThreadLocal.withInitial { false }
 
+    private val suppressQsOverScroll = ThreadLocal.withInitial { false }
+
     override fun getModuleName(): String = PreferenceKeys.PORTRAIT_SPLIT_SHADE.name
 
     override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
 
-    @SuppressLint("DiscouragedApi")
     override fun handleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
         if (remotePreferences.getBoolean(
                 PreferenceKeys.EXPAND_QS_PANEL_PORTRAIT.name,
@@ -96,6 +99,16 @@ class PortraitSplitShadeHook : AppHookModule() {
             logger.warn("PortraitSplitShadeHook takes precedence over expand_qs_panel_portrait")
         }
 
+        val classLoader = param.defaultClassLoader
+        hookSplitShadeResource()
+        hookPortraitSplitShadeReboundFix(classLoader)
+        hookHorizontalSliderWidth(classLoader)
+        hookSplitShadeNotificationAlign(classLoader)
+        hookPortraitTileColumns()
+    }
+
+    @SuppressLint("DiscouragedApi")
+    private fun hookSplitShadeResource() {
         val getBooleanMethod = findMethod(
             Resources::class.java,
             "getBoolean",
@@ -133,10 +146,10 @@ class PortraitSplitShadeHook : AppHookModule() {
         }
 
         logger.info("PortraitSplitShadeHook installed")
+    }
 
-        hookHorizontalSliderWidth(param.defaultClassLoader)
-        hookSplitShadeNotificationAlign(param.defaultClassLoader)
-
+    @SuppressLint("DiscouragedApi")
+    private fun hookPortraitTileColumns() {
         val customColumnsEnabled = remotePreferences.getBoolean(
             PreferenceKeys.PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS.name,
             PreferenceKeys.PORTRAIT_SPLIT_SHADE_CUSTOM_COLUMNS.default
@@ -223,6 +236,147 @@ class PortraitSplitShadeHook : AppHookModule() {
         }
 
         logger.info("PortraitSplitShadeHook: portrait custom columns enabled ($customColumns)")
+    }
+
+    // See docs/research/portrait_split_shade_rebound_regression.md
+    private fun hookPortraitSplitShadeReboundFix(classLoader: ClassLoader) {
+        val animEnableMethod = runCatching {
+            val reboundFeatureClass = classLoader.loadClass("com.android.systemui.shade.QsReboundFeature")
+            findMethod(reboundFeatureClass, "animEnable")
+        }.getOrNull() ?: return
+
+        runCatching {
+            val npvcClass = classLoader.loadClass("com.android.systemui.shade.NotificationPanelViewController")
+            val qsControllerClass = classLoader.loadClass("com.android.systemui.shade.QuickSettingsControllerImpl")
+            val qsFragmentLegacyClass = classLoader.loadClass("com.android.systemui.qs.QSFragmentLegacy")
+            val qsImplClass = classLoader.loadClass("com.android.systemui.qs.QSImpl")
+            val notifQsContainerClass =
+                classLoader.loadClass("com.android.systemui.shade.NotificationsQuickSettingsContainer")
+            val zuiNotifQsContainerClass =
+                classLoader.loadClass("com.android.systemui.shade.ZuiNotificationsQuickSettingsContainer")
+
+            val npvcSplitShadeField = findField(npvcClass, "mSplitShadeEnabled")
+            val npvcBarStateField = findField(npvcClass, "mBarState")
+            val npvcViewField = findField(npvcClass, "mView")
+            val npvcQsControllerField = findField(npvcClass, "mQsController")
+            val qsField = findField(qsControllerClass, "mQs")
+            val qsImplField = findField(qsFragmentLegacyClass, "mQsImpl")
+
+            val qsOverScrollingField = findField(qsImplClass, "mOverScrolling")
+            val qsInSplitShadeField = findField(qsImplClass, "mInSplitShade")
+            val qsStatusBarStateField = findField(qsImplClass, "mStatusBarState")
+            val qsRootViewField = findField(qsImplClass, "mRootView")
+
+            val zuiNotifQsContainerField =
+                findField(notifQsContainerClass, "mZuiNotificationsQuickSettingsContainer")
+            val overallReboundAnimField =
+                findField(zuiNotifQsContainerClass, "mZuiOverallReboundAnimation")
+            val zuiQsReboundTargetField =
+                findField(zuiNotifQsContainerClass, "mZuiQsReboundTarget")
+            val animRunningField = findField(overallReboundAnimField.type, "mRunning")
+
+            fun isReboundAnimEnabled(): Boolean =
+                runCatching { animEnableMethod.invoke(null) as? Boolean == true }.getOrDefault(false)
+
+            fun resolveQsImpl(npvc: Any): Any? {
+                val qsController = npvcQsControllerField.get(npvc) ?: return null
+                val qs = qsField.get(qsController) ?: return null
+                return when {
+                    qsImplClass.isInstance(qs) -> qs
+                    qsFragmentLegacyClass.isInstance(qs) -> qsImplField.get(qs)
+                    else -> null
+                }
+            }
+
+            fun isOverallQsReboundRunning(rootView: View): Boolean {
+                var current = rootView.parent
+                var depth = 0
+                while (current != null && depth < MAX_CONTAINER_PARENT_DEPTH) {
+                    if (notifQsContainerClass.isInstance(current)) {
+                        val zuiContainer = zuiNotifQsContainerField.get(current) ?: return false
+                        if (zuiQsReboundTargetField.get(zuiContainer) == null) return false
+                        val springAnim = overallReboundAnimField.get(zuiContainer) ?: return false
+                        return animRunningField.getBoolean(springAnim)
+                    }
+                    current = current.parent
+                    depth++
+                }
+                return false
+            }
+
+            val setOverExpansionMethod = findMethod(
+                npvcClass,
+                "setOverExpansion",
+                Float::class.javaPrimitiveType
+            )
+            hookWithId(setOverExpansionMethod, "portrait_split_shade_rebound_over_expansion") { chain ->
+                val npvc = chain.thisObject ?: return@hookWithId chain.proceed()
+                val view = npvcViewField.get(npvc) as? View ?: return@hookWithId chain.proceed()
+                val shouldSuppress = npvcSplitShadeField.getBoolean(npvc) &&
+                    npvcBarStateField.getInt(npvc) == STATUS_BAR_STATE_SHADE &&
+                    isPortrait(view.resources) &&
+                    isReboundAnimEnabled()
+                if (!shouldSuppress) return@hookWithId chain.proceed()
+
+                val overExpansion = chain.args[0] as Float
+                val qsImpl = resolveQsImpl(npvc)
+                if (overExpansion == 0f && qsImpl != null && qsOverScrollingField.getBoolean(qsImpl)) {
+                    return@hookWithId chain.proceed()
+                }
+
+                suppressQsOverScroll.set(true)
+                try {
+                    chain.proceed()
+                } finally {
+                    suppressQsOverScroll.set(false)
+                }
+            }
+
+            val setOverScrollAmountMethod = findMethod(
+                qsImplClass,
+                "setOverScrollAmount",
+                Int::class.javaPrimitiveType
+            )
+            hookWithId(setOverScrollAmountMethod, "portrait_split_shade_rebound_qs_overscroll") { chain ->
+                if (suppressQsOverScroll.get() == true) {
+                    return@hookWithId null
+                }
+                chain.proceed()
+            }
+
+            val setQsExpansionMethod = findMethod(
+                qsImplClass,
+                "setQsExpansion",
+                Float::class.javaPrimitiveType,
+                Float::class.javaPrimitiveType,
+                Float::class.javaPrimitiveType,
+                Float::class.javaPrimitiveType
+            )
+            hookWithId(setQsExpansionMethod, "portrait_split_shade_rebound_qs_expansion") { chain ->
+                val qsImpl = chain.thisObject ?: return@hookWithId chain.proceed()
+                if (!qsInSplitShadeField.getBoolean(qsImpl) ||
+                    qsStatusBarStateField.getInt(qsImpl) != STATUS_BAR_STATE_SHADE ||
+                    qsOverScrollingField.getBoolean(qsImpl)
+                ) {
+                    return@hookWithId chain.proceed()
+                }
+                val rootView = qsRootViewField.get(qsImpl) as? View ?: return@hookWithId chain.proceed()
+                if (!isPortrait(rootView.resources) || !isOverallQsReboundRunning(rootView)) {
+                    return@hookWithId chain.proceed()
+                }
+
+                qsOverScrollingField.setBoolean(qsImpl, true)
+                try {
+                    chain.proceed()
+                } finally {
+                    qsOverScrollingField.setBoolean(qsImpl, false)
+                }
+            }
+
+            logger.info("PortraitSplitShadeHook: portrait split-shade rebound preservation installed")
+        }.onFailure {
+            logger.warn("PortraitSplitShadeHook: rebound preservation unavailable: ${it.message}")
+        }
     }
 
     private fun hookHorizontalSliderWidth(classLoader: ClassLoader) {
