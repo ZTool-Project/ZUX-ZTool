@@ -176,6 +176,7 @@ import com.qimian233.ztool.hook.modules.systemui.qs.PortraitSplitShadeHook
 import com.qimian233.ztool.hook.modules.systemui.qs.QsPanelWidthHook
 import com.qimian233.ztool.hook.modules.systemui.qs.ControlCenterLongPressHook
 import com.qimian233.ztool.hook.modules.systemui.qs.HideDetailIndicatorHook
+import com.qimian233.ztool.hook.modules.systemui.qs.HideSmallTileDetailIndicatorHook
 import com.qimian233.ztool.hook.modules.systemui.qs.SliderStyleHook
 import com.qimian233.ztool.hook.modules.systemui.qs.SwapSlidersHook
 import com.qimian233.ztool.hook.modules.systemui.qs.VolumeSliderFidelityHook
@@ -339,6 +340,7 @@ object HookManager {
         registerHookModule(ControlCenterLongPressHook())
         registerHookModule(VolumeSliderLongPressHook())
         registerHookModule(HideDetailIndicatorHook())
+        registerHookModule(HideSmallTileDetailIndicatorHook())
         registerHookModule(CustomQsColor())
         registerHookModule(NotificationCenterTransparency())
         registerHookModule(GuestModeController())

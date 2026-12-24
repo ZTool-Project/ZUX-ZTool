@@ -249,6 +249,11 @@ class ControlCenterTilesSettingsViewModel(
         repository.saveHideDetailIndicatorEnabled(enabled)
     }
 
+    fun setHideSmallTileDetailIndicatorEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(hideSmallTileDetailIndicatorEnabled = enabled)
+        repository.saveHideSmallTileDetailIndicatorEnabled(enabled)
+    }
+
     fun setCustomHeadUpTiles(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(customHeadUpTiles = enabled)
         repository.saveCustomHeadUpTiles(enabled)
@@ -460,6 +465,7 @@ data class ControlCenterTilesSettingsUiState(
     val customQsColorGeneralSwitch: Boolean = false,
     val controlCenterLongPressEnabled: Boolean = false,
     val hideDetailIndicatorEnabled: Boolean = false,
+    val hideSmallTileDetailIndicatorEnabled: Boolean = false,
     val customHeadUpTiles: Boolean = false,
     val headUpTileSlot1: String = "",
     val headUpTileSlot2: String = "",

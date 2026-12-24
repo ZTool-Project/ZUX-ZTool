@@ -103,6 +103,10 @@ internal object ControlCenterTilesCatalog : ScreenCatalog(
         pref = PreferenceKeys.HIDE_DETAIL_INDICATOR,
         titleRes = R.string.system_ui_control_center_hide_detail_indicator_title
     )
+    val HIDE_SMALL_TILE_DETAIL_INDICATOR = prefRow(
+        pref = PreferenceKeys.HIDE_SMALL_TILE_DETAIL_INDICATOR,
+        titleRes = R.string.system_ui_control_center_hide_small_tile_detail_indicator_title
+    )
     val CUSTOM_HEAD_UP_TILES = prefRow(
         pref = PreferenceKeys.CUSTOM_HEAD_UP_TILES,
         titleRes = R.string.system_ui_control_center_custom_head_up_tiles_title,
@@ -334,6 +338,7 @@ fun ControlCenterTilesSettingsRoute(
             onMediaOutputDialogColorChanged = viewModel::setMediaOutputDialogColor,
             onControlCenterLongPressChanged = viewModel::setControlCenterLongPressEnabled,
             onHideDetailIndicatorChanged = viewModel::setHideDetailIndicatorEnabled,
+            onHideSmallTileDetailIndicatorChanged = viewModel::setHideSmallTileDetailIndicatorEnabled,
             onCustomHeadUpTilesChanged = viewModel::setCustomHeadUpTiles,
             onOpenHeadUpSlotPicker = viewModel::openHeadUpSlotPicker,
             onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
@@ -402,6 +407,7 @@ private fun ControlCenterTilesSettingsScreen(
     onMediaOutputDialogColorChanged: (Boolean) -> Unit,
     onControlCenterLongPressChanged: (Boolean) -> Unit,
     onHideDetailIndicatorChanged: (Boolean) -> Unit,
+    onHideSmallTileDetailIndicatorChanged: (Boolean) -> Unit,
     onCustomHeadUpTilesChanged: (Boolean) -> Unit,
     onOpenHeadUpSlotPicker: (Int) -> Unit,
     onRestartScope: () -> Unit,
@@ -467,6 +473,7 @@ private fun ControlCenterTilesSettingsScreen(
                         onMediaOutputDialogColorChanged = onMediaOutputDialogColorChanged,
                         onControlCenterLongPressChanged = onControlCenterLongPressChanged,
                         onHideDetailIndicatorChanged = onHideDetailIndicatorChanged,
+                        onHideSmallTileDetailIndicatorChanged = onHideSmallTileDetailIndicatorChanged,
                         onCustomHeadUpTilesChanged = onCustomHeadUpTilesChanged,
                         onOpenHeadUpSlotPicker = onOpenHeadUpSlotPicker
                     ),
@@ -501,6 +508,7 @@ private fun controlCenterTilesSettingsSections(
     onMediaOutputDialogColorChanged: (Boolean) -> Unit,
     onControlCenterLongPressChanged: (Boolean) -> Unit,
     onHideDetailIndicatorChanged: (Boolean) -> Unit,
+    onHideSmallTileDetailIndicatorChanged: (Boolean) -> Unit,
     onCustomHeadUpTilesChanged: (Boolean) -> Unit,
     onOpenHeadUpSlotPicker: (Int) -> Unit
 ): List<SettingSection> {
@@ -785,6 +793,12 @@ private fun controlCenterTilesSettingsSections(
                     ControlCenterTilesCatalog.NO_TILE_LABELS.switchItem(
                         checked = state.noTileLabels,
                         onCheckedChange = onNoTileLabelsChanged
+                    )
+                )
+                add(
+                    ControlCenterTilesCatalog.HIDE_SMALL_TILE_DETAIL_INDICATOR.switchItem(
+                        checked = state.hideSmallTileDetailIndicatorEnabled,
+                        onCheckedChange = onHideSmallTileDetailIndicatorChanged
                     )
                 )
                 add(

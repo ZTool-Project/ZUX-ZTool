@@ -1370,6 +1370,7 @@
     <string name="system_ui_control_center_long_press_title">Control center long-press effect</string>
     <string name="system_ui_volume_detail_panel_title">Volume detail panel</string>
     <string name="system_ui_control_center_hide_detail_indicator_title">Hide tile detail indicator buttons</string>
+    <string name="system_ui_control_center_hide_small_tile_detail_indicator_title">Hide small tile detail indicator</string>
     <string name="system_ui_control_center_custom_head_up_tiles_title">Replace head-up tiles</string>
     <string name="system_ui_control_center_custom_head_up_tiles_summary">Replace head-up tiles and move originals down; falls back to defaults if unavailable.</string>
     <string name="system_ui_control_center_head_up_tile_slot_1_title">Head-up tile 1</string>
