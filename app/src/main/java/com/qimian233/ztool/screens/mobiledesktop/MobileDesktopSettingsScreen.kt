@@ -47,7 +47,9 @@ import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.sliderItem
 import com.qimian233.ztool.ui.components.switchItem
+import kotlin.math.roundToInt
 
 /** Searchable setting rows for this screen. */
 internal object MobileDesktopCatalog : ScreenCatalog(
@@ -67,7 +69,14 @@ internal object MobileDesktopCatalog : ScreenCatalog(
     )
     val DISABLE_NEARBY_SHARE_AUTO_SHUTDOWN = prefRow(
         pref = PreferenceKeys.DISABLE_NEARBY_SHARE_COUNTDOWN,
-        titleRes = R.string.mobile_desktop_disable_nearby_share_auto_shutdown_title
+        titleRes = R.string.mobile_desktop_disable_nearby_share_auto_shutdown_title,
+        summaryRes = R.string.mobile_desktop_disable_nearby_share_auto_shutdown_summary
+    )
+    val NEARBY_SHARE_AUTO_OFF_MINUTES = prefRow(
+        pref = PreferenceKeys.NEARBY_SHARE_AUTO_OFF_MINUTES,
+        titleRes = R.string.mobile_desktop_nearby_share_auto_off_minutes_title,
+        summaryRes = R.string.mobile_desktop_nearby_share_auto_off_minutes_summary,
+        parent = DISABLE_NEARBY_SHARE_AUTO_SHUTDOWN
     )
 }
 
@@ -112,6 +121,8 @@ fun MobileDesktopSettingsRoute(
             onSkipExposeChanged = viewModel::setSkipExposeWarn,
             onAutoAcceptFileTransferChanged = viewModel::setAutoAcceptFileTransfer,
             onDisableNearbyShareAutoShutdownChanged = viewModel::setDisableNearbyShareAutoShutdown,
+            onNearbyShareAutoOffMinutesChanged = viewModel::setNearbyShareAutoOffMinutes,
+            onNearbyShareAutoOffMinutesCommit = viewModel::commitNearbyShareAutoOffMinutes,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -161,6 +172,8 @@ private fun MobileDesktopSettingsScreen(
     onSkipExposeChanged: (Boolean) -> Unit,
     onAutoAcceptFileTransferChanged: (Boolean) -> Unit,
     onDisableNearbyShareAutoShutdownChanged: (Boolean) -> Unit,
+    onNearbyShareAutoOffMinutesChanged: (Int) -> Unit,
+    onNearbyShareAutoOffMinutesCommit: () -> Unit,
     onBack: () -> Unit,
     onRestart: () -> Unit,
     scrollState: ScrollState,
@@ -205,20 +218,52 @@ private fun MobileDesktopSettingsScreen(
                     sections = listOf(
                         SettingSection(
                             title = stringResource(R.string.mobile_desktop_super_connect_scope_title),
-                            items = listOf(
-                                MobileDesktopCatalog.SKIP_NEARBY_EXPOSURE_WARN.switchItem(
-                                    checked = state.skipExposeWarn,
-                                    onCheckedChange = onSkipExposeChanged
-                                ),
-                                MobileDesktopCatalog.AUTO_ACCEPT_FILE_TRANSFER.switchItem(
-                                    checked = state.autoAcceptFileTransfer,
-                                    onCheckedChange = onAutoAcceptFileTransferChanged
-                                ),
-                                MobileDesktopCatalog.DISABLE_NEARBY_SHARE_AUTO_SHUTDOWN.switchItem(
-                                    checked = state.disableNearbyShareAutoShutdown,
-                                    onCheckedChange = onDisableNearbyShareAutoShutdownChanged
+                            items = buildList {
+                                add(
+                                    MobileDesktopCatalog.SKIP_NEARBY_EXPOSURE_WARN.switchItem(
+                                        checked = state.skipExposeWarn,
+                                        onCheckedChange = onSkipExposeChanged
+                                    )
                                 )
-                            )
+                                add(
+                                    MobileDesktopCatalog.AUTO_ACCEPT_FILE_TRANSFER.switchItem(
+                                        checked = state.autoAcceptFileTransfer,
+                                        onCheckedChange = onAutoAcceptFileTransferChanged
+                                    )
+                                )
+                                add(
+                                    MobileDesktopCatalog.DISABLE_NEARBY_SHARE_AUTO_SHUTDOWN.switchItem(
+                                        checked = state.disableNearbyShareAutoShutdown,
+                                        onCheckedChange = onDisableNearbyShareAutoShutdownChanged
+                                    )
+                                )
+                                if (state.disableNearbyShareAutoShutdown) {
+                                    add(
+                                        MobileDesktopCatalog.NEARBY_SHARE_AUTO_OFF_MINUTES.sliderItem(
+                                            value = state.nearbyShareAutoOffMinutes.toFloat(),
+                                            valueText = if (state.nearbyShareAutoOffMinutes == 0) {
+                                                stringResource(
+                                                    R.string.mobile_desktop_nearby_share_auto_off_never_label
+                                                )
+                                            } else {
+                                                stringResource(
+                                                    R.string.mobile_desktop_nearby_share_auto_off_minutes_label,
+                                                    state.nearbyShareAutoOffMinutes
+                                                )
+                                            },
+                                            valueRange = MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MIN.toFloat()..
+                                                MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MAX.toFloat(),
+                                            steps = (MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MAX -
+                                                MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MIN) /
+                                                MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_STEP - 1,
+                                            onValueChange = {
+                                                onNearbyShareAutoOffMinutesChanged(snapToAutoOffMinutes(it))
+                                            },
+                                            onValueChangeFinished = onNearbyShareAutoOffMinutesCommit
+                                        )
+                                    )
+                                }
+                            }
                         )
                     ),
                     bottomPadding = 96.dp,
@@ -227,6 +272,14 @@ private fun MobileDesktopSettingsScreen(
             }
         }
     }
+}
+
+private fun snapToAutoOffMinutes(rawValue: Float): Int {
+    val step = MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_STEP
+    return ((rawValue / step).roundToInt() * step).coerceIn(
+        MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MIN,
+        MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MAX
+    )
 }
 
 @Composable

@@ -593,6 +593,8 @@ object PreferenceKeys : PreferenceKeyRegistry() {
     // Cached thermal_zoneN index matching FIX_SOC_TEMP_ZONE_TYPE for O(1) lookup (-1 = unset)
     val FIX_SOC_TEMP_ZONE_INDEX_HINT = gameService.int("fix_soc_temp_zone_index_hint", -1)
     val OTA_CHANGELOG_LINE_SPACING_DP = ota.int("ota_changelog_line_spacing_dp", 6)
+    // Nearby share auto-off timeout in minutes when DISABLE_NEARBY_SHARE_COUNTDOWN is on; 0 = never
+    val NEARBY_SHARE_AUTO_OFF_MINUTES = mobileDesktop.int("nearby_share_auto_off_minutes", 0)
 
     // ═══════════════════════════════════════════════════════════
     // Float keys

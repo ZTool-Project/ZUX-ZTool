@@ -1659,6 +1659,11 @@
     <string name="launcher_drawer_label_text_scale_value_title">抽屉标签字号倍率</string>
     <string name="launcher_launcher_hide_blue_point_title">隐藏应用更新蓝点提示</string>
     <string name="mobile_desktop_disable_nearby_share_auto_shutdown_title">禁止互传自动关闭</string>
+    <string name="mobile_desktop_disable_nearby_share_auto_shutdown_summary">开启后默认永不关闭，也可自定义自动关闭时长</string>
+    <string name="mobile_desktop_nearby_share_auto_off_minutes_title">自动关闭时间</string>
+    <string name="mobile_desktop_nearby_share_auto_off_minutes_summary">设为 0 表示永不自动关闭</string>
+    <string name="mobile_desktop_nearby_share_auto_off_minutes_label">%1$d 分钟</string>
+    <string name="mobile_desktop_nearby_share_auto_off_never_label">永不关闭</string>
     <string name="system_update_disable_ota_auto_install_title">禁止 OTA 自动安装</string>
     <string name="system_update_block_ota_install_dialog_title">拦截 OTA 夜间安装弹窗</string>
     <string name="system_update_disable_ota_notification_and_red_dot_title">隐藏版本更新通知和角标</string>
