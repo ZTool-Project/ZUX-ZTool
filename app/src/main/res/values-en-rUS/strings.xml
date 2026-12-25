@@ -1214,6 +1214,8 @@
     <string name="settings_app_details_completion">Detailed APP information</string>
     <string name="settings_app_icon_unmask_title">Remove app icon mask</string>
     <string name="settings_app_icon_unmask_summary">Third-party icon pack icons in the app list are no longer re-cropped by the system shape</string>
+    <string name="settings_keyboard_repeat_keys_title">Enable repeat keys</string>
+    <string name="settings_keyboard_repeat_keys_summary">Helpful for adjusting backspace repeat rate and similar scenarios</string>
     <string name="settings_app_details_completion_summary">Show package name, SDK levels, install timestamps, and installer in App Info.</string>
     <string name="settings_about_device_info_image_saved">Saved device illustration</string>
     <string name="settings_about_device_info_image_save_failed">Failed to save device illustration</string>

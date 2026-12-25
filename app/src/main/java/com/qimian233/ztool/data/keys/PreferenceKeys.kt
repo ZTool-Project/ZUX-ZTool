@@ -354,6 +354,7 @@ object PreferenceKeys : PreferenceKeyRegistry() {
     val SPLIT_SCREEN_MANDATORY = settingsAndSystemServer.bool("Split_Screen_mandatory", false)
     val APP_DETAILS = settings.bool("app_details", false)
     val SETTINGS_APP_ICON_UNMASK = settings.bool("settings_app_icon_unmask", false)
+    val SETTINGS_KEYBOARD_REPEAT_KEYS = settings.bool("settings_keyboard_repeat_keys", false)
     val ZTOOL_SETTINGS_ENTRY = settings.bool("ztool_settings_entry", false)
     val ZTOOL_SETTINGS_SHOW_ALL_APPS = appLocal.bool("ztool_settings_show_all_apps", false)
     val HIDE_OTA_UPDATE_HINT = settings.bool("hide_ota_update_hint", false)

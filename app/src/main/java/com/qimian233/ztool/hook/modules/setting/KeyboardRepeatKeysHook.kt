@@ -6,9 +6,10 @@ import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
-/** Test hook exposing `KeyboardRepeatKeysController` as available in Settings. */
+/** Exposes `KeyboardRepeatKeysController` as available in Settings. */
 @SuppressLint("PrivateApi")
-class KeyboardRepeatKeysHook : AppHookModule(PreferenceKeys.TEST_HOOK, ScopeKeys.SETTINGS) {
+class KeyboardRepeatKeysHook :
+    AppHookModule(PreferenceKeys.SETTINGS_KEYBOARD_REPEAT_KEYS, ScopeKeys.SETTINGS) {
 
     override fun handleLoadPackage(param: PackageLoadedParam) {
         try {

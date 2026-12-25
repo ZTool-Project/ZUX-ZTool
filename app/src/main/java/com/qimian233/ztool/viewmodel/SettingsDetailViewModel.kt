@@ -99,6 +99,11 @@ class SettingsDetailViewModel(
         repository.saveAppIconUnmask(enabled)
     }
 
+    fun setKeyboardRepeatKeys(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(keyboardRepeatKeys = enabled)
+        repository.saveKeyboardRepeatKeys(enabled)
+    }
+
     fun setAllowAddingLanguage(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(allowAddingLanguages = enabled)
         repository.saveAllowAddingLanguages(enabled)
@@ -255,6 +260,7 @@ data class SettingsDetailUiState(
     val edgeBubbleTriggerPercent: Int = FreeformEdgeBubbleConfig.TRIGGER_PERCENT_DEFAULT,
     val appDetail: Boolean = false,
     val appIconUnmask: Boolean = false,
+    val keyboardRepeatKeys: Boolean = false,
     val allowAddingLanguages: Boolean = false,
     val restartState: ScopeRestartUiState = ScopeRestartUiState(),
 )

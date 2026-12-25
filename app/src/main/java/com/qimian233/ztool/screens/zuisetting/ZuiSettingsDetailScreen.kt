@@ -89,6 +89,11 @@ internal object ZuiSettingsDetailCatalog : ScreenCatalog(
         titleRes = R.string.settings_app_icon_unmask_title,
         summaryRes = R.string.settings_app_icon_unmask_summary
     )
+    val KEYBOARD_REPEAT_KEYS = prefRow(
+        pref = PreferenceKeys.SETTINGS_KEYBOARD_REPEAT_KEYS,
+        titleRes = R.string.settings_keyboard_repeat_keys_title,
+        summaryRes = R.string.settings_keyboard_repeat_keys_summary
+    )
 }
 
 @Composable
@@ -146,6 +151,7 @@ fun SettingsDetailRoute(
             onAllowDisableDolbyChanged = viewModel::setAllowDisableDolby,
             onAppDetailsChanged = viewModel::setAppDetails,
             onAppIconUnmaskChanged = viewModel::setAppIconUnmask,
+            onKeyboardRepeatKeysChanged = viewModel::setKeyboardRepeatKeys,
             onAllowAddingLanguageChanged = viewModel::setAllowAddingLanguage,
             onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
         )
@@ -185,6 +191,7 @@ private fun SettingsDetailScreen(
     onAllowDisableDolbyChanged: (Boolean) -> Unit,
     onAppDetailsChanged: (Boolean) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
+    onKeyboardRepeatKeysChanged: (Boolean) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
     onRestartScope: () -> Unit
 ) {
@@ -239,6 +246,7 @@ private fun SettingsDetailScreen(
                         onAllowDisableDolbyChanged = onAllowDisableDolbyChanged,
                         onAppDetailsChanged = onAppDetailsChanged,
                         onAppIconUnmaskChanged = onAppIconUnmaskChanged,
+                        onKeyboardRepeatKeysChanged = onKeyboardRepeatKeysChanged,
                         onAllowAddingLanguageChanged = onAllowAddingLanguageChanged,
                     )
                 )
@@ -256,6 +264,7 @@ private fun settingsDetailSections(
     onAllowDisableDolbyChanged: (Boolean) -> Unit,
     onAppDetailsChanged: (Boolean) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
+    onKeyboardRepeatKeysChanged: (Boolean) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
 ): List<SettingSection> {
     return buildList {
@@ -310,6 +319,10 @@ private fun settingsDetailSections(
                     ZuiSettingsDetailCatalog.APP_ICON_UNMASK.switchItem(
                         checked = state.appIconUnmask,
                         onCheckedChange = onAppIconUnmaskChanged
+                    ),
+                    ZuiSettingsDetailCatalog.KEYBOARD_REPEAT_KEYS.switchItem(
+                        checked = state.keyboardRepeatKeys,
+                        onCheckedChange = onKeyboardRepeatKeysChanged
                     ),
                 )
             )

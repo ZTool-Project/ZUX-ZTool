@@ -41,6 +41,7 @@ class SettingsDetailRepository(
             allowNativePermissionController = prefsUtils.loadBooleanSetting(KEY_PERMISSION_CONTROLLER_HOOK, false),
             appDetail = prefsUtils.loadBooleanSetting(KEY_APP_DETAILS, false),
             appIconUnmask = prefsUtils.loadBooleanSetting(KEY_SETTINGS_APP_ICON_UNMASK, false),
+            keyboardRepeatKeys = prefsUtils.loadBooleanSetting(KEY_SETTINGS_KEYBOARD_REPEAT_KEYS, false),
             showZuiForceConfig = Build.VERSION.SDK_INT >= 36,
             forceFreeformEntryHookEnabled =
                 prefsUtils.loadBooleanSetting(KEY_LAUNCHER_FORCE_FREEFORM_ENTRY, false),
@@ -132,6 +133,10 @@ class SettingsDetailRepository(
 
     fun saveAppIconUnmask(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_SETTINGS_APP_ICON_UNMASK, enabled)
+    }
+
+    fun saveKeyboardRepeatKeys(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SETTINGS_KEYBOARD_REPEAT_KEYS, enabled)
     }
 
     fun saveAllowAddingLanguages(enabled: Boolean) {
@@ -267,6 +272,7 @@ class SettingsDetailRepository(
         private val KEY_PERMISSION_CONTROLLER_HOOK = PreferenceKeys.PERMISSION_CONTROLLER_HOOK.name
         private val KEY_APP_DETAILS = PreferenceKeys.APP_DETAILS.name
         private val KEY_SETTINGS_APP_ICON_UNMASK = PreferenceKeys.SETTINGS_APP_ICON_UNMASK.name
+        private val KEY_SETTINGS_KEYBOARD_REPEAT_KEYS = PreferenceKeys.SETTINGS_KEYBOARD_REPEAT_KEYS.name
         private val KEY_LAUNCHER_FORCE_FREEFORM_ENTRY = PreferenceKeys.LAUNCHER_FORCE_FREEFORM_ENTRY.name
         private val KEY_UNLOCK_OV_COMMON_APP_LIST = PreferenceKeys.UNLOCK_OV_COMMON_APP_LIST.name
         private val KEY_FREEFORM_EDGE_BUBBLE = PreferenceKeys.FREEFORM_EDGE_BUBBLE.name
