@@ -836,6 +836,7 @@
     <string name="system_ui_status_bar_network_refresh_title">自定义网速刷新间隔</string>
     <string name="system_ui_status_bar_network_refresh_summary">系统默认 3 秒刷新一次</string>
     <string name="system_ui_status_bar_network_refresh_interval_title">刷新间隔</string>
+    <string name="system_ui_status_bar_network_refresh_seconds_label">%1$s 秒</string>
     <string name="system_ui_status_bar_network_hide_slow_title">隐藏慢速</string>
     <string name="system_ui_status_bar_network_hide_threshold_title">隐藏阈值</string>
     <string name="system_ui_status_bar_network_hide_both_title">上下行均慢速才隐藏</string>
@@ -1665,6 +1666,10 @@
     <string name="mobile_desktop_nearby_share_auto_off_minutes_title">自动关闭时间</string>
     <string name="mobile_desktop_nearby_share_auto_off_minutes_summary">设为 0 表示永不自动关闭</string>
     <string name="mobile_desktop_nearby_share_auto_off_minutes_label">%1$d 分钟</string>
+    <string name="mobile_desktop_nearby_share_auto_off_hours_label">%1$d 小时</string>
+    <string name="mobile_desktop_nearby_share_auto_off_hours_minutes_label">%1$d 小时 %2$d 分钟</string>
+    <string name="mobile_desktop_nearby_share_auto_off_hour_unit_label">小时</string>
+    <string name="mobile_desktop_nearby_share_auto_off_minute_unit_label">分钟</string>
     <string name="mobile_desktop_nearby_share_auto_off_never_label">永不关闭</string>
     <string name="system_update_disable_ota_auto_install_title">禁止 OTA 自动安装</string>
     <string name="system_update_block_ota_install_dialog_title">拦截 OTA 夜间安装弹窗</string>
@@ -2105,6 +2110,7 @@
     <string name="page_settings_about_bios_already_unlocked_message">CMOS Setup (1998) 已解锁，请前往应用主题模式切换</string>
     <string name="common_bios_value_enabled" translatable="false">Enabled</string>
     <string name="common_bios_value_disabled" translatable="false">Disabled</string>
+    <string name="common_bios_configure_label" translatable="false">Configure...</string>
     <string name="common_bios_esc_button" translatable="false">[ ESC ]</string>
     <string name="common_bios_help_default_summary">选择或点击设置项以查看详细说明。</string>
     <string name="common_bios_help_keys_wide" translatable="false">↑↓: Select Item   Enter: Select   Esc: Exit   F10: Save &amp; Exit Setup</string>

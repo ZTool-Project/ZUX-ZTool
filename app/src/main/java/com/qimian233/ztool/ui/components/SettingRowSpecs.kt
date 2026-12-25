@@ -34,6 +34,35 @@ fun SearchEntry.switchItem(
     key = id
 )
 
+/** Builds a [SettingItem.SplitSwitch] bound to this [SearchEntry]'s id, title, and summary. */
+@Composable
+fun SearchEntry.splitSwitchItem(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onClick: () -> Unit,
+    title: String = stringResource(titleRes),
+    summary: String? = summaryRes?.let { stringResource(it) },
+    icon: ImageVector? = null,
+    actionEnabled: Boolean = true,
+    enabled: Boolean = true,
+    minSdkVersion: Int? = null,
+    maxSdkVersion: Int? = null,
+    unsupportedHint: String? = null
+): SettingItem.SplitSwitch = SettingItem.SplitSwitch(
+    title = title,
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    onClick = onClick,
+    summary = summary,
+    icon = icon,
+    actionEnabled = actionEnabled,
+    enabled = enabled,
+    minSdkVersion = minSdkVersion,
+    maxSdkVersion = maxSdkVersion,
+    unsupportedHint = unsupportedHint,
+    key = id
+)
+
 /** Builds a [SettingItem.Checkbox] bound to this [SearchEntry]'s id, title, and summary. */
 @Composable
 fun SearchEntry.checkboxItem(

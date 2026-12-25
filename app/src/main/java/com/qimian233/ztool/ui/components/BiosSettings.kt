@@ -104,6 +104,23 @@ internal fun BiosSettingItem(
             modifier = modifier
         )
 
+        is SettingItem.SplitSwitch -> BiosSplitSwitchRow(
+            itemKey = item.key,
+            title = item.title,
+            summary = unsupportedSummary ?: item.summary,
+            checked = if (supported) item.checked else false,
+            onCheckedChange = if (supported) item.onCheckedChange else { _ -> },
+            onClick = if (supported) item.onClick else { {} },
+            enabled = effectiveEnabled,
+            actionEnabled = effectiveEnabled && item.actionEnabled,
+            supported = supported,
+            unsupportedHintText = unsupportedSummary,
+            enabledLabel = enabledLabel,
+            disabledLabel = disabledLabel,
+            helpState = helpState,
+            modifier = modifier
+        )
+
         is SettingItem.Checkbox -> BiosToggleRow(
             itemKey = item.key,
             title = item.title,
@@ -240,6 +257,91 @@ private fun BiosToggleRow(
             onOptionSelected = { selected ->
                 showMenu = false
                 if (selected != checked) onCheckedChange(selected)
+            },
+            onDismissRequest = { showMenu = false }
+        )
+    }
+}
+
+private enum class BiosSplitSwitchAction {
+    Enable,
+    Disable,
+    Configure
+}
+
+@Composable
+private fun BiosSplitSwitchRow(
+    itemKey: String,
+    title: String,
+    summary: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    actionEnabled: Boolean,
+    supported: Boolean,
+    unsupportedHintText: String?,
+    enabledLabel: String,
+    disabledLabel: String,
+    helpState: BiosHelpState?,
+    modifier: Modifier = Modifier
+) {
+    var showMenu by remember { mutableStateOf(false) }
+    val configureLabel = stringResource(R.string.common_bios_configure_label)
+    val stateText = if (!supported && !unsupportedHintText.isNullOrBlank()) {
+        unsupportedHintText
+    } else if (checked) {
+        enabledLabel
+    } else {
+        disabledLabel
+    }
+    val valueDisplay = if (actionEnabled) "[$stateText ▶]" else "[$stateText]"
+
+    BiosKeyValueRow(
+        itemKey = itemKey,
+        title = title,
+        valueText = valueDisplay,
+        summary = summary,
+        enabled = enabled,
+        helpState = helpState,
+        semanticsDescription = "$title: $stateText",
+        role = Role.Switch,
+        onRowClick = {
+            if (enabled) showMenu = true
+        },
+        modifier = modifier
+    )
+
+    if (showMenu) {
+        val options = buildList {
+            add(BiosSplitSwitchAction.Enable)
+            add(BiosSplitSwitchAction.Disable)
+            if (actionEnabled) add(BiosSplitSwitchAction.Configure)
+        }
+        BiosOptionDialog(
+            title = title,
+            options = options,
+            selectedPredicate = { option ->
+                when (option) {
+                    BiosSplitSwitchAction.Enable -> checked
+                    BiosSplitSwitchAction.Disable -> !checked
+                    BiosSplitSwitchAction.Configure -> false
+                }
+            },
+            optionLabel = { option ->
+                when (option) {
+                    BiosSplitSwitchAction.Enable -> enabledLabel
+                    BiosSplitSwitchAction.Disable -> disabledLabel
+                    BiosSplitSwitchAction.Configure -> configureLabel
+                }
+            },
+            onOptionSelected = { selected ->
+                showMenu = false
+                when (selected) {
+                    BiosSplitSwitchAction.Enable -> if (!checked) onCheckedChange(true)
+                    BiosSplitSwitchAction.Disable -> if (checked) onCheckedChange(false)
+                    BiosSplitSwitchAction.Configure -> onClick()
+                }
             },
             onDismissRequest = { showMenu = false }
         )

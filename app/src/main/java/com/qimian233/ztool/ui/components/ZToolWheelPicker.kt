@@ -8,6 +8,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,12 +26,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -321,5 +330,87 @@ private fun BiosWheelStepButton(
             style = MaterialTheme.typography.labelMedium,
             color = if (enabled) BiosColors.Yellow else BiosColors.LightGray
         )
+    }
+}
+
+/** Style-aware wrap row of quick preset chips paired with wheel pickers. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> ZToolWheelPresetChips(
+    presets: List<Pair<T, String>>,
+    selectedValue: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val style = LocalZToolThemeSpec.current.style
+    val colorScheme = LocalZToolColorScheme.current
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        presets.forEach { (value, label) ->
+            val isSelected = value == selectedValue
+            if (style == FrontendStyle.Bios) {
+                var isFocused by remember { mutableStateOf(false) }
+                val highlighted = isSelected || isFocused
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 32.dp)
+                        .onFocusChanged { isFocused = it.hasFocus }
+                        .background(if (highlighted) BiosColors.Red else BiosColors.Blue)
+                        .border(1.dp, if (highlighted) BiosColors.Yellow else BiosColors.LightGray)
+                        .clickable { onSelect(value) }
+                        .semantics {
+                            role = Role.RadioButton
+                            selected = isSelected
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (isSelected) "[$label]" else label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (highlighted) BiosColors.Yellow else BiosColors.White,
+                        maxLines = 1
+                    )
+                }
+            } else {
+                val shape = RoundedCornerShape(10.dp)
+                val containerColor = if (isSelected) {
+                    colorScheme.primaryContainer
+                } else {
+                    colorScheme.surfaceContainerHighest
+                }
+                val contentColor = if (isSelected) {
+                    colorScheme.onPrimaryContainer
+                } else {
+                    colorScheme.onSurfaceVariant
+                }
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 32.dp)
+                        .ztoolFocusIndicator(shape = shape, onActivate = { onSelect(value) })
+                        .clip(shape)
+                        .background(containerColor)
+                        .clickable { onSelect(value) }
+                        .semantics {
+                            role = Role.RadioButton
+                            selected = isSelected
+                        }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                        ),
+                        color = contentColor,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
     }
 }

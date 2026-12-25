@@ -224,9 +224,20 @@ class StatusBarSettingsViewModel(
         repository.saveNetworkSpeedRefreshEnabled(enabled)
     }
 
-    fun setNetworkSpeedRefreshInterval(value: Float) {
-        _uiState.value = _uiState.value.copy(networkSpeedRefreshInterval = value)
-        repository.saveNetworkSpeedRefreshInterval(value)
+    fun setNetworkSpeedRefreshInterval(value: Float, enableIfDisabled: Boolean = true) {
+        val clamped = value.coerceIn(
+            StatusBarSettingsRepository.MIN_REFRESH_INTERVAL,
+            StatusBarSettingsRepository.MAX_REFRESH_INTERVAL
+        )
+        val shouldEnable = enableIfDisabled && !_uiState.value.networkSpeedRefreshEnabled
+        _uiState.value = _uiState.value.copy(
+            networkSpeedRefreshEnabled = _uiState.value.networkSpeedRefreshEnabled || shouldEnable,
+            networkSpeedRefreshInterval = clamped
+        )
+        if (shouldEnable) {
+            repository.saveNetworkSpeedRefreshEnabled(true)
+        }
+        repository.saveNetworkSpeedRefreshInterval(clamped)
     }
 
     fun setNetworkSpeedHideSlow(enabled: Boolean) {

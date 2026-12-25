@@ -87,7 +87,7 @@ class StatusBarSettingsRepository(
             networkSpeedDoubleLayer = prefsUtils.loadBooleanSetting(KEY_NETWORK_SPEED_DOUBLE_LAYER, false),
             networkSpeedRefreshEnabled = prefsUtils.loadBooleanSetting(KEY_NETWORK_SPEED_REFRESH_ENABLED, false),
             networkSpeedRefreshInterval = prefsUtils.loadFloatSetting(KEY_NETWORK_SPEED_REFRESH_INTERVAL, DEFAULT_REFRESH_INTERVAL)
-                .coerceAtLeast(MIN_REFRESH_INTERVAL),
+                .coerceIn(MIN_REFRESH_INTERVAL, MAX_REFRESH_INTERVAL),
             networkSpeedHideSlow = prefsUtils.loadBooleanSetting(KEY_NETWORK_SPEED_HIDE_SLOW, false),
             networkSpeedHideThreshold = prefsUtils.loadFloatSetting(KEY_NETWORK_SPEED_HIDE_THRESHOLD, DEFAULT_HIDE_THRESHOLD),
             networkSpeedHideBoth = prefsUtils.loadBooleanSetting(KEY_NETWORK_SPEED_HIDE_BOTH, false),
@@ -312,7 +312,10 @@ class StatusBarSettingsRepository(
     }
 
     fun saveNetworkSpeedRefreshInterval(value: Float) {
-        prefsUtils.saveFloatSetting(KEY_NETWORK_SPEED_REFRESH_INTERVAL, value)
+        prefsUtils.saveFloatSetting(
+            KEY_NETWORK_SPEED_REFRESH_INTERVAL,
+            value.coerceIn(MIN_REFRESH_INTERVAL, MAX_REFRESH_INTERVAL)
+        )
     }
 
     fun saveNetworkSpeedHideSlow(enabled: Boolean) {
@@ -530,8 +533,13 @@ class StatusBarSettingsRepository(
             PreferenceKeys.SYSTEMUI_BATTERY_HEALTH_FRAME_COLOR_VALUE.name
         private const val DEFAULT_REFRESH_INTERVAL = 3.0f
 
-        /** Matches NetworkSpeedRefresh's clamp: a sub-0.5 s refresh costs ~4 % SystemUI CPU per Hz. */
-        private const val MIN_REFRESH_INTERVAL = 0.5f
+        /** Matches NetworkSpeedPolicy's clamp (500 ms .. 60 s). */
+        const val MIN_REFRESH_INTERVAL = 0.5f
+        const val MAX_REFRESH_INTERVAL = 60.0f
+        val REFRESH_INTERVAL_OPTIONS = listOf(
+            0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 3.5f, 4.0f, 4.5f, 5.0f,
+            6.0f, 7.0f, 8.0f, 9.0f, 10.0f, 15.0f, 20.0f, 30.0f, 45.0f, 60.0f
+        )
         private const val DEFAULT_HIDE_THRESHOLD = 10f
     }
 }

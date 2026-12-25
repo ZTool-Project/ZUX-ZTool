@@ -719,6 +719,7 @@
     <string name="system_ui_status_bar_network_refresh_title">Customized network speed refresh interval</string>
     <string name="system_ui_status_bar_network_refresh_summary">The system\'s default interval is 3s</string>
     <string name="system_ui_status_bar_network_refresh_interval_title">Refresh interval</string>
+    <string name="system_ui_status_bar_network_refresh_seconds_label">%1$s s</string>
     <string name="system_ui_status_bar_network_hide_slow_title">Hide slow network speed</string>
     <string name="system_ui_status_bar_network_hide_threshold_title">Hide threshold</string>
     <string name="system_ui_status_bar_network_hide_both_title">Hide only when both directions are slow</string>
@@ -1596,6 +1597,10 @@
     <string name="mobile_desktop_nearby_share_auto_off_minutes_title">Auto-off timeout</string>
     <string name="mobile_desktop_nearby_share_auto_off_minutes_summary">Set to 0 to never turn off automatically</string>
     <string name="mobile_desktop_nearby_share_auto_off_minutes_label">%1$d min</string>
+    <string name="mobile_desktop_nearby_share_auto_off_hours_label">%1$d hr</string>
+    <string name="mobile_desktop_nearby_share_auto_off_hours_minutes_label">%1$d hr %2$d min</string>
+    <string name="mobile_desktop_nearby_share_auto_off_hour_unit_label">Hours</string>
+    <string name="mobile_desktop_nearby_share_auto_off_minute_unit_label">Minutes</string>
     <string name="mobile_desktop_nearby_share_auto_off_never_label">Never</string>
     <string name="system_update_disable_ota_auto_install_title">Prevent auto OTA installation</string>
     <string name="system_update_block_ota_install_dialog_title">Block idle-time OTA installation dialog</string>

@@ -97,6 +97,22 @@ sealed interface SettingItem {
         override val key: String
     ) : SettingItem
 
+    /** Two-target row pairing a clickable detail area on the left with a switch on the right. */
+    data class SplitSwitch(
+        val title: String,
+        val checked: Boolean,
+        val onCheckedChange: (Boolean) -> Unit,
+        val onClick: () -> Unit,
+        val summary: String? = null,
+        val icon: ImageVector? = null,
+        val actionEnabled: Boolean = true,
+        override val enabled: Boolean = true,
+        override val minSdkVersion: Int? = null,
+        override val maxSdkVersion: Int? = null,
+        override val unsupportedHint: String? = null,
+        override val key: String
+    ) : SettingItem
+
     data class Checkbox(
         val title: String,
         val checked: Boolean,
@@ -483,6 +499,10 @@ fun ZToolSettingItem(
         LaunchedEffect(item.key, supported, item.checked) {
             if (!supported && item.checked) item.onCheckedChange(false)
         }
+    } else if (item is SettingItem.SplitSwitch) {
+        LaunchedEffect(item.key, supported, item.checked) {
+            if (!supported && item.checked) item.onCheckedChange(false)
+        }
     } else if (item is SettingItem.Checkbox) {
         LaunchedEffect(item.key, supported, item.checked) {
             if (!supported && item.checked) item.onCheckedChange(false)
@@ -508,6 +528,21 @@ fun ZToolSettingItem(
                 checked = if (supported) item.checked else false,
                 onCheckedChange = if (supported) item.onCheckedChange else { _ -> },
                 enabled = effectiveEnabled,
+                rippleOnly = !supported,
+                icon = item.icon,
+                modifier = modifier
+            )
+        }
+
+        is SettingItem.SplitSwitch -> {
+            ZToolSplitSwitchRow(
+                title = item.title,
+                summary = unsupportedSummary ?: item.summary,
+                checked = if (supported) item.checked else false,
+                onCheckedChange = if (supported) item.onCheckedChange else { _ -> },
+                onClick = if (supported) item.onClick else { {} },
+                enabled = effectiveEnabled,
+                actionEnabled = effectiveEnabled && item.actionEnabled,
                 rippleOnly = !supported,
                 icon = item.icon,
                 modifier = modifier

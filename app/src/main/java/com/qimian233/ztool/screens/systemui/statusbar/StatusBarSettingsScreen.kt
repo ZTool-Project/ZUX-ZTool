@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +31,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -55,6 +59,7 @@ import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorState
 import com.qimian233.ztool.hook.modules.systemui.statusbar.BatteryIndicatorStyle
 import com.qimian233.ztool.hook.modules.systemui.statusbar.SegmentedChargingStyle
 import com.qimian233.ztool.hook.modules.systemui.statusbar.ZToolBatteryDrawable
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 import com.qimian233.ztool.ui.components.QuickHelpExample
@@ -77,6 +82,8 @@ import com.qimian233.ztool.ui.components.ZToolSliderRow
 import com.qimian233.ztool.ui.components.ZToolSwitchRow
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.components.ZToolWheelPicker
+import com.qimian233.ztool.ui.components.ZToolWheelPresetChips
 import com.qimian233.ztool.ui.components.customFormatStyleDetailItems
 import com.qimian233.ztool.viewmodel.BatteryColorSlot
 import com.qimian233.ztool.viewmodel.StatusBarSettingsUiState
@@ -87,6 +94,7 @@ import com.qimian233.ztool.navigation.HiddenRoute
 import com.qimian233.ztool.search.ScreenCatalog
 import com.qimian233.ztool.ui.components.customItem
 import com.qimian233.ztool.ui.components.dropdownItem
+import com.qimian233.ztool.ui.components.splitSwitchItem
 import com.qimian233.ztool.ui.components.switchItem
 
 /** Searchable setting rows for this screen. */
@@ -248,12 +256,8 @@ internal object StatusBarCatalog : ScreenCatalog(
     val NETWORK_REFRESH = prefRow(
         pref = PreferenceKeys.CUSTOM_NETWORK_SPEED_REFRESH_INTERVAL,
         titleRes = R.string.system_ui_status_bar_network_refresh_title,
-        summaryRes = R.string.system_ui_status_bar_network_refresh_summary
-    )
-    val NETWORK_REFRESH_INTERVAL = prefRow(
-        pref = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_REFRESH_INTERVAL,
-        titleRes = R.string.system_ui_status_bar_network_refresh_interval_title,
-        parent = NETWORK_REFRESH
+        summaryRes = R.string.system_ui_status_bar_network_refresh_summary,
+        keywords = listOf("刷新间隔", "网速刷新", "频率", "周期", "interval", "refresh")
     )
     val NETWORK_HIDE_SLOW = prefRow(
         pref = PreferenceKeys.SYSTEMUI_NETWORK_SPEED_HIDE_SLOW,
@@ -418,6 +422,7 @@ fun StatusBarSettingsRoute(
     }
 
     val uiState by viewModel.uiState.collectAsState()
+    var showNetworkRefreshDialog by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
@@ -470,7 +475,7 @@ fun StatusBarSettingsRoute(
             onNetworkSpeedSizeChanged = viewModel::setNetworkSpeedSize,
             onNetworkSpeedDoubleLayerChanged = viewModel::setNetworkSpeedDoubleLayer,
             onNetworkSpeedRefreshEnabledChanged = viewModel::setNetworkSpeedRefreshEnabled,
-            onNetworkSpeedRefreshIntervalChanged = viewModel::setNetworkSpeedRefreshInterval,
+            onOpenNetworkSpeedRefreshDialog = { showNetworkRefreshDialog = true },
             onNetworkSpeedHideSlowChanged = viewModel::setNetworkSpeedHideSlow,
             onNetworkSpeedHideThresholdChanged = viewModel::setNetworkSpeedHideThreshold,
             onNetworkSpeedHideBothChanged = viewModel::setNetworkSpeedHideBoth,
@@ -509,6 +514,17 @@ fun StatusBarSettingsRoute(
                 }
             },
             onDismiss = viewModel::dismissRestartDialog
+        )
+    }
+
+    if (showNetworkRefreshDialog) {
+        NetworkSpeedRefreshIntervalDialog(
+            initialSeconds = uiState.networkSpeedRefreshInterval,
+            onConfirm = { seconds ->
+                showNetworkRefreshDialog = false
+                viewModel.setNetworkSpeedRefreshInterval(seconds)
+            },
+            onDismiss = { showNetworkRefreshDialog = false }
         )
     }
 
@@ -585,7 +601,7 @@ private fun StatusBarSettingsScreen(
     onNetworkSpeedSizeChanged: (Boolean) -> Unit,
     onNetworkSpeedDoubleLayerChanged: (Boolean) -> Unit,
     onNetworkSpeedRefreshEnabledChanged: (Boolean) -> Unit,
-    onNetworkSpeedRefreshIntervalChanged: (Float) -> Unit,
+    onOpenNetworkSpeedRefreshDialog: () -> Unit,
     onNetworkSpeedHideSlowChanged: (Boolean) -> Unit,
     onNetworkSpeedHideThresholdChanged: (Float) -> Unit,
     onNetworkSpeedHideBothChanged: (Boolean) -> Unit,
@@ -680,7 +696,7 @@ private fun StatusBarSettingsScreen(
                         onNetworkSpeedSizeChanged = onNetworkSpeedSizeChanged,
                         onNetworkSpeedDoubleLayerChanged = onNetworkSpeedDoubleLayerChanged,
                         onNetworkSpeedRefreshEnabledChanged = onNetworkSpeedRefreshEnabledChanged,
-                        onNetworkSpeedRefreshIntervalChanged = onNetworkSpeedRefreshIntervalChanged,
+                        onOpenNetworkSpeedRefreshDialog = onOpenNetworkSpeedRefreshDialog,
                         onNetworkSpeedHideSlowChanged = onNetworkSpeedHideSlowChanged,
                         onNetworkSpeedHideThresholdChanged = onNetworkSpeedHideThresholdChanged,
                         onNetworkSpeedHideBothChanged = onNetworkSpeedHideBothChanged,
@@ -745,7 +761,7 @@ private fun statusBarSettingsSections(
     onNetworkSpeedSizeChanged: (Boolean) -> Unit,
     onNetworkSpeedDoubleLayerChanged: (Boolean) -> Unit,
     onNetworkSpeedRefreshEnabledChanged: (Boolean) -> Unit,
-    onNetworkSpeedRefreshIntervalChanged: (Float) -> Unit,
+    onOpenNetworkSpeedRefreshDialog: () -> Unit,
     onNetworkSpeedHideSlowChanged: (Boolean) -> Unit,
     onNetworkSpeedHideThresholdChanged: (Float) -> Unit,
     onNetworkSpeedHideBothChanged: (Boolean) -> Unit,
@@ -950,28 +966,20 @@ private fun statusBarSettingsSections(
                     )
                 )
                 add(
-                    StatusBarCatalog.NETWORK_REFRESH.switchItem(
+                    StatusBarCatalog.NETWORK_REFRESH.splitSwitchItem(
                         checked = state.networkSpeedRefreshEnabled,
-                        onCheckedChange = onNetworkSpeedRefreshEnabledChanged
+                        onCheckedChange = onNetworkSpeedRefreshEnabledChanged,
+                        onClick = onOpenNetworkSpeedRefreshDialog,
+                        summary = if (state.networkSpeedRefreshEnabled) {
+                            stringResource(
+                                R.string.system_ui_status_bar_network_refresh_seconds_label,
+                                formatRefreshIntervalNumber(state.networkSpeedRefreshInterval)
+                            )
+                        } else {
+                            stringResource(R.string.system_ui_status_bar_network_refresh_summary)
+                        }
                     )
                 )
-                if (state.networkSpeedRefreshEnabled) {
-                    add(
-                        StatusBarCatalog.NETWORK_REFRESH_INTERVAL.customItem(
-                            content = {
-                                ZToolSliderRow(
-                                    title = stringResource(R.string.system_ui_status_bar_network_refresh_interval_title),
-                                    value = state.networkSpeedRefreshInterval,
-                                    onValueChange = onNetworkSpeedRefreshIntervalChanged,
-                                    valueRange = 0.5f..10f,
-                                    steps = 18,
-                                    valueText = String.format(Locale.US, "%.1f s", state.networkSpeedRefreshInterval),
-                                    modifier = Modifier.padding(horizontal = 0.dp)
-                                )
-                            }
-                        )
-                    )
-                }
                 add(
                     StatusBarCatalog.NETWORK_HIDE_SLOW.switchItem(
                         checked = state.networkSpeedHideSlow,
@@ -1485,6 +1493,87 @@ private fun FormatHelpDialog(
         onCopyExample = onCopyExample,
         copyButtonText = stringResource(R.string.system_ui_common_copy_example_button),
         confirmButtonText = stringResource(R.string.common_confirm)
+    )
+}
+
+private fun formatRefreshIntervalNumber(seconds: Float): String {
+    val rounded = (seconds * 10f).roundToInt() / 10f
+    return if (rounded % 1f == 0f) {
+        rounded.toInt().toString()
+    } else {
+        String.format(Locale.US, "%.1f", rounded)
+    }
+}
+
+@Composable
+private fun NetworkSpeedRefreshIntervalDialog(
+    initialSeconds: Float,
+    onConfirm: (Float) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val options = StatusBarSettingsRepository.REFRESH_INTERVAL_OPTIONS
+    val initialIndex = remember(initialSeconds) {
+        options.indices.minByOrNull { abs(options[it] - initialSeconds) } ?: 0
+    }
+    var selectedIndex by remember(initialIndex) { mutableIntStateOf(initialIndex) }
+    val selectedSeconds = options[selectedIndex]
+    val colorScheme = LocalZToolColorScheme.current
+    val wheelLabels = options.map { seconds ->
+        stringResource(
+            R.string.system_ui_status_bar_network_refresh_seconds_label,
+            formatRefreshIntervalNumber(seconds)
+        )
+    }
+    val presets = listOf(0.5f, 1.0f, 3.0f, 10.0f, 60.0f).map { seconds ->
+        seconds to stringResource(
+            R.string.system_ui_status_bar_network_refresh_seconds_label,
+            formatRefreshIntervalNumber(seconds)
+        )
+    }
+
+    ZToolDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.system_ui_status_bar_network_refresh_interval_title)) },
+        confirmButton = {
+            ZToolTextButton(
+                onClick = { onConfirm(selectedSeconds) },
+                text = stringResource(R.string.common_confirm)
+            )
+        },
+        dismissButton = {
+            ZToolTextButton(
+                onClick = onDismiss,
+                text = stringResource(R.string.common_cancel),
+                isPrimary = false
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.system_ui_status_bar_network_refresh_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant
+                )
+                ZToolWheelPresetChips(
+                    presets = presets,
+                    selectedValue = selectedSeconds,
+                    onSelect = { preset ->
+                        val nextIdx = options.indexOfFirst { abs(it - preset) < 0.01f }
+                        if (nextIdx >= 0) selectedIndex = nextIdx
+                    }
+                )
+                ZToolWheelPicker(
+                    items = wheelLabels,
+                    selectedIndex = selectedIndex,
+                    onSelectedIndexChange = { selectedIndex = it },
+                    contentDescription = stringResource(R.string.system_ui_status_bar_network_refresh_interval_title),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
     )
 }
 

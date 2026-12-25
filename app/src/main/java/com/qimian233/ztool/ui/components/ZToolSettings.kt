@@ -8,11 +8,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -66,6 +68,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -76,6 +79,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -748,6 +752,226 @@ fun ZToolSwitchRow(
             }
         }
     )
+}
+
+/** Two-target setting row with a clickable detail region on the left and a switch on the right. */
+@Composable
+fun ZToolSplitSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    enabled: Boolean = true,
+    actionEnabled: Boolean = enabled,
+    icon: ImageVector? = null,
+    padding: Dp? = null,
+    rippleOnly: Boolean = false
+) {
+    val layoutSpec = LocalZToolLayoutSpec.current
+    val effectivePadding = padding ?: layoutSpec.rowHorizontalPadding
+    val effectiveIcon = icon?.takeIf { layoutSpec.showLeadingIcon }
+    val effectiveActionEnabled = enabled && actionEnabled
+    val isMiuix = LocalZToolThemeSpec.current.style == FrontendStyle.Miuix
+    val colorScheme = LocalZToolColorScheme.current
+
+    val switchZoneModifier = when {
+        enabled -> Modifier.toggleable(
+            value = checked,
+            enabled = true,
+            role = Role.Switch,
+            onValueChange = onCheckedChange
+        )
+        rippleOnly -> Modifier
+            .clickable(onClick = {})
+            .semantics(mergeDescendants = true) {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+                disabled()
+            }
+        else -> Modifier.semantics(mergeDescendants = true) {
+            role = Role.Switch
+            toggleableState = ToggleableState(checked)
+            disabled()
+        }
+    }
+
+    if (isMiuix) {
+        val titleColors = miuixRowTitleColor(enabled)
+        val summaryColors = miuixRowSummaryColor(enabled)
+        val resolvedTitleColor = if (enabled) titleColors.color else titleColors.disabledColor
+        val resolvedSummaryColor = if (enabled) summaryColors.color else summaryColors.disabledColor
+        val verticalPadding = if (summary == null) 14.dp else 16.dp
+        val focusShape = RoundedCornerShape(14.dp)
+
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .defaultMinSize(minHeight = 56.dp)
+                    .ztoolFocusIndicator(
+                        shape = focusShape,
+                        enabled = effectiveActionEnabled,
+                        onActivate = onClick
+                    )
+                    .clickable(
+                        enabled = effectiveActionEnabled || rippleOnly,
+                        role = Role.Button,
+                        onClick = { if (effectiveActionEnabled) onClick() }
+                    )
+                    .semantics { if (!effectiveActionEnabled) disabled() }
+                    .padding(
+                        start = effectivePadding,
+                        end = 12.dp,
+                        top = verticalPadding,
+                        bottom = verticalPadding
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (effectiveIcon != null) {
+                    ZToolSettingLeadingIcon(icon = effectiveIcon, enabled = enabled)
+                    Spacer(modifier = Modifier.width(16.dp))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
+                        color = resolvedTitleColor
+                    )
+                    if (summary != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = summary,
+                            style = MiuixTheme.textStyles.body2,
+                            color = resolvedSummaryColor
+                        )
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(28.dp)
+                    .background(colorScheme.outlineVariant.copy(alpha = 0.6f))
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .defaultMinSize(minWidth = 64.dp, minHeight = 56.dp)
+                    .ztoolFocusIndicator(
+                        shape = focusShape,
+                        enabled = enabled,
+                        onActivate = { onCheckedChange(!checked) }
+                    )
+                    .then(switchZoneModifier)
+                    .semantics { contentDescription = title }
+                    .padding(start = 12.dp, end = effectivePadding),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(modifier = Modifier.ztoolDisableChildFocus()) {
+                    MiuixSwitch(
+                        checked = checked,
+                        onCheckedChange = null,
+                        enabled = enabled
+                    )
+                }
+            }
+        }
+        return
+    }
+
+    val shapes = expressiveListShapes(modifier)
+    val colors = materialSegmentedSettingColors()
+    val containerColor = if (enabled || rippleOnly) colors.containerColor else colors.disabledContainerColor
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(shapes.shape)
+            .background(containerColor),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .defaultMinSize(minHeight = 56.dp)
+                .ztoolFocusIndicator(
+                    shape = RectangleShape,
+                    enabled = effectiveActionEnabled,
+                    onActivate = onClick
+                )
+                .clickable(
+                    enabled = effectiveActionEnabled || rippleOnly,
+                    role = Role.Button,
+                    onClick = { if (effectiveActionEnabled) onClick() }
+                )
+                .semantics { if (!effectiveActionEnabled) disabled() }
+                .padding(
+                    start = effectivePadding,
+                    end = 12.dp,
+                    top = 12.dp,
+                    bottom = 12.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (effectiveIcon != null) {
+                ZToolSettingLeadingIcon(icon = effectiveIcon, enabled = enabled)
+                Spacer(modifier = Modifier.width(16.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = materialRowTitleColor(enabled)
+                )
+                if (summary != null) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .height(28.dp)
+                .background(colorScheme.outlineVariant)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .defaultMinSize(minWidth = 64.dp, minHeight = 56.dp)
+                .ztoolFocusIndicator(
+                    shape = RectangleShape,
+                    enabled = enabled,
+                    onActivate = { onCheckedChange(!checked) }
+                )
+                .then(switchZoneModifier)
+                .semantics { contentDescription = title }
+                .padding(start = 12.dp, end = effectivePadding),
+            contentAlignment = Alignment.Center
+        ) {
+            CompositionLocalProvider(
+                LocalMinimumInteractiveComponentSize provides trailingControlMinimumInteractiveSize(effectivePadding)
+            ) {
+                Box(modifier = Modifier.ztoolDisableChildFocus()) {
+                    MaterialToggleSwitch(checked = checked, enabled = enabled)
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -42,18 +42,20 @@ class MobileDesktopSettingsViewModel(
         repository.saveDisableNearbyShareAutoShutdown(enabled)
     }
 
-    /** Live slider feedback; [commitNearbyShareAutoOffMinutes] writes when dragging ends. */
-    fun setNearbyShareAutoOffMinutes(minutes: Int) {
-        _uiState.value = _uiState.value.copy(
-            nearbyShareAutoOffMinutes = minutes.coerceIn(
-                MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MIN,
-                MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MAX
-            )
+    fun saveNearbyShareAutoOffMinutes(minutes: Int, enableIfDisabled: Boolean = true) {
+        val clamped = minutes.coerceIn(
+            MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MIN,
+            MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MAX
         )
-    }
-
-    fun commitNearbyShareAutoOffMinutes() {
-        repository.saveNearbyShareAutoOffMinutes(_uiState.value.nearbyShareAutoOffMinutes)
+        val shouldEnable = enableIfDisabled && !_uiState.value.disableNearbyShareAutoShutdown
+        _uiState.value = _uiState.value.copy(
+            disableNearbyShareAutoShutdown = _uiState.value.disableNearbyShareAutoShutdown || shouldEnable,
+            nearbyShareAutoOffMinutes = clamped
+        )
+        if (shouldEnable) {
+            repository.saveDisableNearbyShareAutoShutdown(true)
+        }
+        repository.saveNearbyShareAutoOffMinutes(clamped)
     }
 
     fun showRestartConfirmDialog() {

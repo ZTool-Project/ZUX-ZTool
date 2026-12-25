@@ -58,8 +58,8 @@ class MobileDesktopSettingsRepository(
 
     companion object {
         const val AUTO_OFF_MINUTES_MIN = 0
-        const val AUTO_OFF_MINUTES_MAX = 120
-        const val AUTO_OFF_MINUTES_STEP = 5
+        const val AUTO_OFF_MAX_HOURS = 12
+        const val AUTO_OFF_MINUTES_MAX = AUTO_OFF_MAX_HOURS * 60
 
         private val KEY_SKIP_EXPOSE_WARN = PreferenceKeys.BYPASS_SHARE_WARNING.name
         private val KEY_AUTO_ACCEPT_FILE_TRANSFER = PreferenceKeys.AUTO_ACCEPT_FILE_TRANSFER.name
