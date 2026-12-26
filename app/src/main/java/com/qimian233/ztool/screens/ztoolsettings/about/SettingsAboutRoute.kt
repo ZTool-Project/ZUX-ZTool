@@ -4,8 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -28,8 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,7 +36,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -88,7 +83,6 @@ import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.ui.theme.appLogoRes
 import com.qimian233.ztool.viewmodel.HomeViewModel
 import com.qimian233.ztool.viewmodel.UpdateInfo
-import com.qimian233.ztool.viewmodel.rememberSettingsViewModel
 import com.qimian233.ztool.search.ScreenCatalog
 
 /** Searchable setting rows for this screen. */
@@ -180,8 +174,6 @@ fun SettingsAboutRoute(
         )[HomeViewModel::class.java]
     }
     val homeState by homeViewModel.uiState.collectAsState()
-    val settingsViewModel = rememberSettingsViewModel(activity)
-    val settingsState by settingsViewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
 
@@ -218,9 +210,7 @@ fun SettingsAboutRoute(
             updateInfo = homeState.updateInfo,
             isPrereleaseUpdateEnabled = homeState.isPrereleaseUpdateEnabled,
             onTogglePrereleaseUpdate = { homeViewModel.setPrereleaseUpdateEnabled(it) },
-            onOpenUpdate = { url -> openExternalLink(context, url) },
-            isBiosStyleUnlocked = settingsState.isBiosStyleUnlocked,
-            onUnlockBiosStyle = settingsViewModel::unlockBiosStyle
+            onOpenUpdate = { url -> openExternalLink(context, url) }
         )
     }
 }
@@ -242,9 +232,7 @@ private fun SettingsAboutScreen(
     updateInfo: UpdateInfo?,
     isPrereleaseUpdateEnabled: Boolean,
     onTogglePrereleaseUpdate: (Boolean) -> Unit,
-    onOpenUpdate: (String) -> Unit,
-    isBiosStyleUnlocked: Boolean,
-    onUnlockBiosStyle: () -> Unit
+    onOpenUpdate: (String) -> Unit
 ) {
     val context = LocalContext.current
     val unknownString = stringResource(R.string.common_unknown)
@@ -323,9 +311,7 @@ private fun SettingsAboutScreen(
                 AboutHeaderCard(
                     versionName = versionName,
                     commitCount = commitCount,
-                    commitHash = commitHash,
-                    isBiosStyleUnlocked = isBiosStyleUnlocked,
-                    onUnlockBiosStyle = onUnlockBiosStyle
+                    commitHash = commitHash
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 AboutSectionCard(stringResource(R.string.page_settings_about_developers_title), DEVELOPER_PROFILES.size) { getModifier ->
@@ -475,29 +461,12 @@ private fun SettingsAboutScreen(
 
 internal const val SettingsAboutRouteName = "SettingsAbout"
 
-private const val BIOS_UNLOCK_TAP_TARGET = 7
-private const val BIOS_UNLOCK_PROGRESS_START = 4
-private const val BIOS_UNLOCK_TAP_WINDOW_MS = 1500L
-
 @Composable
 private fun AboutHeaderCard(
     versionName: String,
     @Suppress("SameParameterValue") commitCount: Int,
-    @Suppress("SameParameterValue") commitHash: String,
-    isBiosStyleUnlocked: Boolean,
-    onUnlockBiosStyle: () -> Unit
+    @Suppress("SameParameterValue") commitHash: String
 ) {
-    val context = LocalContext.current
-    val resources = LocalResources.current
-    var tapCount by remember { mutableIntStateOf(0) }
-    var lastTapMs by remember { mutableLongStateOf(0L) }
-    var activeToast by remember { mutableStateOf<Toast?>(null) }
-
-    fun showSingleToast(text: String, duration: Int = Toast.LENGTH_SHORT) {
-        activeToast?.cancel()
-        activeToast = Toast.makeText(context, text, duration).also { it.show() }
-    }
-
     AboutSectionContainer {
         Column(
             modifier = Modifier.padding(24.dp),
@@ -519,43 +488,7 @@ private fun AboutHeaderCard(
             Text(
                 text = "$versionName - $commitCount - $commitHash",
                 style = MaterialTheme.typography.bodyMedium,
-                color = LocalZToolColorScheme.current.onSurfaceVariant,
-                modifier = Modifier.clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {
-                    val now = System.currentTimeMillis()
-                    tapCount = if (now - lastTapMs <= BIOS_UNLOCK_TAP_WINDOW_MS) {
-                        tapCount + 1
-                    } else {
-                        1
-                    }
-                    lastTapMs = now
-                    if (isBiosStyleUnlocked) {
-                        if (tapCount >= BIOS_UNLOCK_TAP_TARGET) {
-                            tapCount = 0
-                            showSingleToast(
-                                resources.getString(R.string.page_settings_about_bios_already_unlocked_message)
-                            )
-                        }
-                    } else if (tapCount >= BIOS_UNLOCK_TAP_TARGET) {
-                        tapCount = 0
-                        onUnlockBiosStyle()
-                        showSingleToast(
-                            resources.getString(R.string.page_settings_about_bios_unlocked_message),
-                            Toast.LENGTH_LONG
-                        )
-                    } else if (tapCount >= BIOS_UNLOCK_PROGRESS_START) {
-                        val remaining = BIOS_UNLOCK_TAP_TARGET - tapCount
-                        showSingleToast(
-                            resources.getQuantityString(
-                                R.plurals.page_settings_about_bios_unlock_progress_message,
-                                remaining,
-                                remaining
-                            )
-                        )
-                    }
-                }
+                color = LocalZToolColorScheme.current.onSurfaceVariant
             )
             Text(
                 text = stringResource(R.string.common_splash_slogan),
