@@ -12,6 +12,7 @@
 - [ ] 对部分设置页面 GUI 化，避免开关成堆
 - [ ] 触控采样率
 - [ ] 桌面字体阴影
+- [ ] 拆分仓库内超大 `listOf` / `buildList`（如 `HookHealthEvaluator` 等），改善 IntelliSense 响应速度
 
 ## v1.1.0
 
