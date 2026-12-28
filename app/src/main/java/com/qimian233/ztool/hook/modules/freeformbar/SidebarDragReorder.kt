@@ -48,7 +48,7 @@ internal class SidebarDragReorder(
 
     private fun handle(event: MotionEvent): Boolean {
         val view = listView ?: return false
-        runCatching { onTouchObserved(event) }
+        try { onTouchObserved(event) } catch (_: Throwable) {}
         return when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> onDown(view, event)
             MotionEvent.ACTION_MOVE -> onMove(view, event)
@@ -127,7 +127,7 @@ internal class SidebarDragReorder(
     private fun cancelListViewTouch(view: ListView) {
         val now = SystemClock.uptimeMillis()
         val cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
-        runCatching { view.onTouchEvent(cancel) }
+        try { view.onTouchEvent(cancel) } catch (_: Throwable) {}
         cancel.recycle()
     }
 

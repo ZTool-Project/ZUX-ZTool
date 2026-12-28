@@ -29,15 +29,13 @@ class InputConnectionWireSpec private constructor(
         const val IC_DESCRIPTOR = "com.android.internal.inputmethod.IRemoteInputConnection"
         const val SESSION_DESCRIPTOR = "com.android.internal.inputmethod.IInputMethodSession"
 
-        private const val IC_STUB_CLASS = "$IC_DESCRIPTOR\$Stub"
-        private const val SESSION_STUB_CLASS = "$SESSION_DESCRIPTOR\$Stub"
 
         /** Resolves hidden input AIDL metadata from `classLoader`, or returns null. */
         fun resolve(classLoader: ClassLoader): InputConnectionWireSpec? = runCatching {
             val remoteIcClass = classLoader.loadClass(IC_DESCRIPTOR)
-            val icStubClass = classLoader.loadClass(IC_STUB_CLASS)
+            val icStubClass = classLoader.loadClass("$IC_DESCRIPTOR\$Stub")
             val sessionClass = classLoader.loadClass(SESSION_DESCRIPTOR)
-            val sessionStubClass = classLoader.loadClass(SESSION_STUB_CLASS)
+            val sessionStubClass = classLoader.loadClass("$SESSION_DESCRIPTOR\$Stub")
 
             val icAsInterface = icStubClass
                 .getDeclaredMethod("asInterface", IBinder::class.java)

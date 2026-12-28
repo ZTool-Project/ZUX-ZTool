@@ -1,19 +1,17 @@
 package com.qimian233.ztool.hook.modules.tbengine
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 /**
- * Disables automatic firmware package downloads in the UDS real-time
- * connection engine (com.lenovo.tbengine).
- *
- * The automatic path converges on ServiceController.startOrResumeDownload(Context);
- * user-initiated downloads go through userStartOrResumeDownload(Context) and stay
- * unaffected. Also clamps the OtaPolicy Wi-Fi auto-download policy bit to prevent
- * other paths from re-enabling it.
+ * Disables automatic firmware downloads and clamps the Wi-Fi auto-download policy bit
+ * in `com.lenovo.tbengine`. User-initiated downloads stay unaffected.
  */
+// See docs/research/tbengine_hook_audit_261029.md
+@SuppressLint("PrivateApi")
 class DisableTbEngineAutoDownload : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.DISABLE_TB_ENGINE_AUTO_DOWNLOAD.name

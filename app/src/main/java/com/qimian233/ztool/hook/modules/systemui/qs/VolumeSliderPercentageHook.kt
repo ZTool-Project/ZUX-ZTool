@@ -434,7 +434,7 @@ class VolumeSliderPercentageHook : AppHookModule() {
 
     private fun getFrameLayoutField(sliderView: Any): FrameLayout? {
         return try {
-            val field = sliderView.javaClass.getDeclaredField(VOLUME_ROOT_FIELD).get(sliderView)
+            val field = sliderView.javaClass.getDeclaredField("mVolumeSliderRoot").get(sliderView)
             field as? FrameLayout
         } catch (_: Throwable) {
             null
@@ -443,7 +443,7 @@ class VolumeSliderPercentageHook : AppHookModule() {
 
     private fun getViewField(sliderView: Any): View? {
         return try {
-            val field = sliderView.javaClass.getDeclaredField(VOLUME_ICON_FIELD).get(sliderView)
+            val field = sliderView.javaClass.getDeclaredField("mMediaVolumeIconMark").get(sliderView)
             field as? View
         } catch (_: Throwable) {
             null
@@ -626,8 +626,6 @@ class VolumeSliderPercentageHook : AppHookModule() {
             "${SystemUiDexTargets.TOGGLE_SLIDER_VIEW}\$2"
         private const val SLIDER_PERCENT_TAG = "ztool_control_center_slider_percent"
         private const val MEDIA_VOLUME_SLIDER_FIELD = "mMediaVolumeSlider"
-        private const val VOLUME_ROOT_FIELD = "mVolumeSliderRoot"
-        private const val VOLUME_ICON_FIELD = "mMediaVolumeIconMark"
         private const val LABEL_GAP_DP = 2
         private const val BASE_PERCENT_COLOR = 0xffd8d8d8.toInt()
         private const val STOCK_VOLUME_RAW_RANGE = 100_000

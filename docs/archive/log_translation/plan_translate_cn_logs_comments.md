@@ -8,7 +8,7 @@
 - **Excluded by task definition**: XML comments (AndroidManifest, colors.xml, drawables),
   localized string resources (`res/values*/strings.xml`), user-facing content
   (`res/raw/agreement.md`, `UpdateCheck.json`, `更新日志.txt`), and documentation
-  (`*.md`, `AGENTS.MD`, `TODOS.md`).
+  (`*.md`, `AGENTS.MD`, `../../../TODO.md`).
 
 ## Hard rules for every edit
 1. Only translate: (a) Chinese comments → English; (b) Chinese strings passed to

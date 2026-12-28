@@ -7,21 +7,9 @@ import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 /**
- * Blocks the silent install path of the Lenovo device service
- * (com.lenovo.lsf.device) used to auto-update pushed apps, including
- * preinstalled/system apps.
- *
- * The app's own installer classes are obfuscated (x.b / "InstallManager"),
- * so the choke point is placed on the stable platform APIs the installer must
- * call, hooked inside the lsf.device process itself:
- * - API 28+: PackageInstaller.Session#commit — the only install path;
- * - API < 28: hidden PackageManager#installPackage /
- *   installByPackageInstaller (reached via reflection) — intercepted on
- *   ApplicationPackageManager.
- *
- * Any install request issued by this app is by definition a push-driven
- * silent install, so all matching calls are swallowed unconditionally.
+ * Blocks silent push-driven app installs initiated by `com.lenovo.lsf.device`.
  */
+// See docs/research/zui_ota_and_policy_hooks.md
 @SuppressLint("PrivateApi")
 class DisableLsfDeviceAutoInstall : AppHookModule() {
 

@@ -2,7 +2,9 @@ package com.qimian233.ztool.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.lsfdevice.DeviceServiceSettingsRepository
+import com.qimian233.ztool.utils.ScopeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +19,8 @@ class DeviceServiceSettingsViewModel(
     val uiState: StateFlow<DeviceServiceSettingsUiState> = _uiState.asStateFlow()
 
     fun loadSettings() {
-        _uiState.value = repository.loadState()
+        val current = _uiState.value
+        _uiState.value = repository.loadState().copy(restartState = current.restartState)
     }
 
     fun setDisablePush(enabled: Boolean) {
@@ -40,21 +43,38 @@ class DeviceServiceSettingsViewModel(
         repository.saveDisableTabPushoutSdac(enabled)
     }
 
-    fun showRestartDialog() {
-        _uiState.value = _uiState.value.copy(showRestartDialog = true)
+    fun showRestartScopeDialog(availableScopes: List<Scope>) {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
     }
 
-    fun dismissRestartDialog() {
-        _uiState.value = _uiState.value.copy(showRestartDialog = false)
+    fun dismissRestartScopeDialog() {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissScopeDialog())
     }
 
-    fun restartScope(onFailure: () -> Unit) {
-        _uiState.value = _uiState.value.copy(showRestartDialog = false)
-        viewModelScope.launch(Dispatchers.IO) {
-            val result = repository.restartScope()
-            if (result is DeviceServiceRestartResult.Failure) {
-                withContext(Dispatchers.Main) {
-                    onFailure()
+    fun toggleRestartScope(scope: Scope) {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.toggleScope(scope))
+    }
+
+    fun confirmRestartSelection(onResult: (ScopeUtils.RestartResult) -> Unit) {
+        val current = _uiState.value.restartState
+        if (current.isRestarting || current.selectedRestartScopes.isEmpty()) return
+
+        when (val plan = ScopeUtils.planRestart(current.selectedRestartScopes)) {
+            ScopeUtils.RestartPlan.RebootSystem -> Unit
+            is ScopeUtils.RestartPlan.RestartApps -> {
+                _uiState.value = _uiState.value.copy(restartState = current.beginAppRestart())
+                viewModelScope.launch(Dispatchers.IO) {
+                    val result = repository.restartScopes(plan.scopes)
+                    withContext(Dispatchers.Main) {
+                        val latest = _uiState.value
+                        _uiState.value = latest.copy(
+                            restartState = latest.restartState.finishAppRestart()
+                        )
+                        onResult(result)
+                    }
                 }
             }
         }
@@ -66,10 +86,5 @@ data class DeviceServiceSettingsUiState(
     val disableAutoInstall: Boolean = false,
     val disableAppListReporting: Boolean = false,
     val disableTabPushoutSdac: Boolean = false,
-    val showRestartDialog: Boolean = false
+    val restartState: ScopeRestartUiState = ScopeRestartUiState()
 )
-
-sealed interface DeviceServiceRestartResult {
-    data object Success : DeviceServiceRestartResult
-    data class Failure(val error: String) : DeviceServiceRestartResult
-}

@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,11 +25,15 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
+import com.qimian233.ztool.ui.theme.BiosColors
+import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.withFrameNanos
@@ -224,6 +229,7 @@ fun HighlightableSettingRow(
     highlightKey: String?,
     modifier: Modifier = Modifier,
     shape: Shape? = null,
+    fillMaxWidth: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val registry = LocalHighlightRegistry.current
@@ -247,6 +253,7 @@ fun HighlightableSettingRow(
         pulseAlpha = 0f
     }
 
+    val isBiosStyle = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
     val pulseColor = if (isActive) {
         LocalZToolColorScheme.current.primaryContainer
     } else {
@@ -259,17 +266,32 @@ fun HighlightableSettingRow(
         }
     }
 
+    val healthController = LocalHookHealthUiController.current
+    val rowErrors = if (highlightKey != null && healthController != null) {
+        healthController.state.uiRowErrors[highlightKey].orEmpty()
+    } else {
+        emptyList()
+    }
+    val hasRowError = rowErrors.isNotEmpty()
+
     androidx.compose.foundation.layout.Box(
         modifier = modifier
-            .fillMaxWidth()
+            .let { if (fillMaxWidth) it.fillMaxWidth() else it }
             .onGloballyPositioned { coords ->
                 if (highlightKey != null && registry != null) {
                     registry.reportRow(highlightKey, coords)
                 }
             }
             .drawWithContent {
-
-                if (pulseAlpha > 0f) {
+                if (isBiosStyle) {
+                    if (pulseAlpha >= 0.35f) {
+                        drawRect(color = BiosColors.Red.copy(alpha = 0.85f))
+                        drawRect(
+                            color = BiosColors.Yellow,
+                            style = Stroke(width = 2.dp.toPx())
+                        )
+                    }
+                } else if (pulseAlpha > 0f) {
                     val corner = CornerRadius(12.dp.toPx(), 12.dp.toPx())
                     val color = pulseColor.copy(alpha = pulseAlpha * 0.5f)
                     when (shape) {
@@ -286,10 +308,32 @@ fun HighlightableSettingRow(
                 drawContent()
             }
     ) {
-        CompositionLocalProvider(
-            LocalSettingHighlightTint provides pulseColor.copy(alpha = pulseAlpha * 0.5f),
-            content = content
-        )
+        val tint = if (isBiosStyle) {
+            if (pulseAlpha >= 0.35f) BiosColors.Red.copy(alpha = 0.45f) else Color.Transparent
+        } else {
+            pulseColor.copy(alpha = pulseAlpha * 0.5f)
+        }
+        if (hasRowError && highlightKey != null && healthController != null) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                CompositionLocalProvider(
+                    LocalSettingHighlightTint provides tint,
+                    LocalSettingRowHasError provides true,
+                    content = content
+                )
+                HookRowErrorAttachment(
+                    rowKey = highlightKey,
+                    records = rowErrors,
+                    onClearRecord = healthController.onClearRecord,
+                    onClearAll = healthController.onClearAll
+                )
+            }
+        } else {
+            CompositionLocalProvider(
+                LocalSettingHighlightTint provides tint,
+                LocalSettingRowHasError provides false,
+                content = content
+            )
+        }
     }
 }
 

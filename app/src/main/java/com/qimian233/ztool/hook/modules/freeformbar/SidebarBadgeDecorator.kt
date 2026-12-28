@@ -11,15 +11,10 @@ import com.qimian233.ztool.data.keys.LogLevel
 import com.qimian233.ztool.hook.base.ModuleLog
 
 /**
- * Puts an add/remove badge on the top-right corner of every all-apps icon while the drawer is in
- * edit mode.
- *
- * The grid is the host's own RecyclerView, so instead of replacing its adapter the badges are
- * injected into the item views. Each badge's state is re-derived from its item's current adapter
- * position, which keeps it correct across view recycling. Item taps are swallowed with an
- * OnTouchListener rather than by clearing the adapter's OnClickListener, because the adapter
- * re-installs that listener on every bind.
+ * Injects add/remove badges onto all-apps grid icons while the drawer is in edit mode.
+ * State is derived from the item's adapter position to stay accurate across recycling.
  */
+// See docs/research/zux_freeform_bar_sidebar.md
 internal class SidebarBadgeDecorator(
     private val hostPackage: String,
     private val logger: ModuleLog
@@ -104,10 +99,10 @@ internal class SidebarBadgeDecorator(
     /** Re-registers the redraw triggers on the observer the grid is attached to now. */
     private fun watchObserver(container: ViewGroup) {
         scrollListener?.let { stale ->
-            runCatching { container.viewTreeObserver.removeOnScrollChangedListener(stale) }
+            try { container.viewTreeObserver.removeOnScrollChangedListener(stale) } catch (_: Throwable) {}
         }
         layoutListener?.let { stale ->
-            runCatching { container.viewTreeObserver.removeOnGlobalLayoutListener(stale) }
+            try { container.viewTreeObserver.removeOnGlobalLayoutListener(stale) } catch (_: Throwable) {}
         }
         // A throw in either would run inside the host's own traversal and kill its process.
         val scroll = ViewTreeObserver.OnScrollChangedListener {
@@ -342,11 +337,11 @@ internal class SidebarBadgeDecorator(
     }
 
     private fun rebind(container: ViewGroup) {
-        runCatching {
+        try {
             container.javaClass.getMethod("getAdapter").invoke(container)?.let { adapter ->
                 adapter.javaClass.getMethod("notifyDataSetChanged").invoke(adapter)
             }
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun resourceId(view: View, name: String): Int =

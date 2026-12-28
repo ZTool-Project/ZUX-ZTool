@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.tbengine
 
+import android.annotation.SuppressLint
 import android.content.Context
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -7,19 +8,11 @@ import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 /**
- * Disables automatic installation in the UDS real-time connection engine
- * (com.lenovo.tbengine):
- * - A/B seamless update: intercept ServiceController.startABInstalling
- *   (automatic background install after verification passes);
- * - A-only / Recovery: intercept RecoverySystem.installPackage (the master
- *   switch for rebooting into Recovery to install);
- * - Nightly auto-install policy bit: force OtaPolicy.mSettingNormalAutoInstall
- *   to false.
- *
- * Note: RecoverySystem.installPackage is also the entry point for the user's
- * manual confirmation reboot; once this toggle is enabled, a manually
- * confirmed reboot-install will not execute either.
+ * Disables automatic A/B and Recovery OTA installation plus nightly auto-install in
+ * `com.lenovo.tbengine`. Also blocks manual reboot-install via `RecoverySystem.installPackage`.
  */
+// See docs/research/tbengine_hook_audit_261029.md
+@SuppressLint("PrivateApi")
 class DisableTbEngineAutoInstall : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.DISABLE_TB_ENGINE_AUTO_INSTALL.name

@@ -156,7 +156,7 @@ class FloatingWindow private constructor(private val context: Context) {
     fun closeFloatingWindow() {
         stopUpdating()
         floatingView?.let { view ->
-            runCatching { windowManager.removeView(view) }
+            try { windowManager.removeView(view) } catch (_: Throwable) {}
         }
         floatingView = null
         recomposer.cancel()

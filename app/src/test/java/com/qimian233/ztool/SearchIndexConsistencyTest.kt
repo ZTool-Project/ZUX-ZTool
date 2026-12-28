@@ -1,102 +1,165 @@
 package com.qimian233.ztool
 
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ThemePreferenceKeys
+import com.qimian233.ztool.search.SearchIndex
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 /**
- * Static consistency check between the search index (SearchIndex.kt) and the keys
- * actually declared on the screens. Guards against index drift when a setting row or
- * a feature entry is added or moved without updating the index.
- *
- * This is regex-level analysis of the Kotlin sources (no compilation), so the rules
- * are intentionally simple:
- *  - every rendered `key = "..."` outside the exemptions must exist in the index;
- *  - every index entry's id must appear as a rendered key, except feature cards
- *    (rendered as cards on the Features grid, not as keyed SettingItems).
- * Route-level correctness is covered at runtime by SearchIndexAudit on debug builds.
+ * Contract checks keeping co-located [com.qimian233.ztool.search.ScreenCatalog] declarations,
+ * [SearchIndex], and screen UI rendering synchronized without duplicate registries.
  */
 class SearchIndexConsistencyTest {
 
     private val appDir: File = locateAppDir()
 
-    private val renderedKeys: Set<String> by lazy {
+    private val uiFiles: List<Pair<File, String>> by lazy {
         val screensDir = File(appDir, "src/main/java/com/qimian233/ztool/screens")
         val uiDir = File(appDir, "src/main/java/com/qimian233/ztool/ui")
         (screensDir.walkTopDown() + uiDir.walkTopDown())
             .filter { it.isFile && it.extension == "kt" }
-            .flatMap { KEY_REGEX.findAll(it.readText()).map { m -> m.groupValues[2] } }
-            .toSet()
+            .map { it to it.readText() }
+            .toList()
     }
 
-    /**
-     * Parses SearchIndex.kt into (id, isFeatureCard) records. The index declares two
-     * shapes: full `SearchEntry(...)` blocks (feature cards) and `screen.item(...)`
-     * helpers (everything else), so the source is split on both block starters and
-     * each block is checked for an id and a feature flag.
-     */
-    private val indexEntries: List<IndexRecord> by lazy {
-        val source = File(appDir, "src/main/java/com/qimian233/ztool/search/SearchIndex.kt").readText()
-        val blocks = source.split("SearchEntry(", ".item(")
-        blocks.drop(1).mapNotNull { block ->
-            val id = ID_REGEX.find(block)?.groupValues?.get(1) ?: return@mapNotNull null
-            // Only the portion up to the closing paren of this entry belongs to it;
-            // a lazy scan to the first ")" that closes the argument list is close
-            // enough because parameter values never contain ")\n".
-            val entryBody = block.substringBefore(")\n")
-            IndexRecord(
-                id = id,
-                isFeatureCard = entryBody.contains("isFeatureCard = true")
-            )
+    @Test
+    fun `SearchIndex aggregates unique entries, valid parents, feature cards, and registered prefKeys`() {
+        val entries = SearchIndex.all
+        assertTrue("Expected non-empty SearchIndex.all", entries.isNotEmpty())
+
+        val ids = entries.map { it.id }
+        val duplicates = ids.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        assertTrue("Duplicate SearchEntry ids in SearchIndex.all: $duplicates", duplicates.isEmpty())
+
+        val cardDestinations = entries
+            .filter { it.isFeatureCard }
+            .mapNotNull { it.featureDestination }
+            .toSet()
+        assertEquals(
+            "Every FeatureDestination must be projected into SearchIndex.all",
+            FeatureDestination.entries.toSet(),
+            cardDestinations
+        )
+
+        val seenPrefKeys = HashMap<String, String>()
+        for (entry in entries) {
+            assertSame(entry, SearchIndex.byId(entry.id))
+            val parentKey = entry.parentKey
+            if (parentKey != null) {
+                val parent = SearchIndex.byId(parentKey)
+                assertNotNull("Entry '${entry.id}' references missing parentKey '$parentKey'", parent)
+                assertEquals(
+                    "Entry '${entry.id}' and parent '$parentKey' must live on the same route",
+                    entry.route,
+                    parent!!.route
+                )
+                assertEquals(
+                    "Entry '${entry.id}' parentTitleRes must match parent '$parentKey' titleRes",
+                    parent.titleRes,
+                    entry.parentTitleRes
+                )
+            }
+            val pref = entry.prefKey
+            if (pref != null) {
+                val registered = PreferenceKeys.findKey(pref.name) ?: ThemePreferenceKeys.findKey(pref.name)
+                assertSame("Unregistered prefKey '${pref.name}' on '${entry.id}'", pref, registered)
+                val previous = seenPrefKeys.put(pref.name, entry.id)
+                assertTrue(
+                    "PreferenceKey '${pref.name}' bound to multiple SearchEntries: '$previous' and '${entry.id}'",
+                    previous == null
+                )
+            }
         }
     }
 
     @Test
-    fun `every rendered key is registered in the search index`() {
-        val indexIds = indexEntries.map { it.id }.toSet()
-        val unindexed = renderedKeys
-            .filterNot { it.startsWith(EXEMPT_PREFIX) }
-            .filterNot { it.startsWith(HOME_PREFIX) }
-            .filterNot { it.startsWith(DYN_PREFIX) }
-            .filterNot { SUB_ROW_SUFFIXES.any { sfx -> it.endsWith(sfx) } }
-            .filterNot { it in indexIds }
+    fun `every ScreenCatalog object in UI sources is registered in SearchIndex and all its rows are rendered`() {
+        val registeredNames = SearchIndex.catalogs.map { it.javaClass.simpleName }.toSet()
+        val declaredCatalogs = mutableMapOf<String, List<String>>()
+
+        for ((_, source) in uiFiles) {
+            CATALOG_HEADER_REGEX.findAll(source).forEach { headerMatch ->
+                val catalogName = headerMatch.groupValues[1]
+                val bodyStart = source.indexOf('{', headerMatch.range.last)
+                if (bodyStart < 0) return@forEach
+                var depth = 1
+                var p = bodyStart + 1
+                while (p < source.length && depth > 0) {
+                    if (source[p] == '{') depth++ else if (source[p] == '}') depth--
+                    p++
+                }
+                val catalogBody = source.substring(bodyStart + 1, p - 1)
+                val props = CATALOG_PROP_REGEX.findAll(catalogBody)
+                    .map { it.groupValues[1] }
+                    .toList()
+                declaredCatalogs[catalogName] = props
+            }
+        }
+
+        assertEquals(
+            "Every declared ScreenCatalog object must be registered in SearchIndex.catalogs",
+            declaredCatalogs.keys,
+            registeredNames
+        )
+
+        val combinedUiText = uiFiles.joinToString("\n") { it.second }
+        val unrendered = mutableListOf<String>()
+        for ((catalogName, props) in declaredCatalogs) {
+            for (prop in props) {
+                if (!Regex("""\b${Regex.escape(catalogName)}\.${Regex.escape(prop)}\b""").containsMatchIn(combinedUiText)) {
+                    unrendered += "$catalogName.$prop"
+                }
+            }
+        }
         assertTrue(
-            "Rendered keys missing from SearchIndex (register a SearchEntry or use the " +
+            "ScreenCatalog entries declared but never rendered in UI: $unrendered",
+            unrendered.isEmpty()
+        )
+    }
+
+    @Test
+    fun `every raw literal key in screens and shared UI is either exempt or indexed`() {
+        val unindexed = uiFiles
+            .flatMap { (file, text) ->
+                RAW_KEY_REGEX.findAll(text).map { file.name to it.groupValues[2] }
+            }
+            .filterNot { (_, key) -> key.startsWith(EXEMPT_PREFIX) }
+            .filterNot { (_, key) -> key.startsWith(HOME_PREFIX) }
+            .filterNot { (_, key) -> key.startsWith(DYN_PREFIX) }
+            .filterNot { (_, key) -> SUB_ROW_SUFFIXES.any { sfx -> key.endsWith(sfx) } }
+            .filterNot { (_, key) -> SearchIndex.byId(key) != null }
+
+        assertTrue(
+            "Raw literal keys missing from SearchIndex (declare a ScreenCatalog entry or use the " +
                 "$EXEMPT_PREFIX prefix for decorative rows): $unindexed",
             unindexed.isEmpty()
         )
     }
 
-    @Test
-    fun `every index entry is rendered or is a feature card`() {
-        val missing = indexEntries
-            .filterNot { it.isFeatureCard }
-            .map { it.id }
-            .filterNot { it in renderedKeys }
-        assertTrue(
-            "Indexed entries with no rendered key (moved or renamed without updating " +
-                "SearchIndex, or the screen row lost its key): $missing",
-            missing.isEmpty()
-        )
-    }
-
-    private data class IndexRecord(val id: String, val isFeatureCard: Boolean)
-
     private companion object {
         const val EXEMPT_PREFIX = "deco_"
         const val HOME_PREFIX = "home_"
         const val DYN_PREFIX = "dyn_"
-        // Sub-rows (text inputs, pickers, config fields) that belong to an indexed
-        // parent row and are not searchable on their own.
         val SUB_ROW_SUFFIXES = listOf("_input", "_config", "_picker")
-        val KEY_REGEX = Regex("""(key|highlightKey)\s*=\s*"([a-zA-Z0-9_]+)"""")
-        val ID_REGEX = Regex("""id\s*=\s*"([a-zA-Z0-9_]+)"""")
+        val RAW_KEY_REGEX = Regex("""\b(key|highlightKey)\s*=\s*"([a-zA-Z0-9_]+)"""")
+        val CATALOG_HEADER_REGEX = Regex("""\bobject\s+(\w+)\s*:\s*ScreenCatalog\s*\(""")
+        val CATALOG_PROP_REGEX = Regex("""\bval\s+([A-Z0-9_]+)\s*=\s*(?:row|prefRow)\s*\(""")
 
         fun locateAppDir(): File {
-            var dir = File(System.getProperty("user.dir"))
+            var dir = File(System.getProperty("user.dir") ?: ".")
             repeat(4) {
                 if (File(dir, "src/main/java/com/qimian233/ztool/search/SearchIndex.kt").isFile) {
                     return dir
+                }
+                val nested = File(dir, "app")
+                if (File(nested, "src/main/java/com/qimian233/ztool/search/SearchIndex.kt").isFile) {
+                    return nested
                 }
                 dir = dir.parentFile ?: return@repeat
             }

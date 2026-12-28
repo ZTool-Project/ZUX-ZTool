@@ -1,8 +1,10 @@
 package com.qimian233.ztool.hook.modules.systemui.keyguard
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.hook.base.AppHookModule
 
 /** Shares the brightness floor used by forced AOD modules. */
+@SuppressLint("PrivateApi")
 abstract class ForcedAodHookModule : AppHookModule() {
     protected fun hookMinimumDozeBrightness(classLoader: ClassLoader) {
         try {

@@ -5,10 +5,10 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -42,8 +42,59 @@ import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTextInputRow
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.viewmodel.TbEngineSettingsUiState
 import com.qimian233.ztool.viewmodel.TbEngineSettingsViewModel
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object TbEngineCatalog : ScreenCatalog(
+    route = FeatureDestination.TbEngine.route,
+    groupTitleRes = R.string.tb_engine_app_name,
+    requiresPackage = ScopeKeys.TB_ENGINE.packageName
+) {
+    val DISABLE_AUTO_DOWNLOAD = prefRow(
+        pref = PreferenceKeys.DISABLE_TB_ENGINE_AUTO_DOWNLOAD,
+        titleRes = R.string.tb_engine_disable_auto_download_title,
+        summaryRes = R.string.tb_engine_disable_auto_download_summary
+    )
+    val DISABLE_AUTO_INSTALL = prefRow(
+        pref = PreferenceKeys.DISABLE_TB_ENGINE_AUTO_INSTALL,
+        titleRes = R.string.tb_engine_disable_auto_install_title,
+        summaryRes = R.string.tb_engine_disable_auto_install_summary
+    )
+    val DISABLE_APP_UPDATE = prefRow(
+        pref = PreferenceKeys.DISABLE_TB_ENGINE_APP_UPDATE,
+        titleRes = R.string.tb_engine_disable_app_update_title,
+        summaryRes = R.string.tb_engine_disable_app_update_summary
+    )
+    val DISABLE_PUSH = prefRow(
+        pref = PreferenceKeys.DISABLE_TB_ENGINE_PUSH,
+        titleRes = R.string.tb_engine_disable_push_title,
+        summaryRes = R.string.tb_engine_disable_push_summary
+    )
+    val DISABLE_REPORTING = prefRow(
+        pref = PreferenceKeys.DISABLE_TB_ENGINE_REPORTING,
+        titleRes = R.string.tb_engine_disable_reporting_title,
+        summaryRes = R.string.tb_engine_disable_reporting_summary
+    )
+    val SIGN_LOCAL_OTA = prefRow(
+        pref = PreferenceKeys.SIGN_TB_ENGINE_LOCAL_OTA,
+        titleRes = R.string.tb_engine_sign_local_ota_title,
+        summaryRes = R.string.tb_engine_sign_local_ota_summary
+    )
+    val CUSTOM_PARAMS = prefRow(
+        pref = PreferenceKeys.CUSTOM_OTA_PARAMETERS,
+        titleRes = R.string.system_update_custom_params_title
+    )
+}
 
 @Composable
 fun TbEngineSettingsRoute(
@@ -72,6 +123,7 @@ fun TbEngineSettingsRoute(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
+    val certUnmountSuccessString = stringResource(R.string.tb_engine_cert_unmount_success)
 
     HighlightController(
         highlightTargetId = targetId,
@@ -88,7 +140,19 @@ fun TbEngineSettingsRoute(
             onDisableAppUpdateChanged = viewModel::setDisableAppUpdate,
             onDisablePushChanged = viewModel::setDisablePush,
             onDisableReportingChanged = viewModel::setDisableReporting,
-            onSignLocalOtaChanged = viewModel::setSignLocalOta,
+            onSignLocalOtaChanged = { enabled ->
+                if (enabled) {
+                    viewModel.requestEnableSignLocalOta()
+                } else {
+                    viewModel.disarmLocalOtaSign { error ->
+                        Toast.makeText(
+                            context,
+                            error ?: certUnmountSuccessString,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            },
             onCustomVersionChanged = viewModel::setCustomVersion,
             onCustomDeviceIdChanged = viewModel::setCustomDeviceId,
             onRestartScope = viewModel::showRestartDialog,
@@ -148,29 +212,29 @@ fun TbEngineSettingsRoute(
         )
     }
 
-    if (uiState.showCertModuleDialog) {
-        val certInstallSuccessString = stringResource(R.string.tb_engine_cert_module_success)
+    if (uiState.showCertMountDialog) {
+        val certMountSuccessString = stringResource(R.string.tb_engine_cert_mount_success)
         ZToolDialog(
-            onDismissRequest = viewModel::dismissCertModuleDialog,
-            title = { Text(stringResource(R.string.tb_engine_cert_module_required_title)) },
-            text = { Text(stringResource(R.string.tb_engine_cert_module_required_message)) },
+            onDismissRequest = viewModel::dismissCertMountDialog,
+            title = { Text(stringResource(R.string.tb_engine_cert_mount_confirm_title)) },
+            text = { Text(stringResource(R.string.tb_engine_cert_mount_confirm_message)) },
             confirmButton = {
                 ZToolTextButton(
                     onClick = {
-                        viewModel.confirmInstallCertModule { error ->
+                        viewModel.confirmArmLocalOtaSign { error ->
                             Toast.makeText(
                                 context,
-                                error ?: certInstallSuccessString,
+                                error ?: certMountSuccessString,
                                 Toast.LENGTH_LONG
                             ).show()
                         }
                     },
-                    text = stringResource(R.string.tb_engine_cert_module_required_install)
+                    text = stringResource(R.string.tb_engine_cert_mount_confirm_action)
                 )
             },
             dismissButton = {
                 ZToolTextButton(
-                    onClick = viewModel::dismissCertModuleDialog,
+                    onClick = viewModel::dismissCertMountDialog,
                     text = stringResource(R.string.common_cancel),
                     isPrimary = false
                 )
@@ -235,10 +299,10 @@ private fun TbEngineSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = tbEngineSettingsSections(
@@ -276,62 +340,44 @@ private fun tbEngineSettingsSections(
         SettingSection(
             title = stringResource(R.string.tb_engine_setting_title),
             items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_disable_auto_download_title),
-                    summary = stringResource(R.string.tb_engine_disable_auto_download_summary),
+                TbEngineCatalog.DISABLE_AUTO_DOWNLOAD.switchItem(
                     checked = state.disableAutoDownload,
-                    onCheckedChange = onDisableAutoDownloadChanged,
-                    key = "tb_engine_disable_auto_download"
+                    onCheckedChange = onDisableAutoDownloadChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_disable_auto_install_title),
-                    summary = stringResource(R.string.tb_engine_disable_auto_install_summary),
+                TbEngineCatalog.DISABLE_AUTO_INSTALL.switchItem(
                     checked = state.disableAutoInstall,
-                    onCheckedChange = onDisableAutoInstallChanged,
-                    key = "tb_engine_disable_auto_install"
+                    onCheckedChange = onDisableAutoInstallChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_disable_app_update_title),
-                    summary = stringResource(R.string.tb_engine_disable_app_update_summary),
+                TbEngineCatalog.DISABLE_APP_UPDATE.switchItem(
                     checked = state.disableAppUpdate,
-                    onCheckedChange = onDisableAppUpdateChanged,
-                    key = "tb_engine_disable_app_update"
+                    onCheckedChange = onDisableAppUpdateChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_disable_push_title),
-                    summary = stringResource(R.string.tb_engine_disable_push_summary),
+                TbEngineCatalog.DISABLE_PUSH.switchItem(
                     checked = state.disablePush,
-                    onCheckedChange = onDisablePushChanged,
-                    key = "tb_engine_disable_push"
+                    onCheckedChange = onDisablePushChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_disable_reporting_title),
-                    summary = stringResource(R.string.tb_engine_disable_reporting_summary),
+                TbEngineCatalog.DISABLE_REPORTING.switchItem(
                     checked = state.disableReporting,
-                    onCheckedChange = onDisableReportingChanged,
-                    key = "tb_engine_disable_reporting"
+                    onCheckedChange = onDisableReportingChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.tb_engine_sign_local_ota_title),
-                    summary = stringResource(R.string.tb_engine_sign_local_ota_summary),
+                TbEngineCatalog.SIGN_LOCAL_OTA.switchItem(
                     checked = state.signLocalOta,
                     onCheckedChange = onSignLocalOtaChanged,
-                    key = "tb_engine_sign_local_ota"
+                    enabled = !state.isBusyWithOtaCert
                 )
             )
         ),
         SettingSection(
             title = stringResource(R.string.system_update_custom_params_title),
             items = listOf(
-                SettingItem.Custom(
+                TbEngineCatalog.CUSTOM_PARAMS.customItem(
                     content = {
                         TbEngineCustomParamsContent(
                             state = state,
                             onCustomVersionChanged = onCustomVersionChanged,
                             onCustomDeviceIdChanged = onCustomDeviceIdChanged
                         )
-                    },
-                    key = "tb_engine_custom_params"
+                    }
                 )
             )
         )
@@ -347,7 +393,7 @@ private fun TbEngineCustomParamsContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .padding(horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding, vertical = 16.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

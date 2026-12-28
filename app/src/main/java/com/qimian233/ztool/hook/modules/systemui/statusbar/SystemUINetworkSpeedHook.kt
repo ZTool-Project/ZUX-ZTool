@@ -111,7 +111,7 @@ class SystemUINetworkSpeedHook : AppHookModule() {
             install(handles)
             true
         } catch (failure: Throwable) {
-            handles.forEach { runCatching { it.unhook() } }
+            handles.forEach { try { it.unhook() } catch (_: Throwable) {} }
             logger.error("Network speed $name hooks unavailable", failure)
             false
         }

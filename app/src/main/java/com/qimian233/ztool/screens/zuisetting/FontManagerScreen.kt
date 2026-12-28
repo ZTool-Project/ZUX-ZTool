@@ -17,12 +17,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -81,10 +81,37 @@ import com.qimian233.ztool.viewmodel.FontManagerUiState
 import com.qimian233.ztool.viewmodel.FontManagerViewModel
 import com.qimian233.ztool.viewmodel.FontPreparationResult
 import com.qimian233.ztool.viewmodel.ManagedFontUiItem
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+
+/** Searchable setting rows for this screen. */
+internal object FontManagerCatalog : ScreenCatalog(
+    route = HiddenRoute.SETTINGS_DETAIL_FONT_MANAGER,
+    groupTitleRes = R.string.settings_app_name,
+    groupSuffixRes = R.string.settings_font_manager_title_suffix,
+    requiresPackage = ScopeKeys.SETTINGS.packageName
+) {
+    val IMPORT = row(
+        id = "settings_font_manager_import",
+        titleRes = R.string.settings_import_font_title,
+        summaryRes = R.string.settings_import_font_summary,
+        keywords = listOf("font", "ttf", "otf", "导入")
+    )
+    val RESTORE_DEFAULT = row(
+        id = "settings_font_manager_restore_default",
+        titleRes = R.string.settings_font_manager_restore_default_title,
+        summaryRes = R.string.settings_font_manager_restore_default_summary,
+        keywords = listOf("default", "restore", "font", "默认字体", "还原")
+    )
+}
 
 private const val EXTRA_FONT_CHANGED = "android.intent.configuration.theme.font_changed"
 
-/** Font management route for importing, previewing, applying, and deleting ZTool fonts. */
+/** Font management route for importing, previewing, applying, exporting, and deleting local fonts. */
 @Composable
 fun FontManagerRoute(
     title: String,
@@ -110,6 +137,7 @@ fun FontManagerRoute(
     val importingText = stringResource(R.string.settings_importing_font)
     val applyingText = stringResource(R.string.settings_font_manager_applying_message)
     val restoringText = stringResource(R.string.settings_font_manager_restoring_message)
+    val exportingText = stringResource(R.string.settings_font_manager_exporting_message)
     val deletingText = stringResource(R.string.settings_font_manager_deleting_message)
     val selectFontText = stringResource(R.string.settings_select_ttf_file)
     val unknownFilenameText = stringResource(R.string.settings_unknown_font_filename)
@@ -123,6 +151,7 @@ fun FontManagerRoute(
     var pendingImportFileName by remember { mutableStateOf<String?>(null) }
     var importDialogError by remember { mutableStateOf<String?>(null) }
     var pendingDeleteItem by remember { mutableStateOf<ManagedFontUiItem?>(null) }
+    var pendingExportItem by remember { mutableStateOf<ManagedFontUiItem?>(null) }
     var messageDialogState by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val loadingDialog = remember(context) { LoadingDialog(context) }
@@ -137,6 +166,7 @@ fun FontManagerRoute(
             FontManagerBusyAction.IMPORTING -> importingText
             FontManagerBusyAction.APPLYING -> applyingText
             FontManagerBusyAction.RESTORING_DEFAULT -> restoringText
+            FontManagerBusyAction.EXPORTING -> exportingText
             FontManagerBusyAction.DELETING -> deletingText
             null -> null
         }
@@ -164,7 +194,7 @@ fun FontManagerRoute(
         val filter = IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED)
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
         onDispose {
-            runCatching { context.unregisterReceiver(receiver) }
+            try { context.unregisterReceiver(receiver) } catch (_: Throwable) {}
         }
     }
 
@@ -189,6 +219,48 @@ fun FontManagerRoute(
                     }
                 }
             }
+        }
+    }
+
+    val fontExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val targetItem = pendingExportItem
+        pendingExportItem = null
+        val uri = result.data?.data
+        if (result.resultCode == Activity.RESULT_OK && uri != null && targetItem != null) {
+            viewModel.exportFont(targetItem, uri) { actionResult ->
+                when (actionResult) {
+                    FontActionResult.Success -> {
+                        Toast.makeText(
+                            context,
+                            resources.getString(
+                                R.string.settings_font_manager_export_success_message,
+                                targetItem.exportFileName
+                            ),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    is FontActionResult.Failure -> {
+                        messageDialogState = actionFailedTitleText to actionResult.message
+                    }
+                }
+            }
+        }
+    }
+
+    fun launchFontExport(item: ManagedFontUiItem) {
+        pendingExportItem = item
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = item.exportMimeType
+            putExtra(Intent.EXTRA_TITLE, item.exportFileName)
+        }
+        try {
+            fontExportLauncher.launch(intent)
+        } catch (_: Exception) {
+            pendingExportItem = null
+            Toast.makeText(context, R.string.settings_no_file_manager_found, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -257,6 +329,7 @@ fun FontManagerRoute(
                     }
                 }
             },
+            onExportFont = ::launchFontExport,
             onRequestDeleteFont = { item ->
                 pendingDeleteItem = item
             }
@@ -401,6 +474,7 @@ private fun FontManagerScreen(
     onImportFont: () -> Unit,
     onRestoreDefaultFont: () -> Unit,
     onApplyFont: (ManagedFontUiItem) -> Unit,
+    onExportFont: (ManagedFontUiItem) -> Unit,
     onRequestDeleteFont: (ManagedFontUiItem) -> Unit
 ) {
     val colorScheme = LocalZToolColorScheme.current
@@ -451,20 +525,17 @@ private fun FontManagerScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     highlightRegistry = highlightRegistry,
                     sections = listOf(
                         SettingSection(
                             items = listOf(
-                                SettingItem.Action(
-                                    key = "settings_font_manager_import",
-                                    title = stringResource(R.string.settings_import_font_title),
-                                    summary = stringResource(R.string.settings_import_font_summary),
+                                FontManagerCatalog.IMPORT.actionItem(
                                     enabled = state.busyAction == null,
                                     onClick = onImportFont,
                                     trailingContent = {
@@ -475,9 +546,7 @@ private fun FontManagerScreen(
                                         )
                                     }
                                 ),
-                                SettingItem.Action(
-                                    key = "settings_font_manager_restore_default",
-                                    title = stringResource(R.string.settings_font_manager_restore_default_title),
+                                FontManagerCatalog.RESTORE_DEFAULT.actionItem(
                                     summary = restoreSummary,
                                     enabled = !state.isUsingSystemDefault && state.busyAction == null,
                                     onClick = onRestoreDefaultFont,
@@ -539,6 +608,7 @@ private fun FontManagerScreen(
                                     item = item,
                                     enabled = state.busyAction == null,
                                     onApply = { onApplyFont(item) },
+                                    onExport = { onExportFont(item) },
                                     onDelete = { onRequestDeleteFont(item) }
                                 )
                             }
@@ -591,6 +661,7 @@ private fun ManagedFontCard(
     item: ManagedFontUiItem,
     enabled: Boolean,
     onApply: () -> Unit,
+    onExport: () -> Unit,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
@@ -647,10 +718,16 @@ private fun ManagedFontCard(
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
+                    val subtitleText = remember(item.info.author, sizeText) {
+                        val author = item.info.author.trim()
+                        if (author.isNotEmpty()) "$author · $sizeText" else sizeText
+                    }
                     Text(
-                        text = sizeText,
+                        text = subtitleText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant
+                        color = colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -694,12 +771,18 @@ private fun ManagedFontCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ZToolTextButton(
                     text = stringResource(R.string.settings_font_manager_delete_button),
                     onClick = onDelete,
+                    enabled = enabled,
+                    isPrimary = false
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                ZToolTextButton(
+                    text = stringResource(R.string.settings_font_manager_export_button),
+                    onClick = onExport,
                     enabled = enabled,
                     isPrimary = false
                 )

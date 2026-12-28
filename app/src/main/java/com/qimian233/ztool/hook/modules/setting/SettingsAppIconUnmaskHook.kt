@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.setting
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.graphics.drawable.Drawable
@@ -10,21 +11,11 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Method
 
 /**
- * Unmask the Settings (com.android.settings) app icons.
- *
- * The app list icon pipeline routes through settingslib.Utils#getBadgedIcon, whose
- * Launcher3 icon factory flattens icons into FastBitmapDrawable (shape mask +
- * IconNormalizer scaling), cropping third-party icon pack content a second time.
- *
- * Handling: in the after-hook, if the return value is a FastBitmapDrawable, replace it
- * with the target package's raw resource icon loaded directly via
- * getResourcesForApplication(info) + info.icon; keep the original value if the raw
- * resource is missing. Results are cached per pkg#uid.
- *
- * Known limitation: pages going through the com.android.settings.Utils#getBadgedIcon
- * overload (e.g. the app info header) are not covered. Takes effect after restarting
- * Settings.
+ * Unmasks Settings (`com.android.settings`) app list icons by replacing masked
+ * `FastBitmapDrawable` results with raw package resource icons.
  */
+// See docs/research/settings_app_icon_unmask.md.
+@SuppressLint("PrivateApi")
 class SettingsAppIconUnmaskHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.SETTINGS_APP_ICON_UNMASK.name
@@ -40,11 +31,11 @@ class SettingsAppIconUnmaskHook : AppHookModule() {
         }
         val cl = param.defaultClassLoader
         try {
-            val utilsClass = cl.loadClass(CLASS_SETTINGSLIB_UTILS)
+            val utilsClass = cl.loadClass("com.android.settingslib.Utils")
             val fastBitmapDrawableClass = try {
-                cl.loadClass(CLASS_FAST_BITMAP_DRAWABLE)
-            } catch (_: ClassNotFoundException) {
-                logger.warn("FastBitmapDrawable not found in settings package, hook disabled.")
+                cl.loadClass("com.android.launcher3.icons.FastBitmapDrawable")
+            } catch (e: ClassNotFoundException) {
+                logger.error("FastBitmapDrawable not found in settings package, hook disabled.", e)
                 return
             }
             val m: Method = utilsClass.getDeclaredMethod(
@@ -69,7 +60,7 @@ class SettingsAppIconUnmaskHook : AppHookModule() {
             }
             logger.info("Hooked settingslib.Utils#getBadgedIcon for icon unmask.")
         } catch (t: Throwable) {
-            logger.warn("Failed to hook getBadgedIcon: " + t.message)
+            logger.error("Failed to hook getBadgedIcon", t)
         }
     }
 
@@ -100,8 +91,5 @@ class SettingsAppIconUnmaskHook : AppHookModule() {
 
     companion object {
         private val TARGET_PACKAGE = ScopeKeys.SETTINGS.packageName
-        private const val CLASS_SETTINGSLIB_UTILS = "com.android.settingslib.Utils"
-        private const val CLASS_FAST_BITMAP_DRAWABLE =
-            "com.android.launcher3.icons.FastBitmapDrawable"
     }
 }

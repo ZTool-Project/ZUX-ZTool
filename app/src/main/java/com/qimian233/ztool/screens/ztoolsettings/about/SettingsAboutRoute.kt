@@ -7,13 +7,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -49,20 +51,27 @@ import com.qimian233.ztool.data.home.HomeRepository
 import com.qimian233.ztool.data.home.HomeTipRepository
 import com.qimian233.ztool.data.home.ZToolSource
 import com.qimian233.ztool.screens.home.HomeViewModelFactory
+import com.qimian233.ztool.ui.components.BiosDoubleBorderBox
 import com.qimian233.ztool.ui.components.ExpressiveSectionItems
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightContainerMarker
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.HighlightableSettingRow
+import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.ZListItem
 import com.qimian233.ztool.ui.components.ZToolCard
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolScaffold
+import com.qimian233.ztool.ui.components.ZToolSettingItem
 import com.qimian233.ztool.ui.components.ZToolSettingLeadingAvatar
 import com.qimian233.ztool.ui.components.ZToolSettingLeadingIcon
 import com.qimian233.ztool.ui.components.ZToolSettingsSectionHeader
 import com.qimian233.ztool.ui.components.ZToolSwitchRow
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.firstrun.AgreementContentCard
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
@@ -74,6 +83,73 @@ import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.ui.theme.appLogoRes
 import com.qimian233.ztool.viewmodel.HomeViewModel
 import com.qimian233.ztool.viewmodel.UpdateInfo
+import com.qimian233.ztool.search.ScreenCatalog
+
+/** Searchable setting rows for this screen. */
+internal object SettingsAboutCatalog : ScreenCatalog(
+    route = SettingsAboutRouteName,
+    groupTitleRes = R.string.page_settings_about_ztool_title
+) {
+    val DEV_QIMIAN233 = row(
+        id = "about_dev_qimian233",
+        titleRes = R.string.about_dev_qimian233,
+        summaryRes = R.string.page_settings_about_qimian233_summary
+    )
+    val DEV_WASD_DESTROY = row(
+        id = "about_dev_wasd_destroy",
+        titleRes = R.string.about_dev_wasd_destroy,
+        summaryRes = R.string.page_settings_about_wasd_destroy_summary
+    )
+    val DEV_LINGJI2233 = row(
+        id = "about_dev_lingji2233",
+        titleRes = R.string.about_dev_lingji2233,
+        summaryRes = R.string.page_settings_about_lingji2233_summary
+    )
+    val DEV_UUUDDDDL = row(
+        id = "about_dev_uuuddddl",
+        titleRes = R.string.about_dev_uuuddddl,
+        summaryRes = R.string.page_settings_about_uuuddddl_summary
+    )
+    val ACKNOWLEDGEMENTS = row(
+        id = "about_acknowledgements",
+        titleRes = R.string.page_settings_about_acknowledgements_title,
+        summaryRes = R.string.page_settings_about_acknowledgements_entry_summary
+    )
+    val VIEW_SOURCE = row(
+        id = "about_view_source",
+        titleRes = R.string.page_settings_about_view_source_title
+    )
+    val VIEW_ISSUES = row(
+        id = "about_view_issues",
+        titleRes = R.string.page_settings_about_view_issues_title,
+        summaryRes = R.string.page_settings_about_view_issues_summary
+    )
+    val USER_AGREEMENT = row(
+        id = "about_user_agreement",
+        titleRes = R.string.page_settings_about_user_agreement_title,
+        summaryRes = R.string.page_settings_about_user_agreement_summary
+    )
+    val PRIVACY_POLICY = row(
+        id = "about_privacy_policy",
+        titleRes = R.string.page_settings_about_privacy_policy_title,
+        summaryRes = R.string.page_settings_about_privacy_policy_summary
+    )
+    val PRERELEASE_UPDATE = row(
+        id = "about_prerelease_update",
+        titleRes = R.string.page_settings_about_prerelease_update_title,
+        summaryRes = R.string.page_settings_about_prerelease_update_summary
+    )
+    val CHECK_UPDATE = row(
+        id = "about_check_update",
+        titleRes = R.string.page_settings_about_app_update_title,
+        summaryRes = R.string.page_settings_about_app_update_placeholder_summary
+    )
+    val CHANGELOG = row(
+        id = "about_changelog",
+        titleRes = R.string.page_settings_about_changelog_title,
+        summaryRes = R.string.page_settings_about_changelog_summary
+    )
+}
 
 @Composable
 fun SettingsAboutRoute(
@@ -222,16 +298,21 @@ private fun SettingsAboutScreen(
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
+            val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 32.dp, vertical = 32.dp)
+                    .zToolPagePadding()
             ) {
                 HighlightContainerMarker(registry = highlightRegistry)
-                Spacer(modifier = Modifier.height(24.dp))
-                AboutHeaderCard(versionName, commitCount, commitHash)
+                Spacer(modifier = Modifier.height(if (isNarrow) 8.dp else 24.dp))
+                AboutHeaderCard(
+                    versionName = versionName,
+                    commitCount = commitCount,
+                    commitHash = commitHash
+                )
                 Spacer(modifier = Modifier.height(16.dp))
                 AboutSectionCard(stringResource(R.string.page_settings_about_developers_title), DEVELOPER_PROFILES.size) { getModifier ->
                     DEVELOPER_PROFILES.forEachIndexed { index, profile ->
@@ -251,7 +332,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_view_source_title),
                         summary = null,
                         onClick = onOpenGithub,
-                        highlightKey = "about_view_source",
+                        highlightKey = SettingsAboutCatalog.VIEW_SOURCE.id,
                         modifier = getModifier(0),
                         icon = ZToolIcons.Code
                     )
@@ -259,7 +340,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_view_issues_title),
                         summary = stringResource(R.string.page_settings_about_view_issues_summary),
                         onClick = onOpenGithubIssues,
-                        highlightKey = "about_view_issues",
+                        highlightKey = SettingsAboutCatalog.VIEW_ISSUES.id,
                         modifier = getModifier(1),
                         icon = ZToolIcons.BugReport
                     )
@@ -279,7 +360,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_acknowledgements_title),
                         summary = stringResource(R.string.page_settings_about_acknowledgements_entry_summary),
                         onClick = onOpenAcknowledgements,
-                        highlightKey = "about_acknowledgements",
+                        highlightKey = SettingsAboutCatalog.ACKNOWLEDGEMENTS.id,
                         modifier = getModifier(3),
                         icon = ZToolIcons.Favorite
                     )
@@ -287,7 +368,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_user_agreement_title),
                         summary = stringResource(R.string.page_settings_about_user_agreement_summary),
                         onClick = { showAgreementDialog = true },
-                        highlightKey = "about_user_agreement",
+                        highlightKey = SettingsAboutCatalog.USER_AGREEMENT.id,
                         modifier = getModifier(4),
                         icon = ZToolIcons.Article
                     )
@@ -295,7 +376,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_privacy_policy_title),
                         summary = stringResource(R.string.page_settings_about_privacy_policy_summary),
                         onClick = { showPrivacyPolicyDialog = true },
-                        highlightKey = "about_privacy_policy",
+                        highlightKey = SettingsAboutCatalog.PRIVACY_POLICY.id,
                         modifier = getModifier(5),
                         icon = ZToolIcons.Security
                     )
@@ -307,7 +388,7 @@ private fun SettingsAboutScreen(
                         summary = stringResource(R.string.page_settings_about_prerelease_update_summary),
                         checked = isPrereleaseUpdateEnabled,
                         onCheckedChange = onTogglePrereleaseUpdate,
-                        highlightKey = "about_prerelease_update",
+                        highlightKey = SettingsAboutCatalog.PRERELEASE_UPDATE.id,
                         modifier = getModifier(0),
                         icon = ZToolIcons.Science
                     )
@@ -315,7 +396,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_app_update_title),
                         summary = updateSummary,
                         onClick = updateRowClick,
-                        highlightKey = "about_check_update",
+                        highlightKey = SettingsAboutCatalog.CHECK_UPDATE.id,
                         modifier = getModifier(1),
                         icon = ZToolIcons.SystemUpdate,
                         showTrailingArrow = true
@@ -324,7 +405,7 @@ private fun SettingsAboutScreen(
                         title = stringResource(R.string.page_settings_about_changelog_title),
                         summary = stringResource(R.string.page_settings_about_changelog_summary),
                         onClick = onOpenChangelog,
-                        highlightKey = "about_changelog",
+                        highlightKey = SettingsAboutCatalog.CHANGELOG.id,
                         modifier = getModifier(2),
                         icon = ZToolIcons.History
                     )
@@ -442,7 +523,20 @@ internal fun AboutSectionCard(
     @Suppress("SameParameterValue") itemCount: Int,
     content: @Composable ColumnScope.(getModifier: (Int) -> Modifier) -> Unit
 ) {
-    val isExpressive = LocalZToolThemeSpec.current.style == FrontendStyle.Material3Expressive
+    val style = LocalZToolThemeSpec.current.style
+    if (style == FrontendStyle.Bios) {
+        BiosDoubleBorderBox(
+            modifier = Modifier.fillMaxWidth(),
+            title = title,
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ExpressiveSectionItems(count = itemCount, content = content)
+            }
+        }
+        return
+    }
+    val isExpressive = style == FrontendStyle.Material3Expressive
     Column(modifier = Modifier.fillMaxWidth()) {
         ZToolSettingsSectionHeader(title = title)
         if (isExpressive) {
@@ -463,10 +557,10 @@ internal fun AboutSectionCard(
 
 @Composable
 private fun resolveAboutHighlightShape(modifier: Modifier): Shape? =
-    if (LocalZToolThemeSpec.current.style == FrontendStyle.Material3Expressive) {
-        expressiveListShapes(modifier).shape
-    } else {
-        null
+    when (LocalZToolThemeSpec.current.style) {
+        FrontendStyle.Material3Expressive -> expressiveListShapes(modifier).shape
+        FrontendStyle.Bios -> RectangleShape
+        FrontendStyle.Miuix -> null
     }
 
 @Composable
@@ -481,6 +575,38 @@ internal fun AboutActionRow(
     trailingLabel: String? = null,
     highlightKey: String? = null
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val rowKey = highlightKey ?: title
+        val displayTitle = if (trailingLabel != null) "$title [$trailingLabel]" else title
+        HighlightableSettingRow(
+            highlightKey = highlightKey,
+            shape = RectangleShape,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            ZToolSettingItem(
+                item = if (showTrailingArrow) {
+                    SettingItem.Entry(
+                        key = rowKey,
+                        title = displayTitle,
+                        summary = summary,
+                        onClick = { onClick?.invoke() },
+                        enabled = onClick != null
+                    )
+                } else {
+                    SettingItem.Action(
+                        key = rowKey,
+                        title = displayTitle,
+                        summary = summary,
+                        onClick = { onClick?.invoke() },
+                        enabled = onClick != null
+                    )
+                },
+                modifier = modifier
+            )
+        }
+        return
+    }
+
     HighlightableSettingRow(
         highlightKey = highlightKey,
         shape = resolveAboutHighlightShape(modifier),
@@ -493,7 +619,7 @@ internal fun AboutActionRow(
             modifier = modifier,
             leadingContent = if (leadingContent != null) {
                 { leadingContent() }
-            } else if (icon != null) {
+            } else if (icon != null && LocalZToolLayoutSpec.current.showLeadingIcon) {
                 { ZToolSettingLeadingIcon(icon = icon) }
             } else {
                 null
@@ -533,6 +659,27 @@ private fun AboutSwitchRow(
     icon: ImageVector? = null,
     highlightKey: String? = null
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val rowKey = highlightKey ?: title
+        HighlightableSettingRow(
+            highlightKey = highlightKey,
+            shape = RectangleShape,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            ZToolSettingItem(
+                item = SettingItem.Switch(
+                    key = rowKey,
+                    title = title,
+                    summary = summary,
+                    checked = checked,
+                    onCheckedChange = onCheckedChange
+                ),
+                modifier = modifier
+            )
+        }
+        return
+    }
+
     HighlightableSettingRow(
         highlightKey = highlightKey,
         shape = resolveAboutHighlightShape(modifier),

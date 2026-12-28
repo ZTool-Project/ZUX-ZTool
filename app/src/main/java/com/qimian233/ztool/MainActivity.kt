@@ -7,7 +7,11 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
@@ -22,11 +26,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,9 +46,11 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.qimian233.ztool.service.EdgeBubbleService
+import com.qimian233.ztool.data.health.HookHealthRepository
 import com.qimian233.ztool.data.home.AgreementRepository
 import com.qimian233.ztool.data.home.FirstrunPageSchema
 import com.qimian233.ztool.data.home.FirstrunSchemaRepository
@@ -51,8 +60,13 @@ import com.qimian233.ztool.data.theme.ThemePreferencesRepository
 import com.qimian233.ztool.navigation.MainRoute
 import com.qimian233.ztool.screens.home.EnvironmentStateListener
 import com.qimian233.ztool.service.LogServiceManager
+import com.qimian233.ztool.ui.components.BiosTopNavigationBar
 import com.qimian233.ztool.ui.components.FloatingBottomBar
 import com.qimian233.ztool.ui.components.FloatingBottomBarItem
+import com.qimian233.ztool.ui.components.LocalBiosBottomNavPresent
+import com.qimian233.ztool.ui.components.LocalBiosTopNavHosted
+import com.qimian233.ztool.ui.components.HookHealthUiController
+import com.qimian233.ztool.ui.components.LocalHookHealthUiController
 import com.qimian233.ztool.ui.components.LocalSearchOverlayState
 import com.qimian233.ztool.ui.components.SearchOverlayState
 import com.qimian233.ztool.ui.components.SearchScrim
@@ -63,8 +77,14 @@ import com.qimian233.ztool.ui.components.ZToolNavigationRailItem
 import com.qimian233.ztool.ui.components.ZToolNavigationRailState
 import com.qimian233.ztool.ui.components.collapseNavigationRailOnPointerDown
 import com.qimian233.ztool.ui.components.rememberZToolNavigationRailState
+import com.qimian233.ztool.ui.components.ztoolFocusIndicator
 import com.qimian233.ztool.ui.firstrun.FirstrunDisplayMode
 import com.qimian233.ztool.ui.firstrun.FirstrunAgreementRoute
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.ProvideZToolWindowLayout
+import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.theme.BiosColors
+import com.qimian233.ztool.ui.theme.BiosPostOverlay
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalEnableFloatingBottomBar
 import com.qimian233.ztool.ui.theme.LocalEnableFloatingBottomBarBlur
@@ -93,6 +113,7 @@ class MainActivity : ComponentActivity(),
     private var currentRoute by mutableStateOf(MainRoute.Home)
     private var themeSettings by mutableStateOf(ZToolThemeSettings())
     private var firstrunDisplayMode by mutableStateOf<FirstrunDisplayMode?>(null)
+    private var startedAsFirstRun by mutableStateOf(false)
     private var firstrunIntroRevealPending by mutableStateOf(false)
     private var lastClickTime = 0L
     private var unregisterThemeSettingsObserver: (() -> Unit)? = null
@@ -112,9 +133,13 @@ class MainActivity : ComponentActivity(),
             isEnvironmentReady = savedInstanceState.getBoolean(KEY_ENVIRONMENT_READY, false)
             firstrunDisplayMode = savedInstanceState.getString(KEY_FIRSTRUN_DISPLAY_MODE)
                 ?.let(FirstrunDisplayMode::valueOf)
+            startedAsFirstRun = savedInstanceState.getBoolean(KEY_STARTED_AS_FIRST_RUN, false)
         }
         if (firstrunDisplayMode == null) {
             firstrunDisplayMode = resolveFirstrunDisplayMode()
+            if (savedInstanceState == null) {
+                startedAsFirstRun = firstrunDisplayMode == FirstrunDisplayMode.FirstRun
+            }
         }
         firstrunIntroRevealPending = savedInstanceState == null && firstrunDisplayMode != null
 
@@ -138,27 +163,54 @@ class MainActivity : ComponentActivity(),
                         null
                     }
                 ) {
-                    val searchOverlay = remember { SearchOverlayState() }
-                    CompositionLocalProvider(LocalSearchOverlayState provides searchOverlay) {
-                        MainTabletShell(
-                            environmentReady = isEnvironmentReady,
-                            selectedRoute = currentRoute,
-                            themeSettings = themeSettings,
-                            onDestinationSelected = ::navigateFromRail,
-                            onEnvironmentStateChanged = ::onEnvironmentStateChanged,
-                            onRouteChanged = ::setCurrentRouteFromHost
-                        )
-                        firstrunDisplayMode?.let { currentFirstrunMode ->
-                            FirstrunAgreementRoute(
-                                agreementDisplayMode = currentFirstrunMode,
-                                playIntroReveal = firstrunIntroRevealPending,
-                                onIntroRevealPlayed = { firstrunIntroRevealPending = false },
-                                onAgreementAccepted = {
-                                    firstrunDisplayMode = null
-                                    startLsposedLogSyncIfNeeded()
-                                },
-                                onAgreementDeclined = { finishAffinity() }
+                    ProvideZToolWindowLayout {
+                        val searchOverlay = remember { SearchOverlayState() }
+                        val hookHealthRepository = remember { HookHealthRepository(applicationContext) }
+                        val hookHealthState by hookHealthRepository.stateFlow.collectAsState()
+                        val hookHealthController = remember(hookHealthState, hookHealthRepository) {
+                            HookHealthUiController(
+                                state = hookHealthState,
+                                onClearRecord = hookHealthRepository::clearRecord,
+                                onClearAll = hookHealthRepository::clearAll
                             )
+                        }
+                        var biosPostCompletedInSession by rememberSaveable { mutableStateOf(false) }
+                        val canShowHomeUpgradeNotice = firstrunDisplayMode == null &&
+                            (themeSettings.frontendStyle != FrontendStyle.Bios || biosPostCompletedInSession)
+                        CompositionLocalProvider(
+                            LocalSearchOverlayState provides searchOverlay,
+                            LocalHookHealthUiController provides hookHealthController
+                        ) {
+                            MainTabletShell(
+                                environmentReady = isEnvironmentReady,
+                                selectedRoute = currentRoute,
+                                themeSettings = themeSettings,
+                                canShowHomeUpgradeNotice = canShowHomeUpgradeNotice,
+                                isFreshFirstRun = startedAsFirstRun,
+                                onDestinationSelected = ::navigateFromRail,
+                                onEnvironmentStateChanged = ::onEnvironmentStateChanged,
+                                onRouteChanged = ::setCurrentRouteFromHost
+                            )
+                            firstrunDisplayMode?.let { currentFirstrunMode ->
+                                FirstrunAgreementRoute(
+                                    agreementDisplayMode = currentFirstrunMode,
+                                    playIntroReveal = firstrunIntroRevealPending,
+                                    onIntroRevealPlayed = { firstrunIntroRevealPending = false },
+                                    onAgreementAccepted = {
+                                        firstrunDisplayMode = null
+                                        startLsposedLogSyncIfNeeded()
+                                    },
+                                    onAgreementDeclined = { finishAffinity() }
+                                )
+                            }
+                            if (themeSettings.frontendStyle == FrontendStyle.Bios &&
+                                !biosPostCompletedInSession &&
+                                firstrunDisplayMode == null
+                            ) {
+                                BiosPostOverlay(
+                                    onFinished = { biosPostCompletedInSession = true }
+                                )
+                            }
                         }
                     }
                 }
@@ -202,6 +254,7 @@ class MainActivity : ComponentActivity(),
         outState.putString(KEY_CURRENT_ROUTE, currentRoute.name)
         outState.putBoolean(KEY_ENVIRONMENT_READY, isEnvironmentReady)
         firstrunDisplayMode?.let { outState.putString(KEY_FIRSTRUN_DISPLAY_MODE, it.name) }
+        outState.putBoolean(KEY_STARTED_AS_FIRST_RUN, startedAsFirstRun)
     }
 
     override fun onDestroy() {
@@ -291,13 +344,14 @@ class MainActivity : ComponentActivity(),
     }
 
     private fun resolveDarkTheme(settings: ZToolThemeSettings): Boolean {
-        return when (settings.themeMode) {
-            ThemeMode.FollowSystem -> (
+        return when {
+            settings.frontendStyle == FrontendStyle.Bios -> true
+            settings.themeMode == ThemeMode.FollowSystem -> (
                     resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
                     ) == Configuration.UI_MODE_NIGHT_YES
 
-            ThemeMode.Light -> false
-            ThemeMode.Dark -> true
+            settings.themeMode == ThemeMode.Light -> false
+            else -> true
         }
     }
 
@@ -305,6 +359,7 @@ class MainActivity : ComponentActivity(),
         private const val KEY_CURRENT_ROUTE = "current_route"
         private const val KEY_ENVIRONMENT_READY = "environment_ready"
         private const val KEY_FIRSTRUN_DISPLAY_MODE = "firstrun_display_mode"
+        private const val KEY_STARTED_AS_FIRST_RUN = "started_as_first_run"
 
         private val maintenanceStarted = AtomicBoolean(false)
         private val lsposedLogSyncStarted = AtomicBoolean(false)
@@ -316,6 +371,8 @@ private fun MainTabletShell(
     environmentReady: Boolean,
     selectedRoute: MainRoute,
     themeSettings: ZToolThemeSettings,
+    canShowHomeUpgradeNotice: Boolean,
+    isFreshFirstRun: Boolean,
     onDestinationSelected: (MainRoute) -> Unit,
     onEnvironmentStateChanged: (Boolean) -> Unit,
     onRouteChanged: (MainRoute) -> Unit
@@ -341,7 +398,7 @@ private fun MainTabletShell(
             navController.navigate(targetRoute.name) {
                 launchSingleTop = true
                 restoreState = true
-                popUpTo(navController.graph.startDestinationId) {
+                popUpTo(navController.graph.findStartDestination().id) {
                     saveState = true
                 }
             }
@@ -351,8 +408,10 @@ private fun MainTabletShell(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val ztoolThemeSpec = LocalZToolThemeSpec.current
+    val layoutSpec = LocalZToolLayoutSpec.current
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
     val useNavigationRail = isLandscape
+            && layoutSpec.tier >= Tier.Medium
             && !(ztoolThemeSpec.style == FrontendStyle.Miuix && enableFloatingBottomBar)
 
     val bottomBarBackdrop: LayerBackdrop? =
@@ -366,13 +425,64 @@ private fun MainTabletShell(
             null
         }
 
+    val predictiveBackGestureEnabledState = rememberUpdatedState(themeSettings.predictiveBackGestureEnabled)
+    val canShowHomeUpgradeNoticeState = rememberUpdatedState(canShowHomeUpgradeNotice)
+    val isFreshFirstRunState = rememberUpdatedState(isFreshFirstRun)
+    val onEnvironmentStateChangedState = rememberUpdatedState(onEnvironmentStateChanged)
+    // Hoist the NavHost across rail/bottom-bar branches so resizing preserves scroll and back stack.
+    val routeNavHost = remember(navController) {
+        movableContentOf<Modifier, Boolean> { hostModifier, useHorizontalAnimation ->
+            MainRouteNavHost(
+                useHorizontalAnimation = useHorizontalAnimation,
+                modifier = hostModifier,
+                navController = navController,
+                predictiveBackGestureEnabled = predictiveBackGestureEnabledState.value,
+                canShowHomeUpgradeNotice = canShowHomeUpgradeNoticeState.value,
+                isFreshFirstRun = isFreshFirstRunState.value,
+                onEnvironmentStateChanged = onEnvironmentStateChangedState.value
+            )
+        }
+    }
+
     val searchOverlay = LocalSearchOverlayState.current
-    if (useNavigationRail) {
+    if (ztoolThemeSpec.style == FrontendStyle.Bios) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            CompositionLocalProvider(
+                LocalBiosTopNavHosted provides true,
+                LocalBiosBottomNavPresent provides false
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(BiosColors.Blue)
+                ) {
+                    BiosTopNavigationBar(showNavigation = environmentReady) {
+                        MainRoute.entriesInOrder.forEach { destination ->
+                            MainNavigationBarItem(
+                                destination = destination,
+                                selectedRouteState = selectedRouteState,
+                                onDestinationSelectedState = onDestinationSelectedState
+                            )
+                        }
+                    }
+                    routeNavHost(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        true
+                    )
+                }
+            }
+            SearchScrim(state = searchOverlay, modifier = Modifier.fillMaxSize())
+        }
+    } else if (useNavigationRail) {
 
         val navigationRailState = rememberZToolNavigationRailState()
         val density = LocalDensity.current
         // AndroidX uses a 96dp collapsed rail; subsequent layout reports its actual width.
-        var materialRailWidth by remember(ztoolThemeSpec.style, density) { mutableStateOf(96.dp) }
+        var materialRailWidth by remember(ztoolThemeSpec.style, density) {
+            mutableStateOf(if (ztoolThemeSpec.style == FrontendStyle.Bios) 128.dp else 96.dp)
+        }
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
@@ -382,13 +492,11 @@ private fun MainTabletShell(
                 Modifier
             }
 
-            MainRouteNavHost(
-                modifier = contentModifier
+            routeNavHost(
+                contentModifier
                     .fillMaxSize()
                     .collapseNavigationRailOnPointerDown(navigationRailState),
-                navController = navController,
-                predictiveBackGestureEnabled = themeSettings.predictiveBackGestureEnabled,
-                onEnvironmentStateChanged = onEnvironmentStateChanged
+                false
             )
             if (environmentReady) {
                 key(MainNavigationRailKey) {
@@ -419,17 +527,17 @@ private fun MainTabletShell(
                         top.yukonga.miuix.kmp.basic.Scaffold(
                             contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
                         ) { innerPadding ->
-                            MainRouteNavHost(useHorizontalAnimation = true,
-                                modifier = Modifier
+                            routeNavHost(
+                                Modifier
                                     .fillMaxSize()
                                     .padding(innerPadding)
                                     .let { if (bottomBarBackdrop != null) it.layerBackdrop(bottomBarBackdrop) else it },
-                                navController = navController,
-                                predictiveBackGestureEnabled = themeSettings.predictiveBackGestureEnabled,
-                                onEnvironmentStateChanged = onEnvironmentStateChanged
+                                true
                             )
                         }
                     }
+                    FrontendStyle.Material3Expressive,
+                    FrontendStyle.Bios -> Unit
                 }
 
                 if (environmentReady) {
@@ -468,32 +576,26 @@ private fun MainTabletShell(
                             bottomBar = bottomBar,
                             contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
                         ) { innerPadding ->
-                            MainRouteNavHost(useHorizontalAnimation = true,
-                                modifier = contentModifier.padding(innerPadding),
-                                navController = navController,
-                                predictiveBackGestureEnabled = themeSettings.predictiveBackGestureEnabled,
-                                onEnvironmentStateChanged = onEnvironmentStateChanged
-                            )
+                            routeNavHost(contentModifier.padding(innerPadding), true)
                         }
                     }
-                    FrontendStyle.Material3Expressive -> {
-                        Scaffold(
-                            bottomBar = bottomBar,
-                            contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
-                        ) { innerPadding ->
-                            MainRouteNavHost(useHorizontalAnimation = true,
-                                modifier = contentModifier.padding(innerPadding),
-                                navController = navController,
-                                predictiveBackGestureEnabled = themeSettings.predictiveBackGestureEnabled,
-                                onEnvironmentStateChanged = onEnvironmentStateChanged
-                            )
+                    FrontendStyle.Material3Expressive,
+                    FrontendStyle.Bios -> {
+                        CompositionLocalProvider(LocalBiosBottomNavPresent provides environmentReady) {
+                            Scaffold(
+                                bottomBar = bottomBar,
+                                containerColor = LocalZToolColorScheme.current.background,
+                                contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
+                            ) { innerPadding ->
+                                routeNavHost(contentModifier.padding(innerPadding), true)
+                            }
                         }
                     }
                 }
                 SearchScrim(state = searchOverlay, modifier = Modifier.fillMaxSize())
             }
         }
-}
+    }
 }
 
 @Composable
@@ -545,13 +647,16 @@ private fun MainNavigationBar(
             && enableFloatingBottomBar
             && bottomBarBackdrop != null
 
+    val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
     if (useFloating) {
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.BottomCenter
         ) {
             FloatingBottomBar(
-                modifier = Modifier.padding(bottom = 24.dp),
+                modifier = Modifier
+                    .padding(bottom = if (isNarrow) 16.dp else 24.dp)
+                    .focusGroup(),
                 selectedIndex = { MainRoute.entriesInOrder.indexOf(selectedRouteState.value) },
                 onSelected = { index ->
                     MainRoute.entriesInOrder.getOrNull(index)
@@ -560,11 +665,17 @@ private fun MainNavigationBar(
                 backdrop = bottomBarBackdrop,
                 tabsCount = MainRoute.entriesInOrder.size,
                 isBlurEnabled = enableFloatingBottomBarBlur,
+                compact = isNarrow,
             ) {
                 MainRoute.entriesInOrder.forEach { destination ->
                     FloatingBottomBarItem(
                         onClick = { onDestinationSelectedState.value(destination) },
-                        modifier = Modifier.defaultMinSize(minWidth = 96.dp)
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = if (isNarrow) 56.dp else 96.dp)
+                            .ztoolFocusIndicator(
+                                shape = CircleShape,
+                                onActivate = { onDestinationSelectedState.value(destination) }
+                            )
                     ) {
                         MiuixIcon(
                             imageVector = ImageVector.vectorResource(destination.iconRes),
@@ -572,13 +683,15 @@ private fun MainNavigationBar(
                             tint = LocalZToolColorScheme.current.onSurface,
                             modifier = Modifier.size(22.dp)
                         )
-                        MiuixText(
-                            text = stringResource(destination.labelRes),
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = LocalZToolColorScheme.current.onSurface,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                        if (!isNarrow) {
+                            MiuixText(
+                                text = stringResource(destination.labelRes),
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = LocalZToolColorScheme.current.onSurface,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }

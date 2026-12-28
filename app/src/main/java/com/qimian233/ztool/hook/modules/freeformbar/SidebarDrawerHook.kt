@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.freeformbar
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
@@ -15,6 +16,7 @@ import java.lang.reflect.Method
  * Expands the `com.zui.freeform.sidebar` 1.18.02 drawer past 5 slots and adds reordering/search.
  * Retired on Android 17+ (> API 36) and skipped on obfuscated `1.18.5.x` sidebar builds.
  */
+@SuppressLint("PrivateApi")
 class SidebarDrawerHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.SIDEBAR_DRAWER_ENHANCE.name
@@ -115,7 +117,7 @@ class SidebarDrawerHook : AppHookModule() {
                 if (listView != null && context != null &&
                     listView === appIconLvField?.get(context)
                 ) {
-                    listView.post { runCatching { installDrawer(context) } }
+                    listView.post { try { installDrawer(context) } catch (_: Throwable) {} }
                 }
                 result
             }
@@ -553,7 +555,7 @@ class SidebarDrawerHook : AppHookModule() {
         val observer = listView.viewTreeObserver
         observer.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                runCatching { observer.removeOnPreDrawListener(this) }
+                try { observer.removeOnPreDrawListener(this) } catch (_: Throwable) {}
                 runCatching {
                     val first = listView.firstVisiblePosition
                     // Adapter positions: the action row occupies index 0 while editing.
@@ -750,10 +752,10 @@ class SidebarDrawerHook : AppHookModule() {
         if (drawerAdapter.isEditMode()) return
         val app = drawerAdapter.getItem(position) ?: return
         SidebarReflect.keyOf(app)?.let { SidebarDrawerStore.pushRecent(context, it) }
-        runCatching { launchApp?.invoke(context, app) }
-        runCatching {
+        try { launchApp?.invoke(context, app) } catch (_: Throwable) {}
+        try {
             collectDataTop5?.invoke(context, 1, SidebarReflect.call(app, "getPkgName"))
-        }
+        } catch (_: Throwable) {}
     }
 
     /**
@@ -770,7 +772,7 @@ class SidebarDrawerHook : AppHookModule() {
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             runCatching { showAllAppWindow?.invoke(context) }
                 .onFailure { logger.error("failed to open the all-apps panel", it) }
-            runCatching { collectDataTop5?.invoke(context, 2, null) }
+            try { collectDataTop5?.invoke(context, 2, null) } catch (_: Throwable) {}
         }
     }
 
@@ -807,17 +809,17 @@ class SidebarDrawerHook : AppHookModule() {
     private fun leaveEditMode(context: Context) {
         val drawerAdapter = adapter ?: return
         applyEditLayout(context, false)
-        runCatching { badgeDecorator?.clear() }
+        try { badgeDecorator?.clear() } catch (_: Throwable) {}
         drawerAdapter.setDraggingIndex(-1)
         submitDrawer(context, drawerAdapter, false)
         scrollToTop(context)
     }
 
     private fun scrollToTop(context: Context) {
-        runCatching {
+        try {
             val listView = appIconLvField?.get(context) as? ListView
-            listView?.post { runCatching { listView.setSelection(0) } }
-        }
+            listView?.post { try { listView.setSelection(0) } catch (_: Throwable) {} }
+        } catch (_: Throwable) {}
     }
 
     /**
@@ -901,8 +903,8 @@ class SidebarDrawerHook : AppHookModule() {
         decorator.refresh(grid, appAt, member, toggle, canAdd)
         // The grid may not have created its item views yet, so retry once now and once after the
         // next layout settles; the scroll and layout listeners cover the rest.
-        grid.post { runCatching { decorator.refresh(grid, appAt, member, toggle, canAdd) } }
-        grid.postDelayed({ runCatching { decorator.refresh(grid, appAt, member, toggle, canAdd) } }, 300L)
+        grid.post { try { decorator.refresh(grid, appAt, member, toggle, canAdd) } catch (_: Throwable) {} }
+        grid.postDelayed({ try { decorator.refresh(grid, appAt, member, toggle, canAdd) } catch (_: Throwable) {} }, 300L)
     }
 
     private fun callbacks(context: Context) = object : SidebarDrawerAdapter.DrawerCallbacks {

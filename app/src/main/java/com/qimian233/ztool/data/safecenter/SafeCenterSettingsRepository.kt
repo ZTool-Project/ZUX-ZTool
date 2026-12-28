@@ -2,9 +2,9 @@ package com.qimian233.ztool.data.safecenter
 
 import android.content.Context
 import com.qimian233.ztool.EnhancedShellExecutor
-import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.SafeCenterSettingsUiState
 
@@ -34,25 +34,12 @@ class SafeCenterSettingsRepository(
         prefsUtils.saveBooleanSetting(KEY_DISABLE_ALL_VIRUS_SCANS, enabled)
     }
 
-    fun restartPackages(): SafeCenterRestartResult {
-        val scopes = ScopeUtils.getScopes(FeatureDestination.SafeCenter)
-        return when (val result = ScopeUtils.restartScope(scopes, shellExecutor)) {
-            is ScopeUtils.RestartResult.Success -> SafeCenterRestartResult.Success
-            is ScopeUtils.RestartResult.PartialSuccess -> SafeCenterRestartResult.Failure(
-                "Partial failure: ${result.failed.joinToString()}"
-            )
-            is ScopeUtils.RestartResult.Failure -> SafeCenterRestartResult.Failure(result.message)
-        }
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
 
     companion object {
         private val KEY_DEFAULT_ENABLE_AUTORUN = PreferenceKeys.DEFAULT_ENABLE_AUTORUN.name
         private val KEY_DOCUMENTS_UI_BYPASS = PreferenceKeys.DOCUMENTS_UI_BYPASS.name
         private val KEY_DISABLE_ALL_VIRUS_SCANS = PreferenceKeys.DISABLE_ALL_VIRUS_SCANS.name
     }
-}
-
-sealed interface SafeCenterRestartResult {
-    data object Success : SafeCenterRestartResult
-    data class Failure(val error: String) : SafeCenterRestartResult
 }

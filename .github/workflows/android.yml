@@ -278,7 +278,7 @@ jobs:
           test -n "$apk"
           mkdir -p canary-assets
           cp "$apk" "canary-assets/ZTool_${VERSION_NAME}_c${VERSION_CODE}.apk"
-          cp app/build/outputs/mapping/release/mapping.txt canary-assets/
+          zip -j -9 canary-assets/mapping.txt.zip app/build/outputs/mapping/release/mapping.txt
           {
             echo "Nightly canary build \`$VERSION_NAME\` (c$VERSION_CODE) from \`${{ steps.commit-info.outputs.sha }}\`."
             echo

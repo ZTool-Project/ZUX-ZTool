@@ -110,11 +110,13 @@ class LockScreenSettingsViewModel(
     }
 
     fun setApiAddress(value: String) {
-        _uiState.value = _uiState.value.copy(apiAddress = value)
+        _uiState.update { it.copy(apiAddress = value) }
+        repository.saveApiAddress(value)
     }
 
     fun setRegex(value: String) {
-        _uiState.value = _uiState.value.copy(regex = value)
+        _uiState.update { it.copy(regex = value) }
+        repository.saveRegex(value)
     }
 
     fun setChargeWattsOption(selectedOption: String) {
@@ -170,6 +172,7 @@ class LockScreenSettingsViewModel(
 
     fun testApiConnection(onMissingApiAddress: () -> Unit) {
         val current = _uiState.value
+        if (current.isTestingApi) return
         val apiUrl = current.apiAddress.trim()
         val regexValue = current.regex.trim()
 
@@ -178,27 +181,20 @@ class LockScreenSettingsViewModel(
             return
         }
 
-        _uiState.value = current.copy(isTestingApi = true)
-        Thread {
+        _uiState.update { it.copy(isTestingApi = true) }
+        viewModelScope.launch(Dispatchers.IO) {
             val result = repository.testApi(apiUrl, regexValue)
-            _uiState.value = _uiState.value.copy(
-                isTestingApi = false,
-                apiTestResult = result
-            )
-        }.start()
-    }
-
-    fun saveYiYanConfiguration() {
-        val current = _uiState.value
-        repository.saveYiYanConfiguration(current.apiAddress, current.regex)
-        _uiState.value = current.copy(
-            yiYanEnabled = true,
-            apiTestResult = null
-        )
+            _uiState.update {
+                it.copy(
+                    isTestingApi = false,
+                    apiTestResult = result
+                )
+            }
+        }
     }
 
     fun dismissApiTestResult() {
-        _uiState.value = _uiState.value.copy(apiTestResult = null)
+        _uiState.update { it.copy(apiTestResult = null) }
     }
 
     fun setClockColorCustom(enabled: Boolean) {

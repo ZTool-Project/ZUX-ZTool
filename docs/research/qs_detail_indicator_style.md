@@ -119,9 +119,6 @@ Practical limits:
 * Small tiles need a second hook on `CustomQSTileViewImpl.loadSideViewDrawableIfNecessary`
   (field `labelDetailIndicatorView`); `QSAnimator.updateAnimators` animates its alpha, so
   per-view `alpha` is not a stable lever there.
-* Changing the handle means the app-side preview
-  (`ControlCenterPreviewCard.kt`, `DetailIndicator`, 0.18 × tile height, right triangle,
-  `onSurfaceVariant` at 0.7 alpha) should be updated in the same change.
 
 ## 5. Recommended hook shape
 

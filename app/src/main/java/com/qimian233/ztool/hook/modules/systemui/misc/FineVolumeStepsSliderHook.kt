@@ -11,25 +11,10 @@ import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
 /**
- * SystemUI companion of FineVolumeSteps: raises the control-center media
- * volume slider's raw max so the slider keeps mapping 1:1 onto the stream's
- * (now 38) steps.
- *
- * The stock ToggleSliderView hardcodes `mMediaVolumeSlider.setMax(150000)`
- * (15 steps x 10000 raw units per step) in its constructor, while every
- * conversion around it is step-count-agnostic:
- * - setVolumeProgress(v)            -> slider progress = v * 10000
- * - getVolumeProgressReal$1()       -> level = ceil(progress / 10000)
- * - drag (the anonymous seek listener) -> setStreamVolume(3, ceil(progress/10000))
- *
- * With the stream raised to 38 steps the hardcoded max makes the slider top
- * out at volume 15/38. Re-asserting max = getStreamMaxVolume(3) * 10000 (and
- * re-applying the current volume) realigns the whole chain; nothing else in
- * SystemUI needs changing.
- *
- * Shares the FINE_VOLUME_STEPS preference with the system-server hook
- * (FineVolumeSteps), which must be active too for the stream max to rise.
+ * SystemUI companion of `FineVolumeSteps`: updates `mMediaVolumeSlider` max to
+ * `getStreamMaxVolume(STREAM_MUSIC) * 10000` so the slider maps 1:1 to raised steps.
  */
+// See docs/research/fine_volume_steps_and_hbm.md
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
 class FineVolumeStepsSliderHook : AppHookModule() {
 
@@ -40,11 +25,11 @@ class FineVolumeStepsSliderHook : AppHookModule() {
     override fun handleLoadPackage(param: PackageLoadedParam) {
         val classLoader = param.defaultClassLoader
         try {
-            val sliderClass = classLoader.loadClass(TOGGLE_SLIDER_VIEW_CLASS)
+            val sliderClass = classLoader.loadClass("com.android.systemui.settings.ToggleSliderView")
             val ctor = sliderClass.getDeclaredConstructor(
                 Context::class.java, AttributeSet::class.java, Int::class.javaPrimitiveType
             )
-            hookWithId(ctor, HOOK_ID) { chain ->
+            hookWithId(ctor, "fine_volume_steps_slider_ctor") { chain ->
                 chain.proceed()
                 try {
                     realignSliderMax(chain.thisObject)
@@ -65,7 +50,7 @@ class FineVolumeStepsSliderHook : AppHookModule() {
      * stock 15-step maximum.
      */
     private fun realignSliderMax(sliderView: Any) {
-        val sliderField = findField(sliderView.javaClass, MEDIA_VOLUME_SLIDER_FIELD)
+        val sliderField = findField(sliderView.javaClass, "mMediaVolumeSlider")
         sliderField.isAccessible = true
         val slider = sliderField.get(sliderView) as? SeekBar ?: return
         val context = (sliderView as? android.view.View)?.context ?: return
@@ -91,10 +76,6 @@ class FineVolumeStepsSliderHook : AppHookModule() {
     }
 
     companion object {
-        private const val HOOK_ID = "fine_volume_steps_slider_ctor"
-        private const val TOGGLE_SLIDER_VIEW_CLASS =
-            "com.android.systemui.settings.ToggleSliderView"
-        private const val MEDIA_VOLUME_SLIDER_FIELD = "mMediaVolumeSlider"
 
         /** android.media.AudioManager.STREAM_MUSIC */
         private const val STREAM_MUSIC = 3

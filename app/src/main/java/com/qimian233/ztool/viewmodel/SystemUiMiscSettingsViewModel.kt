@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsRepository
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsUiState
+import com.qimian233.ztool.hook.modules.systemui.misc.AutoBrightnessOffsetPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +52,66 @@ class SystemUiMiscSettingsViewModel(
         repository.saveShadeReboundFix(enabled)
     }
 
+    fun setScreenshotRemoveMinCropSize(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(screenshotRemoveMinCropSize = enabled)
+        repository.saveScreenshotRemoveMinCropSize(enabled)
+    }
+
+    fun setAospScreenRecord(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(aospScreenRecord = enabled)
+        repository.saveAospScreenRecord(enabled)
+    }
+
+    fun setAospPowerMenu(enabled: Boolean) {
+        val disablingZui = enabled && _uiState.value.zuiPhonePowerMenu
+        _uiState.value = _uiState.value.copy(
+            aospPowerMenu = enabled,
+            zuiPhonePowerMenu = if (enabled) false else _uiState.value.zuiPhonePowerMenu
+        )
+        repository.saveAospPowerMenu(enabled)
+        if (disablingZui) {
+            repository.saveZuiPhonePowerMenu(false)
+        }
+    }
+
+    fun setAospPowerMenuCompleteActions(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(aospPowerMenuCompleteActions = enabled)
+        repository.saveAospPowerMenuCompleteActions(enabled)
+    }
+
+    fun setZuiPhonePowerMenu(enabled: Boolean) {
+        val disablingAosp = enabled && _uiState.value.aospPowerMenu
+        _uiState.value = _uiState.value.copy(
+            zuiPhonePowerMenu = enabled,
+            aospPowerMenu = if (enabled) false else _uiState.value.aospPowerMenu
+        )
+        repository.saveZuiPhonePowerMenu(enabled)
+        if (disablingAosp) {
+            repository.saveAospPowerMenu(false)
+        }
+    }
+
+    fun setZuiScreenRecordLiveChip(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(zuiScreenRecordLiveChip = enabled)
+        repository.saveZuiScreenRecordLiveChip(enabled)
+    }
+
+    fun setZuiScreenRecordEnhance(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(zuiScreenRecordEnhance = enabled)
+        repository.saveZuiScreenRecordEnhance(enabled)
+    }
+
+    fun setAutoBrightnessOffset(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(autoBrightnessOffset = enabled)
+        repository.saveAutoBrightnessOffset(enabled)
+    }
+
+    fun setAutoBrightnessOffsetValue(percent: Int) {
+        val normalized = AutoBrightnessOffsetPolicy.normalizePercent(percent)
+        _uiState.value = _uiState.value.copy(autoBrightnessOffsetValue = normalized)
+        repository.saveAutoBrightnessOffsetValue(normalized)
+    }
+
     fun setFreeformFullscreenThreshold(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(freeformFullscreenThreshold = enabled)
         repository.saveFreeformFullscreenThreshold(enabled)
@@ -79,8 +140,27 @@ class SystemUiMiscSettingsViewModel(
     }
 
     fun setFreeformNoForehead(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(freeformNoForehead = enabled)
+        val disablingSample = enabled && _uiState.value.freeformForeheadColorSample
+        _uiState.value = _uiState.value.copy(
+            freeformNoForehead = enabled,
+            freeformForeheadColorSample = if (enabled) false else _uiState.value.freeformForeheadColorSample
+        )
         repository.saveFreeformNoForehead(enabled)
+        if (disablingSample) {
+            repository.saveFreeformForeheadColorSample(false)
+        }
+    }
+
+    fun setFreeformForeheadColorSample(enabled: Boolean) {
+        val disablingNoForehead = enabled && _uiState.value.freeformNoForehead
+        _uiState.value = _uiState.value.copy(
+            freeformForeheadColorSample = enabled,
+            freeformNoForehead = if (enabled) false else _uiState.value.freeformNoForehead
+        )
+        repository.saveFreeformForeheadColorSample(enabled)
+        if (disablingNoForehead) {
+            repository.saveFreeformNoForehead(false)
+        }
     }
 
     fun setFreeformNonlinearAnim(enabled: Boolean) {

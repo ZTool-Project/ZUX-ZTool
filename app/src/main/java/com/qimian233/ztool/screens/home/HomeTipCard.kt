@@ -34,7 +34,7 @@ internal fun TipCard(tip: HomeTip) {
     val isDark = colors.surface.luminance() < 0.5f
     val containerColor: Color
     val contentColor: Color
-    if (tip.hotReloadWarning) {
+    if (tip.isWarning) {
         containerColor = if (isDark) WarnDarkContainer else WarnLightContainer
         contentColor = if (isDark) WarnDarkContent else WarnLightContent
     } else {
@@ -53,7 +53,7 @@ internal fun TipCard(tip: HomeTip) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = if (tip.hotReloadWarning) ZToolIcons.Warning else ZToolIcons.Lightbulb,
+                    imageVector = if (tip.isWarning) ZToolIcons.Warning else ZToolIcons.Lightbulb,
                     contentDescription = null,
                     tint = contentColor
                 )

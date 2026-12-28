@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,6 +39,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.ota.OtaSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
@@ -46,21 +48,80 @@ import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolButton
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.viewmodel.OtaInfoResult
 import com.qimian233.ztool.viewmodel.OtaSettingsUiState
 import com.qimian233.ztool.viewmodel.OtaSettingsViewModel
 import kotlin.math.roundToInt
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object OtaCatalog : ScreenCatalog(
+    route = FeatureDestination.Ota.route,
+    groupTitleRes = R.string.system_update_app_name,
+    requiresPackage = ScopeKeys.OTA.packageName
+) {
+    val DISABLE_UPDATE = prefRow(
+        pref = PreferenceKeys.DISABLE_OTA_CHECK,
+        titleRes = R.string.system_update_ota_disable_title,
+        summaryRes = R.string.system_update_ota_disable_summary
+    )
+    val LOCAL_INSTALL_SAF = prefRow(
+        pref = PreferenceKeys.OTA_LOCAL_INSTALL_SAF,
+        titleRes = R.string.system_update_local_install_saf_title,
+        summaryRes = R.string.system_update_local_install_saf_summary
+    )
+    val DISABLE_AUTO_INSTALL = prefRow(
+        pref = PreferenceKeys.NO_AUTO_OTA_INSTALL,
+        titleRes = R.string.system_update_disable_ota_auto_install_title
+    )
+    val BLOCK_INSTALL_DIALOG = prefRow(
+        pref = PreferenceKeys.BLOCK_OTA_INSTALL_DIALOG,
+        titleRes = R.string.system_update_block_ota_install_dialog_title
+    )
+    val HIDE_UPDATE_HINT = prefRow(
+        pref = PreferenceKeys.HIDE_OTA_UPDATE_HINT,
+        titleRes = R.string.system_update_hide_ota_update_hint
+    )
+    val DISABLE_NOTIFICATION_AND_RED_DOT = prefRow(
+        pref = PreferenceKeys.HIDE_OTA_NOTIFICATIONS,
+        titleRes = R.string.system_update_disable_ota_notification_and_red_dot_title,
+        summaryRes = R.string.system_update_disable_ota_notification_and_red_dot_summary
+    )
+    val CHANGELOG_LINE_SPACING = prefRow(
+        pref = PreferenceKeys.OTA_CHANGELOG_LINE_SPACING,
+        titleRes = R.string.system_update_changelog_line_spacing_title,
+        summaryRes = R.string.system_update_changelog_line_spacing_summary
+    )
+    val CHANGELOG_LINE_SPACING_DP = prefRow(
+        pref = PreferenceKeys.OTA_CHANGELOG_LINE_SPACING_DP,
+        titleRes = R.string.system_update_changelog_line_spacing_dp_title,
+        summaryRes = R.string.system_update_changelog_line_spacing_dp_summary,
+        parent = CHANGELOG_LINE_SPACING
+    )
+    val INFO_FETCH = row(
+        id = "ota_info_fetch",
+        titleRes = R.string.system_update_ota_info_fetch_title
+    )
+}
 
 @Composable
 fun OtaSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     targetId: String? = null
 ) {
@@ -93,6 +154,7 @@ fun OtaSettingsRoute(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
+    val restartScopes = remember { listOf(ScopeKeys.OTA, ScopeKeys.TB_ENGINE, ScopeKeys.SETTINGS) }
 
     HighlightController(
         highlightTargetId = targetId,
@@ -105,6 +167,7 @@ fun OtaSettingsRoute(
             state = uiState,
             onBack = onBack,
             onDisableOtaCheckChanged = viewModel::setDisableOtaCheck,
+            onLocalInstallSafChanged = viewModel::setLocalInstallSaf,
             onHideOtaUpdateHintChanged = viewModel::setHideOtaUpdate,
             onDisableOtaAutoInstallChanged = viewModel::setDisableAutoOtaInstall,
             onBlockOtaInstallDialogChanged = viewModel::setBlockOtaInstallDialog,
@@ -122,7 +185,7 @@ fun OtaSettingsRoute(
                 copyToClipboard(it)
                 Toast.makeText(context, R.string.system_update_changelog_copied, Toast.LENGTH_SHORT).show()
             },
-            onRestartScope = viewModel::showRestartDialog,
+            onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -135,19 +198,13 @@ fun OtaSettingsRoute(
         )
     }
 
-    if (uiState.showRestartDialog) {
-        RestartScopeDialog(
-            packageName = packageName,
-            onConfirm = {
-                viewModel.restartScope(
-                    onFailure = {
-                        Toast.makeText(context, R.string.system_update_restart_failed, Toast.LENGTH_SHORT).show()
-                    }
-                )
-            },
-            onDismiss = viewModel::dismissRestartDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = restartScopes,
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog
+    )
 }
 
 private class OtaSettingsViewModelFactory(
@@ -168,6 +225,7 @@ private fun OtaSettingsScreen(
     state: OtaSettingsUiState,
     onBack: () -> Unit,
     onDisableOtaCheckChanged: (Boolean) -> Unit,
+    onLocalInstallSafChanged: (Boolean) -> Unit,
     onHideOtaUpdateHintChanged: (Boolean) -> Unit,
     onDisableOtaAutoInstallChanged: (Boolean) -> Unit,
     onBlockOtaInstallDialogChanged: (Boolean) -> Unit,
@@ -208,15 +266,16 @@ private fun OtaSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = otaSettingsSections(
                         state = state,
                         onDisableOtaCheckChanged = onDisableOtaCheckChanged,
+                        onLocalInstallSafChanged = onLocalInstallSafChanged,
                         onHideOtaUpdateHintChanged = onHideOtaUpdateHintChanged,
                         onFetchOtaInfo = onFetchOtaInfo,
                         onCopyDownloadLink = onCopyDownloadLink,
@@ -239,6 +298,7 @@ private fun OtaSettingsScreen(
 private fun otaSettingsSections(
     state: OtaSettingsUiState,
     onDisableOtaCheckChanged: (Boolean) -> Unit,
+    onLocalInstallSafChanged: (Boolean) -> Unit,
     onHideOtaUpdateHintChanged: (Boolean) -> Unit,
     onDisableOtaAutoInstallChanged: (Boolean) -> Unit,
     onBlockOtaInstallDialogChanged: (Boolean) -> Unit,
@@ -254,61 +314,50 @@ private fun otaSettingsSections(
             title = stringResource(R.string.system_update_ota_setting_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_ota_disable_title),
-                        summary = stringResource(R.string.system_update_ota_disable_summary),
+                    OtaCatalog.DISABLE_UPDATE.switchItem(
                         checked = state.disableOtaCheck,
-                        onCheckedChange = onDisableOtaCheckChanged,
-                        key = "ota_disable_update"
+                        onCheckedChange = onDisableOtaCheckChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_disable_ota_auto_install_title),
+                    OtaCatalog.LOCAL_INSTALL_SAF.switchItem(
+                        checked = state.localInstallSaf,
+                        onCheckedChange = onLocalInstallSafChanged
+                    )
+                )
+                add(
+                    OtaCatalog.DISABLE_AUTO_INSTALL.switchItem(
                         checked = state.noAutoOtaInstall,
-                        onCheckedChange = onDisableOtaAutoInstallChanged,
-                        key = "ota_disable_auto_install"
+                        onCheckedChange = onDisableOtaAutoInstallChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_block_ota_install_dialog_title),
+                    OtaCatalog.BLOCK_INSTALL_DIALOG.switchItem(
                         checked = state.blockOtaInstallDialog,
-                        onCheckedChange = onBlockOtaInstallDialogChanged,
-                        key = "ota_block_install_dialog"
+                        onCheckedChange = onBlockOtaInstallDialogChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_hide_ota_update_hint),
+                    OtaCatalog.HIDE_UPDATE_HINT.switchItem(
                         checked = state.hideOtaUpdateHint,
-                        onCheckedChange = onHideOtaUpdateHintChanged,
-                        key = "ota_hide_update_hint"
+                        onCheckedChange = onHideOtaUpdateHintChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_disable_ota_notification_and_red_dot_title),
-                        summary = stringResource(R.string.system_update_disable_ota_notification_and_red_dot_summary),
+                    OtaCatalog.DISABLE_NOTIFICATION_AND_RED_DOT.switchItem(
                         checked = state.disableOtaNotificationAndRedDot,
-                        onCheckedChange = onDisableOtaNotificationAndRedDot,
-                        key = "ota_disable_notification_and_red_dot"
+                        onCheckedChange = onDisableOtaNotificationAndRedDot
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_update_changelog_line_spacing_title),
-                        summary = stringResource(R.string.system_update_changelog_line_spacing_summary),
+                    OtaCatalog.CHANGELOG_LINE_SPACING.switchItem(
                         checked = state.changelogLineSpacingEnabled,
-                        onCheckedChange = onChangelogLineSpacingEnabledChanged,
-                        key = "ota_changelog_line_spacing"
+                        onCheckedChange = onChangelogLineSpacingEnabledChanged
                     )
                 )
                 if (state.changelogLineSpacingEnabled) {
                     add(
-                        SettingItem.Slider(
-                            title = stringResource(R.string.system_update_changelog_line_spacing_dp_title),
-                            summary = stringResource(R.string.system_update_changelog_line_spacing_dp_summary),
+                        OtaCatalog.CHANGELOG_LINE_SPACING_DP.sliderItem(
                             value = state.changelogLineSpacingDp.toFloat(),
                             onValueChange = { onChangelogLineSpacingDpChanged(it.roundToInt()) },
                             valueRange = OtaSettingsRepository.CHANGELOG_LINE_SPACING_MIN_DP.toFloat()..
@@ -325,8 +374,7 @@ private fun otaSettingsSections(
                                     R.string.system_update_changelog_line_spacing_value_label,
                                     state.changelogLineSpacingDp
                                 )
-                            },
-                            key = "ota_changelog_line_spacing_dp"
+                            }
                         )
                     )
                 }
@@ -335,7 +383,7 @@ private fun otaSettingsSections(
         SettingSection(
             title = stringResource(R.string.system_update_ota_info_fetch_title),
             items = listOf(
-                SettingItem.Custom(
+                OtaCatalog.INFO_FETCH.customItem(
                     content = {
                         OtaInfoContent(
                             isFetching = state.isFetchingOtaInfo,
@@ -344,8 +392,7 @@ private fun otaSettingsSections(
                             onCopyDownloadLink = onCopyDownloadLink,
                             onCopyChangelog = onCopyChangelog
                         )
-                    },
-                    key = "ota_info_fetch"
+                    }
                 )
             )
         ),
@@ -360,9 +407,10 @@ private fun OtaInfoContent(
     onCopyDownloadLink: (String) -> Unit,
     onCopyChangelog: (String) -> Unit
 ) {
+    val rowHorizontalPadding = LocalZToolLayoutSpec.current.rowHorizontalPadding
     Column(
         modifier = Modifier
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .padding(horizontal = rowHorizontalPadding, vertical = 16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -392,7 +440,7 @@ private fun OtaInfoContent(
         }
         if (result != null) {
             Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(modifier = Modifier.padding(start = 24.dp, end = 24.dp))
+            HorizontalDivider(modifier = Modifier.padding(horizontal = rowHorizontalPadding))
             Spacer(modifier = Modifier.height(16.dp))
             ResultText(
                 title = stringResource(R.string.system_update_update_info_title),
@@ -499,37 +547,6 @@ private fun ErrorDialog(
         text = { Text(message) },
         confirmButton = {
             ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_confirm))
-        }
-    )
-}
-
-@Composable
-private fun RestartScopeDialog(
-    packageName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_restart_xp_title)) },
-        text = {
-            Text(
-                stringResource(R.string.common_restart_xp_message_header) +
-                        packageName +
-                        ", com.lenovo.tbengine" +
-                        ", com.android.settings " +
-                        stringResource(R.string.common_restart_xp_message)
-            )
-        },
-        confirmButton = {
-            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_restart_yes))
-        },
-        dismissButton = {
-            ZToolTextButton(
-                onClick = onDismiss,
-                text = stringResource(R.string.common_restart_no),
-                isPrimary = false
-            )
         }
     )
 }

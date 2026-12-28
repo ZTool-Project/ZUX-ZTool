@@ -80,6 +80,27 @@ class ZToolTypographyTest {
         assertEquals(11.sp, typography.labelSmall.fontSize)
     }
 
+    @Test
+    fun biosTypography_usesPixelFontIntegerSizesAndThreeToTwoLineHeight() {
+        val miuixStyles = buildZToolMiuixTextStyles(FontFamily.Serif)
+        val biosFont = FontFamily.Monospace
+        val typography = buildZToolTypography(
+            style = FrontendStyle.Bios,
+            miuixTextStyles = miuixStyles,
+            biosFontFamily = biosFont
+        )
+
+        typography.allSlots().forEach { style ->
+            assertEquals(biosFont, style.fontFamily)
+            assertEquals(0.sp, style.letterSpacing)
+            val sizeVal = style.fontSize.value
+            val lineVal = style.lineHeight.value
+            assertEquals(0f, sizeVal % 1f, 0.0001f)
+            assertEquals(0f, lineVal % 1f, 0.0001f)
+            assertEquals(sizeVal * 3f / 2f, lineVal, 0.0001f)
+        }
+    }
+
     private fun Typography.allSlots(): List<TextStyle> = listOf(
         displayLarge,
         displayMedium,

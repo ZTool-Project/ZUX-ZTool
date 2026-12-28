@@ -5,15 +5,16 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -53,10 +54,105 @@ import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTextInputRow
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.viewmodel.ApiTestResult
 import com.qimian233.ztool.viewmodel.LockScreenSettingsUiState
 import com.qimian233.ztool.viewmodel.LockScreenSettingsViewModel
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+import com.qimian233.ztool.ui.components.customItem
+import com.qimian233.ztool.ui.components.dropdownItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object LockScreenCatalog : ScreenCatalog(
+    route = HiddenRoute.SYSTEM_UI_LOCK_SCREEN,
+    groupTitleRes = R.string.system_ui_app_name,
+    groupSuffixRes = R.string.system_ui_lock_screen_title_suffix,
+    requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+) {
+    val YI_YAN = prefRow(
+        pref = PreferenceKeys.AUTO_OWNER_INFO,
+        titleRes = R.string.system_ui_lock_screen_yi_yan_switch_title
+    )
+    val OWNER_INFO_SOURCE = prefRow(
+        pref = PreferenceKeys.OWNER_INFO_SOURCE,
+        titleRes = R.string.system_ui_lock_screen_owner_info_source_title,
+        parent = YI_YAN
+    )
+    val OWNER_INFO_IMPORT = row(
+        id = "lock_screen_owner_info_import",
+        titleRes = R.string.system_ui_lock_screen_owner_info_import_title,
+        summaryRes = R.string.system_ui_lock_screen_owner_info_import_summary,
+        parent = YI_YAN
+    )
+    val OVERRIDE_DEVICE_OWNER = prefRow(
+        pref = PreferenceKeys.OWNER_INFO_OVERRIDE_DEVICE,
+        titleRes = R.string.system_ui_lock_screen_override_device_owner_title,
+        summaryRes = R.string.system_ui_lock_screen_override_device_owner_summary,
+        parent = YI_YAN
+    )
+    val CLOCK_COLOR = prefRow(
+        pref = PreferenceKeys.LOCK_SCREEN_CLOCK_COLOR_CUSTOM,
+        titleRes = R.string.system_ui_lock_screen_clock_color_title
+    )
+    val AOD_NATIVE = prefRow(
+        pref = PreferenceKeys.FORCE_NATIVE_AOD,
+        titleRes = R.string.system_ui_lock_screen_aod_native_enable_title
+    )
+    val AOD_LENOVO = prefRow(
+        pref = PreferenceKeys.FORCE_LENOVO_AOD,
+        titleRes = R.string.system_ui_lock_screen_aod_lenovo_enable_title
+    )
+    val AOD_LENOVO_ACTIVITY = row(
+        id = "lock_screen_aod_lenovo_activity",
+        titleRes = R.string.system_ui_lock_screen_aod_lenovo_activity_title,
+        summaryRes = R.string.system_ui_lock_screen_aod_lenovo_activity_summary,
+        parent = AOD_LENOVO
+    )
+    val CHARGE_WATTS = prefRow(
+        pref = PreferenceKeys.CHARGE_WATTS_SELECTED_OPTION,
+        titleRes = R.string.system_ui_lock_screen_charge_watts_enable_title,
+        summaryRes = R.string.system_ui_lock_screen_charge_watts_summary
+    )
+    val REALWATTS_SHOW_POWER = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_REALWATTS_SHOW_POWER,
+        titleRes = R.string.system_ui_lock_screen_realwatts_show_power,
+        parent = CHARGE_WATTS
+    )
+    val REALWATTS_SHOW_VOLTAGE = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_REALWATTS_SHOW_VOLTAGE,
+        titleRes = R.string.system_ui_lock_screen_realwatts_show_voltage,
+        parent = CHARGE_WATTS
+    )
+    val REALWATTS_SHOW_CURRENT = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_REALWATTS_SHOW_CURRENT,
+        titleRes = R.string.system_ui_lock_screen_realwatts_show_current,
+        parent = CHARGE_WATTS
+    )
+    val REALWATTS_SHOW_TEMPERATURE = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_REALWATTS_SHOW_TEMPERATURE,
+        titleRes = R.string.system_ui_lock_screen_realwatts_show_temperature,
+        summaryRes = R.string.system_ui_lock_screen_realwatts_show_temperature_summary,
+        parent = CHARGE_WATTS
+    )
+    val REALWATTS_SHOW_INDICATOR = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_REALWATTS_SHOW_INDICATOR,
+        titleRes = R.string.system_ui_lock_screen_realwatts_show_indicator,
+        parent = CHARGE_WATTS
+    )
+    val REALWATTS_CUSTOM_FORMAT = prefRow(
+        pref = PreferenceKeys.SYSTEMUI_REALWATTS_CUSTOM_FORMAT_ENABLED,
+        titleRes = R.string.system_ui_lock_screen_realwatts_custom_format_enabled,
+        parent = CHARGE_WATTS
+    )
+}
 
 @Composable
 fun LockScreenSettingsRoute(
@@ -171,10 +267,6 @@ fun LockScreenSettingsRoute(
     uiState.apiTestResult?.let { result ->
         ApiTestResultDialog(
             result = result,
-            onSave = {
-                viewModel.saveYiYanConfiguration()
-                Toast.makeText(context, R.string.system_ui_lock_screen_configuration_saved_message, Toast.LENGTH_SHORT).show()
-            },
             onDismiss = viewModel::dismissApiTestResult
         )
     }
@@ -267,10 +359,10 @@ private fun LockScreenSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = lockScreenSettingsSections(
@@ -332,11 +424,9 @@ private fun lockScreenSettingsSections(
 ): List<SettingSection> {
     val lockScreenWidgetsItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_lock_screen_yi_yan_switch_title),
+            LockScreenCatalog.YI_YAN.switchItem(
                 checked = state.yiYanEnabled,
-                onCheckedChange = onYiYanChanged,
-                key = "lock_screen_yi_yan"
+                onCheckedChange = onYiYanChanged
             )
         )
         if (state.yiYanEnabled) {
@@ -346,13 +436,11 @@ private fun lockScreenSettingsSections(
                 if (it == OwnerInfoQuoteSources.LOCAL_FILE) localSourceLabel else apiSourceLabel
             }
             add(
-                SettingItem.Dropdown(
-                    label = stringResource(R.string.system_ui_lock_screen_owner_info_source_title),
+                LockScreenCatalog.OWNER_INFO_SOURCE.dropdownItem(
                     value = sourceLabel(state.ownerInfoSource),
                     options = OwnerInfoQuoteSources.entries,
                     optionLabel = sourceLabel,
-                    onOptionSelected = onOwnerInfoSourceChanged,
-                    key = "lock_screen_owner_info_source"
+                    onOptionSelected = onOwnerInfoSourceChanged
                 )
             )
             if (state.ownerInfoSource == OwnerInfoQuoteSources.NETWORK_API) {
@@ -373,9 +461,7 @@ private fun lockScreenSettingsSections(
                 )
             } else {
                 add(
-                    SettingItem.Action(
-                        title = stringResource(R.string.system_ui_lock_screen_owner_info_import_title),
-                        summary = stringResource(R.string.system_ui_lock_screen_owner_info_import_summary),
+                    LockScreenCatalog.OWNER_INFO_IMPORT.actionItem(
                         onClick = onImportOwnerInfoFile,
                         enabled = !state.isImportingOwnerInfo,
                         trailingContent = {
@@ -384,30 +470,24 @@ private fun lockScreenSettingsSections(
                                 contentDescription = null,
                                 tint = LocalZToolColorScheme.current.onSurfaceVariant
                             )
-                        },
-                        key = "lock_screen_owner_info_import"
+                        }
                     )
                 )
             }
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_ui_lock_screen_override_device_owner_title),
-                    summary = stringResource(R.string.system_ui_lock_screen_override_device_owner_summary),
+                LockScreenCatalog.OVERRIDE_DEVICE_OWNER.switchItem(
                     checked = state.overrideDeviceOwnerInfo,
-                    onCheckedChange = onOverrideDeviceOwnerInfoChanged,
-                    key = "lock_screen_override_device_owner"
+                    onCheckedChange = onOverrideDeviceOwnerInfoChanged
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_lock_screen_clock_color_title),
+            LockScreenCatalog.CLOCK_COLOR.switchItem(
                 summary = stringResource(R.string.system_ui_lock_screen_clock_color_summary),
                 checked = state.clockColorCustom,
                 onCheckedChange = onClockColorCustomChanged,
                 maxSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM,
-                unsupportedHint = stringResource(R.string.system_ui_lock_screen_clock_color_native_summary),
-                key = "lock_screen_clock_color"
+                unsupportedHint = stringResource(R.string.system_ui_lock_screen_clock_color_native_summary)
             )
         )
         if (state.clockColorCustom &&
@@ -434,26 +514,20 @@ private fun lockScreenSettingsSections(
 
     val aodItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_lock_screen_aod_native_enable_title),
+            LockScreenCatalog.AOD_NATIVE.switchItem(
                 checked = state.nativeAod,
-                onCheckedChange = onNativeAodChanged,
-                key = "lock_screen_aod_native"
+                onCheckedChange = onNativeAodChanged
             )
         )
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_lock_screen_aod_lenovo_enable_title),
+            LockScreenCatalog.AOD_LENOVO.switchItem(
                 checked = state.lenovoAod,
-                onCheckedChange = onLenovoAodChanged,
-                key = "lock_screen_aod_lenovo"
+                onCheckedChange = onLenovoAodChanged
             )
         )
         if (state.lenovoAod) {
             add(
-                SettingItem.Action(
-                    title = stringResource(R.string.system_ui_lock_screen_aod_lenovo_activity_title),
-                    summary = stringResource(R.string.system_ui_lock_screen_aod_lenovo_activity_summary),
+                LockScreenCatalog.AOD_LENOVO_ACTIVITY.actionItem(
                     onClick = onOpenLenovoAodSettings,
                     trailingContent = {
                         Icon(
@@ -461,8 +535,7 @@ private fun lockScreenSettingsSections(
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
-                    },
-                    key = "lock_screen_aod_lenovo_activity"
+                    }
                 )
             )
         }
@@ -470,14 +543,13 @@ private fun lockScreenSettingsSections(
 
     val chargeWattsItems = buildList {
         add(
-            SettingItem.Custom(
+            LockScreenCatalog.CHARGE_WATTS.customItem(
                 content = {
                     ChargeWattsSettingsContent(
                         state = state,
                         onChargeWattsOptionChanged = onChargeWattsOptionChanged,
                     )
-                },
-                key = "lock_screen_charge_watts"
+                }
             )
         )
 
@@ -485,53 +557,40 @@ private fun lockScreenSettingsSections(
         if (isActualWatts) {
             if (!state.customFormatEnabled) {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_lock_screen_realwatts_show_power),
+                    LockScreenCatalog.REALWATTS_SHOW_POWER.switchItem(
                         checked = state.showPower,
-                        onCheckedChange = onShowPowerChanged,
-                        key = "lock_screen_realwatts_show_power"
+                        onCheckedChange = onShowPowerChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_lock_screen_realwatts_show_voltage),
+                    LockScreenCatalog.REALWATTS_SHOW_VOLTAGE.switchItem(
                         checked = state.showVoltage,
-                        onCheckedChange = onShowVoltageChanged,
-                        key = "lock_screen_realwatts_show_voltage"
+                        onCheckedChange = onShowVoltageChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_lock_screen_realwatts_show_current),
+                    LockScreenCatalog.REALWATTS_SHOW_CURRENT.switchItem(
                         checked = state.showCurrent,
-                        onCheckedChange = onShowCurrentChanged,
-                        key = "lock_screen_realwatts_show_current"
+                        onCheckedChange = onShowCurrentChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_lock_screen_realwatts_show_indicator),
+                    LockScreenCatalog.REALWATTS_SHOW_INDICATOR.switchItem(
                         checked = state.showIndicator,
-                        onCheckedChange = onShowIndicatorChanged,
-                        key = "lock_screen_realwatts_show_indicator"
+                        onCheckedChange = onShowIndicatorChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_lock_screen_realwatts_show_temperature),
-                        summary = stringResource(R.string.system_ui_lock_screen_realwatts_show_temperature_summary),
+                    LockScreenCatalog.REALWATTS_SHOW_TEMPERATURE.switchItem(
                         checked = state.showTemperature,
-                        onCheckedChange = onShowTemperatureChanged,
-                        key = "lock_screen_realwatts_show_temperature"
+                        onCheckedChange = onShowTemperatureChanged
                     )
                 )
             }
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.system_ui_lock_screen_realwatts_custom_format_enabled),
+                LockScreenCatalog.REALWATTS_CUSTOM_FORMAT.switchItem(
                     checked = state.customFormatEnabled,
-                    onCheckedChange = onCustomFormatEnabledChanged,
-                    key = "lock_screen_realwatts_custom_format"
+                    onCheckedChange = onCustomFormatEnabledChanged
                 )
             )
             if (state.customFormatEnabled) {
@@ -590,44 +649,78 @@ private fun YiYanConfigFields(
     onRegexChanged: (String) -> Unit,
     onTestApi: () -> Unit
 ) {
+    val layoutSpec = LocalZToolLayoutSpec.current
+    val testButtonText = if (isTestingApi) {
+        stringResource(R.string.system_ui_lock_screen_testing_api_connection)
+    } else {
+        stringResource(R.string.system_ui_lock_screen_test)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .padding(horizontal = layoutSpec.rowHorizontalPadding, vertical = 8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (layoutSpec.tier == Tier.Narrow) {
             ZToolTextInputRow(
                 value = apiAddress,
                 onValueChange = onApiAddressChanged,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 label = stringResource(R.string.system_ui_lock_screen_api_address_hint),
                 singleLine = true,
                 horizontalPadding = 0.dp
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            ZToolButton(
-                onClick = onTestApi,
-                enabled = !isTestingApi
+            ZToolTextInputRow(
+                value = regex,
+                onValueChange = onRegexChanged,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                label = stringResource(R.string.system_ui_lock_screen_regex_label),
+                singleLine = true,
+                horizontalPadding = 0.dp
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.End
             ) {
-                Text(
-                    if (isTestingApi) {
-                        stringResource(R.string.system_ui_lock_screen_testing_api_connection)
-                    } else {
-                        stringResource(R.string.system_ui_lock_screen_test)
-                    }
-                )
+                ZToolButton(
+                    onClick = onTestApi,
+                    enabled = !isTestingApi
+                ) {
+                    Text(testButtonText)
+                }
             }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ZToolTextInputRow(
+                    value = apiAddress,
+                    onValueChange = onApiAddressChanged,
+                    modifier = Modifier.weight(1f),
+                    label = stringResource(R.string.system_ui_lock_screen_api_address_hint),
+                    singleLine = true,
+                    horizontalPadding = 0.dp
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                ZToolButton(
+                    onClick = onTestApi,
+                    enabled = !isTestingApi
+                ) {
+                    Text(testButtonText)
+                }
+            }
+            ZToolTextInputRow(
+                value = regex,
+                onValueChange = onRegexChanged,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                label = stringResource(R.string.system_ui_lock_screen_regex_label),
+                singleLine = true,
+                horizontalPadding = 0.dp
+            )
         }
-        ZToolTextInputRow(
-            value = regex,
-            onValueChange = onRegexChanged,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            label = stringResource(R.string.system_ui_lock_screen_regex_label),
-            singleLine = true,
-            horizontalPadding = 0.dp
-        )
     }
 }
 
@@ -639,7 +732,7 @@ private fun CustomFormatInput(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .padding(horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding, vertical = 8.dp)
     ) {
         ZToolTextInputRow(
             value = value,
@@ -679,7 +772,6 @@ private fun RootPermissionDialog(
 @Composable
 private fun ApiTestResultDialog(
     result: ApiTestResult,
-    onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
     ZToolDialog(
@@ -687,12 +779,7 @@ private fun ApiTestResultDialog(
         title = { Text(result.title) },
         text = { Text(result.message) },
         confirmButton = {
-            if (result.success) {
-                ZToolTextButton(onClick = onSave, text = stringResource(R.string.system_ui_lock_screen_save_configuration_button))
-            }
-        },
-        dismissButton = {
-            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
+            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_confirm))
         }
     )
 }

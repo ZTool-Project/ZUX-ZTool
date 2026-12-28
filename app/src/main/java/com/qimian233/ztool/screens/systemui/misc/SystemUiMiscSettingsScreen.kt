@@ -5,9 +5,9 @@ import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -28,6 +28,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
@@ -41,6 +42,95 @@ import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsUiState
 import com.qimian233.ztool.viewmodel.SystemUiMiscSettingsViewModel
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.hook.modules.systemui.misc.AutoBrightnessOffsetPolicy
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+import kotlin.math.roundToInt
+
+/** Searchable setting rows for this screen. */
+internal object SystemUiMiscCatalog : ScreenCatalog(
+    route = HiddenRoute.SYSTEM_UI_MISC,
+    groupTitleRes = R.string.system_ui_app_name,
+    groupSuffixRes = R.string.system_ui_common_misc,
+    requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+) {
+    val DISABLE_GUEST_USER = prefRow(
+        pref = PreferenceKeys.GUEST_MODE_CONTROLLER,
+        titleRes = R.string.system_ui_misc_disable_guest_user_enable_title,
+        summaryRes = R.string.system_ui_misc_disable_guest_user_enable_summary
+    )
+    val BYPASS_FACE_AUTH_TIMEOUT = prefRow(
+        pref = PreferenceKeys.BYPASS_FACE_AUTH_TIMEOUT,
+        titleRes = R.string.system_ui_misc_bypass_face_auth_timeout_title,
+        summaryRes = R.string.system_ui_misc_bypass_face_auth_timeout_summary
+    )
+    val AOSP_SCROLL_CAPTURE = prefRow(
+        pref = PreferenceKeys.FORCE_LONG_SCREENSHOT_AOSP,
+        titleRes = R.string.system_ui_misc_aosp_scroll_capture_title,
+        summaryRes = R.string.system_ui_misc_aosp_scroll_capture_summary
+    )
+    val SHADE_REBOUND_FIX = prefRow(
+        pref = PreferenceKeys.SHADE_REBOUND_FIX,
+        titleRes = R.string.system_ui_misc_shade_rebound_fix_title,
+        summaryRes = R.string.system_ui_misc_shade_rebound_fix_summary
+    )
+    val SCREENSHOT_REMOVE_MIN_CROP_SIZE = prefRow(
+        pref = PreferenceKeys.SCREENSHOT_REMOVE_MIN_CROP_SIZE,
+        titleRes = R.string.system_ui_misc_screenshot_remove_min_crop_size_title,
+        keywords = listOf("截图", "截屏", "裁切", "裁剪", "最小", "尺寸", "screenshot", "crop", "min", "size")
+    )
+    val AOSP_SCREEN_RECORD = prefRow(
+        pref = PreferenceKeys.AOSP_SCREEN_RECORD,
+        titleRes = R.string.system_ui_misc_aosp_screen_record_title,
+        keywords = listOf("录屏", "屏幕录制", "AOSP", "screen", "record", "recording")
+    )
+    val ZUI_SCREEN_RECORD_LIVE_CHIP = prefRow(
+        pref = PreferenceKeys.ZUI_SCREEN_RECORD_LIVE_CHIP,
+        titleRes = R.string.system_ui_misc_zui_screen_record_live_chip_title,
+        keywords = listOf("录屏", "屏幕录制", "实况", "实况通知", "胶囊", "ZUXOS", "ZUI", "screen", "record", "recording", "live", "chip")
+    )
+    val ZUI_SCREEN_RECORD_ENHANCE = prefRow(
+        pref = PreferenceKeys.ZUI_SCREEN_RECORD_ENHANCE,
+        titleRes = R.string.system_ui_misc_zui_screen_record_enhance_title,
+        summaryRes = R.string.system_ui_misc_zui_screen_record_enhance_summary,
+        keywords = listOf("录屏", "屏幕录制", "分辨率", "屏幕分辨率", "原生", "帧率", "码率", "FPS", "Mbps", "ZUXOS", "screen", "record", "resolution", "fps", "bitrate")
+    )
+    val AOSP_POWER_MENU = prefRow(
+        pref = PreferenceKeys.AOSP_POWER_MENU,
+        titleRes = R.string.system_ui_misc_aosp_power_menu_title,
+        keywords = listOf("关机", "重启", "电源", "菜单", "原生", "Material", "AOSP", "power", "menu", "shutdown", "reboot")
+    )
+    val AOSP_POWER_MENU_COMPLETE_ACTIONS = prefRow(
+        pref = PreferenceKeys.AOSP_POWER_MENU_COMPLETE_ACTIONS,
+        titleRes = R.string.system_ui_misc_aosp_power_menu_complete_actions_title,
+        summaryRes = R.string.system_ui_misc_aosp_power_menu_complete_actions_summary,
+        parent = AOSP_POWER_MENU,
+        keywords = listOf("关机", "电源", "菜单", "紧急通话", "紧急呼叫", "锁定", "锁定设备", "emergency", "lockdown", "power", "menu")
+    )
+    val ZUI_PHONE_POWER_MENU = prefRow(
+        pref = PreferenceKeys.ZUI_PHONE_POWER_MENU,
+        titleRes = R.string.system_ui_misc_zui_phone_power_menu_title,
+        keywords = listOf("关机", "重启", "电源", "界面", "菜单", "滑动", "手机", "ZUI", "power", "menu", "shutdown", "reboot", "swipe")
+    )
+    val AUTO_BRIGHTNESS_OFFSET = prefRow(
+        pref = PreferenceKeys.AUTO_BRIGHTNESS_OFFSET,
+        titleRes = R.string.system_ui_misc_auto_brightness_offset_title,
+        summaryRes = R.string.system_ui_misc_auto_brightness_offset_summary,
+        keywords = listOf("自动亮度", "亮度", "偏移", "偏移量", "曲线", "调亮", "调暗", "auto", "brightness", "offset", "adjustment")
+    )
+    val AUTO_BRIGHTNESS_OFFSET_VALUE = prefRow(
+        pref = PreferenceKeys.AUTO_BRIGHTNESS_OFFSET_VALUE,
+        titleRes = R.string.system_ui_misc_auto_brightness_offset_value_title,
+        summaryRes = R.string.system_ui_misc_auto_brightness_offset_value_summary,
+        parent = AUTO_BRIGHTNESS_OFFSET,
+        keywords = listOf("自动亮度", "亮度", "偏移", "偏移量", "auto", "brightness", "offset")
+    )
+}
 
 @Composable
 fun SystemUiMiscSettingsRoute(
@@ -83,6 +173,15 @@ fun SystemUiMiscSettingsRoute(
             onBypassFaceAuthTimeoutChanged = viewModel::setBypassFaceAuthTimeout,
             onAospScrollCaptureChanged = viewModel::setAospScrollCapture,
             onShadeReboundFixChanged = viewModel::setShadeReboundFix,
+            onScreenshotRemoveMinCropSizeChanged = viewModel::setScreenshotRemoveMinCropSize,
+            onAospScreenRecordChanged = viewModel::setAospScreenRecord,
+            onAospPowerMenuChanged = viewModel::setAospPowerMenu,
+            onAospPowerMenuCompleteActionsChanged = viewModel::setAospPowerMenuCompleteActions,
+            onZuiPhonePowerMenuChanged = viewModel::setZuiPhonePowerMenu,
+            onZuiScreenRecordLiveChipChanged = viewModel::setZuiScreenRecordLiveChip,
+            onZuiScreenRecordEnhanceChanged = viewModel::setZuiScreenRecordEnhance,
+            onAutoBrightnessOffsetChanged = viewModel::setAutoBrightnessOffset,
+            onAutoBrightnessOffsetValueChanged = viewModel::setAutoBrightnessOffsetValue,
             onRestartScope = viewModel::showRestartDialog,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
@@ -127,6 +226,15 @@ private fun SystemUiMiscSettingsScreen(
     onBypassFaceAuthTimeoutChanged: (Boolean) -> Unit,
     onAospScrollCaptureChanged: (Boolean) -> Unit,
     onShadeReboundFixChanged: (Boolean) -> Unit,
+    onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
+    onAospScreenRecordChanged: (Boolean) -> Unit,
+    onAospPowerMenuChanged: (Boolean) -> Unit,
+    onAospPowerMenuCompleteActionsChanged: (Boolean) -> Unit,
+    onZuiPhonePowerMenuChanged: (Boolean) -> Unit,
+    onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
+    onZuiScreenRecordEnhanceChanged: (Boolean) -> Unit,
+    onAutoBrightnessOffsetChanged: (Boolean) -> Unit,
+    onAutoBrightnessOffsetValueChanged: (Int) -> Unit,
     onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
@@ -161,10 +269,10 @@ private fun SystemUiMiscSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = systemUiMiscSettingsSections(
@@ -173,6 +281,15 @@ private fun SystemUiMiscSettingsScreen(
                         onBypassFaceAuthTimeoutChanged = onBypassFaceAuthTimeoutChanged,
                         onAospScrollCaptureChanged = onAospScrollCaptureChanged,
                         onShadeReboundFixChanged = onShadeReboundFixChanged,
+                        onScreenshotRemoveMinCropSizeChanged = onScreenshotRemoveMinCropSizeChanged,
+                        onAospScreenRecordChanged = onAospScreenRecordChanged,
+                        onAospPowerMenuChanged = onAospPowerMenuChanged,
+                        onAospPowerMenuCompleteActionsChanged = onAospPowerMenuCompleteActionsChanged,
+                        onZuiPhonePowerMenuChanged = onZuiPhonePowerMenuChanged,
+                        onZuiScreenRecordLiveChipChanged = onZuiScreenRecordLiveChipChanged,
+                        onZuiScreenRecordEnhanceChanged = onZuiScreenRecordEnhanceChanged,
+                        onAutoBrightnessOffsetChanged = onAutoBrightnessOffsetChanged,
+                        onAutoBrightnessOffsetValueChanged = onAutoBrightnessOffsetValueChanged,
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -189,45 +306,43 @@ private fun systemUiMiscSettingsSections(
     onBypassFaceAuthTimeoutChanged: (Boolean) -> Unit,
     onAospScrollCaptureChanged: (Boolean) -> Unit,
     onShadeReboundFixChanged: (Boolean) -> Unit,
+    onScreenshotRemoveMinCropSizeChanged: (Boolean) -> Unit,
+    onAospScreenRecordChanged: (Boolean) -> Unit,
+    onAospPowerMenuChanged: (Boolean) -> Unit,
+    onAospPowerMenuCompleteActionsChanged: (Boolean) -> Unit,
+    onZuiPhonePowerMenuChanged: (Boolean) -> Unit,
+    onZuiScreenRecordLiveChipChanged: (Boolean) -> Unit,
+    onZuiScreenRecordEnhanceChanged: (Boolean) -> Unit,
+    onAutoBrightnessOffsetChanged: (Boolean) -> Unit,
+    onAutoBrightnessOffsetValueChanged: (Int) -> Unit,
 ): List<SettingSection> {
     return listOf(
         SettingSection(
             title = stringResource(R.string.system_ui_common_misc),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_disable_guest_user_enable_title),
-                        summary = stringResource(R.string.system_ui_misc_disable_guest_user_enable_summary),
+                    SystemUiMiscCatalog.DISABLE_GUEST_USER.switchItem(
                         checked = state.guestModeController,
-                        onCheckedChange = onGuestModeChanged,
-                        key = "system_ui_misc_disable_guest_user"
+                        onCheckedChange = onGuestModeChanged
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_bypass_face_auth_timeout_title),
-                        summary = stringResource(R.string.system_ui_misc_bypass_face_auth_timeout_summary),
+                    SystemUiMiscCatalog.BYPASS_FACE_AUTH_TIMEOUT.switchItem(
                         checked = state.bypassFaceAuthTimeout,
                         onCheckedChange = onBypassFaceAuthTimeoutChanged,
                         maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
-                        unsupportedHint = stringResource(R.string.system_ui_misc_bypass_face_auth_timeout_unsupported_hint),
-                        key = "system_ui_misc_bypass_face_auth_timeout"
+                        unsupportedHint = stringResource(R.string.system_ui_misc_bypass_face_auth_timeout_unsupported_hint)
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_aosp_scroll_capture_title),
-                        summary = stringResource(R.string.system_ui_misc_aosp_scroll_capture_summary),
+                    SystemUiMiscCatalog.AOSP_SCROLL_CAPTURE.switchItem(
                         checked = state.aospScrollCapture,
                         onCheckedChange = onAospScrollCaptureChanged,
-                        maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
-                        key = "system_ui_misc_aosp_scroll_capture"
+                        maxSdkVersion = Build.VERSION_CODES.BAKLAVA
                     )
                 )
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.system_ui_misc_shade_rebound_fix_title),
-                        summary = stringResource(R.string.system_ui_misc_shade_rebound_fix_summary),
+                    SystemUiMiscCatalog.SHADE_REBOUND_FIX.switchItem(
                         checked = state.shadeReboundFix,
                         onCheckedChange = onShadeReboundFixChanged,
                         minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM,
@@ -236,10 +351,82 @@ private fun systemUiMiscSettingsSections(
                             stringResource(R.string.system_ui_misc_shade_rebound_fix_fixed_summary)
                         } else {
                             null
-                        },
-                        key = "system_ui_misc_shade_rebound_fix"
+                        }
                     )
                 )
+                add(
+                    SystemUiMiscCatalog.SCREENSHOT_REMOVE_MIN_CROP_SIZE.switchItem(
+                        checked = state.screenshotRemoveMinCropSize,
+                        onCheckedChange = onScreenshotRemoveMinCropSizeChanged
+                    )
+                )
+                add(
+                    SystemUiMiscCatalog.AOSP_SCREEN_RECORD.switchItem(
+                        checked = state.aospScreenRecord,
+                        onCheckedChange = onAospScreenRecordChanged
+                    )
+                )
+                add(
+                    SystemUiMiscCatalog.ZUI_SCREEN_RECORD_LIVE_CHIP.switchItem(
+                        checked = state.zuiScreenRecordLiveChip,
+                        onCheckedChange = onZuiScreenRecordLiveChipChanged
+                    )
+                )
+                add(
+                    SystemUiMiscCatalog.ZUI_SCREEN_RECORD_ENHANCE.switchItem(
+                        checked = state.zuiScreenRecordEnhance,
+                        onCheckedChange = onZuiScreenRecordEnhanceChanged
+                    )
+                )
+                add(
+                    SystemUiMiscCatalog.AOSP_POWER_MENU.switchItem(
+                        checked = state.aospPowerMenu,
+                        onCheckedChange = onAospPowerMenuChanged
+                    )
+                )
+                if (state.aospPowerMenu) {
+                    add(
+                        SystemUiMiscCatalog.AOSP_POWER_MENU_COMPLETE_ACTIONS.switchItem(
+                            checked = state.aospPowerMenuCompleteActions,
+                            onCheckedChange = onAospPowerMenuCompleteActionsChanged
+                        )
+                    )
+                }
+                add(
+                    SystemUiMiscCatalog.ZUI_PHONE_POWER_MENU.switchItem(
+                        checked = state.zuiPhonePowerMenu,
+                        onCheckedChange = onZuiPhonePowerMenuChanged
+                    )
+                )
+                add(
+                    SystemUiMiscCatalog.AUTO_BRIGHTNESS_OFFSET.switchItem(
+                        checked = state.autoBrightnessOffset,
+                        onCheckedChange = onAutoBrightnessOffsetChanged
+                    )
+                )
+                if (state.autoBrightnessOffset) {
+                    val formattedOffset = if (state.autoBrightnessOffsetValue > 0) {
+                        "+${state.autoBrightnessOffsetValue}%"
+                    } else {
+                        "${state.autoBrightnessOffsetValue}%"
+                    }
+                    add(
+                        SystemUiMiscCatalog.AUTO_BRIGHTNESS_OFFSET_VALUE.sliderItem(
+                            value = state.autoBrightnessOffsetValue.toFloat(),
+                            valueText = formattedOffset,
+                            valueRange = AutoBrightnessOffsetPolicy.OFFSET_MIN_PERCENT.toFloat()..
+                                AutoBrightnessOffsetPolicy.OFFSET_MAX_PERCENT.toFloat(),
+                            steps = (AutoBrightnessOffsetPolicy.OFFSET_MAX_PERCENT -
+                                AutoBrightnessOffsetPolicy.OFFSET_MIN_PERCENT) /
+                                AutoBrightnessOffsetPolicy.OFFSET_STEP_PERCENT - 1,
+                            onValueChange = {
+                                onAutoBrightnessOffsetValueChanged(
+                                    AutoBrightnessOffsetPolicy.normalizePercent(it.roundToInt())
+                                )
+                            }
+                        )
+                    )
+                }
             }
         )
     )
@@ -256,7 +443,7 @@ private fun RestartScopeDialog(
         text = {
             Text(
                 stringResource(R.string.common_restart_xp_message_header) +
-                    "com.android.systemui，com.zui.wallpapersetting" +
+                    ScopeKeys.SYSTEM_UI.packageName +
                     stringResource(R.string.common_restart_xp_message)
             )
         },

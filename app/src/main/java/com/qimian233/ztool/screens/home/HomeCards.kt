@@ -1,14 +1,24 @@
 package com.qimian233.ztool.screens.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -42,16 +52,25 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.qimian233.ztool.BuildConfig
 import com.qimian233.ztool.R
+import com.qimian233.ztool.ui.components.BiosDoubleBorderBox
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolButton
 import com.qimian233.ztool.ui.components.ZToolCard
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.ui.theme.BiosColors
+import com.qimian233.ztool.ui.theme.FrontendStyle
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import com.qimian233.ztool.ui.theme.moduleStatusPalette
 import com.qimian233.ztool.viewmodel.HomeUiState
 import com.qimian233.ztool.viewmodel.UpdateInfo
@@ -76,28 +95,27 @@ import com.qimian233.ztool.viewmodel.UpdateInfo
  */
 internal val HomeCardGutter = 8.dp
 
-/** Applies [HomeCardGutter] around a full-width home card surface. */
-internal fun Modifier.homeCardGutter(): Modifier = this.padding(horizontal = HomeCardGutter)
+/** Resolves the adaptive horizontal gutter around full-width home cards. */
+@Composable
+internal fun homeCardGutterDp(): Dp =
+    if (LocalZToolLayoutSpec.current.tier <= Tier.Compact) 0.dp else HomeCardGutter
+
+/** Applies adaptive card gutter around a full-width home card surface. */
+@Composable
+internal fun Modifier.homeCardGutter(): Modifier = this.padding(horizontal = homeCardGutterDp())
 
 /**
  * Container of the home card column. The width cap and the paddings are part of the
  * geometry, so every mirrored rendering (the home screen and the preview) must use
  * this exact chain — a card rendered through any other container cannot be compared
  * with the home page.
- *
- * The cap is applied *before* `fillMaxWidth`: the other order locks min/max to the
- * page width first, after which `widthIn` can only lower the maximum and the cap
- * silently stops binding. With this order the column is capped and centered by the
- * surrounding [com.qimian233.ztool.ui.components.ZToolPageSurface] in both frontend
- * styles, so no style branch is needed here.
  */
 @Composable
 internal fun Modifier.homeCardColumn(): Modifier = this
     .fillMaxHeight()
-    .widthIn(max = 1120.dp)
-    .fillMaxWidth()
+    .zToolContentWidthCap(fallbackMax = 1120.dp)
     .verticalScroll(rememberScrollState())
-    .padding(horizontal = 32.dp, vertical = 32.dp)
+    .zToolPagePadding()
 
 /**
  * The card column of the home page, in home-screen order. Callers only have to supply
@@ -110,11 +128,13 @@ internal fun HomeCardStack(
     onToggleUpdateExpanded: () -> Unit,
     onIgnoreUpdate: (Int) -> Unit,
     onOpenUpdate: (String) -> Unit,
-    onRefreshEnvironment: () -> Unit
+    onRefreshEnvironment: () -> Unit,
+    onModuleStatusClick: () -> Unit = {}
 ) {
+    val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
     Column(modifier = Modifier.homeCardColumn()) {
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(if (isNarrow) 8.dp else 24.dp))
 
         if (!state.isZuxOsDevice && !state.isNonZuxOsWarningDismissed) {
             NonZuxOsCard(onDismiss = onDismissNonZuxOsWarning)
@@ -126,7 +146,12 @@ internal fun HomeCardStack(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        AnimatedVisibility(visible = state.environmentReady && state.updateInfo != null) {
+        val isBios = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
+        AnimatedVisibility(
+            visible = state.environmentReady && state.updateInfo != null,
+            enter = if (isBios) EnterTransition.None else fadeIn() + expandVertically(),
+            exit = if (isBios) ExitTransition.None else fadeOut() + shrinkVertically()
+        ) {
             state.updateInfo?.let { update ->
                 Column {
                     UpdateCard(
@@ -140,10 +165,14 @@ internal fun HomeCardStack(
             }
         }
 
-        ModuleStatusCard(state, onRefreshEnvironment)
+        ModuleStatusCard(
+            state = state,
+            onRefreshEnvironment = onRefreshEnvironment,
+            onModuleStatusClick = onModuleStatusClick
+        )
 
         // Between the module status and the system info, and only when this launch has something
-        // to say: the tip is rare by design, and the hot reload warning replaces the roll entirely.
+        // to say: the tip is rare by design, and warning tips replace the roll entirely.
         state.tip?.let { tip ->
             Spacer(modifier = Modifier.height(16.dp))
             TipCard(tip)
@@ -313,10 +342,12 @@ internal fun UpdateCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ModuleStatusCard(
     state: HomeUiState,
-    onRefreshEnvironment: () -> Unit
+    onRefreshEnvironment: () -> Unit,
+    onModuleStatusClick: () -> Unit = {}
 ) {
     val bothActive = state.isModuleActive && state.isRootAvailable
     val anyActive = state.isModuleActive || state.isRootAvailable
@@ -328,6 +359,20 @@ internal fun ModuleStatusCard(
         state.isRootAvailable -> stringResource(R.string.page_home_module_inactive)
         else -> stringResource(R.string.page_home_no_root_and_module_inactive)
     }
+
+    val healthSummaryText = if (bothActive) {
+        state.hookHealthSummary?.let { health ->
+            stringResource(
+                R.string.page_home_module_health_summary,
+                health.totalCount,
+                health.enabledCount,
+                health.errorCount
+            )
+        }
+    } else {
+        null
+    }
+    val hasHealthError = (state.hookHealthSummary?.errorCount ?: 0) > 0
 
     val summaryText = if (bothActive) {
         state.moduleVersion.ifBlank { stringResource(R.string.common_loading) }
@@ -347,8 +392,11 @@ internal fun ModuleStatusCard(
             .homeCardGutter()
             .cardPressScale()
             .then(
-                if (!bothActive) Modifier.clickable { onRefreshEnvironment() }
-                else Modifier.clickable(onClick = {})
+                when {
+                    !bothActive -> Modifier.clickable { onRefreshEnvironment() }
+                    hasHealthError -> Modifier.clickable(onClick = onModuleStatusClick)
+                    else -> Modifier.clickable(onClick = {})
+                }
             ),
         containerColor = palette.container,
         defaultElevation = 1.dp
@@ -359,7 +407,11 @@ internal fun ModuleStatusCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = statusText,
                             style = MaterialTheme.typography.titleMedium,
@@ -367,19 +419,38 @@ internal fun ModuleStatusCard(
                             color = palette.content
                         )
                         if (state.apiVersion > 0) {
-                            Spacer(modifier = Modifier.width(8.dp))
                             ApiVersionBadge(
                                 apiVersion = state.apiVersion,
                                 colorOnContainer = palette.content
                             )
                         }
                     }
-                    if (summaryText != null) {
+                    if (healthSummaryText != null) {
                         Spacer(modifier = Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = healthSummaryText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (hasHealthError) FontWeight.SemiBold else FontWeight.Normal,
+                                color = palette.content.copy(alpha = if (hasHealthError) 0.96f else 0.85f)
+                            )
+                            if (hasHealthError) {
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = ZToolIcons.ArrowForward,
+                                    contentDescription = null,
+                                    tint = palette.content.copy(alpha = 0.9f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (summaryText != null) {
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = summaryText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.content.copy(alpha = 0.8f)
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.content.copy(alpha = 0.76f)
                         )
                     }
                     if (!bothActive) {
@@ -423,6 +494,21 @@ private fun ApiVersionBadge(
     apiVersion: Int,
     colorOnContainer: Color
 ) {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        Box(
+            modifier = Modifier
+                .border(1.dp, colorOnContainer)
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = "[${stringResource(R.string.page_home_api_badge_format, apiVersion)}]",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = colorOnContainer
+            )
+        }
+        return
+    }
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
@@ -493,6 +579,68 @@ private fun SystemInfoCard(state: HomeUiState) {
         )
     )
 
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        val isNarrow = LocalZToolLayoutSpec.current.tier == Tier.Narrow
+        BiosDoubleBorderBox(
+            modifier = Modifier
+                .fillMaxWidth()
+                .homeCardGutter(),
+            title = "Standard CMOS Features",
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                infoRows.forEach { row ->
+                    val displayValue = "[${row.value.ifBlank { unknownText }}]"
+                    if (isNarrow || displayValue.length > 24) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = row.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BiosColors.White
+                            )
+                            Text(
+                                text = displayValue,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = BiosColors.Yellow,
+                                modifier = Modifier.align(Alignment.End)
+                            )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = row.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BiosColors.White,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = displayValue,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = BiosColors.Yellow,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
     ZToolSettingsList(
         sections = listOf(
             SettingSection(
@@ -508,25 +656,22 @@ private fun SystemInfoCard(state: HomeUiState) {
             )
         ),
         // Same gutter as the cards above it, so the rows line up with their edges.
-        gutter = HomeCardGutter
+        gutter = homeCardGutterDp()
     )
 }
 
 /**
- * Press feedback for a whole card: scales it down slightly while a finger is held
- * on it. It listens on the Initial pointer pass so it also works for containers
- * whose children consume the press themselves (a card that hosts its own buttons,
- * for example).
- *
- * The shape is clipped by the same layer that scales. A separate `Modifier.clip`
- * in front of the scale layer loses the clip, which leaves the click ripple of a
- * following `clickable` square inside a rounded card.
+ * Scales a card down slightly on pointer press using the Initial pointer pass,
+ * clipping the shape inside the same graphics layer to preserve rounded ripples.
  */
 @Composable
 internal fun Modifier.cardPressScale(
     clipShape: Shape = RoundedCornerShape(16.dp),
     pressedScale: Float = 0.98f
 ): Modifier {
+    if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        return this
+    }
     val isPressed = remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (isPressed.value) pressedScale else 1f,

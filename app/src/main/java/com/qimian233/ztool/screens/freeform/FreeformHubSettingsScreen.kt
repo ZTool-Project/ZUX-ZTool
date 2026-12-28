@@ -14,11 +14,11 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.geometry.CornerRadius
@@ -54,23 +54,23 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.freeform.FreeformEdgeBubbleConfig
 import com.qimian233.ztool.data.freeform.FreeformHubRepository
-import com.qimian233.ztool.data.freeform.FreeformHubRestartResult
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemui.SystemUiMiscSettingsRepository
 import com.qimian233.ztool.screens.zuisetting.floatingwindow.FloatingWindow
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.LoadingDialog
-import com.qimian233.ztool.ui.components.RestartScopeOption
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
-import com.qimian233.ztool.ui.components.ZToolRestartScopeDialog
-import com.qimian233.ztool.ui.components.ZToolRestartSystemDialog
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.components.showPlatformComposeDialog
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
@@ -83,6 +83,221 @@ import com.qimian233.ztool.viewmodel.SettingsDetailConfigFlashResult
 import com.qimian233.ztool.viewmodel.SettingsDetailModuleResult
 import com.qimian233.ztool.viewmodel.SettingsDetailOvConfigSelectionResult
 import com.qimian233.ztool.viewmodel.SettingsDetailRestoreResult
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object FreeformHubCatalog : ScreenCatalog(
+    route = FeatureDestination.FreeformHub.route,
+    groupTitleRes = R.string.freeform_hub_app_name
+) {
+    val SYSTEM_UI_MISC_FREEFORM_FULLSCREEN_THRESHOLD = prefRow(
+        pref = PreferenceKeys.LAUNCHER_FREEFORM_FULLSCREEN_THRESHOLD,
+        titleRes = R.string.system_ui_misc_freeform_fullscreen_threshold_title,
+        summaryRes = R.string.system_ui_misc_freeform_fullscreen_threshold_summary
+    )
+    val SYSTEM_UI_MISC_FREEFORM_BOTTOM_EDGE_RESIZE = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_FREEFORM_BOTTOM_EDGE_RESIZE,
+        titleRes = R.string.system_ui_misc_freeform_bottom_edge_resize_title,
+        summaryRes = R.string.system_ui_misc_freeform_bottom_edge_resize_summary,
+        parent = SYSTEM_UI_MISC_FREEFORM_FULLSCREEN_THRESHOLD
+    )
+    val SYSTEM_UI_MISC_CORNER_HANDLE_AUTO_HIDE = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_CORNER_HANDLE_AUTO_HIDE,
+        titleRes = R.string.system_ui_misc_corner_handle_auto_hide_title,
+        summaryRes = R.string.system_ui_misc_corner_handle_auto_hide_summary
+    )
+    val SYSTEM_UI_MISC_FREEFORM_NO_FOREHEAD = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_FREEFORM_NO_FOREHEAD,
+        titleRes = R.string.system_ui_misc_freeform_no_forehead_title,
+        summaryRes = R.string.system_ui_misc_freeform_no_forehead_summary
+    )
+    val SYSTEM_UI_MISC_FREEFORM_FOREHEAD_COLOR_SAMPLE = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_FREEFORM_FOREHEAD_COLOR_SAMPLE,
+        titleRes = R.string.system_ui_misc_freeform_forehead_color_sample_title,
+        summaryRes = R.string.system_ui_misc_freeform_forehead_color_sample_summary,
+        keywords = listOf("小窗", "额头", "顶栏", "取色", "采样", "背景色", "freeform", "forehead", "color", "sample")
+    )
+    val SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM,
+        titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_title,
+        summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_summary,
+        keywords = listOf("非线性动画", "物理动画", "弹簧", "贴边", "气泡", "nonlinear", "spring", "animation", "bubble")
+    )
+    val SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_OPEN = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_OPEN,
+        titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_open_title,
+        summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_open_summary,
+        parent = SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM,
+        keywords = listOf("打开", "开启", "小窗", "非线性动画", "弹簧", "open", "launch", "spring", "freeform", "animation")
+    )
+    val SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_CLOSE = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_CLOSE,
+        titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_close_title,
+        summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_close_summary,
+        parent = SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM,
+        keywords = listOf("关闭", "消失", "退出", "小窗", "非线性动画", "close", "vanish", "dismiss", "freeform", "animation")
+    )
+    val SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_BOUNDS_CHANGE = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BOUNDS_CHANGE,
+        titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_bounds_change_title,
+        summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_bounds_change_summary,
+        parent = SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM,
+        keywords = listOf("大小", "尺寸", "位置", "缩放", "变化", "小窗", "bounds", "resize", "change", "scale", "animation")
+    )
+    val SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_EDGE_SNAP_BACK = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_SNAP_BACK,
+        titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_edge_snap_back_title,
+        summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_edge_snap_back_summary,
+        parent = SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM,
+        keywords = listOf("回弹", "贴边", "边缘", "阈值", "气泡", "snap back", "bounce", "edge", "bubble", "freeform")
+    )
+    val SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_EDGE_DOCK = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_EDGE_DOCK,
+        titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_edge_dock_title,
+        summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_edge_dock_summary,
+        parent = SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM,
+        keywords = listOf("贴边", "收起", "停靠", "气泡", "形变", "edge dock", "dock", "minimize", "bubble", "morph")
+    )
+    val SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_BUBBLE_RESTORE = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_FREEFORM_NONLINEAR_ANIM_BUBBLE_RESTORE,
+        titleRes = R.string.system_ui_misc_freeform_nonlinear_anim_bubble_restore_title,
+        summaryRes = R.string.system_ui_misc_freeform_nonlinear_anim_bubble_restore_summary,
+        parent = SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM,
+        keywords = listOf("气泡", "恢复", "展开", "还原", "弹簧", "bubble restore", "expand", "bubble", "spring", "morph")
+    )
+    val SYSTEM_UI_MISC_FREEFORM_HANDLE_MENU_ANIM = prefRow(
+        pref = PreferenceKeys.SYSTEM_UI_FREEFORM_HANDLE_MENU_ANIM,
+        titleRes = R.string.system_ui_misc_freeform_handle_menu_anim_title,
+        keywords = listOf("控制胶囊", "胶囊", "非线性动画", "控制器", "小窗菜单", "handle menu", "control pill", "nonlinear", "animation")
+    )
+    val SYSTEM_UI_MISC_FREEFORM_FULLSCREEN_WIDTH = prefRow(
+        pref = PreferenceKeys.LAUNCHER_FREEFORM_FULLSCREEN_WIDTH_PERCENT,
+        titleRes = R.string.system_ui_misc_freeform_fullscreen_width_title,
+        summaryRes = R.string.system_ui_misc_freeform_fullscreen_width_summary,
+        parent = SYSTEM_UI_MISC_FREEFORM_FULLSCREEN_THRESHOLD
+    )
+    val SYSTEM_UI_MISC_FREEFORM_FULLSCREEN_HEIGHT = prefRow(
+        pref = PreferenceKeys.LAUNCHER_FREEFORM_FULLSCREEN_HEIGHT_PERCENT,
+        titleRes = R.string.system_ui_misc_freeform_fullscreen_height_title,
+        summaryRes = R.string.system_ui_misc_freeform_fullscreen_height_summary,
+        parent = SYSTEM_UI_MISC_FREEFORM_FULLSCREEN_THRESHOLD
+    )
+    val FRAMEWORK_FORCE_RELATIVE_APP_FREEFORM = prefRow(
+        pref = PreferenceKeys.FORCE_RELATIVE_APP_FREEFORM,
+        titleRes = R.string.system_framework_force_relative_app_freeform_title
+    )
+    val SETTINGS_DETAIL_REMOVE_BLACKLIST = prefRow(
+        pref = PreferenceKeys.REMOVE_BLACKLIST,
+        titleRes = R.string.settings_embedding_setting_remove_blacklist,
+        summaryRes = R.string.settings_embedding_setting_remove_blacklist_summary
+    )
+    val SETTINGS_DETAIL_ROLE_MODULE = row(
+        id = "settings_detail_role_module",
+        titleRes = R.string.settings_role_module_title,
+        summaryRes = R.string.settings_role_module_summary
+    )
+    val SETTINGS_DETAIL_CUSTOM_LANDSCAPE_VIEW = row(
+        id = "settings_detail_custom_landscape_view",
+        titleRes = R.string.settings_custom_landscape_view,
+        summaryRes = R.string.settings_custom_landscape_view_summary
+    )
+    val SETTINGS_DETAIL_CUSTOM_LANDSCAPE_RESULT = row(
+        id = "settings_detail_custom_landscape_result",
+        titleRes = R.string.settings_custom_landscape_result_title,
+        summaryRes = R.string.settings_custom_landscape_result_summary
+    )
+    val SETTINGS_DETAIL_YI_SHI_JIE_RULES = row(
+        id = "settings_detail_yi_shi_jie_rules",
+        titleRes = R.string.settings_yi_shi_jie_rules,
+        summaryRes = R.string.settings_yi_shi_jie_rules_summary
+    )
+    val SETTINGS_DETAIL_ZUI_FORCE_SPLIT = row(
+        id = "settings_detail_zui_force_split",
+        titleRes = R.string.settings_zui_force_split_title,
+        summaryRes = R.string.settings_zui_force_split_summary
+    )
+    val SETTINGS_DETAIL_ZUI_FORCE_FREEFORM = row(
+        id = "settings_detail_zui_force_freeform",
+        titleRes = R.string.settings_zui_force_freeform_title,
+        summaryRes = R.string.settings_zui_force_freeform_summary
+    )
+    val SETTINGS_DETAIL_EDGE_BUBBLE = prefRow(
+        pref = PreferenceKeys.FREEFORM_EDGE_BUBBLE,
+        titleRes = R.string.settings_edge_bubble_title,
+        summaryRes = R.string.settings_edge_bubble_summary
+    )
+    val SETTINGS_DETAIL_EDGE_BUBBLE_PERCENT = prefRow(
+        pref = PreferenceKeys.FREEFORM_EDGE_BUBBLE_TRIGGER_PERCENT,
+        titleRes = R.string.settings_edge_bubble_trigger_percent_title,
+        summaryRes = R.string.settings_edge_bubble_trigger_percent_summary
+    )
+    val SETTINGS_DETAIL_ZUI_FORCE_FIXED = row(
+        id = "settings_detail_zui_force_fixed",
+        titleRes = R.string.settings_zui_force_fixed_title,
+        summaryRes = R.string.settings_zui_force_fixed_summary
+    )
+    val SETTINGS_DETAIL_UNLOCK_OV_COMMON_APP_LIST = prefRow(
+        pref = PreferenceKeys.UNLOCK_OV_COMMON_APP_LIST,
+        titleRes = R.string.settings_unlock_ov_common_app_list_title,
+        summaryRes = R.string.settings_unlock_ov_common_app_list_summary
+    )
+    val SETTINGS_DETAIL_FLOAT_APP_MANDATORY = row(
+        id = "settings_detail_float_app_mandatory",
+        titleRes = R.string.settings_float_app_mandatory,
+        summaryRes = R.string.settings_float_app_mandatory_summary
+    )
+    val SETTINGS_DETAIL_SPLIT_SCREEN_MANDATORY = prefRow(
+        pref = PreferenceKeys.SPLIT_SCREEN_MANDATORY,
+        titleRes = R.string.settings_split_screen_mandatory_title,
+        summaryRes = R.string.settings_split_screen_mandatory_summary
+    )
+    val LAUNCHER_FORCE_FREEFORM_ENTRY = prefRow(
+        pref = PreferenceKeys.LAUNCHER_FORCE_FREEFORM_ENTRY,
+        titleRes = R.string.launcher_force_freeform_entry_title
+    )
+    val LAUNCHER_FREEFORM_SWIPE_TRIGGER = prefRow(
+        pref = PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_TRIGGER,
+        titleRes = R.string.launcher_freeform_swipe_trigger_title,
+        summaryRes = R.string.launcher_freeform_swipe_trigger_summary,
+        keywords = listOf("浮窗", "小窗", "松手进入浮窗", "上滑小窗", "触发区域", "QuickStep", "freeform", "swipe", "trigger")
+    )
+    val LAUNCHER_FREEFORM_SWIPE_TOP_PERCENT = prefRow(
+        pref = PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_TOP_PERCENT,
+        titleRes = R.string.launcher_freeform_swipe_top_percent_title,
+        summaryRes = R.string.launcher_freeform_swipe_top_percent_summary,
+        parent = LAUNCHER_FREEFORM_SWIPE_TRIGGER
+    )
+    val LAUNCHER_FREEFORM_SWIPE_LEFT_PERCENT = prefRow(
+        pref = PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_LEFT_PERCENT,
+        titleRes = R.string.launcher_freeform_swipe_left_percent_title,
+        summaryRes = R.string.launcher_freeform_swipe_left_percent_summary,
+        parent = LAUNCHER_FREEFORM_SWIPE_TRIGGER
+    )
+    val LAUNCHER_FREEFORM_SWIPE_RIGHT_PERCENT = prefRow(
+        pref = PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_RIGHT_PERCENT,
+        titleRes = R.string.launcher_freeform_swipe_right_percent_title,
+        summaryRes = R.string.launcher_freeform_swipe_right_percent_summary,
+        parent = LAUNCHER_FREEFORM_SWIPE_TRIGGER
+    )
+    val LAUNCHER_FREEFORM_SWIPE_ROUNDED = prefRow(
+        pref = PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_ROUNDED,
+        titleRes = R.string.launcher_freeform_swipe_rounded_title,
+        summaryRes = R.string.launcher_freeform_swipe_rounded_summary,
+        parent = LAUNCHER_FREEFORM_SWIPE_TRIGGER,
+        keywords = listOf("圆角", "圆角矩形", "浮窗", "小窗", "rounded", "corner")
+    )
+    val LAUNCHER_FREEFORM_SWIPE_CORNER_RADIUS = prefRow(
+        pref = PreferenceKeys.LAUNCHER_FREEFORM_SWIPE_CORNER_RADIUS_DP,
+        titleRes = R.string.launcher_freeform_swipe_corner_radius_title,
+        summaryRes = R.string.launcher_freeform_swipe_corner_radius_summary,
+        parent = LAUNCHER_FREEFORM_SWIPE_ROUNDED,
+        keywords = listOf("圆角", "半径", "radius", "corner")
+    )
+}
 
 /** Consolidated small-window settings hub with per-scope and system-reboot restart dispatch. */
 @Composable
@@ -441,6 +656,15 @@ fun FreeformHubSettingsRoute(
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
 
+    val restartScopes = remember {
+        listOf(
+            ScopeKeys.SETTINGS,
+            ScopeKeys.SYSTEM_UI,
+            ScopeKeys.LAUNCHER,
+            ScopeKeys.SYSTEM_SERVER
+        )
+    }
+
     HighlightController(
         highlightTargetId = targetId,
         scrollState = scrollState,
@@ -487,6 +711,7 @@ fun FreeformHubSettingsRoute(
             onFreeformBottomEdgeResizeChanged = viewModel::setFreeformBottomEdgeResize,
             onCornerHandleAutoHideChanged = viewModel::setCornerHandleAutoHide,
             onFreeformNoForeheadChanged = viewModel::setFreeformNoForehead,
+            onFreeformForeheadColorSampleChanged = viewModel::setFreeformForeheadColorSample,
             onFreeformNonlinearAnimChanged = viewModel::setFreeformNonlinearAnim,
             onFreeformNonlinearAnimOpenChanged = viewModel::setFreeformNonlinearAnimOpen,
             onFreeformNonlinearAnimCloseChanged = viewModel::setFreeformNonlinearAnimClose,
@@ -503,82 +728,21 @@ fun FreeformHubSettingsRoute(
             onFreeformSwipeRoundedChanged = viewModel::setFreeformSwipeRounded,
             onFreeformSwipeCornerRadiusDpChanged = viewModel::setFreeformSwipeCornerRadiusDp,
             onForceRelativeAppFreeformChanged = viewModel::setForceRelativeAppFreeform,
-            onRestartScope = viewModel::showRestartScopeDialog,
+            onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
     }
 
-    if (uiState.showRestartScopeDialog) {
-        val restartFailPrefix = stringResource(R.string.common_restart_fail_prefix)
-        val options = listOf(
-            RestartScopeOption(
-                scope = ScopeKeys.SETTINGS,
-                label = stringResource(R.string.settings_app_name),
-                modified = ScopeKeys.SETTINGS in uiState.dirtyScopes
-            ),
-            RestartScopeOption(
-                scope = ScopeKeys.SYSTEM_UI,
-                label = stringResource(R.string.system_ui_app_name),
-                modified = ScopeKeys.SYSTEM_UI in uiState.dirtyScopes
-            ),
-            RestartScopeOption(
-                scope = ScopeKeys.LAUNCHER,
-                label = stringResource(R.string.launcher_app_name),
-                modified = ScopeKeys.LAUNCHER in uiState.dirtyScopes
-            ),
-            RestartScopeOption(
-                scope = ScopeKeys.SYSTEM_SERVER,
-                label = stringResource(R.string.system_framework_app_name),
-                modified = ScopeKeys.SYSTEM_SERVER in uiState.dirtyScopes
-            )
-        )
-        ZToolRestartScopeDialog(
-            options = options,
-            selectedScopes = uiState.selectedRestartScopes,
-            onToggleScope = viewModel::toggleRestartScope,
-            onConfirm = {
-                viewModel.confirmRestartSelection { result ->
-                    when (result) {
-                        FreeformHubRestartResult.Success -> Toast.makeText(
-                            context,
-                            R.string.common_restart_success,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        is FreeformHubRestartResult.PartialSuccess -> Toast.makeText(
-                            context,
-                            restartFailPrefix + result.failed.joinToString(),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        is FreeformHubRestartResult.Failure -> Toast.makeText(
-                            context,
-                            restartFailPrefix + result.error,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            },
-            onDismiss = viewModel::dismissRestartScopeDialog
-        )
-    }
-
-    if (uiState.showRestartSystemDialog) {
-        val restartFailPrefix = stringResource(R.string.common_restart_fail_prefix)
-        ZToolRestartSystemDialog(
-            title = stringResource(R.string.system_framework_restart_system_title),
-            message = stringResource(R.string.system_framework_restart_system_message),
-            onConfirm = {
-                viewModel.restartSystem { error ->
-                    Toast.makeText(
-                        context,
-                        restartFailPrefix + error,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            },
-            onDismiss = viewModel::dismissRestartSystemDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = restartScopes,
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog,
+        onConfirmSystemReboot = viewModel::restartSystem,
+        onDismissSystemDialog = viewModel::dismissRestartSystemDialog
+    )
 }
 
 private class FreeformHubViewModelFactory(
@@ -617,6 +781,7 @@ private fun FreeformHubSettingsScreen(
     onFreeformBottomEdgeResizeChanged: (Boolean) -> Unit,
     onCornerHandleAutoHideChanged: (Boolean) -> Unit,
     onFreeformNoForeheadChanged: (Boolean) -> Unit,
+    onFreeformForeheadColorSampleChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimOpenChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimCloseChanged: (Boolean) -> Unit,
@@ -667,10 +832,10 @@ private fun FreeformHubSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = freeformHubSections(
@@ -694,6 +859,7 @@ private fun FreeformHubSettingsScreen(
                         onFreeformBottomEdgeResizeChanged = onFreeformBottomEdgeResizeChanged,
                         onCornerHandleAutoHideChanged = onCornerHandleAutoHideChanged,
                         onFreeformNoForeheadChanged = onFreeformNoForeheadChanged,
+                        onFreeformForeheadColorSampleChanged = onFreeformForeheadColorSampleChanged,
                         onFreeformNonlinearAnimChanged = onFreeformNonlinearAnimChanged,
                         onFreeformNonlinearAnimOpenChanged = onFreeformNonlinearAnimOpenChanged,
                         onFreeformNonlinearAnimCloseChanged = onFreeformNonlinearAnimCloseChanged,
@@ -741,6 +907,7 @@ private fun freeformHubSections(
     onFreeformBottomEdgeResizeChanged: (Boolean) -> Unit,
     onCornerHandleAutoHideChanged: (Boolean) -> Unit,
     onFreeformNoForeheadChanged: (Boolean) -> Unit,
+    onFreeformForeheadColorSampleChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimOpenChanged: (Boolean) -> Unit,
     onFreeformNonlinearAnimCloseChanged: (Boolean) -> Unit,
@@ -763,22 +930,16 @@ private fun freeformHubSections(
             SettingSection(
                 title = stringResource(R.string.settings_embedding_setting_title),
                 items = listOf(
-                    SettingItem.Switch(
-                        key = "settings_detail_remove_blacklist",
-                        title = stringResource(R.string.settings_embedding_setting_remove_blacklist),
-                        summary = stringResource(R.string.settings_embedding_setting_remove_blacklist_summary),
+                    FreeformHubCatalog.SETTINGS_DETAIL_REMOVE_BLACKLIST.switchItem(
                         checked = state.removeBlacklist,
                         onCheckedChange = onRemoveBlacklistChanged
                     ),
-                    SettingItem.Switch(
-                        key = "settings_detail_role_module",
-                        title = stringResource(R.string.settings_role_module_title),
-                        summary = stringResource(R.string.settings_role_module_summary),
+                    FreeformHubCatalog.SETTINGS_DETAIL_ROLE_MODULE.switchItem(
                         checked = state.moduleEnabled,
                         onCheckedChange = onModuleEnabledChanged
                     ),
                     freeformHubActionItem(
-                        key = "settings_detail_custom_landscape_view",
+                        key = FreeformHubCatalog.SETTINGS_DETAIL_CUSTOM_LANDSCAPE_VIEW.id,
                         title = stringResource(R.string.settings_custom_landscape_view),
                         summary = stringResource(R.string.settings_custom_landscape_view_summary),
                         onClick = onStartFloatingWindow,
@@ -791,13 +952,13 @@ private fun freeformHubSections(
                         }
                     ),
                     freeformHubActionItem(
-                        key = "settings_detail_custom_landscape_result",
+                        key = FreeformHubCatalog.SETTINGS_DETAIL_CUSTOM_LANDSCAPE_RESULT.id,
                         title = stringResource(R.string.settings_custom_landscape_result_title),
                         summary = stringResource(R.string.settings_custom_landscape_result_summary),
                         onClick = onOpenConfigSelection
                     ),
                     freeformHubActionItem(
-                        key = "settings_detail_yi_shi_jie_rules",
+                        key = FreeformHubCatalog.SETTINGS_DETAIL_YI_SHI_JIE_RULES.id,
                         title = stringResource(R.string.settings_yi_shi_jie_rules),
                         summary = stringResource(R.string.settings_yi_shi_jie_rules_summary),
                         onClick = onOpenStrategySearch
@@ -829,7 +990,10 @@ private fun freeformHubSections(
                                             text = stringResource(R.string.settings_zui_force_config_summary),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = LocalZToolColorScheme.current.onSurfaceVariant,
-                                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                                            modifier = Modifier.padding(
+                                                horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+                                                vertical = 8.dp
+                                            )
                                         )
                                     }
                                 )
@@ -846,7 +1010,7 @@ private fun freeformHubSections(
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = LocalZToolColorScheme.current.onSurfaceVariant,
                                                 modifier = Modifier.padding(
-                                                    horizontal = 24.dp,
+                                                    horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
                                                     vertical = 8.dp
                                                 )
                                             )
@@ -857,7 +1021,7 @@ private fun freeformHubSections(
                         }
                         add(
                             freeformHubActionItem(
-                                key = "settings_detail_zui_force_split",
+                                key = FreeformHubCatalog.SETTINGS_DETAIL_ZUI_FORCE_SPLIT.id,
                                 title = stringResource(R.string.settings_zui_force_split_title),
                                 summary = stringResource(R.string.settings_zui_force_split_summary),
                                 maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
@@ -867,7 +1031,7 @@ private fun freeformHubSections(
                         )
                         add(
                             freeformHubActionItem(
-                                key = "settings_detail_zui_force_freeform",
+                                key = FreeformHubCatalog.SETTINGS_DETAIL_ZUI_FORCE_FREEFORM.id,
                                 title = stringResource(R.string.settings_zui_force_freeform_title),
                                 summary = stringResource(R.string.settings_zui_force_freeform_summary),
                                 maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
@@ -877,7 +1041,7 @@ private fun freeformHubSections(
                         )
                         add(
                             freeformHubActionItem(
-                                key = "settings_detail_zui_force_fixed",
+                                key = FreeformHubCatalog.SETTINGS_DETAIL_ZUI_FORCE_FIXED.id,
                                 title = stringResource(R.string.settings_zui_force_fixed_title),
                                 summary = stringResource(R.string.settings_zui_force_fixed_summary),
                                 maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
@@ -886,41 +1050,27 @@ private fun freeformHubSections(
                             )
                         )
                         add(
-                            SettingItem.Switch(
-                                key = "settings_detail_unlock_ov_common_app_list",
-                                title = stringResource(R.string.settings_unlock_ov_common_app_list_title),
-                                summary = stringResource(R.string.settings_unlock_ov_common_app_list_summary),
+                            FreeformHubCatalog.SETTINGS_DETAIL_UNLOCK_OV_COMMON_APP_LIST.switchItem(
                                 checked = state.unlockOvCommonAppList,
                                 onCheckedChange = onUnlockOvCommonAppListChanged,
                                 minSdkVersion = Build.VERSION_CODES.BAKLAVA
                             )
                         )
                         add(
-                            SettingItem.Switch(
-                                key = "settings_detail_edge_bubble",
-                                title = stringResource(R.string.settings_edge_bubble_title),
-                                summary = stringResource(R.string.settings_edge_bubble_summary),
+                            FreeformHubCatalog.SETTINGS_DETAIL_EDGE_BUBBLE.switchItem(
                                 checked = state.edgeBubbleEnabled,
                                 onCheckedChange = onEdgeBubbleChanged
                             )
                         )
                         if (state.edgeBubbleEnabled) {
                             add(
-                                SettingItem.Slider(
-                                    key = "settings_detail_edge_bubble_percent",
-                                    title = stringResource(
-                                        R.string.settings_edge_bubble_trigger_percent_title
-                                    ),
-                                    summary = stringResource(
-                                        R.string.settings_edge_bubble_trigger_percent_summary
-                                    ),
+                                FreeformHubCatalog.SETTINGS_DETAIL_EDGE_BUBBLE_PERCENT.sliderItem(
                                     value = state.edgeBubbleTriggerPercent.toFloat(),
                                     valueText = stringResource(
                                         R.string.settings_edge_bubble_trigger_percent_label,
                                         state.edgeBubbleTriggerPercent
                                     ),
-                                    valueRange =
-                                        FreeformEdgeBubbleConfig.TRIGGER_PERCENT_MIN.toFloat()..
+                                    valueRange = FreeformEdgeBubbleConfig.TRIGGER_PERCENT_MIN.toFloat()..
                                             FreeformEdgeBubbleConfig.TRIGGER_PERCENT_MAX.toFloat(),
                                     steps = (FreeformEdgeBubbleConfig.TRIGGER_PERCENT_MAX -
                                         FreeformEdgeBubbleConfig.TRIGGER_PERCENT_MIN) /
@@ -939,7 +1089,7 @@ private fun freeformHubSections(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = LocalZToolColorScheme.current.onSurfaceVariant,
                                             modifier = Modifier.padding(
-                                                horizontal = 24.dp,
+                                                horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
                                                 vertical = 8.dp
                                             )
                                         )
@@ -950,18 +1100,12 @@ private fun freeformHubSections(
                     }
                 } else {
                     listOf(
-                        SettingItem.Switch(
-                            key = "settings_detail_float_app_mandatory",
-                            title = stringResource(R.string.settings_float_app_mandatory),
-                            summary = stringResource(R.string.settings_float_app_mandatory_summary),
+                        FreeformHubCatalog.SETTINGS_DETAIL_FLOAT_APP_MANDATORY.switchItem(
                             checked = state.floatMandatory,
                             onCheckedChange = onFloatMandatoryChanged,
                             maxSdkVersion = Build.VERSION_CODES.BAKLAVA
                         ),
-                        SettingItem.Switch(
-                            key = "settings_detail_split_screen_mandatory",
-                            title = stringResource(R.string.settings_split_screen_mandatory_title),
-                            summary = stringResource(R.string.settings_split_screen_mandatory_summary),
+                        FreeformHubCatalog.SETTINGS_DETAIL_SPLIT_SCREEN_MANDATORY.switchItem(
                             checked = state.splitScreenMandatory,
                             onCheckedChange = onSplitScreenMandatoryChanged,
                             maxSdkVersion = Build.VERSION_CODES.BAKLAVA
@@ -976,20 +1120,14 @@ private fun freeformHubSections(
                 title = stringResource(R.string.freeform_hub_system_ui_title),
                 items = buildList {
                     add(
-                        SettingItem.Switch(
-                            key = "system_ui_misc_freeform_fullscreen_threshold",
-                            title = stringResource(R.string.system_ui_misc_freeform_fullscreen_threshold_title),
-                            summary = stringResource(R.string.system_ui_misc_freeform_fullscreen_threshold_summary),
+                        FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_FULLSCREEN_THRESHOLD.switchItem(
                             checked = state.freeformFullscreenThreshold,
                             onCheckedChange = onFreeformFullscreenThresholdChanged
                         )
                     )
                     if (state.freeformFullscreenThreshold) {
                         add(
-                            SettingItem.Switch(
-                                key = "system_ui_misc_freeform_bottom_edge_resize",
-                                title = stringResource(R.string.system_ui_misc_freeform_bottom_edge_resize_title),
-                                summary = stringResource(R.string.system_ui_misc_freeform_bottom_edge_resize_summary),
+                            FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_BOTTOM_EDGE_RESIZE.switchItem(
                                 checked = state.freeformBottomEdgeResize,
                                 onCheckedChange = onFreeformBottomEdgeResizeChanged
                             )
@@ -1006,10 +1144,7 @@ private fun freeformHubSections(
                             )
                         )
                         add(
-                            SettingItem.Slider(
-                                key = "system_ui_misc_freeform_fullscreen_width",
-                                title = stringResource(R.string.system_ui_misc_freeform_fullscreen_width_title),
-                                summary = stringResource(R.string.system_ui_misc_freeform_fullscreen_width_summary),
+                            FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_FULLSCREEN_WIDTH.sliderItem(
                                 value = state.freeformFullscreenWidthPercent.toFloat(),
                                 valueText = stringResource(
                                     R.string.system_ui_misc_freeform_fullscreen_percent_label,
@@ -1024,10 +1159,7 @@ private fun freeformHubSections(
                             )
                         )
                         add(
-                            SettingItem.Slider(
-                                key = "system_ui_misc_freeform_fullscreen_height",
-                                title = stringResource(R.string.system_ui_misc_freeform_fullscreen_height_title),
-                                summary = stringResource(R.string.system_ui_misc_freeform_fullscreen_height_summary),
+                            FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_FULLSCREEN_HEIGHT.sliderItem(
                                 value = state.freeformFullscreenHeightPercent.toFloat(),
                                 valueText = stringResource(
                                     R.string.system_ui_misc_freeform_fullscreen_percent_label,
@@ -1043,116 +1175,69 @@ private fun freeformHubSections(
                         )
                     }
                     add(
-                        SettingItem.Switch(
-                            key = "system_ui_misc_freeform_no_forehead",
-                            title = stringResource(R.string.system_ui_misc_freeform_no_forehead_title),
-                            summary = stringResource(R.string.system_ui_misc_freeform_no_forehead_summary),
+                        FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_NO_FOREHEAD.switchItem(
                             checked = state.freeformNoForehead,
                             onCheckedChange = onFreeformNoForeheadChanged
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            key = "system_ui_misc_corner_handle_auto_hide",
-                            title = stringResource(R.string.system_ui_misc_corner_handle_auto_hide_title),
-                            summary = stringResource(R.string.system_ui_misc_corner_handle_auto_hide_summary),
+                        FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_FOREHEAD_COLOR_SAMPLE.switchItem(
+                            checked = state.freeformForeheadColorSample,
+                            onCheckedChange = onFreeformForeheadColorSampleChanged
+                        )
+                    )
+                    add(
+                        FreeformHubCatalog.SYSTEM_UI_MISC_CORNER_HANDLE_AUTO_HIDE.switchItem(
                             checked = state.cornerHandleAutoHide,
                             onCheckedChange = onCornerHandleAutoHideChanged
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            key = "system_ui_misc_freeform_nonlinear_anim",
-                            title = stringResource(R.string.system_ui_misc_freeform_nonlinear_anim_title),
-                            summary = stringResource(R.string.system_ui_misc_freeform_nonlinear_anim_summary),
+                        FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM.switchItem(
                             checked = state.freeformNonlinearAnim,
                             onCheckedChange = onFreeformNonlinearAnimChanged
                         )
                     )
                     if (state.freeformNonlinearAnim) {
                         add(
-                            SettingItem.Switch(
-                                key = "system_ui_misc_freeform_nonlinear_anim_open",
-                                title = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_open_title
-                                ),
-                                summary = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_open_summary
-                                ),
+                            FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_OPEN.switchItem(
                                 checked = state.freeformNonlinearAnimOpen,
                                 onCheckedChange = onFreeformNonlinearAnimOpenChanged
                             )
                         )
                         add(
-                            SettingItem.Switch(
-                                key = "system_ui_misc_freeform_nonlinear_anim_close",
-                                title = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_close_title
-                                ),
-                                summary = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_close_summary
-                                ),
+                            FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_CLOSE.switchItem(
                                 checked = state.freeformNonlinearAnimClose,
                                 onCheckedChange = onFreeformNonlinearAnimCloseChanged
                             )
                         )
                         add(
-                            SettingItem.Switch(
-                                key = "system_ui_misc_freeform_nonlinear_anim_bounds_change",
-                                title = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_bounds_change_title
-                                ),
-                                summary = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_bounds_change_summary
-                                ),
+                            FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_BOUNDS_CHANGE.switchItem(
                                 checked = state.freeformNonlinearAnimBoundsChange,
                                 onCheckedChange = onFreeformNonlinearAnimBoundsChangeChanged
                             )
                         )
                         add(
-                            SettingItem.Switch(
-                                key = "system_ui_misc_freeform_nonlinear_anim_edge_snap_back",
-                                title = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_edge_snap_back_title
-                                ),
-                                summary = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_edge_snap_back_summary
-                                ),
+                            FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_EDGE_SNAP_BACK.switchItem(
                                 checked = state.freeformNonlinearAnimEdgeSnapBack,
                                 onCheckedChange = onFreeformNonlinearAnimEdgeSnapBackChanged
                             )
                         )
                         add(
-                            SettingItem.Switch(
-                                key = "system_ui_misc_freeform_nonlinear_anim_edge_dock",
-                                title = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_edge_dock_title
-                                ),
-                                summary = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_edge_dock_summary
-                                ),
+                            FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_EDGE_DOCK.switchItem(
                                 checked = state.freeformNonlinearAnimEdgeDock,
                                 onCheckedChange = onFreeformNonlinearAnimEdgeDockChanged
                             )
                         )
                         add(
-                            SettingItem.Switch(
-                                key = "system_ui_misc_freeform_nonlinear_anim_bubble_restore",
-                                title = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_bubble_restore_title
-                                ),
-                                summary = stringResource(
-                                    R.string.system_ui_misc_freeform_nonlinear_anim_bubble_restore_summary
-                                ),
+                            FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_NONLINEAR_ANIM_BUBBLE_RESTORE.switchItem(
                                 checked = state.freeformNonlinearAnimBubbleRestore,
                                 onCheckedChange = onFreeformNonlinearAnimBubbleRestoreChanged
                             )
                         )
                     }
                     add(
-                        SettingItem.Switch(
-                            key = "system_ui_misc_freeform_handle_menu_anim",
-                            title = stringResource(R.string.system_ui_misc_freeform_handle_menu_anim_title),
+                        FreeformHubCatalog.SYSTEM_UI_MISC_FREEFORM_HANDLE_MENU_ANIM.switchItem(
                             checked = state.freeformHandleMenuAnim,
                             onCheckedChange = onFreeformHandleMenuAnimChanged
                         )
@@ -1166,19 +1251,14 @@ private fun freeformHubSections(
                 title = stringResource(R.string.freeform_hub_launcher_title),
                 items = buildList {
                     add(
-                        SettingItem.Switch(
-                            key = "launcher_force_freeform_entry",
-                            title = stringResource(R.string.launcher_force_freeform_entry_title),
+                        FreeformHubCatalog.LAUNCHER_FORCE_FREEFORM_ENTRY.switchItem(
                             summary = stringResource(R.string.launcher_force_freeform_entry_summary),
                             checked = state.forceFreeformEntry,
                             onCheckedChange = onForceFreeformEntryChanged
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            key = "launcher_freeform_swipe_trigger",
-                            title = stringResource(R.string.launcher_freeform_swipe_trigger_title),
-                            summary = stringResource(R.string.launcher_freeform_swipe_trigger_summary),
+                        FreeformHubCatalog.LAUNCHER_FREEFORM_SWIPE_TRIGGER.switchItem(
                             checked = state.freeformSwipeTrigger,
                             onCheckedChange = onFreeformSwipeTriggerChanged
                         )
@@ -1199,10 +1279,7 @@ private fun freeformHubSections(
                             )
                         )
                         add(
-                            SettingItem.Slider(
-                                key = "launcher_freeform_swipe_top_percent",
-                                title = stringResource(R.string.launcher_freeform_swipe_top_percent_title),
-                                summary = stringResource(R.string.launcher_freeform_swipe_top_percent_summary),
+                            FreeformHubCatalog.LAUNCHER_FREEFORM_SWIPE_TOP_PERCENT.sliderItem(
                                 value = state.freeformSwipeTopPercent.toFloat(),
                                 valueText = stringResource(
                                     R.string.launcher_freeform_swipe_percent_label,
@@ -1217,10 +1294,7 @@ private fun freeformHubSections(
                             )
                         )
                         add(
-                            SettingItem.Slider(
-                                key = "launcher_freeform_swipe_left_percent",
-                                title = stringResource(R.string.launcher_freeform_swipe_left_percent_title),
-                                summary = stringResource(R.string.launcher_freeform_swipe_left_percent_summary),
+                            FreeformHubCatalog.LAUNCHER_FREEFORM_SWIPE_LEFT_PERCENT.sliderItem(
                                 value = state.freeformSwipeLeftPercent.toFloat(),
                                 valueText = stringResource(
                                     R.string.launcher_freeform_swipe_percent_label,
@@ -1235,10 +1309,7 @@ private fun freeformHubSections(
                             )
                         )
                         add(
-                            SettingItem.Slider(
-                                key = "launcher_freeform_swipe_right_percent",
-                                title = stringResource(R.string.launcher_freeform_swipe_right_percent_title),
-                                summary = stringResource(R.string.launcher_freeform_swipe_right_percent_summary),
+                            FreeformHubCatalog.LAUNCHER_FREEFORM_SWIPE_RIGHT_PERCENT.sliderItem(
                                 value = state.freeformSwipeRightPercent.toFloat(),
                                 valueText = stringResource(
                                     R.string.launcher_freeform_swipe_percent_label,
@@ -1253,20 +1324,14 @@ private fun freeformHubSections(
                             )
                         )
                         add(
-                            SettingItem.Switch(
-                                key = "launcher_freeform_swipe_rounded",
-                                title = stringResource(R.string.launcher_freeform_swipe_rounded_title),
-                                summary = stringResource(R.string.launcher_freeform_swipe_rounded_summary),
+                            FreeformHubCatalog.LAUNCHER_FREEFORM_SWIPE_ROUNDED.switchItem(
                                 checked = state.freeformSwipeRounded,
                                 onCheckedChange = onFreeformSwipeRoundedChanged
                             )
                         )
                         if (state.freeformSwipeRounded) {
                             add(
-                                SettingItem.Slider(
-                                    key = "launcher_freeform_swipe_corner_radius",
-                                    title = stringResource(R.string.launcher_freeform_swipe_corner_radius_title),
-                                    summary = stringResource(R.string.launcher_freeform_swipe_corner_radius_summary),
+                                FreeformHubCatalog.LAUNCHER_FREEFORM_SWIPE_CORNER_RADIUS.sliderItem(
                                     value = state.freeformSwipeCornerRadiusDp.toFloat(),
                                     valueText = stringResource(
                                         R.string.launcher_freeform_swipe_corner_radius_label,
@@ -1290,9 +1355,7 @@ private fun freeformHubSections(
             SettingSection(
                 title = stringResource(R.string.freeform_hub_relative_launch_title),
                 items = listOf(
-                    SettingItem.Switch(
-                        key = "framework_force_relative_app_freeform",
-                        title = stringResource(R.string.system_framework_force_relative_app_freeform_title),
+                    FreeformHubCatalog.FRAMEWORK_FORCE_RELATIVE_APP_FREEFORM.switchItem(
                         checked = state.forceRelativeAppFreeform,
                         onCheckedChange = onForceRelativeAppFreeformChanged
                     )
@@ -1349,7 +1412,10 @@ private fun FreeformSwipeTriggerPreview(
     val zoneColor = MaterialTheme.colorScheme.primary
 
     Column(
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp)
+        modifier = Modifier.padding(
+            horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+            vertical = 10.dp
+        )
     ) {
         Canvas(modifier = Modifier.size(width = 160.dp, height = 104.dp)) {
             val radius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
@@ -1458,7 +1524,10 @@ private fun FreeformFullscreenPreview(
         ),
         style = MaterialTheme.typography.bodySmall,
         color = LocalZToolColorScheme.current.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+        modifier = Modifier.padding(
+            horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+            vertical = 8.dp
+        )
     )
 }
 

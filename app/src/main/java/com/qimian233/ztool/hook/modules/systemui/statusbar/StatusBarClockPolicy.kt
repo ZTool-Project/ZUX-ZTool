@@ -13,7 +13,8 @@ internal data class StatusBarClockOptions(
     val letterSpacing: Float = 0.1f,
     val textColorEnabled: Boolean = false,
     val textColor: Int = 0xFFFFFFFF.toInt(),
-    val textBold: Boolean = false
+    val textBold: Boolean = false,
+    val textItalic: Boolean = false
 ) {
     val enabled: Boolean
         get() = displaySeconds || redOneHour || customClock

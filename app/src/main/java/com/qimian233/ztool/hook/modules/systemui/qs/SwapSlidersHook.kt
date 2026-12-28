@@ -21,7 +21,7 @@ class SwapSlidersHook : AppHookModule() {
 
     override fun handleLoadPackage(param: PackageLoadedParam) {
         val ctor = param.defaultClassLoader
-            .loadClass(TOGGLE_SLIDER_VIEW_CLASS)
+            .loadClass("com.android.systemui.settings.ToggleSliderView")
             .getDeclaredConstructor(
                 Context::class.java,
                 AttributeSet::class.java,
@@ -77,7 +77,6 @@ class SwapSlidersHook : AppHookModule() {
     }
 
     companion object {
-        private const val TOGGLE_SLIDER_VIEW_CLASS = "com.android.systemui.settings.ToggleSliderView"
         private const val FROM_TYPE_HORIZONTAL = 2
         private const val FROM_TYPE_VERTICAL = 3
     }

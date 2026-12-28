@@ -4,9 +4,9 @@ import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -40,6 +40,79 @@ import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.viewmodel.PackageInstallerSettingsUiState
 import com.qimian233.ztool.viewmodel.PackageInstallerSettingsViewModel
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.search.SearchParentMode
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object PackageInstallerCatalog : ScreenCatalog(
+    route = FeatureDestination.PackageInstaller.route,
+    groupTitleRes = R.string.package_installer_app_name,
+    requiresPackage = ScopeKeys.PACKAGE_INSTALLER.packageName
+) {
+    val SHOW_APP_DETAILS = prefRow(
+        pref = PreferenceKeys.PACKAGE_INSTALLER_SHOW_APP_DETAILS,
+        titleRes = R.string.package_installer_show_app_details_title,
+        keywords = listOf("版本", "版本号", "版本代码", "SDK", "体积", "应用大小", "version", "size")
+    )
+    val ENABLE_ROW_STYLE = prefRow(
+        pref = PreferenceKeys.PACKAGE_INSTALLER_STYLE_HOOK,
+        titleRes = R.string.package_installer_enable_row_style_title
+    )
+    val V2_DARK_COLOR_FIX = prefRow(
+        pref = PreferenceKeys.PACKAGE_INSTALLER_V2_DARK_COLOR_FIX,
+        titleRes = R.string.package_installer_v2_dark_color_fix_title,
+        parent = ENABLE_ROW_STYLE,
+        parentMode = SearchParentMode.REQUIRE_ON
+    )
+    val OEM_DIALOG_STYLE = prefRow(
+        pref = PreferenceKeys.PACKAGE_INSTALLER_OEM_DIALOG_STYLE,
+        titleRes = R.string.package_installer_oem_dialog_style_title,
+        parent = ENABLE_ROW_STYLE,
+        parentMode = SearchParentMode.REQUIRE_OFF
+    )
+    val DISABLE_INSTALLER_AD = prefRow(
+        pref = PreferenceKeys.DISABLE_INSTALLER_AD,
+        titleRes = R.string.package_installer_disable_installer_ad_title,
+        parent = ENABLE_ROW_STYLE,
+        parentMode = SearchParentMode.REQUIRE_OFF
+    )
+    val DISABLE_DELETE_PACKAGE = prefRow(
+        pref = PreferenceKeys.PACKAGE_INSTALLER_DISABLE_DELETE,
+        titleRes = R.string.package_installer_disable_delete_package_title,
+        parent = ENABLE_ROW_STYLE,
+        parentMode = SearchParentMode.REQUIRE_OFF
+    )
+    val LOCK_DELETE_CHECKBOX = prefRow(
+        pref = PreferenceKeys.PACKAGE_INSTALLER_LOCK_DELETE_CHECKBOX,
+        titleRes = R.string.package_installer_lock_delete_checkbox_title,
+        parent = DISABLE_DELETE_PACKAGE,
+        parentMode = SearchParentMode.REQUIRE_ON
+    )
+    val DISABLE_SCAN_APK = prefRow(
+        pref = PreferenceKeys.DISABLE_SCAN_APK,
+        titleRes = R.string.package_installer_disable_scan_apk_title,
+        parent = ENABLE_ROW_STYLE,
+        parentMode = SearchParentMode.REQUIRE_OFF
+    )
+    val ONLY_ALLOW = prefRow(
+        pref = PreferenceKeys.ALWAYS_ALLOW_PERMISSION,
+        titleRes = R.string.package_installer_only_allow_title,
+        parent = ENABLE_ROW_STYLE,
+        parentMode = SearchParentMode.REQUIRE_OFF
+    )
+    val SKIP_WARN_PAGE = prefRow(
+        pref = PreferenceKeys.SKIP_WARN_PAGE,
+        titleRes = R.string.package_installer_skip_warn_page_title,
+        parent = ENABLE_ROW_STYLE,
+        parentMode = SearchParentMode.REQUIRE_OFF
+    )
+}
 
 @Composable
 fun PackageInstallerSettingsRoute(
@@ -87,6 +160,8 @@ fun PackageInstallerSettingsRoute(
             onV2DarkColorFixChanged = viewModel::setV2DarkColorFix,
             onDisableDeletePackageChanged = viewModel::setDisableDeletePackage,
             onLockDeleteCheckBoxChanged = viewModel::setLockDeleteCheckBox,
+            onShowAppDetailsChanged = viewModel::setShowAppDetails,
+            onOemDialogStyleChanged = viewModel::setOemDialogStyle,
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -133,6 +208,8 @@ internal fun PackageInstallerSettingsScreen(
     onV2DarkColorFixChanged: (Boolean) -> Unit,
     onDisableDeletePackageChanged: (Boolean) -> Unit,
     onLockDeleteCheckBoxChanged: (Boolean) -> Unit,
+    onShowAppDetailsChanged: (Boolean) -> Unit,
+    onOemDialogStyleChanged: (Boolean) -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry
 ) {
@@ -165,10 +242,10 @@ internal fun PackageInstallerSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = packageInstallerSettingsSections(
@@ -180,7 +257,9 @@ internal fun PackageInstallerSettingsScreen(
                         onPackageInstallerStyleHookChanged = onPackageInstallerStyleHookChanged,
                         onV2DarkColorFixChanged = onV2DarkColorFixChanged,
                         onDisableDeletePackageChanged = onDisableDeletePackageChanged,
-                        onLockDeleteCheckBoxChanged = onLockDeleteCheckBoxChanged
+                        onLockDeleteCheckBoxChanged = onLockDeleteCheckBoxChanged,
+                        onShowAppDetailsChanged = onShowAppDetailsChanged,
+                        onOemDialogStyleChanged = onOemDialogStyleChanged
                     ),
                     bottomPadding = 96.dp,
                     highlightRegistry = highlightRegistry
@@ -200,87 +279,77 @@ internal fun packageInstallerSettingsSections(
     onPackageInstallerStyleHookChanged: (Boolean) -> Unit,
     onV2DarkColorFixChanged: (Boolean) -> Unit,
     onDisableDeletePackageChanged: (Boolean) -> Unit,
-    onLockDeleteCheckBoxChanged: (Boolean) -> Unit
+    onLockDeleteCheckBoxChanged: (Boolean) -> Unit,
+    onShowAppDetailsChanged: (Boolean) -> Unit,
+    onOemDialogStyleChanged: (Boolean) -> Unit
 ): List<SettingSection> {
     return listOf(
         SettingSection(
             title = stringResource(R.string.package_installer_fun_title_function),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.package_installer_enable_row_style_title),
-                        summary = stringResource(R.string.package_installer_enable_row_style_summary),
+                    PackageInstallerCatalog.SHOW_APP_DETAILS.switchItem(
+                        checked = state.showAppDetails,
+                        onCheckedChange = onShowAppDetailsChanged
+                    )
+                )
+                add(
+                    PackageInstallerCatalog.ENABLE_ROW_STYLE.switchItem(
                         checked = state.packageInstallerStyleHook,
-                        onCheckedChange = onPackageInstallerStyleHookChanged,
-                        key = "package_installer_enable_row_style"
+                        onCheckedChange = onPackageInstallerStyleHookChanged
                     )
                 )
                 if (state.packageInstallerStyleHook) {
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.package_installer_v2_dark_color_fix_title),
-                            summary = stringResource(R.string.package_installer_v2_dark_color_fix_summary),
+                        PackageInstallerCatalog.V2_DARK_COLOR_FIX.switchItem(
                             checked = state.v2DarkColorFix,
-                            onCheckedChange = onV2DarkColorFixChanged,
-                            key = "package_installer_v2_dark_color_fix"
+                            onCheckedChange = onV2DarkColorFixChanged
                         )
                     )
                 }
                 if (!state.packageInstallerStyleHook) {
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.package_installer_disable_installer_ad_title),
-                            summary = stringResource(R.string.package_installer_disable_installer_ad_summary),
-                            checked = state.disableInstallerAd,
-                            onCheckedChange = onDisableInstallerAdChanged,
-                            key = "package_installer_disable_installer_ad"
+                        PackageInstallerCatalog.OEM_DIALOG_STYLE.switchItem(
+                            checked = state.oemDialogStyle,
+                            onCheckedChange = onOemDialogStyleChanged
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.package_installer_disable_delete_package_title),
-                            summary = stringResource(R.string.package_installer_disable_delete_package_summary),
+                        PackageInstallerCatalog.DISABLE_INSTALLER_AD.switchItem(
+                            checked = state.disableInstallerAd,
+                            onCheckedChange = onDisableInstallerAdChanged
+                        )
+                    )
+                    add(
+                        PackageInstallerCatalog.DISABLE_DELETE_PACKAGE.switchItem(
                             checked = state.disableDeletePackage,
-                            onCheckedChange = onDisableDeletePackageChanged,
-                            key = "package_installer_disable_delete_package"
+                            onCheckedChange = onDisableDeletePackageChanged
                         )
                     )
                     if (state.disableDeletePackage) {
                         add(
-                            SettingItem.Switch(
-                                title = stringResource(R.string.package_installer_lock_delete_checkbox_title),
-                                summary = stringResource(R.string.package_installer_lock_delete_checkbox_summary),
+                            PackageInstallerCatalog.LOCK_DELETE_CHECKBOX.switchItem(
                                 checked = state.lockDeleteCheckBox,
-                                onCheckedChange = onLockDeleteCheckBoxChanged,
-                                key = "package_installer_lock_delete_checkbox"
+                                onCheckedChange = onLockDeleteCheckBoxChanged
                             )
                         )
                     }
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.package_installer_disable_scan_apk_title),
-                            summary = stringResource(R.string.package_installer_disable_scan_apk_summary),
+                        PackageInstallerCatalog.DISABLE_SCAN_APK.switchItem(
                             checked = state.disableScanApk,
-                            onCheckedChange = onDisableScanApkChanged,
-                            key = "package_installer_disable_scan_apk"
+                            onCheckedChange = onDisableScanApkChanged
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.package_installer_only_allow_title),
-                            summary = stringResource(R.string.package_installer_only_allow_summary),
+                        PackageInstallerCatalog.ONLY_ALLOW.switchItem(
                             checked = state.alwaysAllowPermission,
-                            onCheckedChange = onAlwaysAllowPermissionChanged,
-                            key = "package_installer_only_allow"
+                            onCheckedChange = onAlwaysAllowPermissionChanged
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.package_installer_skip_warn_page_title),
-                            summary = stringResource(R.string.package_installer_skip_warn_page_summary),
+                        PackageInstallerCatalog.SKIP_WARN_PAGE.switchItem(
                             checked = state.skipWarnPage,
-                            onCheckedChange = onSkipWarnPageChanged,
-                            key = "package_installer_skip_warn_page"
+                            onCheckedChange = onSkipWarnPageChanged
                         )
                     )
                 }

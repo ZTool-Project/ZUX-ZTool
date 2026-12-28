@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.setting
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.provider.Settings.Secure
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -10,6 +11,7 @@ import java.lang.reflect.Method
 /**
  * Hides the red OTA update hint in Settings while keeping the OTA entry usable.
  */
+@SuppressLint("PrivateApi")
 class HideOtaUpdateHint : AppHookModule() {
     override fun getModuleName(): String = "hide_ota_update_hint"
 

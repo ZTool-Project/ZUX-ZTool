@@ -4,13 +4,19 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import com.qimian233.ztool.EnhancedShellExecutor
-import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.keys.WallpaperZoomModes
+import com.qimian233.ztool.utils.DirtyScopeStore
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.utils.ScopeUtils
+import com.qimian233.ztool.viewmodel.ScopeRestartUiState
 
-class AnimationWallpaperSettingsRepository(private val context: Context) {
+class AnimationWallpaperSettingsRepository(
+    private val context: Context,
+    private val shellExecutor: EnhancedShellExecutor = EnhancedShellExecutor.getInstance()
+) {
     private val prefsUtils = ModulePreferencesUtils(context)
 
     fun loadState(): AnimationWallpaperSettingsUiState {
@@ -33,6 +39,11 @@ class AnimationWallpaperSettingsRepository(private val context: Context) {
                     PreferenceKeys.SHADE_WALLPAPER_ZOOM_MODE.default
                 )
             ),
+            windowAnimCornerRadiusEnabled = prefsUtils.loadBooleanSetting(KEY_WINDOW_ANIM_CORNER_RADIUS, false),
+            windowAnimCornerRadiusDp = prefsUtils.loadIntegerSetting(
+                KEY_WINDOW_ANIM_CORNER_RADIUS_DP,
+                PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS_DP.default
+            ).coerceIn(WINDOW_CORNER_RADIUS_MIN_DP, WINDOW_CORNER_RADIUS_MAX_DP),
         )
     }
 
@@ -54,6 +65,15 @@ class AnimationWallpaperSettingsRepository(private val context: Context) {
     fun saveShadeWallpaperZoomMode(mode: String) =
         prefsUtils.saveStringSetting(KEY_SHADE_WALLPAPER_ZOOM_MODE, WallpaperZoomModes.normalize(mode))
 
+    fun saveWindowAnimCornerRadiusEnabled(enabled: Boolean) =
+        prefsUtils.saveBooleanSetting(KEY_WINDOW_ANIM_CORNER_RADIUS, enabled)
+
+    fun saveWindowAnimCornerRadiusDp(radiusDp: Int) =
+        prefsUtils.saveIntegerSetting(
+            KEY_WINDOW_ANIM_CORNER_RADIUS_DP,
+            radiusDp.coerceIn(WINDOW_CORNER_RADIUS_MIN_DP, WINDOW_CORNER_RADIUS_MAX_DP)
+        )
+
     fun saveVideo(uri: Uri, fileName: String): Boolean {
         try {
             val targetPath = "$CUSTOM_VIDEO_DIR/$fileName"
@@ -66,20 +86,21 @@ class AnimationWallpaperSettingsRepository(private val context: Context) {
             val process = Runtime.getRuntime()
                 .exec(arrayOf("su", "-c", "cat > $targetPath && chmod 644 $targetPath"))
             process.outputStream.use { it.write(bytes) }
-            return process.waitFor() == 0
+            val saved = process.waitFor() == 0
+            if (saved) {
+                DirtyScopeStore.markDirty(ScopeKeys.SYSTEM_UI)
+            }
+            return saved
         } catch (_: Exception) {
             return false
         }
     }
 
-    fun forceStopScope(): ShellActionResult {
-        val scopes = ScopeUtils.getScopes(FeatureDestination.SystemUi)
-        return when (val result = ScopeUtils.restartScope(scopes)) {
-            is ScopeUtils.RestartResult.Success -> ShellActionResult(success = true, error = "", exitCode = 0)
-            is ScopeUtils.RestartResult.PartialSuccess -> ShellActionResult(success = false, error = "Partial failure: ${result.failed.joinToString()}", exitCode = -1)
-            is ScopeUtils.RestartResult.Failure -> ShellActionResult(success = false, error = result.message, exitCode = -1)
-        }
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
+
+    fun restartSystem(): EnhancedShellExecutor.ShellResult =
+        ScopeUtils.rebootSystem(shellExecutor)
 
     companion object {
         private var CUSTOM_VIDEO_DIR = Environment.getExternalStorageDirectory().path + "/Download/ZTool"
@@ -97,6 +118,11 @@ class AnimationWallpaperSettingsRepository(private val context: Context) {
         private val KEY_WP_SCALE_MODE = PreferenceKeys.DESKTOP_LIVE_WALLPAPER_SCALE_MODE.name
         private val KEY_SHADE_WALLPAPER_ZOOM_FOLLOW = PreferenceKeys.SHADE_WALLPAPER_ZOOM_FOLLOW.name
         private val KEY_SHADE_WALLPAPER_ZOOM_MODE = PreferenceKeys.SHADE_WALLPAPER_ZOOM_MODE.name
+        private val KEY_WINDOW_ANIM_CORNER_RADIUS = PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS.name
+        private val KEY_WINDOW_ANIM_CORNER_RADIUS_DP = PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS_DP.name
+
+        const val WINDOW_CORNER_RADIUS_MIN_DP = 1
+        const val WINDOW_CORNER_RADIUS_MAX_DP = 48
     }
 }
 
@@ -110,6 +136,7 @@ data class AnimationWallpaperSettingsUiState(
     val wallpaperScaleMode: String = "fit",
     val shadeWallpaperZoomFollow: Boolean = false,
     val shadeWallpaperZoomMode: String = WallpaperZoomModes.CONTINUOUS,
-    val isRestartProcessing: Boolean = false,
-    val showRestartDialog: Boolean = false
+    val windowAnimCornerRadiusEnabled: Boolean = false,
+    val windowAnimCornerRadiusDp: Int = PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS_DP.default,
+    val restartState: ScopeRestartUiState = ScopeRestartUiState()
 )

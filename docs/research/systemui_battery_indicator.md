@@ -101,3 +101,13 @@ Instead of mutating the shared static `VectorDrawable` resources (which lack a f
    - Activates whenever `readOptions().enabled` is true.
    - Replaces `mBatteryIconView`'s drawable with `ZToolBatteryDrawable` after stock icon updates (falling back to stock drawable for `level == 0 && !isCharging`, unknown battery state, or virtual battery).
    - Manages external vs. internal `mBatteryPercentView` placement and guards `LayoutParams` in `scaleBatteryMeterViews()`.
+
+## 5. System Percentage Setting Independence & Game Assistant Overlay (Issue #36)
+
+1. **Decoupling external percentage from `Settings.System["status_bar_show_battery_percent"]`**:
+   - When external placement is active (`externalPercent || !style.supportsInnerPercent`), `BatteryIndicatorPolicy.resolveColors(...)` already sets `hasInnerPercent = false` so `ZToolBatteryDrawable` renders opaque/pure-mode fill even if the system percentage setting is enabled.
+   - During `BatteryMeterView.updateBatteryIcon(boolean)` and `updateBatteryIconOTG(boolean)`, `SystemUIBatteryHook` temporarily forces `isShowPercent()` to return `false` via a thread-local re-entrancy guard when external placement is active, so stock 0% fallback picks `stat_sys_battery_inner_00_special` (pure red `!` outline) instead of the hollow inner-percent `stat_sys_battery_inner_00` outline.
+   - Switching between external and internal modes or disabling the master switch restores `mBatteryPercentView` back into `mBatteryPercentViewContainer`, restores host `mTextColor`, and resets `mBatteryIconView`'s tag before invoking `updateBatteryIcon(true)` so stock inner vs. pure drawables sync immediately.
+2. **Fullscreen Game Assistant `"IslandBattery"` overlay (`com.zui.game.service`)**:
+   - In fullscreen games where status bars are hidden (`!insets.isVisible(WindowInsets.Type.statusBars())`), `com.zui.game.service.ui.island.IslandWindow` displays its own `TYPE_APPLICATION_OVERLAY (2038)` top-end window (`"IslandBattery"`, `R.layout.island_battery_info`) rather than SystemUI's `BatteryMeterView`.
+   - `R.layout.island_battery_info` lays out `[charging_icon] [battery_value] [time_value]` horizontally left-to-right, which is why the clock appears to the right of the horizontal battery icon in fullscreen games; `IslandWindow.showBatteryBg(int)` only draws battery digits inside `battery_value` when `Settings.System["status_bar_show_battery_percent"] == 1`. Keeping the system percentage setting enabled preserves Game Assistant's native battery percentage readout while SystemUI shows external percentage on the status bar.

@@ -6,7 +6,7 @@ analysis of the loaded APK, with the controller's visibility/Doze branches and
 owner-info task dispatch cross-checked against smali. The implementation below
 was added after this investigation; no device validation has been performed.
 Older SystemUI versions need separate
-member checks. The related issue is `TODOS.md`, lock-screen signature (line 69
+member checks. The related issue is `../../TODO.md`, lock-screen signature (line 69
 at the time of investigation).
 
 ## Finding

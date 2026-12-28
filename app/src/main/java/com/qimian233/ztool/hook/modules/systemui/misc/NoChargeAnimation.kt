@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.misc
 
+import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Message
 import com.qimian233.ztool.data.keys.PreferenceKeys
@@ -11,6 +12,7 @@ import com.qimian233.ztool.hook.base.DexIndexStore.string
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
 /** Disables lock-screen charging animation messages. */
+@SuppressLint("PrivateApi")
 class NoChargeAnimation : AppHookModule() {
     override fun getModuleName(): String = PreferenceKeys.NO_CHARGE_ANIMATION.name
 

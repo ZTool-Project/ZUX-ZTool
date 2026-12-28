@@ -25,7 +25,7 @@ object ZuiThemeServiceBridge {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
             hiddenApiExempted.compareAndSet(false, true)
         ) {
-            runCatching { HiddenApiBypass.addHiddenApiExemptions("") }
+            try { HiddenApiBypass.addHiddenApiExemptions("") } catch (_: Throwable) {}
         }
     }
 

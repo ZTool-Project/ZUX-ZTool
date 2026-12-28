@@ -4,10 +4,12 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.pen.PenHapticRedirectRule
-import com.qimian233.ztool.data.pen.PenHapticWaveformCatalog
+import com.qimian233.ztool.data.pen.PenHapticWaveformIds
 import com.qimian233.ztool.data.systemframework.FrameworkSettingsRepository
 import com.qimian233.ztool.hook.modules.systemframework.input.HalfWidthPunctRules
+import com.qimian233.ztool.utils.ScopeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +25,11 @@ class FrameworkSettingsViewModel(
 
     fun loadSettings() {
         try {
-            _uiState.value = repository.loadState()
+            val current = _uiState.value
+            _uiState.value = repository.loadState().copy(
+                showAiInputInfoDialog = current.showAiInputInfoDialog,
+                restartState = current.restartState
+            )
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load framework settings", e)
         }
@@ -57,6 +63,16 @@ class FrameworkSettingsViewModel(
     fun setBypassWeakBiometricTimeout(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(bypassWeakBiometricTimeout = enabled)
         repository.saveBypassWeakBiometricTimeout(enabled)
+    }
+
+    fun setPreventFreewriteImeHijack(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(preventFreewriteImeHijack = enabled)
+        repository.savePreventFreewriteImeHijack(enabled)
+    }
+
+    fun setDisableSoftKeyboardSuppression(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(disableSoftKeyboardSuppression = enabled)
+        repository.saveDisableSoftKeyboardSuppression(enabled)
     }
 
     fun setForceOnOffAnimation(enabled: Boolean) {
@@ -170,20 +186,33 @@ class FrameworkSettingsViewModel(
         repository.savePenHapticRedirect(enabled)
     }
 
-    fun addPenHapticRedirectRule(sourceId: Int) {
-        if (_uiState.value.penHapticRedirectRules.any { it.sourceId == sourceId }) return
-        val targetId = PenHapticWaveformCatalog.defaultTarget(sourceId) ?: return
+    fun addPenHapticRedirectRule(sourceId: Int, targetId: Int) {
+        val current = _uiState.value.penHapticRedirectRules
+        if (!isValidPenHapticPair(sourceId, targetId)) return
+        if (current.any { it.sourceId == sourceId }) return
+        savePenHapticRedirectRules(current + PenHapticRedirectRule(sourceId, targetId))
+    }
+
+    fun updatePenHapticRedirectRule(originalSourceId: Int, newSourceId: Int, newTargetId: Int) {
+        val current = _uiState.value.penHapticRedirectRules
+        if (!isValidPenHapticPair(newSourceId, newTargetId)) return
+        if (current.none { it.sourceId == originalSourceId }) return
+        if (newSourceId != originalSourceId && current.any { it.sourceId == newSourceId }) return
         savePenHapticRedirectRules(
-            _uiState.value.penHapticRedirectRules + PenHapticRedirectRule(sourceId, targetId)
+            current.map { rule ->
+                if (rule.sourceId == originalSourceId) {
+                    PenHapticRedirectRule(newSourceId, newTargetId)
+                } else {
+                    rule
+                }
+            }
         )
     }
 
-    fun setPenHapticRedirectTarget(sourceId: Int, targetId: Int) {
-        savePenHapticRedirectRules(
-            _uiState.value.penHapticRedirectRules.map { rule ->
-                if (rule.sourceId == sourceId) rule.copy(targetId = targetId) else rule
-            }
-        )
+    private fun isValidPenHapticPair(sourceId: Int, targetId: Int): Boolean {
+        if (sourceId == targetId) return false
+        val kind = PenHapticWaveformIds.kindOf(sourceId) ?: return false
+        return kind == PenHapticWaveformIds.kindOf(targetId)
     }
 
     fun removePenHapticRedirectRule(sourceId: Int) {
@@ -250,21 +279,58 @@ class FrameworkSettingsViewModel(
         _uiState.value = _uiState.value.copy(showAiInputInfoDialog = false)
     }
 
-    fun showRestartConfirmDialog() {
-        _uiState.value = _uiState.value.copy(showRestartConfirmDialog = true)
+    fun showRestartScopeDialog(availableScopes: List<Scope>) {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
     }
 
-    fun dismissRestartConfirmDialog() {
-        _uiState.value = _uiState.value.copy(showRestartConfirmDialog = false)
+    fun dismissRestartScopeDialog() {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissScopeDialog())
+    }
+
+    fun toggleRestartScope(scope: Scope) {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.toggleScope(scope))
+    }
+
+    fun confirmRestartSelection(onResult: (ScopeUtils.RestartResult) -> Unit) {
+        val current = _uiState.value.restartState
+        if (current.isRestarting || current.selectedRestartScopes.isEmpty()) return
+
+        when (val plan = ScopeUtils.planRestart(current.selectedRestartScopes)) {
+            ScopeUtils.RestartPlan.RebootSystem -> {
+                _uiState.value = _uiState.value.copy(restartState = current.openSystemDialog())
+            }
+            is ScopeUtils.RestartPlan.RestartApps -> {
+                _uiState.value = _uiState.value.copy(restartState = current.beginAppRestart())
+                viewModelScope.launch(Dispatchers.IO) {
+                    val result = repository.restartScopes(plan.scopes)
+                    withContext(Dispatchers.Main) {
+                        val latest = _uiState.value
+                        _uiState.value = latest.copy(
+                            restartState = latest.restartState.finishAppRestart()
+                        )
+                        onResult(result)
+                    }
+                }
+            }
+        }
+    }
+
+    fun dismissRestartSystemDialog() {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissSystemDialog())
     }
 
     fun restartSystem(onFailure: (String) -> Unit) {
-        _uiState.value = _uiState.value.copy(showRestartConfirmDialog = false)
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissSystemDialog())
         viewModelScope.launch(Dispatchers.IO) {
             val result = repository.restartSystem()
-            if (!result.success) {
+            if (!result.isSuccess) {
                 withContext(Dispatchers.Main) {
-                    onFailure(result.error)
+                    onFailure(result.error.ifBlank { result.output })
                 }
             }
         }
@@ -282,13 +348,14 @@ data class FrameworkSettingsUiState(
     val allowGetPackages: Boolean = false,
     val disableFlagSecure: Boolean = false,
     val bypassWeakBiometricTimeout: Boolean = false,
+    val preventFreewriteImeHijack: Boolean = false,
+    val disableSoftKeyboardSuppression: Boolean = false,
     val aiInputExpand: Boolean = false,
     val aiInputSigns: String = "",
     val aiInputSignsError: String? = null,
     val halfWidthPunct: Boolean = false,
     val halfWidthPunctSigns: String = PreferenceKeys.HALF_WIDTH_PUNCT_SIGNS.default,
     val showAiInputInfoDialog: Boolean = false,
-    val showRestartConfirmDialog: Boolean = false,
     val forceOnOffAnimation: Boolean = false,
     val forceOnOffAnimationDuration: Int = 400,
     val allowUntrustedTouch: Boolean = false,
@@ -313,4 +380,5 @@ data class FrameworkSettingsUiState(
     val penHapticRedirectRules: List<PenHapticRedirectRule> = emptyList(),
     val clipboardAccessToastSuppress: Boolean = false,
     val clipboardAccessToastPackages: List<String> = emptyList(),
+    val restartState: ScopeRestartUiState = ScopeRestartUiState(),
 )

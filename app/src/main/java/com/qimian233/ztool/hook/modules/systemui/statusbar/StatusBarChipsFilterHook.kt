@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.statusbar
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.content.SharedPreferences
 import android.os.Build
@@ -16,6 +17,7 @@ import java.util.Locale
 
 /** Filters SystemUI status bar activity chips and suppresses filtered L3 cards. */
 // See docs/research/systemui_dynamic_bar_chips.md
+@SuppressLint("PrivateApi")
 class StatusBarChipsFilterHook : AppHookModule() {
 
     private data class FilterConfig(
@@ -81,23 +83,23 @@ class StatusBarChipsFilterHook : AppHookModule() {
 
     private fun hookChipBundle(classLoader: ClassLoader) {
         try {
-            val chipBundleClass = classLoader.loadClass(CHIP_BUNDLE_CLASS)
+            val chipBundleClass = classLoader.loadClass("com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel\$ChipBundle")
             val chipBundleCtor = chipBundleClass.declaredConstructors.firstOrNull { ctor ->
                 val params = ctor.parameterTypes
                 params.size == CHIP_BUNDLE_ARITY &&
                     List::class.java.isAssignableFrom(params[INDEX_NOTIFS]) &&
                     List::class.java.isAssignableFrom(params[INDEX_CUSTOMIZATION])
             } ?: run {
-                logger.warn("OngoingActivityChipsViewModel\$ChipBundle 6-arg constructor not found")
+                logger.error("OngoingActivityChipsViewModel\$ChipBundle 6-arg constructor not found")
                 return
             }
 
-            val inactiveClass = classLoader.loadClass(CHIP_INACTIVE_CLASS)
+            val inactiveClass = classLoader.loadClass("com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel\$Inactive")
             val createInactive = resolveInactiveFactory(inactiveClass) ?: run {
-                logger.warn("OngoingActivityChipModel\$Inactive constructor not found")
+                logger.error("OngoingActivityChipModel\$Inactive constructor not found")
                 return
             }
-            val activeClass = classLoader.loadClass(CHIP_ACTIVE_CLASS)
+            val activeClass = classLoader.loadClass("com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel\$Active")
             val keyField = findFieldOrNull(activeClass, "key")
 
             hookWithId(chipBundleCtor, "statusbar_chips_filter_bundle") { chain ->
@@ -152,7 +154,7 @@ class StatusBarChipsFilterHook : AppHookModule() {
             }
             logger.info("StatusBar ChipBundle filter hook installed")
         } catch (t: Throwable) {
-            logger.warn("StatusBar ChipBundle filter hook skipped: ${t.message}")
+            logger.error("StatusBar ChipBundle filter hook skipped", t)
         }
     }
 
@@ -185,10 +187,10 @@ class StatusBarChipsFilterHook : AppHookModule() {
     private fun shouldHideCustomizationKey(key: String?, config: FilterConfig): Boolean {
         if (key == null) return false
         return when (key) {
-            CUSTOM_KEY_MEDIA -> config.hideMedia
-            CUSTOM_KEY_CHARGING -> config.hideCharging
-            CUSTOM_KEY_FLASHLIGHT -> config.hideFlashlight
-            CUSTOM_KEY_WELCOME_BACK, CUSTOM_KEY_WELCOME_BACK_FALLBACK -> config.hideWelcomeBack
+            "CustomizationChip:media" -> config.hideMedia
+            "CustomizationChip:charging" -> config.hideCharging
+            "CustomizationChip:flashlight" -> config.hideFlashlight
+            "CustomizationChip:welcome_back", "CustomizationChip:default" -> config.hideWelcomeBack
             else -> {
                 if (!config.hideBluetoothHeadset || !key.startsWith(CUSTOM_KEY_PREFIX)) {
                     false
@@ -204,7 +206,7 @@ class StatusBarChipsFilterHook : AppHookModule() {
     }
 
     private fun hookNotificationL3(classLoader: ClassLoader) {
-        val entryClass = runCatching { classLoader.loadClass(NOTIFICATION_ENTRY_CLASS) }.getOrNull()
+        val entryClass = runCatching { classLoader.loadClass("com.android.systemui.statusbar.notification.collection.NotificationEntry") }.getOrNull()
         val sbnField = findFieldOrNull(entryClass, "mSbn")
         val hostUnit = runCatching {
             classLoader.loadClass("kotlin.Unit").getField("INSTANCE").get(null)
@@ -284,9 +286,9 @@ class StatusBarChipsFilterHook : AppHookModule() {
     }.getOrNull()
 
     private fun resolveStateFlowGetValue(classLoader: ClassLoader, fieldType: Class<*>?): Method? {
-        runCatching {
+        try {
             return classLoader.loadClass("kotlinx.coroutines.flow.StateFlow").getMethod("getValue")
-        }
+        } catch (_: Throwable) {}
         return runCatching { fieldType?.getMethod("getValue") }.getOrNull()
     }
 
@@ -338,7 +340,7 @@ class StatusBarChipsFilterHook : AppHookModule() {
 
     private fun hookMediaL3(classLoader: ClassLoader) {
         try {
-            val mediaInteractorClass = classLoader.loadClass(MEDIA_CHIP_INTERACTOR_CLASS)
+            val mediaInteractorClass = classLoader.loadClass("com.android.systemui.statusbar.chips.media.domain.interactor.MediaChipInteractor")
             val updateChipState = mediaInteractorClass.declaredMethods.firstOrNull {
                 it.name == "updateChipState" && it.parameterTypes.isEmpty()
             }
@@ -346,7 +348,7 @@ class StatusBarChipsFilterHook : AppHookModule() {
                 val customInteractorField =
                     findFieldOrNull(mediaInteractorClass, "customizationChipInteractor")
                 val removeChipMethod = runCatching {
-                    classLoader.loadClass(CUSTOMIZATION_CHIP_INTERACTOR_CLASS)
+                    classLoader.loadClass("com.android.systemui.statusbar.chips.customization.domain.interactor.CustomizationChipInteractor")
                         .getDeclaredMethod("removeChip", String::class.java)
                         .apply { isAccessible = true }
                 }.getOrNull()
@@ -354,12 +356,12 @@ class StatusBarChipsFilterHook : AppHookModule() {
                 hookWithId(updateChipState, "statusbar_chips_filter_media_update") { chain ->
                     val config = readConfig()
                     if (config.enabled && config.hideMedia) {
-                        runCatching {
+                        try {
                             val customInteractor = customInteractorField?.get(chain.thisObject)
                             if (customInteractor != null) {
                                 removeChipMethod?.invoke(customInteractor, "media")
                             }
-                        }
+                        } catch (_: Throwable) {}
                         return@hookWithId null
                     }
                     chain.proceed()
@@ -372,7 +374,7 @@ class StatusBarChipsFilterHook : AppHookModule() {
         }
 
         try {
-            val viewStateClass = classLoader.loadClass(MEDIA_L3_VIEW_STATE_CLASS)
+            val viewStateClass = classLoader.loadClass("com.android.systemui.statusbar.chips.media.domain.interactor.MediaChipInteractor\$MediaL3ViewState")
             val viewStateCtor = viewStateClass.getDeclaredConstructor(Boolean::class.javaPrimitiveType)
             hookWithId(viewStateCtor, "statusbar_chips_filter_media_l3_state") { chain ->
                 val config = readConfig()
@@ -390,24 +392,10 @@ class StatusBarChipsFilterHook : AppHookModule() {
         if (clazz == null) null else runCatching { findField(clazz, name) }.getOrNull()
 
     companion object {
-        private const val CHIP_BUNDLE_CLASS =
-            "com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel\$ChipBundle"
-        private const val CHIP_ACTIVE_CLASS =
-            "com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel\$Active"
-        private const val CHIP_INACTIVE_CLASS =
-            "com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel\$Inactive"
         private const val DYNAMIC_BAR_L3_WINDOW_CLASS =
             "com.android.systemui.statusbar.chips.DynamicBarL3Window"
         private const val NOTIF_CHIPS_INTERACTOR_CLASS =
             "com.android.systemui.statusbar.chips.notification.domain.interactor.StatusBarNotificationChipsInteractor"
-        private const val NOTIFICATION_ENTRY_CLASS =
-            "com.android.systemui.statusbar.notification.collection.NotificationEntry"
-        private const val MEDIA_CHIP_INTERACTOR_CLASS =
-            "com.android.systemui.statusbar.chips.media.domain.interactor.MediaChipInteractor"
-        private const val MEDIA_L3_VIEW_STATE_CLASS =
-            "com.android.systemui.statusbar.chips.media.domain.interactor.MediaChipInteractor\$MediaL3ViewState"
-        private const val CUSTOMIZATION_CHIP_INTERACTOR_CLASS =
-            "com.android.systemui.statusbar.chips.customization.domain.interactor.CustomizationChipInteractor"
 
         private const val CHIP_BUNDLE_ARITY = 6
         private const val INDEX_SCREEN_RECORD = 0
@@ -419,11 +407,6 @@ class StatusBarChipsFilterHook : AppHookModule() {
         private const val INACTIVE_DEFAULT_FLAGS = 3
 
         private const val CUSTOM_KEY_PREFIX = "CustomizationChip:"
-        private const val CUSTOM_KEY_MEDIA = "CustomizationChip:media"
-        private const val CUSTOM_KEY_CHARGING = "CustomizationChip:charging"
-        private const val CUSTOM_KEY_FLASHLIGHT = "CustomizationChip:flashlight"
-        private const val CUSTOM_KEY_WELCOME_BACK = "CustomizationChip:welcome_back"
-        private const val CUSTOM_KEY_WELCOME_BACK_FALLBACK = "CustomizationChip:default"
         private const val CALL_STYLE_TEMPLATE = "android.app.Notification\$CallStyle"
 
         private val SINGLE_SLOT_FILTERS: List<Pair<Int, (FilterConfig) -> Boolean>> = listOf(

@@ -1,5 +1,7 @@
 package com.qimian233.ztool.ui.components
 
+import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,8 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -22,7 +27,9 @@ import com.qimian233.ztool.R
 import com.qimian233.ztool.data.keys.HowToRestart
 import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
+import com.qimian233.ztool.utils.DirtyScopeStore
 import com.qimian233.ztool.utils.ScopeUtils
+import com.qimian233.ztool.viewmodel.ScopeRestartUiState
 
 /** One selectable scope entry for [ZToolRestartScopeDialog]. */
 data class RestartScopeOption(
@@ -30,6 +37,85 @@ data class RestartScopeOption(
     val label: String,
     val modified: Boolean = false
 )
+
+/** Returns the localized display name string resource declared on [scope]. */
+@StringRes
+fun scopeRestartLabelRes(scope: Scope): Int = scope.labelRes
+
+/**
+ * Hosts both [ZToolRestartScopeDialog] and the promoted [ZToolRestartSystemDialog] for
+ * multi-target feature screens, displaying standard success/failure toasts.
+ */
+@Composable
+fun ZToolRestartScopeDialogs(
+    scopes: List<Scope>,
+    state: ScopeRestartUiState,
+    onToggleScope: (Scope) -> Unit,
+    onConfirmSelection: ((ScopeUtils.RestartResult) -> Unit) -> Unit,
+    onDismissScopeDialog: () -> Unit,
+    onConfirmSystemReboot: (((String) -> Unit) -> Unit)? = null,
+    onDismissSystemDialog: () -> Unit = {},
+    dirtyScopes: Set<Scope>? = null
+) {
+    val context = LocalContext.current
+    val restartFailPrefix = stringResource(R.string.common_restart_fail_prefix)
+    val globalDirtyScopes by DirtyScopeStore.dirtyScopes.collectAsState()
+    val resolvedDirtyScopes = dirtyScopes ?: globalDirtyScopes
+
+    if (state.showRestartScopeDialog) {
+        val options = scopes.map { scope ->
+            RestartScopeOption(
+                scope = scope,
+                label = stringResource(scopeRestartLabelRes(scope)),
+                modified = scope in resolvedDirtyScopes
+            )
+        }
+        ZToolRestartScopeDialog(
+            options = options,
+            selectedScopes = state.selectedRestartScopes,
+            onToggleScope = onToggleScope,
+            onConfirm = {
+                onConfirmSelection { result ->
+                    when (result) {
+                        ScopeUtils.RestartResult.Success -> Toast.makeText(
+                            context,
+                            R.string.common_restart_success,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        is ScopeUtils.RestartResult.PartialSuccess -> Toast.makeText(
+                            context,
+                            restartFailPrefix + result.failed.joinToString(),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        is ScopeUtils.RestartResult.Failure -> Toast.makeText(
+                            context,
+                            restartFailPrefix + result.message,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            },
+            onDismiss = onDismissScopeDialog
+        )
+    }
+
+    if (state.showRestartSystemDialog && onConfirmSystemReboot != null) {
+        ZToolRestartSystemDialog(
+            title = stringResource(R.string.system_framework_restart_system_title),
+            message = stringResource(R.string.system_framework_restart_system_message),
+            onConfirm = {
+                onConfirmSystemReboot { error ->
+                    Toast.makeText(
+                        context,
+                        restartFailPrefix + error,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onDismiss = onDismissSystemDialog
+        )
+    }
+}
 
 /**
  * Multi-select scope restart dialog allowing users to choose any subset of target scopes,

@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.misc
 
+import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Environment
@@ -13,13 +14,11 @@ import java.io.File
 
 /** Replaces the charging animation video with an orientation-specific local file. */
 // See docs/research/systemui_charging_animation_android17.md.
+@SuppressLint("PrivateApi")
 class CustomChargeAnimation : AppHookModule() {
 
     companion object {
         private val SYSTEMUI_PACKAGE = ScopeKeys.SYSTEM_UI.packageName
-        private const val CUSTOM_VIDEO_DIR = "/Download/ZTool"
-        private const val VIDEO_PORTRAIT = "charging_animation_portrait.mp4"
-        private const val VIDEO_LAND = "charging_animation_land.mp4"
     }
 
     override fun getModuleName(): String = PreferenceKeys.CUSTOM_CHARGE_ANIMATION.name
@@ -52,10 +51,10 @@ class CustomChargeAnimation : AppHookModule() {
                     val view = thisObject as View
                     val isLandscape =
                         view.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                    val fileName = if (isLandscape) VIDEO_LAND else VIDEO_PORTRAIT
+                    val fileName = if (isLandscape) "charging_animation_land.mp4" else "charging_animation_portrait.mp4"
                     val filePath =
                         Environment.getExternalStorageDirectory().path +
-                            CUSTOM_VIDEO_DIR + "/" + fileName
+                            "/Download/ZTool" + "/" + fileName
                     val file = File(filePath)
 
                     if (file.exists()) {

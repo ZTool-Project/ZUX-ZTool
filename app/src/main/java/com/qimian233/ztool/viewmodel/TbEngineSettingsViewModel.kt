@@ -1,6 +1,5 @@
 package com.qimian233.ztool.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.tbengine.TbEngineSettingsRepository
@@ -22,10 +21,20 @@ class TbEngineSettingsViewModel(
         repository.ensureOtaSigningKeys()
         loadSettings()
         loadCurrentDeviceInfo(unknownText)
+        refreshLocalOtaSignState()
     }
 
     fun loadSettings() {
         _uiState.value = repository.loadState()
+    }
+
+    fun refreshLocalOtaSignState() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val armed = repository.isLocalOtaSignArmed()
+            withContext(Dispatchers.Main) {
+                _uiState.value = _uiState.value.copy(signLocalOta = armed)
+            }
+        }
     }
 
     fun loadCurrentDeviceInfo(unknownText: String) {
@@ -71,43 +80,45 @@ class TbEngineSettingsViewModel(
         repository.saveDisableReporting(enabled)
     }
 
-    fun setSignLocalOta(enabled: Boolean) {
-        if (!enabled) {
-            _uiState.value = _uiState.value.copy(signLocalOta = false)
-            repository.saveSignLocalOta(false)
-            return
-        }
-        // Force-check the certificate trust module before enabling; if not installed, show the install confirmation dialog
-        viewModelScope.launch(Dispatchers.IO) {
-            val installed = repository.isOtaCertModuleInstalled()
-            withContext(Dispatchers.Main) {
-                if (installed) {
-                    _uiState.value = _uiState.value.copy(signLocalOta = true)
-                    repository.saveSignLocalOta(true)
-                } else {
-                    _uiState.value = _uiState.value.copy(showCertModuleDialog = true)
-                }
-            }
-        }
+    fun requestEnableSignLocalOta() {
+        _uiState.value = _uiState.value.copy(showCertMountDialog = true)
     }
 
-    /** User chose "Install" in the certificate module confirmation dialog: auto-enable the re-signing switch after a successful install. */
-    fun confirmInstallCertModule(onResult: (String?) -> Unit) {
+    fun dismissCertMountDialog() {
+        _uiState.value = _uiState.value.copy(showCertMountDialog = false)
+    }
+
+    /** Mounts the OTA certificate ephemerally in `update_engine` and arms a oneshot signing token. */
+    fun confirmArmLocalOtaSign(onResult: (String?) -> Unit) {
         _uiState.value = _uiState.value.copy(
-            showCertModuleDialog = false,
-            isInstallingCertModule = true
+            showCertMountDialog = false,
+            isBusyWithOtaCert = true
         )
-        installOtaCertModule { error ->
-            if (error == null) {
-                _uiState.value = _uiState.value.copy(signLocalOta = true)
-                repository.saveSignLocalOta(true)
+        viewModelScope.launch(Dispatchers.IO) {
+            val error = repository.armLocalOtaSigning()
+            withContext(Dispatchers.Main) {
+                _uiState.value = _uiState.value.copy(
+                    isBusyWithOtaCert = false,
+                    signLocalOta = error == null
+                )
+                onResult(error)
             }
-            onResult(error)
         }
     }
 
-    fun dismissCertModuleDialog() {
-        _uiState.value = _uiState.value.copy(showCertModuleDialog = false)
+    /** Clears the oneshot token and unmounts the ephemeral OTA certificate if present. */
+    fun disarmLocalOtaSign(onResult: (String?) -> Unit) {
+        _uiState.value = _uiState.value.copy(isBusyWithOtaCert = true)
+        viewModelScope.launch(Dispatchers.IO) {
+            val error = repository.disarmLocalOtaSigning()
+            withContext(Dispatchers.Main) {
+                _uiState.value = _uiState.value.copy(
+                    isBusyWithOtaCert = false,
+                    signLocalOta = false
+                )
+                onResult(error)
+            }
+        }
     }
 
     fun setCustomVersion(value: String) {
@@ -118,25 +129,6 @@ class TbEngineSettingsViewModel(
     fun setCustomDeviceId(value: String) {
         _uiState.value = _uiState.value.copy(customDeviceId = value)
         repository.saveCustomDeviceId(value)
-    }
-
-    /** Generate and install the otacerts trust module; onResult receives the failure reason (null = success). */
-    fun installOtaCertModule(onResult: (String?) -> Unit) {
-        _uiState.value = _uiState.value.copy(isInstallingCertModule = true)
-        viewModelScope.launch(Dispatchers.IO) {
-            val error = repository.installOtaCertModule()
-            withContext(Dispatchers.Main) {
-                _uiState.value = _uiState.value.copy(
-                    isInstallingCertModule = false,
-                    otaCertInstalled = error == null
-                )
-                onResult(error)
-            }
-        }
-    }
-
-    fun setOtaCertInstalled() {
-        _uiState.value = _uiState.value.copy(otaCertInstalled = repository.hasOtaCertificate())
     }
 
     fun dismissErrorDialog() {
@@ -162,10 +154,6 @@ class TbEngineSettingsViewModel(
             }
         }
     }
-
-    companion object {
-        private const val TAG = "TbEngineSettings"
-    }
 }
 
 data class TbEngineSettingsUiState(
@@ -181,9 +169,8 @@ data class TbEngineSettingsUiState(
     val currentSn: String = "",
     val errorDialogMessage: String? = null,
     val showRestartDialog: Boolean = false,
-    val isInstallingCertModule: Boolean = false,
-    val otaCertInstalled: Boolean = false,
-    val showCertModuleDialog: Boolean = false
+    val isBusyWithOtaCert: Boolean = false,
+    val showCertMountDialog: Boolean = false
 )
 
 sealed interface TbEngineRestartResult {

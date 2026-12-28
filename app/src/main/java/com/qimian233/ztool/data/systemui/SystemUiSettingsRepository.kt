@@ -1,7 +1,7 @@
 package com.qimian233.ztool.data.systemui
 
 import com.qimian233.ztool.EnhancedShellExecutor
-import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.SystemUiSettingsUiState
 
@@ -13,22 +13,11 @@ class SystemUiSettingsRepository(
         return SystemUiSettingsUiState()
     }
 
-    fun forceStopScope(): ShellActionResult {
-        val scopes = ScopeUtils.getScopes(FeatureDestination.SystemUi)
-        return when (val result = ScopeUtils.restartScope(scopes, shellExecutor)) {
-            is ScopeUtils.RestartResult.Success -> ShellActionResult(success = true, error = "", exitCode = 0)
-            is ScopeUtils.RestartResult.PartialSuccess -> ShellActionResult(
-                success = false,
-                error = "Partial failure: ${result.failed.joinToString()}",
-                exitCode = -1
-            )
-            is ScopeUtils.RestartResult.Failure -> ShellActionResult(
-                success = false,
-                error = result.message,
-                exitCode = -1
-            )
-        }
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
+
+    fun restartSystem(): EnhancedShellExecutor.ShellResult =
+        ScopeUtils.rebootSystem(shellExecutor)
 }
 
 data class ShellActionResult(

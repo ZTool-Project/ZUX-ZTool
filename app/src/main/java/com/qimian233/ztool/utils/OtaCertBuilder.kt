@@ -1,29 +1,25 @@
 package com.qimian233.ztool.utils
 
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.KeyFactory
+import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.PublicKey
 import java.security.SecureRandom
 import java.security.Signature
-import java.security.cert.CertificateEncodingException
 import java.security.cert.CertificateException
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
-import java.security.spec.X509EncodedKeySpec
-import java.security.KeyFactory
 import java.security.interfaces.RSAPublicKey
+import java.security.spec.X509EncodedKeySpec
+import java.util.Base64
 import java.util.Calendar
+import java.util.zip.ZipFile
 
 /**
- * Pure Java (no BouncyCastle) construction of a self-signed X.509 v3 certificate,
- * used for the otacerts.zip trust chain of local OTA re-signing.
- *
- * Only RSA keys + SHA256withRSA are supported (matching the otacerts verification
- * path of update_engine's payload_verifier). The certificate is generated and used
- * locally only, with CN set to ZTool.
- *
- * DER structure follows RFC 5280:
- * Certificate ::= SEQUENCE { tbsCertificate, signatureAlgorithm, signatureValue }
+ * Pure-JVM self-signed X.509 v3 certificate builder and otacerts.zip verifier.
+ * Supports RSA keys with SHA256withRSA for update_engine payload verification.
  */
 object OtaCertBuilder {
 
@@ -78,6 +74,91 @@ object OtaCertBuilder {
         return KeyFactory.getInstance("RSA")
             .generatePublic(X509EncodedKeySpec(cert.publicKey.encoded))
     }
+
+    /** Decodes a PEM-armored certificate string to DER bytes, or null if invalid. */
+    fun extractPemCertDer(pemText: String): ByteArray? {
+        val body = pemText
+            .lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("-----") }
+            .joinToString("")
+        if (body.isEmpty()) return null
+        return try {
+            Base64.getDecoder().decode(body)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    /** Returns true if [otacertsZip] contains [entryName] with DER matching [expectedCertDer]. */
+    fun otacertsZipMatchesCertDer(
+        otacertsZip: File,
+        expectedCertDer: ByteArray,
+        entryName: String = "ztool_ota.x509.pem"
+    ): Boolean {
+        if (!otacertsZip.isFile) return false
+        return try {
+            ZipFile(otacertsZip).use { zf ->
+                val entry = zf.getEntry(entryName) ?: return false
+                val pemText = zf.getInputStream(entry).bufferedReader(Charsets.UTF_8).readText()
+                val actualDer = extractPemCertDer(pemText) ?: return false
+                actualDer.contentEquals(expectedCertDer)
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Returns true if any certificate entry in [otacertsZip] holds [expectedPublicKeyDer]. */
+    fun otacertsZipContainsPublicKey(otacertsZip: File, expectedPublicKeyDer: ByteArray): Boolean {
+        if (!otacertsZip.isFile) return false
+        return try {
+            val cf = CertificateFactory.getInstance("X.509")
+            ZipFile(otacertsZip).use { zf ->
+                for (entry in zf.entries()) {
+                    if (entry.isDirectory) continue
+                    val pemText = zf.getInputStream(entry).bufferedReader(Charsets.UTF_8).readText()
+                    val der = extractPemCertDer(pemText) ?: continue
+                    val cert = try {
+                        cf.generateCertificate(der.inputStream()) as? X509Certificate
+                    } catch (_: CertificateException) {
+                        null
+                    } ?: continue
+                    if (cert.publicKey.encoded.contentEquals(expectedPublicKeyDer)) {
+                        return true
+                    }
+                }
+                false
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Extracts the public key DER bytes from [entryName] in [otacertsZip], or null if absent. */
+    fun readOtacertsEntryPublicKeyDer(
+        otacertsZip: File,
+        entryName: String = "ztool_ota.x509.pem"
+    ): ByteArray? {
+        if (!otacertsZip.isFile) return null
+        return try {
+            ZipFile(otacertsZip).use { zf ->
+                val entry = zf.getEntry(entryName) ?: return null
+                val pemText = zf.getInputStream(entry).bufferedReader(Charsets.UTF_8).readText()
+                val der = extractPemCertDer(pemText) ?: return null
+                val cert = CertificateFactory.getInstance("X.509")
+                    .generateCertificate(der.inputStream()) as? X509Certificate ?: return null
+                cert.publicKey.encoded
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Returns lowercase hex SHA-256 digest of [bytes]. */
+    fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
 
     private fun buildTbsCertificate(
         serialNumber: ByteArray,

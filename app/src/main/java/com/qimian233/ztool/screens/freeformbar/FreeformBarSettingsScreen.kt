@@ -4,9 +4,9 @@ import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -40,9 +40,70 @@ import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.viewmodel.FreeformBarSettingsUiState
 import com.qimian233.ztool.viewmodel.FreeformBarSettingsViewModel
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.search.SearchParentMode
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object FreeformBarCatalog : ScreenCatalog(
+    route = FeatureDestination.FreeformBar.route,
+    groupTitleRes = R.string.freeform_sidebar_app_name,
+    requiresPackage = ScopeKeys.FREEFORM_SIDEBAR.packageName
+) {
+    val SIDEBAR_DRAWER_ENHANCE = prefRow(
+        pref = PreferenceKeys.SIDEBAR_DRAWER_ENHANCE,
+        titleRes = R.string.freeform_sidebar_drawer_enhance_title,
+        summaryRes = R.string.freeform_sidebar_drawer_enhance_summary
+    )
+    val SIDEBAR_DRAWER_EDITABLE = prefRow(
+        pref = PreferenceKeys.SIDEBAR_DRAWER_EDITABLE,
+        titleRes = R.string.freeform_sidebar_drawer_editable_title,
+        summaryRes = R.string.freeform_sidebar_drawer_editable_summary,
+        parent = SIDEBAR_DRAWER_ENHANCE,
+        parentMode = SearchParentMode.REQUIRE_ON
+    )
+    val SIDEBAR_DRAWER_SLOTS = prefRow(
+        pref = PreferenceKeys.SIDEBAR_DRAWER_SLOTS,
+        titleRes = R.string.freeform_sidebar_drawer_slots_title,
+        summaryRes = R.string.freeform_sidebar_drawer_slots_summary,
+        parent = SIDEBAR_DRAWER_ENHANCE
+    )
+    val SIDEBAR_DRAWER_RECENT_SLOTS = prefRow(
+        pref = PreferenceKeys.SIDEBAR_DRAWER_RECENT_SLOTS,
+        titleRes = R.string.freeform_sidebar_drawer_recent_slots_title,
+        summaryRes = R.string.freeform_sidebar_drawer_recent_slots_summary,
+        parent = SIDEBAR_DRAWER_ENHANCE
+    )
+    val SIDEBAR_ALLAPPS_SECTIONS = prefRow(
+        pref = PreferenceKeys.SIDEBAR_ALLAPPS_SECTIONS,
+        titleRes = R.string.freeform_sidebar_allapps_sections_title,
+        summaryRes = R.string.freeform_sidebar_allapps_sections_summary,
+        parent = SIDEBAR_DRAWER_ENHANCE,
+        parentMode = SearchParentMode.REQUIRE_ON
+    )
+    val SIDEBAR_ALLAPPS_SEARCH = prefRow(
+        pref = PreferenceKeys.SIDEBAR_ALLAPPS_SEARCH,
+        titleRes = R.string.freeform_sidebar_allapps_search_title,
+        summaryRes = R.string.freeform_sidebar_allapps_search_summary,
+        parent = SIDEBAR_DRAWER_ENHANCE,
+        parentMode = SearchParentMode.REQUIRE_ON
+    )
+    val SIDEBAR_DISABLE_AUTO_HIDE = prefRow(
+        pref = PreferenceKeys.SIDEBAR_DISABLE_AUTO_HIDE,
+        titleRes = R.string.freeform_sidebar_disable_auto_hide_title,
+        summaryRes = R.string.freeform_sidebar_disable_auto_hide_summary
+    )
+}
 
 @Composable
 fun FreeformBarSettingsRoute(
@@ -187,10 +248,10 @@ private fun FreeformBarSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = freeformBarSettingsSections(
@@ -227,72 +288,54 @@ private fun freeformBarSettingsSections(
             title = stringResource(R.string.freeform_sidebar_drawer_section_title),
             items = buildList {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.freeform_sidebar_drawer_enhance_title),
-                        summary = stringResource(R.string.freeform_sidebar_drawer_enhance_summary),
+                    FreeformBarCatalog.SIDEBAR_DRAWER_ENHANCE.switchItem(
                         checked = state.enhanceEnabled,
                         onCheckedChange = onEnhanceChanged,
                         maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
                         unsupportedHint = stringResource(
                             R.string.freeform_sidebar_drawer_enhance_native_summary
-                        ),
-                        key = "sidebar_drawer_enhance"
+                        )
                     )
                 )
                 if (state.enhanceEnabled && Build.VERSION.SDK_INT <= Build.VERSION_CODES.BAKLAVA) {
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.freeform_sidebar_allapps_sections_title),
-                            summary = stringResource(R.string.freeform_sidebar_allapps_sections_summary),
+                        FreeformBarCatalog.SIDEBAR_ALLAPPS_SECTIONS.switchItem(
                             checked = state.allAppsSections,
-                            onCheckedChange = onAllAppsSectionsChanged,
-                            key = "sidebar_allapps_sections"
+                            onCheckedChange = onAllAppsSectionsChanged
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.freeform_sidebar_allapps_search_title),
-                            summary = stringResource(R.string.freeform_sidebar_allapps_search_summary),
+                        FreeformBarCatalog.SIDEBAR_ALLAPPS_SEARCH.switchItem(
                             checked = state.allAppsSearch,
-                            onCheckedChange = onAllAppsSearchChanged,
-                            key = "sidebar_allapps_search"
+                            onCheckedChange = onAllAppsSearchChanged
                         )
                     )
                     add(
-                        SettingItem.Switch(
-                            title = stringResource(R.string.freeform_sidebar_drawer_editable_title),
-                            summary = stringResource(R.string.freeform_sidebar_drawer_editable_summary),
+                        FreeformBarCatalog.SIDEBAR_DRAWER_EDITABLE.switchItem(
                             checked = state.editable,
-                            onCheckedChange = onEditableChanged,
-                            key = "sidebar_drawer_editable"
+                            onCheckedChange = onEditableChanged
                         )
                     )
                     add(
-                        SettingItem.Slider(
-                            title = stringResource(R.string.freeform_sidebar_drawer_slots_title),
-                            summary = stringResource(R.string.freeform_sidebar_drawer_slots_summary),
+                        FreeformBarCatalog.SIDEBAR_DRAWER_SLOTS.sliderItem(
                             value = state.drawerSlots.toFloat(),
                             valueText = state.drawerSlots.toString(),
                             valueRange = FreeformBarSettingsRepository.SLOTS_MIN.toFloat()..
                                 FreeformBarSettingsRepository.SLOTS_MAX.toFloat(),
                             steps = FreeformBarSettingsRepository.SLOTS_MAX -
                                 FreeformBarSettingsRepository.SLOTS_MIN - 1,
-                            onValueChange = { onDrawerSlotsChanged(it.toInt()) },
-                            key = "sidebar_drawer_slots"
+                            onValueChange = { onDrawerSlotsChanged(it.toInt()) }
                         )
                     )
                     add(
-                        SettingItem.Slider(
-                            title = stringResource(R.string.freeform_sidebar_drawer_recent_slots_title),
-                            summary = stringResource(R.string.freeform_sidebar_drawer_recent_slots_summary),
+                        FreeformBarCatalog.SIDEBAR_DRAWER_RECENT_SLOTS.sliderItem(
                             value = state.recentSlots.toFloat(),
                             valueText = state.recentSlots.toString(),
                             valueRange = FreeformBarSettingsRepository.RECENT_SLOTS_MIN.toFloat()..
                                 FreeformBarSettingsRepository.RECENT_SLOTS_MAX.toFloat(),
                             steps = FreeformBarSettingsRepository.RECENT_SLOTS_MAX -
                                 FreeformBarSettingsRepository.RECENT_SLOTS_MIN - 1,
-                            onValueChange = { onRecentSlotsChanged(it.toInt()) },
-                            key = "sidebar_drawer_recent_slots"
+                            onValueChange = { onRecentSlotsChanged(it.toInt()) }
                         )
                     )
                 }
@@ -305,12 +348,9 @@ private fun freeformBarSettingsSections(
                     )
                 }
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.freeform_sidebar_disable_auto_hide_title),
-                        summary = stringResource(R.string.freeform_sidebar_disable_auto_hide_summary),
+                    FreeformBarCatalog.SIDEBAR_DISABLE_AUTO_HIDE.switchItem(
                         checked = state.disableAutoHide,
-                        onCheckedChange = onDisableAutoHideChanged,
-                        key = "sidebar_disable_auto_hide"
+                        onCheckedChange = onDisableAutoHideChanged
                     )
                 )
             }
@@ -324,6 +364,9 @@ private fun FreeformBarUsageNote() {
         text = stringResource(R.string.freeform_sidebar_drawer_usage_summary),
         style = MaterialTheme.typography.bodySmall,
         color = LocalZToolColorScheme.current.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+        modifier = Modifier.padding(
+            horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+            vertical = 8.dp
+        )
     )
 }

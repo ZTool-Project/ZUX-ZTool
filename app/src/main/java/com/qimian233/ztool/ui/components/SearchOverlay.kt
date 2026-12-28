@@ -1,8 +1,12 @@
 package com.qimian233.ztool.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import com.qimian233.ztool.ui.theme.FrontendStyle
+import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -121,10 +125,11 @@ fun SearchScrim(
                 containerOrigin = coordinates.boundsInRoot().topLeft
             }
     ) {
+        val isBios = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
         AnimatedVisibility(
             visible = state.visible,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = if (isBios) EnterTransition.None else fadeIn(),
+            exit = if (isBios) ExitTransition.None else fadeOut(),
             modifier = Modifier.fillMaxSize()
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {

@@ -3,6 +3,7 @@ package com.qimian233.ztool.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.mobiledesktop.MobileDesktopRestartResult
 import com.qimian233.ztool.data.mobiledesktop.MobileDesktopSettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +42,22 @@ class MobileDesktopSettingsViewModel(
         repository.saveDisableNearbyShareAutoShutdown(enabled)
     }
 
+    fun saveNearbyShareAutoOffMinutes(minutes: Int, enableIfDisabled: Boolean = true) {
+        val clamped = minutes.coerceIn(
+            MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MIN,
+            MobileDesktopSettingsRepository.AUTO_OFF_MINUTES_MAX
+        )
+        val shouldEnable = enableIfDisabled && !_uiState.value.disableNearbyShareAutoShutdown
+        _uiState.value = _uiState.value.copy(
+            disableNearbyShareAutoShutdown = _uiState.value.disableNearbyShareAutoShutdown || shouldEnable,
+            nearbyShareAutoOffMinutes = clamped
+        )
+        if (shouldEnable) {
+            repository.saveDisableNearbyShareAutoShutdown(true)
+        }
+        repository.saveNearbyShareAutoOffMinutes(clamped)
+    }
+
     fun showRestartConfirmDialog() {
         _uiState.value = _uiState.value.copy(showRestartConfirmDialog = true)
     }
@@ -69,4 +86,5 @@ data class MobileDesktopSettingsUiState(
     val skipExposeWarn: Boolean = false,
     val autoAcceptFileTransfer: Boolean = false,
     val disableNearbyShareAutoShutdown: Boolean = false,
+    val nearbyShareAutoOffMinutes: Int = PreferenceKeys.NEARBY_SHARE_AUTO_OFF_MINUTES.default,
 )

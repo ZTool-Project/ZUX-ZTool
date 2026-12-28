@@ -10,13 +10,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 
 data class QuickHelpItem(
     val label: String,
@@ -96,15 +97,18 @@ fun ZToolQuickHelpDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(confirmButtonText)
-            }
+            ZToolTextButton(
+                text = confirmButtonText,
+                onClick = onDismiss
+            )
         },
         dismissButton = {
             if (onCopyExample != null && copyButtonText != null) {
-                TextButton(onClick = onCopyExample) {
-                    Text(copyButtonText)
-                }
+                ZToolTextButton(
+                    text = copyButtonText,
+                    onClick = onCopyExample,
+                    isPrimary = false
+                )
             }
         }
     )
@@ -115,23 +119,45 @@ private fun QuickHelpRow(
     label: String,
     description: String
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = LocalZToolColorScheme.current.onSurface,
-            modifier = Modifier.width(192.dp)
-        )
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = LocalZToolColorScheme.current.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
+    val isCompactOrNarrow = LocalZToolLayoutSpec.current.tier <= Tier.Compact
+    if (isCompactOrNarrow) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = LocalZToolColorScheme.current.onSurface
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalZToolColorScheme.current.onSurfaceVariant
+            )
+        }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 3.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = LocalZToolColorScheme.current.onSurface,
+                modifier = Modifier.width(192.dp)
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalZToolColorScheme.current.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }

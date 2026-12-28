@@ -1,6 +1,7 @@
 package com.qimian233.ztool.hook.modules.systemui
 
 import com.qimian233.ztool.data.freeform.EdgeBubbleGeometry
+import com.qimian233.ztool.hook.modules.systemui.freeform.FreeformAnimCurves
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

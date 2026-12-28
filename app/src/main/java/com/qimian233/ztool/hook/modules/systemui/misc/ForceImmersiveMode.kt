@@ -1,11 +1,10 @@
 package com.qimian233.ztool.hook.modules.systemui.misc
 
 import android.annotation.SuppressLint
-import android.os.Build
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
-import com.qimian233.ztool.hook.modules.systemframework.ImmersiveModePolicy
+import com.qimian233.ztool.hook.modules.systemframework.misc.ImmersiveModePolicy
 import io.github.libxposed.api.XposedModuleInterface
 
 /** Keeps SystemUI bar attributes consistent with the forced window-manager policy. */

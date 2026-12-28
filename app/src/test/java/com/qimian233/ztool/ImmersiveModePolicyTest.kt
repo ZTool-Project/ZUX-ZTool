@@ -1,6 +1,6 @@
 package com.qimian233.ztool
 
-import com.qimian233.ztool.hook.modules.systemframework.ImmersiveModePolicy
+import com.qimian233.ztool.hook.modules.systemframework.misc.ImmersiveModePolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

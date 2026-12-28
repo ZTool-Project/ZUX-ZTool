@@ -1,13 +1,13 @@
 package com.qimian233.ztool.navigation
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavBackStackEntry
@@ -25,7 +25,15 @@ import com.qimian233.ztool.screens.freeformbar.FreeformBarSettingsRoute
 import com.qimian233.ztool.screens.gametool.GameToolSettingsRoute
 import com.qimian233.ztool.screens.home.HomeCardPreviewRoute
 import com.qimian233.ztool.screens.home.HomeMainRoute
+import com.qimian233.ztool.screens.home.ModuleStatusRoute
 import com.qimian233.ztool.screens.launcher.LauncherSettingsRoute
+import com.qimian233.ztool.screens.launcher.bigfolder.LauncherBigFolderSettingsRoute
+import com.qimian233.ztool.screens.launcher.dock.LauncherDockSettingsRoute
+import com.qimian233.ztool.screens.launcher.grid.LauncherGridSettingsRoute
+import com.qimian233.ztool.screens.launcher.icon.LauncherIconSettingsRoute
+import com.qimian233.ztool.screens.launcher.misc.LauncherMiscSettingsRoute
+import com.qimian233.ztool.screens.launcher.recents.LauncherRecentsSettingsRoute
+import com.qimian233.ztool.screens.launcher.shortcuts.LauncherShortcutsSettingsRoute
 import com.qimian233.ztool.screens.mobiledesktop.MobileDesktopSettingsRoute
 import com.qimian233.ztool.screens.ota.OtaSettingsRoute
 import com.qimian233.ztool.screens.packageinstaller.PackageInstallerSettingsRoute
@@ -49,15 +57,18 @@ import com.qimian233.ztool.screens.systemframework.FrameworkSettingsRoute
 import com.qimian233.ztool.screens.systemui.SystemUiSettingsRoute
 import com.qimian233.ztool.screens.systemui.animation.AnimationWallpaperSettingsRoute
 import com.qimian233.ztool.screens.systemui.controlcenter.ControlCenterSettingsRoute
+import com.qimian233.ztool.screens.systemui.controlcenter.portrait.ControlCenterPortraitSettingsRoute
+import com.qimian233.ztool.screens.systemui.controlcenter.tiles.ControlCenterTilesSettingsRoute
 import com.qimian233.ztool.screens.systemui.lockscreen.LockScreenSettingsRoute
 import com.qimian233.ztool.screens.systemui.misc.SystemUiMiscSettingsRoute
 import com.qimian233.ztool.screens.systemui.statusbar.StatusBarSettingsRoute
+import com.qimian233.ztool.screens.zuisetting.AboutDeviceInfoRoute
 import com.qimian233.ztool.screens.zuisetting.FontManagerRoute
 import com.qimian233.ztool.screens.zuisetting.SettingsDetailRoute
 import com.qimian233.ztool.screens.zuisetting.magicwindowsearch.SearchPageRoute
 import com.qimian233.ztool.screens.zuiui.ZuiUiComponentsRoute
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.collect
+import com.qimian233.ztool.ui.theme.FrontendStyle
+import com.qimian233.ztool.ui.theme.LocalZToolThemeSpec
 
 private const val SettingsNavigationAnimationMillis = 320
 
@@ -86,9 +97,12 @@ internal fun MainRouteNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController,
     predictiveBackGestureEnabled: Boolean,
+    canShowHomeUpgradeNotice: Boolean = true,
+    isFreshFirstRun: Boolean = false,
     onEnvironmentStateChanged: (Boolean) -> Unit,
     useHorizontalAnimation: Boolean = false
 ) {
+    val isBiosState = rememberUpdatedState(LocalZToolThemeSpec.current.style == FrontendStyle.Bios)
     val mainForward = if (useHorizontalAnimation)
         AnimatedContentTransitionScope.SlideDirection.Left
     else
@@ -98,85 +112,86 @@ internal fun MainRouteNavHost(
     else
         AnimatedContentTransitionScope.SlideDirection.Down
     val mainRouteEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? = {
-        slideIntoContainer(
-            towards = routeSlideDirection(
-                mainForwardDirection = mainForward,
-                mainBackwardDirection = mainBackward,
-                nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
-                nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
-            ),
-            animationSpec = tween(SettingsNavigationAnimationMillis)
-        )
+        if (isBiosState.value) {
+            EnterTransition.None
+        } else {
+            slideIntoContainer(
+                towards = routeSlideDirection(
+                    mainForwardDirection = mainForward,
+                    mainBackwardDirection = mainBackward,
+                    nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
+                    nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
+                ),
+                animationSpec = tween(SettingsNavigationAnimationMillis)
+            )
+        }
     }
     val mainRouteExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? = {
-        slideOutOfContainer(
-            towards = routeSlideDirection(
-                mainForwardDirection = mainForward,
-                mainBackwardDirection = mainBackward,
-                nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
-                nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
-            ),
-            animationSpec = tween(SettingsNavigationAnimationMillis)
-        )
+        if (isBiosState.value) {
+            ExitTransition.None
+        } else {
+            slideOutOfContainer(
+                towards = routeSlideDirection(
+                    mainForwardDirection = mainForward,
+                    mainBackwardDirection = mainBackward,
+                    nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
+                    nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
+                ),
+                animationSpec = tween(SettingsNavigationAnimationMillis)
+            )
+        }
     }
     val mainRoutePopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? =
         {
-            slideIntoContainer(
-                towards = routeSlideDirection(
-                    mainForwardDirection = mainForward,
-                    mainBackwardDirection = mainBackward,
-                    nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
-                    nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
-                ),
-                animationSpec = tween(SettingsNavigationAnimationMillis)
-            )
+            if (isBiosState.value) {
+                EnterTransition.None
+            } else {
+                slideIntoContainer(
+                    towards = routeSlideDirection(
+                        mainForwardDirection = mainForward,
+                        mainBackwardDirection = mainBackward,
+                        nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
+                        nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
+                    ),
+                    animationSpec = tween(SettingsNavigationAnimationMillis)
+                )
+            }
         }
     val mainRoutePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? =
         {
-            slideOutOfContainer(
-                towards = routeSlideDirection(
-                    mainForwardDirection = mainForward,
-                    mainBackwardDirection = mainBackward,
-                    nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
-                    nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
-                ),
-                animationSpec = tween(SettingsNavigationAnimationMillis)
-            )
+            if (isBiosState.value) {
+                ExitTransition.None
+            } else {
+                slideOutOfContainer(
+                    towards = routeSlideDirection(
+                        mainForwardDirection = mainForward,
+                        mainBackwardDirection = mainBackward,
+                        nestedForwardDirection = AnimatedContentTransitionScope.SlideDirection.Left,
+                        nestedBackwardDirection = AnimatedContentTransitionScope.SlideDirection.Right
+                    ),
+                    animationSpec = tween(SettingsNavigationAnimationMillis)
+                )
+            }
         }
     val horizontalEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? =
         {
-            slideIntoContainer(
-                if (isForwardNavigation()) {
-                    AnimatedContentTransitionScope.SlideDirection.Left
-                } else {
-                    AnimatedContentTransitionScope.SlideDirection.Right
-                },
-                animationSpec = tween(SettingsNavigationAnimationMillis)
-            )
+            if (isBiosState.value) {
+                EnterTransition.None
+            } else {
+                slideIntoContainer(
+                    if (isForwardNavigation()) {
+                        AnimatedContentTransitionScope.SlideDirection.Left
+                    } else {
+                        AnimatedContentTransitionScope.SlideDirection.Right
+                    },
+                    animationSpec = tween(SettingsNavigationAnimationMillis)
+                )
+            }
         }
     val horizontalExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? = {
-        slideOutOfContainer(
-            if (isForwardNavigation()) {
-                AnimatedContentTransitionScope.SlideDirection.Left
-            } else {
-                AnimatedContentTransitionScope.SlideDirection.Right
-            },
-            animationSpec = tween(SettingsNavigationAnimationMillis)
-        )
-    }
-    val horizontalPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? =
-        {
-            slideIntoContainer(
-                if (isForwardNavigation()) {
-                    AnimatedContentTransitionScope.SlideDirection.Left
-                } else {
-                    AnimatedContentTransitionScope.SlideDirection.Right
-                },
-                animationSpec = tween(SettingsNavigationAnimationMillis)
-            )
-        }
-    val horizontalPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? =
-        {
+        if (isBiosState.value) {
+            ExitTransition.None
+        } else {
             slideOutOfContainer(
                 if (isForwardNavigation()) {
                     AnimatedContentTransitionScope.SlideDirection.Left
@@ -186,28 +201,70 @@ internal fun MainRouteNavHost(
                 animationSpec = tween(SettingsNavigationAnimationMillis)
             )
         }
+    }
+    val horizontalPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? =
+        {
+            if (isBiosState.value) {
+                EnterTransition.None
+            } else {
+                slideIntoContainer(
+                    if (isForwardNavigation()) {
+                        AnimatedContentTransitionScope.SlideDirection.Left
+                    } else {
+                        AnimatedContentTransitionScope.SlideDirection.Right
+                    },
+                    animationSpec = tween(SettingsNavigationAnimationMillis)
+                )
+            }
+        }
+    val horizontalPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? =
+        {
+            if (isBiosState.value) {
+                ExitTransition.None
+            } else {
+                slideOutOfContainer(
+                    if (isForwardNavigation()) {
+                        AnimatedContentTransitionScope.SlideDirection.Left
+                    } else {
+                        AnimatedContentTransitionScope.SlideDirection.Right
+                    },
+                    animationSpec = tween(SettingsNavigationAnimationMillis)
+                )
+            }
+        }
     val predictiveHorizontalPopEnter:
             AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> EnterTransition = {
-        slideIntoContainer(
-            if (isForwardNavigation()) {
-                AnimatedContentTransitionScope.SlideDirection.Left
-            } else {
-                AnimatedContentTransitionScope.SlideDirection.Right
-            },
-            animationSpec = tween(SettingsNavigationAnimationMillis)
-        )
+        if (isBiosState.value) {
+            EnterTransition.None
+        } else {
+            slideIntoContainer(
+                if (isForwardNavigation()) {
+                    AnimatedContentTransitionScope.SlideDirection.Left
+                } else {
+                    AnimatedContentTransitionScope.SlideDirection.Right
+                },
+                animationSpec = tween(SettingsNavigationAnimationMillis)
+            )
+        }
     }
     val predictiveHorizontalPopExit:
             AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> ExitTransition = {
-        slideOutOfContainer(
-            if (isForwardNavigation()) {
-                AnimatedContentTransitionScope.SlideDirection.Left
-            } else {
-                AnimatedContentTransitionScope.SlideDirection.Right
-            },
-            animationSpec = tween(SettingsNavigationAnimationMillis)
-        )
+        if (isBiosState.value) {
+            ExitTransition.None
+        } else {
+            slideOutOfContainer(
+                if (isForwardNavigation()) {
+                    AnimatedContentTransitionScope.SlideDirection.Left
+                } else {
+                    AnimatedContentTransitionScope.SlideDirection.Right
+                },
+                animationSpec = tween(SettingsNavigationAnimationMillis)
+            )
+        }
     }
+
+    val canShowHomeUpgradeNoticeState = rememberUpdatedState(canShowHomeUpgradeNotice)
+    val isFreshFirstRunState = rememberUpdatedState(isFreshFirstRun)
 
     val mainNavGraph: androidx.navigation.NavGraphBuilder.() -> Unit = {
         composable(
@@ -217,8 +274,39 @@ internal fun MainRouteNavHost(
             popEnterTransition = mainRoutePopEnter,
             popExitTransition = mainRoutePopExit,
             arguments = highlightTargetArguments
-        ) { backStackEntry ->
-            HomeMainRoute(onEnvironmentStateChanged = onEnvironmentStateChanged)
+        ) {
+            HomeMainRoute(
+                canShowUpgradeNotice = canShowHomeUpgradeNoticeState.value,
+                isFreshFirstRun = isFreshFirstRunState.value,
+                onEnvironmentStateChanged = onEnvironmentStateChanged,
+                onModuleStatusClick = {
+                    navController.navigate(HiddenRoute.HOME_MODULE_STATUS) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+        composable(
+            route = HiddenRoute.HOME_MODULE_STATUS,
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit
+        ) {
+            ModuleStatusRoute(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(MainRoute.Home.name) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                onNavigateToTargetRoute = { targetRoute ->
+                    navController.navigate(targetRoute) {
+                        launchSingleTop = true
+                    }
+                }
+            )
         }
         composable(
             route = routeWithTarget(MainRoute.Features.name),
@@ -507,7 +595,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             SettingsDetailRoute(
                 title = stringResource(R.string.settings_app_name),
-                packageName = ScopeKeys.SETTINGS.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -517,6 +604,11 @@ internal fun MainRouteNavHost(
                 },
                 onOpenFontManager = {
                     navController.navigate(HiddenRoute.SETTINGS_DETAIL_FONT_MANAGER) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenAboutDeviceInfo = {
+                    navController.navigate(HiddenRoute.SETTINGS_DETAIL_ABOUT_DEVICE_INFO) {
                         launchSingleTop = true
                     }
                 },
@@ -533,6 +625,26 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             FontManagerRoute(
                 title = stringResource(R.string.settings_font_manager_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.SettingsDetail.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.SETTINGS_DETAIL_ABOUT_DEVICE_INFO),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            AboutDeviceInfoRoute(
+                title = stringResource(R.string.settings_about_device_info_title),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SettingsDetail.route) {
@@ -571,7 +683,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             GameToolSettingsRoute(
                 title = stringResource(R.string.game_tool_app_name),
-                packageName = ScopeKeys.GAME_SERVICE.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -592,7 +703,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             SystemUiSettingsRoute(
                 title = stringResource(R.string.system_ui_app_name),
-                packageName = ScopeKeys.SYSTEM_UI.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -636,8 +746,7 @@ internal fun MainRouteNavHost(
             arguments = highlightTargetArguments
         ) { backStackEntry ->
             StatusBarSettingsRoute(
-                title = stringResource(R.string.system_ui_app_name) +
-                        stringResource(R.string.system_ui_status_bar_title_suffix),
+                title = stringResource(R.string.system_ui_status_bar_page_title),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SystemUi.route) {
@@ -657,8 +766,7 @@ internal fun MainRouteNavHost(
             arguments = highlightTargetArguments
         ) { backStackEntry ->
             LockScreenSettingsRoute(
-                title = stringResource(R.string.system_ui_app_name) +
-                        stringResource(R.string.system_ui_lock_screen_title_suffix),
+                title = stringResource(R.string.system_ui_lock_screen_page_title),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SystemUi.route) {
@@ -678,11 +786,60 @@ internal fun MainRouteNavHost(
             arguments = highlightTargetArguments
         ) { backStackEntry ->
             ControlCenterSettingsRoute(
-                title = stringResource(R.string.system_ui_app_name) +
-                        stringResource(R.string.system_ui_control_center_title_suffix),
+                title = stringResource(R.string.system_ui_control_center_page_title),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SystemUi.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                onOpenTiles = {
+                    navController.navigate(HiddenRoute.SYSTEM_UI_CONTROL_CENTER_TILES) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenPortraitControlCenter = {
+                    navController.navigate(HiddenRoute.SYSTEM_UI_CONTROL_CENTER_PORTRAIT) {
+                        launchSingleTop = true
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.SYSTEM_UI_CONTROL_CENTER_TILES),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            ControlCenterTilesSettingsRoute(
+                title = stringResource(R.string.system_ui_control_center_tiles),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(HiddenRoute.SYSTEM_UI_CONTROL_CENTER) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.SYSTEM_UI_CONTROL_CENTER_PORTRAIT),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            ControlCenterPortraitSettingsRoute(
+                title = stringResource(R.string.system_ui_control_center_portrait_page_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(HiddenRoute.SYSTEM_UI_CONTROL_CENTER) {
                             launchSingleTop = true
                         }
                     }
@@ -699,8 +856,7 @@ internal fun MainRouteNavHost(
             arguments = highlightTargetArguments
         ) { backStackEntry ->
             AnimationWallpaperSettingsRoute(
-                title = stringResource(R.string.system_ui_app_name) +
-                        " — 动画与壁纸",
+                title = stringResource(R.string.system_ui_animation_wallpaper_setting_title),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SystemUi.route) {
@@ -720,8 +876,7 @@ internal fun MainRouteNavHost(
             arguments = highlightTargetArguments
         ) { backStackEntry ->
             SystemUiMiscSettingsRoute(
-                title = stringResource(R.string.system_ui_app_name) +
-                        " — " + stringResource(R.string.system_ui_common_misc),
+                title = stringResource(R.string.system_ui_common_misc),
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(FeatureDestination.SystemUi.route) {
@@ -742,7 +897,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             OtaSettingsRoute(
                 title = stringResource(R.string.system_update_app_name),
-                packageName = ScopeKeys.OTA.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -805,7 +959,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             DeviceServiceSettingsRoute(
                 title = stringResource(R.string.device_service_app_name),
-                packageName = ScopeKeys.LENOVO_DEVICE_SERVICE.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -933,10 +1086,184 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             LauncherSettingsRoute(
                 title = stringResource(R.string.launcher_app_name),
-                packageName = ScopeKeys.LAUNCHER.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                onOpenGrid = {
+                    navController.navigate(HiddenRoute.LAUNCHER_GRID) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenIcon = {
+                    navController.navigate(HiddenRoute.LAUNCHER_ICON) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenBigFolder = {
+                    navController.navigate(HiddenRoute.LAUNCHER_BIG_FOLDER) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenDock = {
+                    navController.navigate(HiddenRoute.LAUNCHER_DOCK) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenRecents = {
+                    navController.navigate(HiddenRoute.LAUNCHER_RECENTS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenShortcuts = {
+                    navController.navigate(HiddenRoute.LAUNCHER_SHORTCUTS) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenMisc = {
+                    navController.navigate(HiddenRoute.LAUNCHER_MISC) {
+                        launchSingleTop = true
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_GRID),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherGridSettingsRoute(
+                title = stringResource(R.string.launcher_grid_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_ICON),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherIconSettingsRoute(
+                title = stringResource(R.string.launcher_icon_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_BIG_FOLDER),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherBigFolderSettingsRoute(
+                title = stringResource(R.string.launcher_big_folder_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_DOCK),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherDockSettingsRoute(
+                title = stringResource(R.string.launcher_dock_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_RECENTS),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherRecentsSettingsRoute(
+                title = stringResource(R.string.launcher_recents_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_SHORTCUTS),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherShortcutsSettingsRoute(
+                title = stringResource(R.string.launcher_shortcuts_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                targetId = backStackEntry.highlightTarget(),
+            )
+        }
+        composable(
+            route = routeWithTarget(HiddenRoute.LAUNCHER_MISC),
+            enterTransition = horizontalEnter,
+            exitTransition = horizontalExit,
+            popEnterTransition = horizontalPopEnter,
+            popExitTransition = horizontalPopExit,
+            arguments = highlightTargetArguments
+        ) { backStackEntry ->
+            LauncherMiscSettingsRoute(
+                title = stringResource(R.string.launcher_misc_title),
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(FeatureDestination.Launcher.route) {
                             launchSingleTop = true
                         }
                     }
@@ -975,7 +1302,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             SafeCenterSettingsRoute(
                 title = stringResource(R.string.safe_center_app_name),
-                packageName = ScopeKeys.ZUI_SAFE_CENTER.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -996,7 +1322,6 @@ internal fun MainRouteNavHost(
         ) { backStackEntry ->
             ResolverMenuSettingsRoute(
                 title = stringResource(R.string.resolver_app_name),
-                packageName = ScopeKeys.ZUI_RESOLVER.packageName,
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(MainRoute.Features.name) {
@@ -1011,26 +1336,53 @@ internal fun MainRouteNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = MainRoute.Home.name,
+        startDestination = routeWithTarget(MainRoute.Home.name),
         modifier = modifier,
+        enterTransition = { horizontalEnter() ?: EnterTransition.None },
+        exitTransition = { horizontalExit() ?: ExitTransition.None },
+        popEnterTransition = { horizontalPopEnter() ?: EnterTransition.None },
+        popExitTransition = { horizontalPopExit() ?: ExitTransition.None },
         predictivePopEnterTransition = predictiveHorizontalPopEnter,
         predictivePopExitTransition = predictiveHorizontalPopExit,
         builder = mainNavGraph
     )
 
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val canNavigateBack = backStackEntry?.destination?.route != MainRoute.Home.name
-    BackHandler(enabled = !predictiveBackGestureEnabled && canNavigateBack) {
-        navController.popBackStack()
-    }
-    PredictiveBackHandler(enabled = !predictiveBackGestureEnabled && canNavigateBack) { progress ->
-        try {
-            progress.collect()
+    val interceptNonPredictiveBack = shouldInterceptNonPredictiveBack(
+        predictiveBackGestureEnabled = resolveEffectivePredictiveBackEnabled(
+            predictiveBackGestureEnabled = predictiveBackGestureEnabled,
+            isBios = isBiosState.value
+        ),
+        hasCurrentBackStackEntry = backStackEntry != null,
+        hasPreviousBackStackEntry = navController.previousBackStackEntry != null
+    )
+    // Placed after NavHost so it intercepts edge-swipe back without driving NavHost's
+    // seekable transition; re-check previousBackStackEntry so rapid double-back cannot pop root.
+    BackHandler(enabled = interceptNonPredictiveBack) {
+        if (navController.previousBackStackEntry != null) {
             navController.popBackStack()
-        } catch (_: CancellationException) {
         }
     }
 }
+
+internal fun canPopNavigationBackStack(
+    hasCurrentBackStackEntry: Boolean,
+    hasPreviousBackStackEntry: Boolean
+): Boolean = hasCurrentBackStackEntry && hasPreviousBackStackEntry
+
+internal fun resolveEffectivePredictiveBackEnabled(
+    predictiveBackGestureEnabled: Boolean,
+    isBios: Boolean
+): Boolean = predictiveBackGestureEnabled && !isBios
+
+internal fun shouldInterceptNonPredictiveBack(
+    predictiveBackGestureEnabled: Boolean,
+    hasCurrentBackStackEntry: Boolean,
+    hasPreviousBackStackEntry: Boolean
+): Boolean = !predictiveBackGestureEnabled && canPopNavigationBackStack(
+    hasCurrentBackStackEntry = hasCurrentBackStackEntry,
+    hasPreviousBackStackEntry = hasPreviousBackStackEntry
+)
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isForwardNavigation(): Boolean {
     return navigationRouteIndex(targetState.destination.route) >
@@ -1069,7 +1421,7 @@ private fun mainRouteIndex(rawRoute: String?): Int {
     val route = rawRoute?.substringBefore('?')
     if (route == null) return -1
     return when {
-        route == MainRoute.Home.name -> 0
+        route == MainRoute.Home.name || route == HiddenRoute.HOME_MODULE_STATUS -> 0
         route == MainRoute.Features.name || route.startsWith("feature/") -> 1
         route == MainRoute.Settings.name || route.startsWith("Settings") -> 2
         else -> -1
@@ -1081,6 +1433,7 @@ private fun navigationRouteIndex(rawRoute: String?): Int {
     val route = rawRoute?.substringBefore('?') ?: return -1
     return when (route) {
         MainRoute.Home.name -> 0
+        HiddenRoute.HOME_MODULE_STATUS -> 1
         MainRoute.Features.name -> 1
         FeatureDestination.SettingsDetail.route -> 2
         FeatureDestination.GameTool.route -> 2
@@ -1090,11 +1443,21 @@ private fun navigationRouteIndex(rawRoute: String?): Int {
         HiddenRoute.SYSTEM_UI_STATUS_BAR -> 3
         HiddenRoute.SYSTEM_UI_LOCK_SCREEN -> 3
         HiddenRoute.SYSTEM_UI_CONTROL_CENTER -> 3
+        HiddenRoute.SYSTEM_UI_CONTROL_CENTER_TILES -> 4
+        HiddenRoute.SYSTEM_UI_CONTROL_CENTER_PORTRAIT -> 4
         HiddenRoute.SYSTEM_UI_ANIMATION_WALLPAPER -> 3
         HiddenRoute.SYSTEM_UI_MISC -> 3
         HiddenRoute.SETTINGS_DETAIL_MAGIC_WINDOW_SEARCH -> 3
         HiddenRoute.SETTINGS_DETAIL_FONT_MANAGER -> 3
+        HiddenRoute.SETTINGS_DETAIL_ABOUT_DEVICE_INFO -> 3
         FeatureDestination.Launcher.route -> 2
+        HiddenRoute.LAUNCHER_GRID -> 3
+        HiddenRoute.LAUNCHER_ICON -> 3
+        HiddenRoute.LAUNCHER_BIG_FOLDER -> 3
+        HiddenRoute.LAUNCHER_DOCK -> 3
+        HiddenRoute.LAUNCHER_RECENTS -> 3
+        HiddenRoute.LAUNCHER_SHORTCUTS -> 3
+        HiddenRoute.LAUNCHER_MISC -> 3
         FeatureDestination.MobileDesktop.route -> 2
         FeatureDestination.Framework.route -> 2
         FeatureDestination.SafeCenter.route -> 2

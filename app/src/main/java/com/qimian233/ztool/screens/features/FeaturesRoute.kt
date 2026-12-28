@@ -59,6 +59,9 @@ import com.qimian233.ztool.ui.components.ZToolPageSurface
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import io.github.libxposed.service.XposedService
 
@@ -297,12 +300,14 @@ private fun FeaturesRoute(
                     .padding(innerPadding),
                 contentAlignment = Alignment.TopCenter
             ) {
+                val layoutSpec = LocalZToolLayoutSpec.current
+                val isCompactOrNarrow = layoutSpec.tier <= Tier.Compact
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .fillMaxWidth()
                         .widthIn(max = 1280.dp)
-                        .padding(horizontal = 32.dp, vertical = 32.dp)
+                        .fillMaxWidth()
+                        .zToolPagePadding()
                 ) {
                     FeatureSearchBar(
                         visible = true,
@@ -311,7 +316,7 @@ private fun FeaturesRoute(
                         onOpenEntry = onOpenEntry,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(if (layoutSpec.tier == Tier.Narrow) 12.dp else 24.dp))
                     if (warningMessageRes != null) {
                         FeatureWarningCard(message = stringResource(warningMessageRes))
                         Spacer(modifier = Modifier.height(16.dp))
@@ -325,12 +330,17 @@ private fun FeaturesRoute(
                         Spacer(modifier = Modifier.height(16.dp))
                     }
                     if (items.isNotEmpty()) {
+                        val gridSpacing = if (layoutSpec.tier == Tier.Narrow) 12.dp else 16.dp
                         LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = 320.dp),
+                            columns = if (isCompactOrNarrow) {
+                                GridCells.Fixed(1)
+                            } else {
+                                GridCells.Adaptive(minSize = 300.dp)
+                            },
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 32.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            horizontalArrangement = Arrangement.spacedBy(gridSpacing),
+                            verticalArrangement = Arrangement.spacedBy(gridSpacing)
                         ) {
                             // Destination is the stable unique key for every card.
                             items(items = items, key = { it.card.destination }) { state ->
@@ -382,41 +392,88 @@ private fun MissingScopeCard(
     onDismiss: () -> Unit
 ) {
     val colors = LocalZToolColorScheme.current
+    val isCompactOrNarrow = LocalZToolLayoutSpec.current.tier <= Tier.Compact
     ZToolCard(
         modifier = Modifier.fillMaxWidth(),
         containerColor = colors.secondaryContainer
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = ZToolIcons.Info,
-                contentDescription = null,
-                tint = colors.onSecondaryContainer
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = pluralStringResource(
-                    R.plurals.page_features_missing_scope_message,
-                    missingCount,
-                    missingCount
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSecondaryContainer,
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            ZToolTextButton(
-                onClick = onDismiss,
-                text = stringResource(R.string.common_do_not_show_again),
-                isPrimary = false
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            ZToolButton(onClick = onAddAll, isPrimary = true) {
-                Text(stringResource(R.string.page_features_missing_scope_add_all_button))
+        if (isCompactOrNarrow) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = ZToolIcons.Info,
+                        contentDescription = null,
+                        tint = colors.onSecondaryContainer
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.page_features_missing_scope_message,
+                            missingCount,
+                            missingCount
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSecondaryContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ZToolTextButton(
+                        onClick = onDismiss,
+                        text = stringResource(R.string.common_do_not_show_again),
+                        isPrimary = false
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    ZToolButton(onClick = onAddAll, isPrimary = true) {
+                        Text(stringResource(R.string.page_features_missing_scope_add_all_button))
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = ZToolIcons.Info,
+                    contentDescription = null,
+                    tint = colors.onSecondaryContainer
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.page_features_missing_scope_message,
+                        missingCount,
+                        missingCount
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSecondaryContainer,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                ZToolTextButton(
+                    onClick = onDismiss,
+                    text = stringResource(R.string.common_do_not_show_again),
+                    isPrimary = false
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                ZToolButton(onClick = onAddAll, isPrimary = true) {
+                    Text(stringResource(R.string.page_features_missing_scope_add_all_button))
+                }
             }
         }
     }

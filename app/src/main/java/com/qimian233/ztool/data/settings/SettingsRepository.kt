@@ -53,6 +53,7 @@ class SettingsRepository(
             isAutoCheckUpdateEnabled = prefsUtils.loadBooleanSetting(KEY_AUTO_CHECK_UPDATE, true),
             isGhProxyUpdateEnabled = isGhProxyUpdateEnabled(),
             isPrereleaseUpdateEnabled = isPrereleaseChannelEnabled(),
+            isBiosStyleUnlocked = isBiosStyleUnlocked(),
         )
     }
 
@@ -395,12 +396,22 @@ class SettingsRepository(
         themePreferences.saveEnableFloatingBottomBarBlur(enabled)
     }
 
+    fun setUiScalePercent(percent: Int) {
+        themePreferences.saveUiScalePercent(percent)
+    }
+
     fun setManualColorEnabled(enabled: Boolean) {
         themePreferences.saveManualColorEnabled(enabled)
     }
 
     fun setManualSeedColor(color: Long) {
         themePreferences.saveManualSeedColor(color)
+    }
+
+    fun isBiosStyleUnlocked(): Boolean = themePreferences.isBiosStyleUnlocked()
+
+    fun unlockBiosStyle() {
+        themePreferences.setBiosStyleUnlocked(true)
     }
     fun backupFileName(): String = FileManager.generateBackupFileName()
 

@@ -17,28 +17,10 @@ import java.lang.reflect.Method
 import java.util.WeakHashMap
 
 /**
- * Unified long-press animation for control-center components, gated by the
- * single [PreferenceKeys.CONTROL_CENTER_LONG_PRESS] switch.
- *
- * Tiles (QSTileViewImpl, both large and small): the tile's own long-click
- * listener routes to its native target — DetailAdapter dialogs for Bluetooth
- * / Wi-Fi and longClickIntent settings pages for others — but the squish
- * animation never plays on this ROM. Hook onTouchEvent with a hand-rolled
- * press detector: DOWN plays the squish-in and schedules the trigger;
- * MOVE beyond slop or UP/CANCEL reverses it. The trigger calls
- * View.performLongClick(), so the tile's own routing (dialog vs settings)
- * is preserved unchanged.
- *
- * Sliders (ToggleSliderView brightness / volume): the same detector drives
- * the squish animation. On trigger the brightness slider opens
- * openBrightnessDetail() and the media volume slider opens the media/ringer
- * volume panel (see VolumeSliderLongPressHook). Which one fires is decided
- * from the slider's identity inside its host, not from the hooked class: on
- * Android 17 both bars are the same ToggleSeekBar class.
- *
- * Trigger timing follows the system configuration via
- * ViewConfiguration.scaledLongPressTimeout.
+ * Adds unified squish-and-trigger long-press handling to control-center tiles and sliders,
+ * gated by [PreferenceKeys.CONTROL_CENTER_LONG_PRESS].
  */
+// See docs/research/systemui_hook_internals.md
 @SuppressLint("DiscouragedPrivateApi", "PrivateApi")
 class ControlCenterLongPressHook : AppHookModule() {
 
@@ -69,17 +51,8 @@ class ControlCenterLongPressHook : AppHookModule() {
     }
 
     /**
-     * Tiles: replace the system's OnLongClickListener with ours after
-     * QSTileViewImpl.init wires it. Ours plays the release squish and then:
-     *  - large tiles (detail indicator present): indicator.performClick(),
-     *    which opens the tile's DetailAdapter dialog;
-     *  - small tiles: the captured original listener, preserving the native
-     *    long-press routing (Settings page etc.).
-     * Tiles without an original listener do nothing on long press.
-     *
-     * The framework long click (View.onTouchEvent -> checkForLongClick)
-     * drives the timing, since QSTileViewImpl.onTouchEvent calls through to
-     * super normally. The squish-in is driven from the touch hook below.
+     * Replaces tile `OnLongClickListener` to play release squish before triggering the
+     * detail indicator (large tiles) or the captured original listener (small tiles).
      */
     private fun hookTileListenerReplacement(classLoader: ClassLoader) {
         // CustomQSTileViewImpl (small tiles) overrides init, so the
@@ -151,18 +124,10 @@ class ControlCenterLongPressHook : AppHookModule() {
     }
 
     /**
-     * Disables the native QSLongPressEffect pipeline for the current gesture
-     * WITHOUT nulling the field: the native click listener (init$1.onClick,
-     * installed by init when the effect is present) dereferences the field
-     * unconditionally, so nulling crashed short taps on effect-bearing tiles
-     * (WLAN / Bluetooth large tiles).
-     *
-     * Instead the effect's state machine is rewound to IDLE right after the
-     * native DOWN handling: the effect animator is started from a runnable
-     * the view posts on DOWN that bails out unless state == TIMEOUT_WAIT, so
-     * rewinding here keeps the animator (and its trailing qsTile.longClick()
-     * routing that fights our squish) from ever starting.
+     * Rewinds the native `QSLongPressEffect` state to IDLE after DOWN so it cannot fight
+     * our squish animation without nulling the field (`init$1.onClick` dereferences it).
      */
+    // See docs/research/systemui_hook_internals.md
     private fun neutralizeNativeLongPressEffect(view: View) {
         try {
             val effect = findField(view.javaClass, LONG_PRESS_EFFECT_FIELD).get(view) ?: return

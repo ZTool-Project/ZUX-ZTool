@@ -1,12 +1,11 @@
 package com.qimian233.ztool.screens.safecenter
 
-import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -27,25 +26,52 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
-import com.qimian233.ztool.data.safecenter.SafeCenterRestartResult
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.safecenter.SafeCenterSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
-import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
-import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.viewmodel.SafeCenterSettingsUiState
 import com.qimian233.ztool.viewmodel.SafeCenterSettingsViewModel
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object SafeCenterCatalog : ScreenCatalog(
+    route = FeatureDestination.SafeCenter.route,
+    groupTitleRes = R.string.safe_center_app_name,
+    requiresPackage = ScopeKeys.ZUI_SAFE_CENTER.packageName
+) {
+    val DEFAULT_ALLOW_AUTORUN = prefRow(
+        pref = PreferenceKeys.DEFAULT_ENABLE_AUTORUN,
+        titleRes = R.string.safe_center_default_allow_autorun_enable_title,
+        summaryRes = R.string.safe_center_default_allow_autorun_enable_summary
+    )
+    val DISABLE_ALL_VIRUS_SCAN = prefRow(
+        pref = PreferenceKeys.DISABLE_ALL_VIRUS_SCANS,
+        titleRes = R.string.safe_center_disable_all_virus_scan,
+        summaryRes = R.string.safe_center_disable_all_virus_scan_summary
+    )
+    val BYPASS_DOCUMENTS_UI = prefRow(
+        pref = PreferenceKeys.DOCUMENTS_UI_BYPASS,
+        titleRes = R.string.safe_center_bypass_docements_ui,
+        summaryRes = R.string.safe_center_bypass_docements_ui_summary
+    )
+}
 
 @Composable
 fun SafeCenterSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     targetId: String? = null
 ) {
@@ -69,6 +95,14 @@ fun SafeCenterSettingsRoute(
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
 
+    val restartScopes = remember {
+        listOf(
+            ScopeKeys.ZUI_SAFE_CENTER,
+            ScopeKeys.LENOVO_SAFE_CENTER,
+            ScopeKeys.DOCUMENTS_UI
+        )
+    }
+
     HighlightController(
         highlightTargetId = targetId,
         scrollState = scrollState,
@@ -79,7 +113,7 @@ fun SafeCenterSettingsRoute(
             title = title,
             state = uiState,
             onBack = onBack,
-            onRestart = viewModel::showRestartConfirmDialog,
+            onRestart = { viewModel.showRestartScopeDialog(restartScopes) },
             onDefaultEnableAutorunChanged = viewModel::setDefaultEnableAutorun,
             onDisableAllVirusScanChanged = viewModel::setDisableAllVirusScan,
             onDocumentsUiBypassChanged = viewModel::setDocumentsUiBypass,
@@ -88,35 +122,13 @@ fun SafeCenterSettingsRoute(
         )
     }
 
-    if (uiState.showRestartConfirmDialog) {
-        val restartFailPrefixString = stringResource(R.string.common_restart_fail_prefix)
-        RestartConfirmDialog(
-            packageName = packageName,
-            onConfirm = {
-                viewModel.restartPackages(
-                    onResult = { result ->
-                        when (result) {
-                            is SafeCenterRestartResult.Failure -> {
-                                Toast.makeText(
-                                    context,
-                                    restartFailPrefixString + result.error,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                            SafeCenterRestartResult.Success -> {
-                                Toast.makeText(
-                                    context,
-                                    R.string.safe_center_app_process_restarted_message,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    }
-                )
-            },
-            onDismiss = viewModel::dismissRestartConfirmDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = restartScopes,
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog
+    )
 }
 
 internal class SafeCenterSettingsViewModelFactory(
@@ -172,10 +184,10 @@ internal fun SafeCenterSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = safeCenterSettingsSections(
@@ -203,59 +215,24 @@ internal fun safeCenterSettingsSections(
         SettingSection(
             title = stringResource(R.string.safe_center_default_allow_autorun_title),
             items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.safe_center_default_allow_autorun_enable_title),
-                    summary = stringResource(R.string.safe_center_default_allow_autorun_enable_summary),
+                SafeCenterCatalog.DEFAULT_ALLOW_AUTORUN.switchItem(
                     checked = state.defaultEnableAutorun,
-                    onCheckedChange = onDefaultEnableAutorunChanged,
-                    key = "safe_center_default_allow_autorun"
+                    onCheckedChange = onDefaultEnableAutorunChanged
                 ),
             )
         ),
         SettingSection(
             title = stringResource(R.string.common_sec_title_function),
             items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.safe_center_disable_all_virus_scan),
-                    summary = stringResource(R.string.safe_center_disable_all_virus_scan_summary),
+                SafeCenterCatalog.DISABLE_ALL_VIRUS_SCAN.switchItem(
                     checked = state.disableAllVirusScan,
-                    onCheckedChange = onDisableAllVirusScanChanged,
-                    key = "safe_center_disable_all_virus_scan"
+                    onCheckedChange = onDisableAllVirusScanChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.safe_center_bypass_docements_ui),
-                    summary = stringResource(R.string.safe_center_bypass_docements_ui_summary),
+                SafeCenterCatalog.BYPASS_DOCUMENTS_UI.switchItem(
                     checked = state.documentsUiBypass,
-                    onCheckedChange = onDocumentsUiBypassChanged,
-                    key = "safe_center_bypass_documents_ui"
+                    onCheckedChange = onDocumentsUiBypassChanged
                 )
             )
         )
-    )
-}
-
-@Composable
-internal fun RestartConfirmDialog(
-    packageName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_restart_xp_title)) },
-        text = {
-            Text(
-                stringResource(R.string.common_restart_xp_message_header) +
-                    packageName +
-                    ", com.android.documentsui" +
-                    stringResource(R.string.common_restart_xp_message)
-            )
-        },
-        confirmButton = {
-            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_restart_yes))
-        },
-        dismissButton = {
-            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
-        }
     )
 }

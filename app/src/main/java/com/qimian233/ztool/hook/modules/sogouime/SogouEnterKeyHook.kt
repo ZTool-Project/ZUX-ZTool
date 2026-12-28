@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.sogouime
 
+import android.annotation.SuppressLint
 import android.inputmethodservice.InputMethodService
 import android.text.InputType
 import android.text.Spanned
@@ -18,6 +19,7 @@ import java.lang.reflect.Method
  *
  * See `docs/research/sogou_enter_key_behavior.md` for the host-side analysis.
  */
+@SuppressLint("PrivateApi")
 class SogouEnterKeyHook : AppHookModule() {
 
     private var consumeEnterUp = false

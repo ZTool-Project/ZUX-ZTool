@@ -23,14 +23,26 @@ enum class FontManagerBusyAction {
     IMPORTING,
     APPLYING,
     RESTORING_DEFAULT,
+    EXPORTING,
     DELETING
 }
 
 data class ManagedFontUiItem(
     val info: ManagedFontInfo,
     val previewFilePath: String?,
-    val isActive: Boolean
-)
+    val isActive: Boolean,
+    val exportExtension: String
+) {
+    val exportFileName: String
+        get() = FontInstallerManager.buildExportFileName(
+            fontName = info.name,
+            author = info.author,
+            extension = exportExtension
+        )
+
+    val exportMimeType: String
+        get() = FontInstallerManager.mimeTypeForExtension(exportExtension)
+}
 
 data class FontManagerUiState(
     val isLoading: Boolean = true,
@@ -86,7 +98,8 @@ class FontManagerViewModel(
                     ManagedFontUiItem(
                         info = entry.info,
                         previewFilePath = entry.previewFilePath,
-                        isActive = entry.isActive
+                        isActive = entry.isActive,
+                        exportExtension = entry.exportExtension
                     )
                 }
                 withContext(Dispatchers.Main) {
@@ -193,7 +206,12 @@ class FontManagerViewModel(
                 currentSelectedFontFile = null
                 val snapshot = repository.loadSnapshot()
                 val items = snapshot.fonts.map { entry ->
-                    ManagedFontUiItem(entry.info, entry.previewFilePath, entry.isActive)
+                    ManagedFontUiItem(
+                        info = entry.info,
+                        previewFilePath = entry.previewFilePath,
+                        isActive = entry.isActive,
+                        exportExtension = entry.exportExtension
+                    )
                 }
                 withContext(Dispatchers.Main) {
                     _uiState.value = _uiState.value.copy(
@@ -284,6 +302,28 @@ class FontManagerViewModel(
         }
     }
 
+    fun exportFont(
+        item: ManagedFontUiItem,
+        destinationUri: Uri,
+        onResult: (FontActionResult) -> Unit
+    ) {
+        _uiState.value = _uiState.value.copy(busyAction = FontManagerBusyAction.EXPORTING)
+        viewModelScope.launch(EnhancedShellExecutor.shellWorkDispatcher) {
+            try {
+                repository.exportFont(item.info, destinationUri)
+                withContext(Dispatchers.Main) {
+                    _uiState.value = _uiState.value.copy(busyAction = null)
+                    onResult(FontActionResult.Success)
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    _uiState.value = _uiState.value.copy(busyAction = null)
+                    onResult(FontActionResult.Failure(e.message.orEmpty()))
+                }
+            }
+        }
+    }
+
     fun deleteFont(
         item: ManagedFontUiItem,
         onResult: (FontActionResult) -> Unit
@@ -294,7 +334,12 @@ class FontManagerViewModel(
                 repository.deleteFont(item.info, isActive = item.isActive)
                 val snapshot = repository.loadSnapshot()
                 val items = snapshot.fonts.map { entry ->
-                    ManagedFontUiItem(entry.info, entry.previewFilePath, entry.isActive)
+                    ManagedFontUiItem(
+                        info = entry.info,
+                        previewFilePath = entry.previewFilePath,
+                        isActive = entry.isActive,
+                        exportExtension = entry.exportExtension
+                    )
                 }
                 withContext(Dispatchers.Main) {
                     _uiState.value = _uiState.value.copy(

@@ -3,7 +3,7 @@ package com.qimian233.ztool.data.freeform
 import android.content.Context
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.data.keys.Scope
-import com.qimian233.ztool.data.launcher.LauncherSettingsRepository
+import com.qimian233.ztool.data.launcher.LauncherFreeformRepository
 import com.qimian233.ztool.data.settings.OvConfigSelection
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
 import com.qimian233.ztool.data.systemframework.FrameworkSettingsRepository
@@ -12,13 +12,6 @@ import com.qimian233.ztool.utils.EmbeddingConfigManager
 import com.qimian233.ztool.utils.OvCommonConfigManager
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.FreeformHubUiState
-
-/** Result of restarting one or more non-reboot scopes from the freeform hub. */
-sealed interface FreeformHubRestartResult {
-    data object Success : FreeformHubRestartResult
-    data class PartialSuccess(val failed: List<String>) : FreeformHubRestartResult
-    data class Failure(val error: String) : FreeformHubRestartResult
-}
 
 /**
  * Aggregates the small-window settings owned by the settings, SystemUI, launcher and
@@ -32,8 +25,8 @@ class FreeformHubRepository(
     private val settingsDetailRepository: SettingsDetailRepository = SettingsDetailRepository(context),
     private val systemUiMiscSettingsRepository: SystemUiMiscSettingsRepository =
         SystemUiMiscSettingsRepository(context),
-    private val launcherSettingsRepository: LauncherSettingsRepository =
-        LauncherSettingsRepository(context),
+    private val launcherFreeformRepository: LauncherFreeformRepository =
+        LauncherFreeformRepository(context),
     private val frameworkSettingsRepository: FrameworkSettingsRepository =
         FrameworkSettingsRepository(context),
     private val shellExecutor: EnhancedShellExecutor = EnhancedShellExecutor.getInstance()
@@ -41,7 +34,7 @@ class FreeformHubRepository(
     fun loadState(): FreeformHubUiState {
         val detail = settingsDetailRepository.loadState()
         val misc = systemUiMiscSettingsRepository.loadState()
-        val launcher = launcherSettingsRepository.loadState()
+        val launcher = launcherFreeformRepository.loadState()
         val framework = frameworkSettingsRepository.loadState()
         return FreeformHubUiState(
             removeBlacklist = detail.removeBlacklist,
@@ -59,6 +52,7 @@ class FreeformHubRepository(
             freeformBottomEdgeResize = misc.freeformBottomEdgeResize,
             cornerHandleAutoHide = misc.cornerHandleAutoHide,
             freeformNoForehead = misc.freeformNoForehead,
+            freeformForeheadColorSample = misc.freeformForeheadColorSample,
             freeformNonlinearAnim = misc.freeformNonlinearAnim,
             freeformNonlinearAnimOpen = misc.freeformNonlinearAnimOpen,
             freeformNonlinearAnimClose = misc.freeformNonlinearAnimClose,
@@ -143,6 +137,9 @@ class FreeformHubRepository(
     fun saveFreeformNoForehead(enabled: Boolean) =
         systemUiMiscSettingsRepository.saveFreeformNoForehead(enabled)
 
+    fun saveFreeformForeheadColorSample(enabled: Boolean) =
+        systemUiMiscSettingsRepository.saveFreeformForeheadColorSample(enabled)
+
     fun saveFreeformNonlinearAnim(enabled: Boolean) =
         systemUiMiscSettingsRepository.saveFreeformNonlinearAnim(enabled)
 
@@ -168,42 +165,29 @@ class FreeformHubRepository(
         systemUiMiscSettingsRepository.saveFreeformHandleMenuAnim(enabled)
 
     fun saveForceFreeformEntry(enabled: Boolean) =
-        launcherSettingsRepository.saveForceFreeformEntry(enabled)
+        launcherFreeformRepository.saveForceFreeformEntry(enabled)
 
     fun saveFreeformSwipeTrigger(enabled: Boolean) =
-        launcherSettingsRepository.saveFreeformSwipeTrigger(enabled)
+        launcherFreeformRepository.saveFreeformSwipeTrigger(enabled)
 
     fun saveFreeformSwipeTopPercent(percent: Int) =
-        launcherSettingsRepository.saveFreeformSwipeTopPercent(percent)
+        launcherFreeformRepository.saveFreeformSwipeTopPercent(percent)
 
     fun saveFreeformSwipeMargins(left: Int, right: Int) =
-        launcherSettingsRepository.saveFreeformSwipeMargins(left, right)
+        launcherFreeformRepository.saveFreeformSwipeMargins(left, right)
 
     fun saveFreeformSwipeRounded(enabled: Boolean) =
-        launcherSettingsRepository.saveFreeformSwipeRounded(enabled)
+        launcherFreeformRepository.saveFreeformSwipeRounded(enabled)
 
     fun saveFreeformSwipeCornerRadiusDp(dp: Int) =
-        launcherSettingsRepository.saveFreeformSwipeCornerRadiusDp(dp)
+        launcherFreeformRepository.saveFreeformSwipeCornerRadiusDp(dp)
 
     fun saveForceRelativeAppFreeform(enabled: Boolean) =
         frameworkSettingsRepository.saveForceRelativeAppFreeform(enabled)
 
     /** Restarts selected app scopes; callers route `RebootSystem` plans to [restartSystem]. */
-    fun restartScopes(scopes: Collection<Scope>): FreeformHubRestartResult {
-        return when (val plan = ScopeUtils.planRestart(scopes)) {
-            ScopeUtils.RestartPlan.RebootSystem ->
-                FreeformHubRestartResult.Failure("System reboot required")
-            is ScopeUtils.RestartPlan.RestartApps -> {
-                when (val result = ScopeUtils.restartScope(plan.scopes, shellExecutor)) {
-                    is ScopeUtils.RestartResult.Success -> FreeformHubRestartResult.Success
-                    is ScopeUtils.RestartResult.PartialSuccess ->
-                        FreeformHubRestartResult.PartialSuccess(result.failed)
-                    is ScopeUtils.RestartResult.Failure ->
-                        FreeformHubRestartResult.Failure(result.message)
-                }
-            }
-        }
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
 
     /** Triggers a full reboot for `SYSTEM_SERVER` / framework-level changes. */
     fun restartSystem(): EnhancedShellExecutor.ShellResult =

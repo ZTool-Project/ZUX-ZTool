@@ -383,7 +383,7 @@ class BrightnessSliderPercentageHook : AppHookModule() {
 
     private fun getFrameLayoutField(sliderView: Any): FrameLayout? {
         return try {
-            val field = sliderView.javaClass.getDeclaredField(BRIGHTNESS_ROOT_FIELD).get(sliderView)
+            val field = sliderView.javaClass.getDeclaredField("mBrightnessSliderRoot").get(sliderView)
             field as? FrameLayout
         } catch (_: Throwable) {
             null
@@ -392,7 +392,7 @@ class BrightnessSliderPercentageHook : AppHookModule() {
 
     private fun getViewField(sliderView: Any): View? {
         return try {
-            val field = sliderView.javaClass.getDeclaredField(BRIGHTNESS_ICON_FIELD).get(sliderView)
+            val field = sliderView.javaClass.getDeclaredField("mBrightnessIconMark").get(sliderView)
             field as? View
         } catch (_: Throwable) {
             null
@@ -548,8 +548,6 @@ class BrightnessSliderPercentageHook : AppHookModule() {
         private const val TOGGLE_SLIDER_VIEW_CLASS = "com.android.systemui.settings.ToggleSliderView"
         private const val SLIDER_PERCENT_TAG = "ztool_control_center_slider_percent"
         private const val UNKNOWN_PERCENT_TEXT = "--%"
-        private const val BRIGHTNESS_ROOT_FIELD = "mBrightnessSliderRoot"
-        private const val BRIGHTNESS_ICON_FIELD = "mBrightnessIconMark"
         private const val LABEL_GAP_DP = 2
         private const val BASE_PERCENT_COLOR = 0xffd8d8d8.toInt()
     }

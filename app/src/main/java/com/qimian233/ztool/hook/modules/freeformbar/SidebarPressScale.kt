@@ -88,10 +88,10 @@ internal object SidebarPressScale {
         // The popup's view tree is rebuilt between shows, which leaves a listener registered on
         // the previous observer dead, so re-register on the tree the grid is attached to now.
         layoutListener?.let { stale ->
-            runCatching { container.viewTreeObserver.removeOnGlobalLayoutListener(stale) }
+            try { container.viewTreeObserver.removeOnGlobalLayoutListener(stale) } catch (_: Throwable) {}
         }
         val listener = ViewTreeObserver.OnGlobalLayoutListener {
-            runCatching { applyItems(container, hostPackage, enabled) }
+            try { applyItems(container, hostPackage, enabled) } catch (_: Throwable) {}
         }
         layoutListener = listener
         container.viewTreeObserver.addOnGlobalLayoutListener(listener)

@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.qs
 
+import android.annotation.SuppressLint
 import android.content.res.TypedArray
 import android.graphics.Rect
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -8,18 +9,11 @@ import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 /**
- * Set the style of the control center Slider.
- * Lenovo's ToggleSliderView flattens the Slider view and decides whether to use a
- * vertical or horizontal Slider, controlled by the field mFromType: set to 2 to use
- * a horizontal Slider (suitable for large-screen devices); set to 3 to use a vertical
- * Slider (suitable for small-screen devices).
- * The system also checks the dp size of the screen's short edge: if it is smaller than
- * 720dp, SystemUI is running on a small-screen device and mFromType is forced to 3,
- * otherwise it is set to 2.
- * Therefore two hooks are needed: the first changes the field value before the method
- * runs; the second intercepts android.view.WindowMetrics.getBounds called in the
- * constructor and returns a Rect that clearly corresponds to a large/small-screen device.
+ * Overrides control-center slider orientation by forcing `ToggleSliderView.mFromType`
+ * (`2` = horizontal, `3` = vertical) and spoofing `WindowMetrics.getBounds` during construction.
  */
+// See docs/research/qs_detail_indicator_style.md
+@SuppressLint("PrivateApi")
 class SliderStyleHook: AppHookModule() {
 
     companion object {

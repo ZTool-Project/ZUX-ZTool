@@ -103,6 +103,19 @@ Those are the "ZUI dialogs" whose content is installed by
 does not need to talk to `DialogController`; it only has to stop excluding item type 8 and
 other non-app items from the selection.
 
+## Bottom-bar layout & selection-mode animation
+
+`edit_mode_panel.xml` inflates `ZuiEditModePanel` as a `ConstraintLayout` (`bottom_panel` is a plain `View` anchor, not a container):
+
+- Normal row: three `RelativeLayout` containers (`btn_wallpaper_container` ↔ `btn_widgets_container` ↔ `btn_settings_container`), width `@dimen/edit_view_panel_button_size`, `clipChildren="false"`, `clipToPadding="false"`, packed horizontal chain with 0 horizontal margin.
+- Selection-action row: `drop_combine_folder_container` ↔ `drop_remove_icon_container` (both inner `EditMode*DropTarget` views start `INVISIBLE` and `layout_centerInParent="true"`).
+  - Drawer mode keeps the 2-button chain; inserting our uninstall `RelativeLayout` container at the tail and clearing container horizontal margins forms a 3-button row matching the normal row.
+  - Single-layer mode (`FeatureFlagsExt.isSingleLayerDesktop`) detaches `drop_combine_folder_container` (`endToStart = -1`, `endToEnd = 0`) and hides `drop_remove_icon`; chaining our container after `drop_combine_folder_container` with `@dimen/edit_panel_bottom_button_space` keeps a symmetric 2-button row.
+- Selection-mode switch (`y(boolean)` in A16/A17, indexed via `batchUninstallSwitchAnimMethod` + `batchUninstallSwitchAnimSetField`):
+  - Early-returns when `f54928y == z9`, so count changes while selected (`1↔2↔3`) do not re-trigger the animation.
+  - Plays a two-stage `AnimatorSet` (`f54926w`): `childAnimations[0]` fades out (`0..160 ms`, scale `1.0 → 0.8`, alpha `1.0 → 0.0`, ends `INVISIBLE`) and `childAnimations[1]` fades in (`startDelay = 160 ms`, `duration = 200 ms`, starts `VISIBLE`, scale `0.8 → 1.0`, alpha `0.0 → 1.0`).
+  - When system animator duration scale is `0`, `AnimatorSet.start()` finishes synchronously before returning (`!isStarted && !isRunning`), so the hook must apply the final visibility/scale/alpha immediately.
+
 ## Consequences for the hook
 
 1. Selection is split three ways by the rules above: root-uninstallable apps, icons to
@@ -113,7 +126,11 @@ other non-app items from the selection.
 3. A selection made only of installed system apps still reports "nothing to do" — those
    icons cannot be uninstalled by root either, and deleting them is the launcher's own
    "remove icons" action rather than this feature's.
-4. Hook target methods (`onFinishInflate`, `getEditModeTranslateAnimViews`,
-   `switchSelectedState`, `clearSelectedItems`, `initSelectedItemByIds`,
-   `getSelectedViews`, `getSelectedCount`, `removeSelectedIcon`, `removeAllSelectedIcon`)
-   are stable public names; no DexIndex lookup is required.
+4. Public hook targets (`onFinishInflate`, `getEditModeTranslateAnimViews`,
+   `setTextColor`, `onUiModeChange`, `switchSelectedState`, `clearSelectedItems`,
+   `initSelectedItemByIds`, `getSelectedViews`, `getSelectedCount`,
+   `removeSelectedIcon`) keep stable names; obfuscated targets (`y(boolean)` →
+   `batchUninstallSwitchAnimMethod`, `f54926w` → `batchUninstallSwitchAnimSetField`,
+   `z()` → `batchUninstallUpdateUiMethod`, `clearSelectedItems` →
+   `batchUninstallClearMethod`, `f54924u` → `batchUninstallSelectedField`,
+   `f54916m` → `batchUninstallLauncherField`) are resolved via `LauncherDexIndexer`.

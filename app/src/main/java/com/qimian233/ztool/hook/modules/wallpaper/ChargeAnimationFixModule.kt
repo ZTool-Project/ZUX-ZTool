@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.wallpaper
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
@@ -12,6 +13,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * By modifying key methods of the Utilities class, ensures the system uses the
  * resource array containing all charge animations.
  */
+@SuppressLint("PrivateApi")
 class ChargeAnimationFixModule : AppHookModule() {
     override fun getModuleName(): String = PreferenceKeys.CHARGE_ANIMATION_FIX.name
 
@@ -31,7 +33,7 @@ class ChargeAnimationFixModule : AppHookModule() {
      */
     private fun hookChargeAnimationUtils(classLoader: ClassLoader) {
         try {
-            val utilsClass = classLoader.loadClass(UTILS_CLASS)
+            val utilsClass = classLoader.loadClass("com.zui.wallpapersetting.util.Utilities")
 
             // Force Utilities.isLegiony() to return true
             // Original logic: (!Utilities.isLegiony() || Utilities.isOversea) ? "chargeStyle_row" : "chargeStyle"
@@ -61,6 +63,5 @@ class ChargeAnimationFixModule : AppHookModule() {
     }
 
     companion object {
-        private const val UTILS_CLASS = "com.zui.wallpapersetting.util.Utilities"
     }
 }

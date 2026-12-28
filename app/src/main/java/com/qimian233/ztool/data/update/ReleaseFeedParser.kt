@@ -57,9 +57,9 @@ object ReleaseFeedParser {
             isNamespaceAware = true
             isExpandEntityReferences = false
             // Android's parser rejects some of these features; the defaults are safe either way.
-            runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
-            runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
-            runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+            try { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) } catch (_: Throwable) {}
+            try { setFeature("http://xml.org/sax/features/external-general-entities", false) } catch (_: Throwable) {}
+            try { setFeature("http://xml.org/sax/features/external-parameter-entities", false) } catch (_: Throwable) {}
         }
 
     private fun Element.links(): List<Element> =

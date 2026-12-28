@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.lsfdevice
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
@@ -13,6 +14,7 @@ import io.github.libxposed.api.XposedModuleInterface
  * PushReceiver bundled from V6 (boot/package-removed -> PushCoreService).
  * See docs/research/lsf_device_getui_push.md
  */
+@SuppressLint("PrivateApi")
 class DisableLsfDevicePush : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.DISABLE_LSF_DEVICE_PUSH.name

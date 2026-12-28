@@ -1,22 +1,16 @@
 package com.qimian233.ztool.hook.modules.pp
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 /**
- * Blocks cloud-side OTA application of game/performance policies in the ZUI
- * performance service (com.zui.pp).
- *
- * WhatsNewBroadcastReceiver receives the
- * android.action.targetcomponent.performance.dataupdate broadcast pushed by
- * com.lenovo.tbengine (UDS engine), pulls gamepolicy.zip from a
- * ContentProvider, unpacks it, and overwrites PerformanceConfig /
- * GamePolicyConfig by version number. Swallowing onReceive prevents
- * cloud-delivered policy packages from being written to disk, keeping the
- * built-in policies under system/etc.
+ * Blocks cloud-side game/performance policy updates in `com.zui.pp`, keeping built-in policies.
  */
+// See docs/research/zui_ota_and_policy_hooks.md
+@SuppressLint("PrivateApi")
 class BlockGamePolicyUpdate : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.PP_BLOCK_GAME_POLICY_UPDATE.name

@@ -10,25 +10,10 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 import java.lang.reflect.Method
 
 /**
- * Removes the detail-indicator ImageButtons from the control center, gated by
- * the single [PreferenceKeys.HIDE_DETAIL_INDICATOR] switch.
- *
- * - Large tiles: QSTileViewImpl.detailIndicatorView (side view). Small tiles
- *   are deliberately NOT covered — their labelDetailIndicatorView participates
- *   in QSAnimator alpha animation and hiding it has no visual benefit.
- * - Brightness slider: ToggleSliderView.mBrightnessDetailIndicator
- * - Volume slider: ToggleSliderView.mVolumeDetailIndicator (stock GONE; it is
- *   only ever revealed as a tap entry by VolumeSliderLongPressHook, so hiding
- *   it here keeps the volume detail panel long-press-only)
- *
- * The tile indicator is (re)shown by loadSideViewDrawableIfNecessary on
- * every state change, so hiding happens AFTER that method runs rather than
- * once at init. The brightness indicator is only ever re-clickable via
- * onStateChanged (accessibility mode), so hiding it right after inflation
- * plus stripping clickability is enough; the surrounding TouchSeekBar also
- * routes its own open-brightness-detail tap through the indicator bounds,
- * which the long-press hook replaces.
+ * Hides control-center detail-indicator buttons on large tiles and brightness/volume sliders,
+ * gated by [PreferenceKeys.HIDE_DETAIL_INDICATOR]. Small-tile indicators are kept intact.
  */
+// See docs/research/qs_detail_indicator_style.md
 @SuppressLint("DiscouragedPrivateApi", "PrivateApi")
 class HideDetailIndicatorHook : AppHookModule() {
 

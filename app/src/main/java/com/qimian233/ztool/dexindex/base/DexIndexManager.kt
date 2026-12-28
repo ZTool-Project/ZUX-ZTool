@@ -195,7 +195,7 @@ object DexIndexManager {
         return try {
             service.openRemoteFile(name).use { pfd ->
                 FileOutputStream(pfd.fileDescriptor).use { out ->
-                    runCatching { out.channel.truncate(0) }
+                    try { out.channel.truncate(0) } catch (_: Throwable) {}
                     out.write(content.toByteArray(Charsets.UTF_8))
                     out.flush()
                 }

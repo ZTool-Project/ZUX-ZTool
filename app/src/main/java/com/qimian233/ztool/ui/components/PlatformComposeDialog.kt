@@ -5,11 +5,15 @@ import android.content.Context
 import android.view.ViewGroup
 import android.view.Window
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
@@ -17,6 +21,11 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.Tier
+import com.qimian233.ztool.ui.layout.ZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.resolveWindowTier
+import com.qimian233.ztool.ui.theme.LocalUiScaleFactor
 import com.qimian233.ztool.ui.theme.ZToolTheme
 
 /**
@@ -36,11 +45,23 @@ fun createPlatformComposeDialog(
         bindOwners(context)
         setContent {
             ZToolTheme(isPlatformDialog = true) {
-                Box(
-                    modifier = Modifier.widthIn(max = PlatformDialogMaxWidth),
-                    contentAlignment = Alignment.Center
-                ) {
-                    content(dialog)
+                val screenWidthDp = LocalConfiguration.current.screenWidthDp
+                val uiScaleFactor = LocalUiScaleFactor.current
+                val layoutSpec = remember(screenWidthDp, uiScaleFactor) {
+                    ZToolLayoutSpec.forTier(resolveWindowTier((screenWidthDp / uiScaleFactor).dp))
+                }
+                CompositionLocalProvider(LocalZToolLayoutSpec provides layoutSpec) {
+                    Box(
+                        modifier = Modifier
+                            .padding(
+                                horizontal = if (layoutSpec.tier == Tier.Narrow) 16.dp else 20.dp,
+                                vertical = 16.dp
+                            )
+                            .widthIn(max = PlatformDialogMaxWidth),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        content(dialog)
+                    }
                 }
             }
         }

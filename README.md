@@ -316,11 +316,14 @@ ZTool 是一个针对 ZUXOS 的 LSPosed 功能增强模块。以下按模块注�
 4. 重启对应作用域或重启系统完成激活
 5. 如需使用一视界/平行视窗相关功能，请在 ZTool 设置页内安装内置的一视界拓展模块
 
-## 获取测试版
+## 版本更新和测试版
+
+> [!note]
+> 请参阅 [更新模型说明](./UPDATE_MODEL.md) 。
 
 在应用内打开 设置 → 关于 ZTool，启用「接收测试版更新」即可接收 Beta 与 Canary 构建。每夜构建也会发布在 [Releases](https://github.com/ZTool-Project/ZUX-ZTool/releases) 页面。
 
-各版本的更新日志按大版本存放于 [docs/changelog](/docs/changelog/README.md)，通过 [待办列表](/TODOS.md) 查看可能会被添加到新版本中的功能。
+各版本的更新日志按大版本存放于 [docs/changelog](/docs/changelog/README.md)，通过 [待办列表](/TODO.md) 查看可能会被添加到新版本中的功能。
 
 ## 注意事项
 

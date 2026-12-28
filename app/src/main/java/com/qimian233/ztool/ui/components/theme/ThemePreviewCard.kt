@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -168,16 +169,17 @@ private fun PreviewFrameColumn(
 @Composable
 private fun PreviewTabletFrame(content: @Composable () -> Unit) {
     val colors = LocalZToolColorScheme.current
+    val isBios = LocalZToolThemeSpec.current.style == FrontendStyle.Bios
     BoxWithConstraints {
         val frameWidth = maxWidth
-        val frameShape = RoundedCornerShape(frameWidth * 0.06f)
-        val screenShape = RoundedCornerShape(frameWidth * 0.045f)
+        val frameShape = if (isBios) RectangleShape else RoundedCornerShape(frameWidth * 0.06f)
+        val screenShape = if (isBios) RectangleShape else RoundedCornerShape(frameWidth * 0.045f)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(FrameAspectRatio)
                 .clip(frameShape)
-                .background(colors.surfaceContainerHighest)
+                .background(if (isBios) colors.surface else colors.surfaceContainerHighest)
                 .border(1.dp, colors.outlineVariant, frameShape)
                 .padding(frameWidth * 0.018f)
         ) {
@@ -663,11 +665,16 @@ private fun PreviewBar(
     barHeight: Dp,
     color: Color
 ) {
+    val shape = if (LocalZToolThemeSpec.current.style == FrontendStyle.Bios) {
+        RectangleShape
+    } else {
+        RoundedCornerShape(barHeight / 2f)
+    }
     Box(
         modifier = Modifier
             .width(barWidth)
             .height(barHeight)
-            .clip(RoundedCornerShape(barHeight / 2f))
+            .clip(shape)
             .background(color)
     )
 }

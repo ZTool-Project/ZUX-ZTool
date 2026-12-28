@@ -29,14 +29,24 @@ class QsPanelWidthHook : AppHookModule() {
     override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.packageName)
 
     private fun isWindowPortrait(view: View): Boolean {
+        val orientation = view.resources.configuration.orientation
+        if (orientation != Configuration.ORIENTATION_UNDEFINED) {
+            return orientation == Configuration.ORIENTATION_PORTRAIT
+        }
         val root = view.rootView
-        if (root.width > 0 && root.height > 0) return root.width <= root.height
-        logger.warn("root.width = ${root.width}, root.height = ${root.height}")
-        return view.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        return root.width > 0 && root.height > 0 && root.width <= root.height
     }
 
     @SuppressLint("DiscouragedPrivateApi")
     override fun handleLoadPackage(param: XposedModuleInterface.PackageLoadedParam) {
+        if (remotePreferences.getBoolean(
+                PreferenceKeys.PORTRAIT_SPLIT_SHADE.name,
+                PreferenceKeys.PORTRAIT_SPLIT_SHADE.default
+            )
+        ) {
+            logger.warn("QsPanelWidthHook: skipped because portrait_split_shade is enabled")
+            return
+        }
         logger.info("QsPanelWidthTestHook: loading")
 
         val widthPercent = remotePreferences.getInt(PreferenceKeys.QS_PANEL_WIDTH_PERCENT.name, DEFAULT_WIDTH_PERCENT)
@@ -173,16 +183,9 @@ class QsPanelWidthHook : AppHookModule() {
             Int::class.javaPrimitiveType!!
         )
 
-        // Native portrait default of the PagedTileLayout pages: SideLabelTileLayout.
-        // updateResources() derives mColumns as min(mResourceColumns, mMaxColumns) with
-        // mResourceColumns read from R.integer.quick_settings_num_columns. Resolve that
-        // resource eagerly from the SystemUI APK here — capturing it lazily inside the
-        // onMeasure hook is unreliable because the first measure can arrive with empty
-        // pages, or after the field was already mutated.
-        // Eagerly read from a bare AssetManager it resolves the DEFAULT (portrait)
-        // config value, which can differ from the real landscape value; used only as
-        // a fallback. The authoritative native landscape value is captured lazily
-        // below, from live pages before/after any overwrite.
+        // Resolve portrait default `quick_settings_num_columns` eagerly as fallback;
+        // capturing inside onMeasure can see empty pages or mutated fields.
+        // Authoritative landscape values are captured lazily from live pages below.
         var pagedDefaultColumns = -1
         // Lazily captured native landscape mColumns, observed on live pages.
         var pagedLandscapeColumns = -1
@@ -314,7 +317,7 @@ class QsPanelWidthHook : AppHookModule() {
         val controllerViewField = findField(controllerClass, "mView")
 
         fun resolveMaxTilesTarget(panel: View): Int {
-            val isPortrait = panel.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+            val isPortrait = isWindowPortrait(panel)
             val target = if (isPortrait) {
                 val rows = nativeMaxRows(panel)
                 if (rows > 0) tileColumns * rows else 0

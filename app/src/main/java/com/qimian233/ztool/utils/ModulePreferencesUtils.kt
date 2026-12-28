@@ -6,7 +6,16 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
 import com.qimian233.ztool.XposedServiceBridge
+import com.qimian233.ztool.data.keys.BoolKey
+import com.qimian233.ztool.data.keys.ConfigBackupFilter
+import com.qimian233.ztool.data.keys.FloatKey
+import com.qimian233.ztool.data.keys.IntKey
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.StringKey
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import java.util.TreeMap
 
 /**
@@ -31,6 +40,26 @@ class ModulePreferencesUtils(
 
     /** Returns the raw stored value for [featureName], or null if absent. */
     fun readRawSetting(featureName: String): Any? = engine.readRawSetting(featureName)
+
+    // Typed PreferenceKey overloads
+
+    fun load(key: BoolKey): Boolean = loadBooleanSetting(key.name, key.default)
+    fun save(key: BoolKey, value: Boolean): Boolean = saveBooleanSetting(key.name, value)
+
+    fun load(key: IntKey): Int = loadIntegerSetting(key.name, key.default)
+    fun save(key: IntKey, value: Int) {
+        saveIntegerSetting(key.name, value)
+    }
+
+    fun load(key: FloatKey): Float = loadFloatSetting(key.name, key.default)
+    fun save(key: FloatKey, value: Float) {
+        saveFloatSetting(key.name, value)
+    }
+
+    fun load(key: StringKey): String = loadStringSetting(key.name, key.default)
+    fun save(key: StringKey, value: String) {
+        saveStringSetting(key.name, value)
+    }
 
     // Boolean
 
@@ -80,12 +109,13 @@ class ModulePreferencesUtils(
 
     // JSON serialization
 
-    fun getAllSettingsAsJSON(): String? {
+    fun getAllSettingsAsJSON(excludedKeys: Set<String> = emptySet()): String? {
         return try {
+            val filtered = ConfigBackupFilter.filterForExport(getAllSettings(), excludedKeys)
             val gson = GsonBuilder()
                 .setPrettyPrinting()
                 .create()
-            gson.toJson(getAllSettings())
+            gson.toJson(filtered)
         } catch (_: Exception) {
             null
         }
@@ -93,9 +123,10 @@ class ModulePreferencesUtils(
 
     // Config restore
 
-    fun writeJSONToSharedPrefs(jsonString: String) {
+    fun writeJSONToSharedPrefs(jsonString: String, excludedKeys: Set<String> = emptySet()) {
         val mapToWrite = jsonToHashMap(jsonString)
-        writeConfigToSharedPrefs(mapToWrite)
+        val filtered = ConfigBackupFilter.filterForImport(mapToWrite, excludedKeys)
+        writeConfigToSharedPrefs(filtered)
     }
 
     /**
@@ -115,6 +146,11 @@ class ModulePreferencesUtils(
 
         @Volatile
         private var sharedEngine: ModulePreferencesSyncEngine? = null
+
+        private val _preferenceRevision = MutableStateFlow(0L)
+
+        /** Monotonic counter bumped whenever `xposed_module_config` mutates or bootstraps. */
+        val preferenceRevisionFlow: StateFlow<Long> = _preferenceRevision.asStateFlow()
 
         private fun getOrCreateEngine(appContext: Context): ModulePreferencesSyncEngine {
             return sharedEngine ?: synchronized(engineLock) {
@@ -140,6 +176,10 @@ class ModulePreferencesUtils(
                         else ->
                             if (err != null) Log.e(TAG, msg, err) else Log.e(TAG, msg)
                     }
+                },
+                onCommitted = { changedKeys, before, after ->
+                    DirtyScopeStore.onPreferencesCommitted(changedKeys, before, after)
+                    _preferenceRevision.update { it + 1L }
                 }
             )
         }
@@ -147,13 +187,20 @@ class ModulePreferencesUtils(
         /** Reconciles local SSOT and remote preferences when XposedService binds. */
         internal fun onServiceBind(context: Context): ModulePreferencesSyncEngine.SyncOutcome {
             val appContext = context.applicationContext ?: context
-            return getOrCreateEngine(appContext).reconcileWithRemote()
+            return getOrCreateEngine(appContext).reconcileWithRemote().also { outcome ->
+                if (outcome == ModulePreferencesSyncEngine.SyncOutcome.BOOTSTRAPPED_FROM_REMOTE) {
+                    _preferenceRevision.update { it + 1L }
+                }
+            }
         }
 
-        fun getAllSettingsAsJSON(context: Context): String? {
+        fun getAllSettingsAsJSON(
+            context: Context,
+            excludedKeys: Set<String> = emptySet()
+        ): String? {
             return try {
                 val utils = ModulePreferencesUtils(context)
-                val result = utils.getAllSettingsAsJSON()
+                val result = utils.getAllSettingsAsJSON(excludedKeys)
                 Log.d(TAG, "Successfully converted sharedprefs to json string")
                 result
             } catch (e: Exception) {
@@ -162,10 +209,14 @@ class ModulePreferencesUtils(
             }
         }
 
-        fun restoreConfig(context: Context, jsonToRestore: String) {
+        fun restoreConfig(
+            context: Context,
+            jsonToRestore: String,
+            excludedKeys: Set<String> = emptySet()
+        ) {
             try {
                 val utils = ModulePreferencesUtils(context)
-                utils.writeJSONToSharedPrefs(jsonToRestore)
+                utils.writeJSONToSharedPrefs(jsonToRestore, excludedKeys)
                 Log.d(TAG, "Successfully restored config from file.")
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to restore config from file, $e")
@@ -221,6 +272,46 @@ class ModulePreferencesUtils(
                     value.toIntOrNull()
                         ?: value.toFloatOrNull()?.let {
                             if (it % 1 == 0.0f) it.toInt() else null
+                        }
+                }
+                else -> null
+            }
+        }
+
+        fun coerceLongValue(value: Any?): Long? {
+            return when (value) {
+                is Long -> value
+                is Int -> value.toLong()
+                is Short -> value.toLong()
+                is Byte -> value.toLong()
+                is Number -> {
+                    val doubleValue = value.toDouble()
+                    if (
+                        doubleValue.isFinite() &&
+                        doubleValue % 1.0 == 0.0 &&
+                        doubleValue >= Long.MIN_VALUE.toDouble() &&
+                        doubleValue <= Long.MAX_VALUE.toDouble()
+                    ) {
+                        doubleValue.toLong()
+                    } else {
+                        null
+                    }
+                }
+                is Boolean -> if (value) 1L else 0L
+                is String -> {
+                    val trimmed = value.trim()
+                    trimmed.toLongOrNull()
+                        ?: trimmed.toDoubleOrNull()?.let {
+                            if (
+                                it.isFinite() &&
+                                it % 1.0 == 0.0 &&
+                                it >= Long.MIN_VALUE.toDouble() &&
+                                it <= Long.MAX_VALUE.toDouble()
+                            ) {
+                                it.toLong()
+                            } else {
+                                null
+                            }
                         }
                 }
                 else -> null

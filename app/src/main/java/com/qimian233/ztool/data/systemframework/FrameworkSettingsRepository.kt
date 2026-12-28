@@ -6,9 +6,11 @@ import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.EnhancedShellExecutor.ShellResult
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.pen.PenHapticRedirectRule
 import com.qimian233.ztool.data.pen.PenHapticWaveformIds
 import com.qimian233.ztool.utils.ModulePreferencesUtils
+import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.FrameworkSettingsUiState
 
 class FrameworkSettingsRepository(
@@ -31,6 +33,14 @@ class FrameworkSettingsRepository(
             bypassWeakBiometricTimeout = prefsUtils.loadBooleanSetting(
                 PreferenceKeys.BYPASS_WEAK_BIOMETRIC_TIMEOUT.name,
                 PreferenceKeys.BYPASS_WEAK_BIOMETRIC_TIMEOUT.default
+            ),
+            preventFreewriteImeHijack = prefsUtils.loadBooleanSetting(
+                PreferenceKeys.PREVENT_FREEWRITE_IME_HIJACK.name,
+                PreferenceKeys.PREVENT_FREEWRITE_IME_HIJACK.default
+            ),
+            disableSoftKeyboardSuppression = prefsUtils.loadBooleanSetting(
+                PreferenceKeys.DISABLE_SOFT_KEYBOARD_SUPPRESSION.name,
+                PreferenceKeys.DISABLE_SOFT_KEYBOARD_SUPPRESSION.default
             ),
             aiInputExpand = prefsUtils.loadBooleanSetting(KEY_AI_INPUT_EXPAND, false),
             halfWidthPunct = prefsUtils.loadBooleanSetting(
@@ -98,6 +108,17 @@ class FrameworkSettingsRepository(
 
     fun saveBypassWeakBiometricTimeout(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(PreferenceKeys.BYPASS_WEAK_BIOMETRIC_TIMEOUT.name, enabled)
+    }
+
+    fun savePreventFreewriteImeHijack(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(PreferenceKeys.PREVENT_FREEWRITE_IME_HIJACK.name, enabled)
+    }
+
+    fun saveDisableSoftKeyboardSuppression(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(
+            PreferenceKeys.DISABLE_SOFT_KEYBOARD_SUPPRESSION.name,
+            enabled
+        )
     }
 
     fun saveAiInputExpand(enabled: Boolean) {
@@ -271,15 +292,11 @@ class FrameworkSettingsRepository(
         }
     }
 
-    fun restartSystem(): RestartSystemResult {
-        return try {
-            val process = Runtime.getRuntime().exec("su -c reboot")
-            process.waitFor()
-            RestartSystemResult(success = true, error = "")
-        } catch (e: Exception) {
-            RestartSystemResult(success = false, error = e.message.orEmpty())
-        }
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
+
+    fun restartSystem(): ShellResult =
+        ScopeUtils.rebootSystem(shellExecutor)
 
     /** Clears the persisted ZUI night-mode override and restores automatic switching. */
     // See docs/archive/bug_report_zui_dark_mode_auto.md.
@@ -364,8 +381,3 @@ class FrameworkSettingsRepository(
             PreferenceKeys.PKG_MGR_BYPASS_ARSC_RESTRICTION.name
     }
 }
-
-data class RestartSystemResult(
-    val success: Boolean,
-    val error: String
-)

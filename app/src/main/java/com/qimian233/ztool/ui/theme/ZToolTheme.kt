@@ -20,7 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.unit.Density
 import com.qimian233.ztool.data.theme.ThemePreferencesRepository
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -46,6 +48,30 @@ val LocalEnableFloatingBottomBar = staticCompositionLocalOf { false }
 
 /** Whether blur effects are enabled on the floating bottom bar. Requires Android 13+. Only meaningful when [LocalEnableFloatingBottomBar] is true. */
 val LocalEnableFloatingBottomBarBlur = staticCompositionLocalOf { false }
+
+/** Unscaled host [Density] captured at the outermost [ZToolTheme] to prevent nested double-scaling. */
+val LocalBaseDensity = staticCompositionLocalOf<Density?> { null }
+
+/** Active UI density scale multiplier (e.g. `0.85f`, `1.0f`, `1.1f`) applied via [LocalDensity]. */
+val LocalUiScaleFactor = staticCompositionLocalOf { 1f }
+
+/** Re-applies [LocalUiScaleFactor] to [LocalDensity] inside Dialog/Popup sub-windows. */
+@Composable
+fun ProvideZToolUiScale(content: @Composable () -> Unit) {
+    val baseDensity = LocalBaseDensity.current
+    val scaleFactor = LocalUiScaleFactor.current
+    if (baseDensity == null || scaleFactor == 1f) {
+        content()
+        return
+    }
+    val scaledDensity = remember(baseDensity, scaleFactor) {
+        Density(
+            density = baseDensity.density * scaleFactor,
+            fontScale = baseDensity.fontScale
+        )
+    }
+    CompositionLocalProvider(LocalDensity provides scaledDensity, content = content)
+}
 
 @Composable
 fun ZToolTheme(
@@ -88,36 +114,40 @@ fun ZToolTheme(
             loadedSettings
         }
     }
-    val effectiveDarkTheme = when (effectiveSettings.themeMode) {
-        ThemeMode.FollowSystem -> systemDarkTheme
-        ThemeMode.Light -> false
-        ThemeMode.Dark -> true
+    val isMiuixStyle = effectiveSettings.frontendStyle == FrontendStyle.Miuix
+    val isBiosStyle = effectiveSettings.frontendStyle == FrontendStyle.Bios
+
+    val effectiveDarkTheme = when {
+        isBiosStyle -> true
+        effectiveSettings.themeMode == ThemeMode.FollowSystem -> systemDarkTheme
+        effectiveSettings.themeMode == ThemeMode.Light -> false
+        else -> true
     }
 
-    val systemSeed = if (effectiveSettings.dynamicColorEnabled && !effectiveSettings.manualColorEnabled) {
+    val systemSeed = if (!isBiosStyle && effectiveSettings.dynamicColorEnabled && !effectiveSettings.manualColorEnabled) {
         remember(context) { readSystemPaletteSeed(context) }
     } else {
         null
     }
 
-    val isMiuixStyle = effectiveSettings.frontendStyle == FrontendStyle.Miuix
-
     val miuixBreakerActive = isMiuixStyle && !effectiveSettings.dynamicColorEnabled
     val colorScheme = remember(effectiveSettings, effectiveDarkTheme, systemSeed) {
-        if (miuixBreakerActive) {
-            val miuixDefault = if (effectiveDarkTheme) {
-                miuixDarkColorScheme()
-            } else {
-                miuixLightColorScheme()
+        when {
+            isBiosStyle -> buildBiosColorScheme()
+            miuixBreakerActive -> {
+                val miuixDefault = if (effectiveDarkTheme) {
+                    miuixDarkColorScheme()
+                } else {
+                    miuixLightColorScheme()
+                }
+                val m3Scheme = miuixDefault.toMaterialColorScheme(darkTheme = effectiveDarkTheme)
+                if (effectiveDarkTheme && effectiveSettings.amoledBlackEnabled) {
+                    m3Scheme.withAmoledBlackSurfaces()
+                } else {
+                    m3Scheme
+                }
             }
-            val m3Scheme = miuixDefault.toMaterialColorScheme(darkTheme = effectiveDarkTheme)
-            if (effectiveDarkTheme && effectiveSettings.amoledBlackEnabled) {
-                m3Scheme.withAmoledBlackSurfaces()
-            } else {
-                m3Scheme
-            }
-        } else {
-            buildZToolColorScheme(
+            else -> buildZToolColorScheme(
                 settings = effectiveSettings,
                 darkTheme = effectiveDarkTheme,
                 systemSeed = systemSeed
@@ -127,7 +157,7 @@ fun ZToolTheme(
 
     val themeSpec = ZToolThemeSpec(
         style = effectiveSettings.frontendStyle,
-        useExpressiveMotion = !isMiuixStyle,
+        useExpressiveMotion = !isMiuixStyle && !isBiosStyle,
         dynamicColorEnabled = effectiveSettings.dynamicColorEnabled,
         manualColorEnabled = effectiveSettings.manualColorEnabled
     )
@@ -145,11 +175,13 @@ fun ZToolTheme(
     // The Miuix Scaffold stretches platform dialog windows; apply only its theme there.
     val useMiuixScaffold = isMiuixStyle && !isPlatformDialog
     val fontFamilyResolver = rememberThemeFontFamilyResolver()
+    val biosFontFamily = if (isBiosStyle) rememberBiosFontFamily() else ZToolBiosFallbackFontFamily
     val miuixTextStyles = remember { buildZToolMiuixTextStyles() }
-    val materialTypography = remember(effectiveSettings.frontendStyle, miuixTextStyles) {
+    val materialTypography = remember(effectiveSettings.frontendStyle, miuixTextStyles, biosFontFamily) {
         buildZToolTypography(
             style = effectiveSettings.frontendStyle,
-            miuixTextStyles = miuixTextStyles
+            miuixTextStyles = miuixTextStyles,
+            biosFontFamily = biosFontFamily
         )
     }
 
@@ -181,11 +213,28 @@ fun ZToolTheme(
         }
     }
 
+    val baseDensity = LocalBaseDensity.current ?: LocalDensity.current
+    val uiScalePercent = ZToolThemeSettings.clampUiScalePercent(effectiveSettings.uiScalePercent)
+    val uiScaleFactor = uiScalePercent / 100f
+    val scaledDensity = remember(baseDensity, uiScalePercent) {
+        if (uiScalePercent == ZToolThemeSettings.DEFAULT_UI_SCALE_PERCENT) {
+            baseDensity
+        } else {
+            Density(
+                density = baseDensity.density * uiScaleFactor,
+                fontScale = baseDensity.fontScale
+            )
+        }
+    }
+
     CompositionLocalProvider(
+        LocalBaseDensity provides baseDensity,
+        LocalUiScaleFactor provides uiScaleFactor,
+        LocalDensity provides scaledDensity,
         LocalZToolThemeSpec provides themeSpec,
         LocalIsPlatformDialog provides isPlatformDialog,
-        LocalEnableFloatingBottomBar provides effectiveSettings.enableFloatingBottomBar,
-        LocalEnableFloatingBottomBarBlur provides effectiveSettings.enableFloatingBottomBarBlur,
+        LocalEnableFloatingBottomBar provides (effectiveSettings.enableFloatingBottomBar && !isBiosStyle),
+        LocalEnableFloatingBottomBarBlur provides (effectiveSettings.enableFloatingBottomBarBlur && !isBiosStyle),
         LocalUseAlternativeIcon provides effectiveSettings.useAlternativeIcon,
         content = themedContent
     )

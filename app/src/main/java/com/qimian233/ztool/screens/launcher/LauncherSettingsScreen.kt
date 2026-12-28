@@ -1,24 +1,18 @@
 package com.qimian233.ztool.screens.launcher
 
-import android.os.Build
-import android.widget.Toast
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.qimian233.ztool.ui.icons.ZToolIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,54 +21,86 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
-import com.qimian233.ztool.data.keys.WallpaperZoomModes
-import com.qimian233.ztool.data.launcher.IconPackInfo
-import com.qimian233.ztool.data.launcher.LauncherPreviewRepository
-import com.qimian233.ztool.data.launcher.LauncherRestartResult
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.launcher.LauncherSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
-import com.qimian233.ztool.ui.components.ZToolDialog
-import com.qimian233.ztool.ui.components.wallpaperZoomModeDropdown
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
-import com.qimian233.ztool.ui.components.ZToolPopupMenuSettingRow
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
-import com.qimian233.ztool.ui.components.ZToolSliderRow
-import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
+import com.qimian233.ztool.ui.icons.ZToolIcons
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
-import com.qimian233.ztool.utils.AppChooserDialog
-import com.qimian233.ztool.viewmodel.ForceStopMode
-import com.qimian233.ztool.viewmodel.LauncherSettingsUiState
 import com.qimian233.ztool.viewmodel.LauncherSettingsViewModel
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.search.ScreenCatalog
+
+/** Searchable setting rows for this screen. */
+internal object LauncherHubCatalog : ScreenCatalog(
+    route = FeatureDestination.Launcher.route,
+    groupTitleRes = R.string.launcher_app_name,
+    requiresPackage = ScopeKeys.LAUNCHER.packageName
+) {
+    val HUB_GRID = row(
+        id = "launcher_hub_grid",
+        titleRes = R.string.launcher_grid_title
+    )
+    val HUB_ICON = row(
+        id = "launcher_hub_icon",
+        titleRes = R.string.launcher_icon_title
+    )
+    val HUB_BIG_FOLDER = row(
+        id = "launcher_hub_big_folder",
+        titleRes = R.string.launcher_big_folder_title
+    )
+    val HUB_DOCK = row(
+        id = "launcher_hub_dock",
+        titleRes = R.string.launcher_dock_title
+    )
+    val HUB_RECENTS = row(
+        id = "launcher_hub_recents",
+        titleRes = R.string.launcher_recents_title
+    )
+    val HUB_SHORTCUTS = row(
+        id = "launcher_hub_shortcuts",
+        titleRes = R.string.launcher_shortcuts_title
+    )
+    val HUB_MISC = row(
+        id = "launcher_hub_misc",
+        titleRes = R.string.launcher_misc_title
+    )
+}
 
 @Composable
 fun LauncherSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
+    onOpenGrid: () -> Unit,
+    onOpenIcon: () -> Unit,
+    onOpenBigFolder: () -> Unit,
+    onOpenDock: () -> Unit,
+    onOpenRecents: () -> Unit,
+    onOpenShortcuts: () -> Unit,
+    onOpenMisc: () -> Unit,
     targetId: String? = null
 ) {
-    val context = LocalContext.current
     val owner = LocalViewModelStoreOwner.current
         ?: error("LauncherSettingsRoute requires a ViewModelStoreOwner")
     val viewModel = remember(owner) {
         ViewModelProvider(
             owner,
-            LauncherSettingsViewModelFactory(
-                LauncherSettingsRepository(context.applicationContext),
-                LauncherPreviewRepository(context.applicationContext)
-            )
+            LauncherSettingsViewModelFactory(LauncherSettingsRepository())
         )[LauncherSettingsViewModel::class.java]
     }
 
@@ -83,9 +109,9 @@ fun LauncherSettingsRoute(
     }
 
     val uiState by viewModel.uiState.collectAsState()
-    val forceStopTitleString = stringResource(R.string.launcher_force_stop_title)
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
+    val restartScopes = remember { listOf(ScopeKeys.LAUNCHER) }
 
     HighlightController(
         highlightTargetId = targetId,
@@ -95,108 +121,38 @@ fun LauncherSettingsRoute(
     ) {
         LauncherSettingsScreen(
             title = title,
-            state = uiState,
             onBack = onBack,
-            onRestart = viewModel::showRestartConfirmDialog,
-            onForceStopModeChanged = viewModel::setForceStopMode,
-            onSelectForceStopWhitelist = {
-                val activity = context as? android.app.Activity
-                if (activity != null) {
-                    AppChooserDialog.show(
-                        activity,
-                        viewModel.loadUserInstalledPackageNames(),
-                        uiState.forceStopWhitelist,
-                        forceStopTitleString,
-                        object : AppChooserDialog.AppSelectionCallback {
-                            override fun onSelected(selectedApps: List<AppChooserDialog.AppInfo>) {
-                                viewModel.setForceStopWhitelist(selectedApps.map { it.packageName })
-                            }
-
-                            override fun onCancel() = Unit
-                        }
-                    )
-                }
-            },
-            onMoreBigDockChanged = viewModel::setMoreBigDock,
-            onCustomGridSizeChanged = viewModel::setCustomGridSize,
-            onCustomGridRowChanged = viewModel::setCustomGridRow,
-            onCustomGridColumnChanged = viewModel::setCustomGridColumn,
-            onCleanSearchChanged = viewModel::setCleanSearch,
-            onRemoveSearchRecommendationChanged = viewModel::setRemoveSearchRecommend,
-            onRemoveHotWordViewChanged = viewModel::setRemoveHotWordView,
-            onShowRamInfoChanged = viewModel::setShowRamInfo,
-            onBeautifyRamInfoChanged = viewModel::setBeautifyRamInfo,
-            onDisableDockBarChanged = viewModel::setDisableDockBar,
-            onDisableDockBackgroundChanged = viewModel::setDisableDockBackground,
-            onLauncherNoLabelModeChanged = viewModel::setLauncherNoLabelMode,
-            onLauncherDrawerNoLabelModeChanged = viewModel::setLauncherDrawerNoLabelMode,
-            onLauncherHideBluePointChanged = viewModel::setLauncherHideBluePoint,
-            onCloudFolderDismissChanged = viewModel::setCloudFolderAutoDismiss,
-            onDisableRecentAppDisplayChanged = viewModel::setDisableRecentAppDisplay,
-            onLauncherBatchUninstallChanged = viewModel::setLauncherBatchUninstall,
-            onBigFolderAlignChanged = viewModel::setBigFolderAlign,
-            onBigFolderSquareStyleChanged = viewModel::setBigFolderSquareStyle,
-            onBigFolderStripStyleChanged = viewModel::setBigFolderStripStyle,
-            onBigFolderWideStyleChanged = viewModel::setBigFolderWideStyle,
-            onBigFolderExternalTitleChanged = viewModel::setBigFolderExternalTitle,
-            onBigFolderBlurGuardChanged = viewModel::setBigFolderBlurGuard,
-            onAppIconUnmaskChanged = viewModel::setAppIconUnmask,
-            onAppIconUnmaskDynamicChanged = viewModel::setAppIconUnmaskDynamic,
-            onWideGridChanged = viewModel::setWideGrid,
-            onWideGridSquareChanged = viewModel::setWideGridSquare,
-            onWideGridSideInsetChanged = viewModel::setWideGridSideInset,
-            onWideGridParityPreset = viewModel::applyColorOsSideInsetPreset,
-            onIconScaleOverrideChanged = viewModel::setIconScaleOverride,
-            onIconScaleValueChanged = viewModel::setIconScaleValue,
-            onIconPackEnabledChanged = viewModel::setIconPackEnabled,
-            onIconPackPackageChanged = viewModel::setIconPackPackage,
-            onQuickstepWallpaperZoomChanged = viewModel::setQuickstepWallpaperZoom,
-            onQuickstepWallpaperZoomModeChanged = viewModel::setQuickstepWallpaperZoomMode,
+            onOpenGrid = onOpenGrid,
+            onOpenIcon = onOpenIcon,
+            onOpenBigFolder = onOpenBigFolder,
+            onOpenDock = onOpenDock,
+            onOpenRecents = onOpenRecents,
+            onOpenShortcuts = onOpenShortcuts,
+            onOpenMisc = onOpenMisc,
+            onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
     }
 
-    if (uiState.showRestartConfirmDialog) {
-        RestartConfirmDialog(
-            packageName = packageName,
-            onConfirm = {
-                viewModel.forceStopPackage(
-                    onResult = { result ->
-                        when (result) {
-                            is LauncherRestartResult.Failure -> {
-                                Toast.makeText(context, R.string.launcher_force_stop_fail, Toast.LENGTH_SHORT).show()
-                            }
-                            LauncherRestartResult.Success -> {
-                                Toast.makeText(context, R.string.launcher_force_stop_success, Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                )
-            },
-            onDismiss = viewModel::dismissRestartConfirmDialog
-        )
-    }
-
-    if (uiState.showDisableDockWarningDialog) {
-        DisableDockWarningDialog(
-            onConfirm = viewModel::dismissDisableDockWarningDialog,
-            onDoNotShowAgain = {
-                viewModel.confirmDisableDockWarning()
-                Toast.makeText(context, R.string.common_no_tip_next_time, Toast.LENGTH_SHORT).show()
-            }
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = restartScopes,
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog,
+        onConfirmSystemReboot = viewModel::restartSystem,
+        onDismissSystemDialog = viewModel::dismissRestartSystemDialog
+    )
 }
 
 private class LauncherSettingsViewModelFactory(
-    private val repository: LauncherSettingsRepository,
-    private val previewRepository: LauncherPreviewRepository
+    private val repository: LauncherSettingsRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(LauncherSettingsViewModel::class.java)) {
-            return LauncherSettingsViewModel(repository, previewRepository) as T
+            return LauncherSettingsViewModel(repository) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }
@@ -205,46 +161,15 @@ private class LauncherSettingsViewModelFactory(
 @Composable
 private fun LauncherSettingsScreen(
     title: String,
-    state: LauncherSettingsUiState,
     onBack: () -> Unit,
-    onRestart: () -> Unit,
-    onForceStopModeChanged: (ForceStopMode) -> Unit,
-    onSelectForceStopWhitelist: () -> Unit,
-    onMoreBigDockChanged: (Boolean) -> Unit,
-    onCustomGridSizeChanged: (Boolean) -> Unit,
-    onCustomGridRowChanged: (Int) -> Unit,
-    onCustomGridColumnChanged: (Int) -> Unit,
-    onCleanSearchChanged: (Boolean) -> Unit,
-    onRemoveSearchRecommendationChanged: (Boolean) -> Unit,
-    onRemoveHotWordViewChanged: (Boolean) -> Unit,
-    onShowRamInfoChanged: (Boolean) -> Unit,
-    onBeautifyRamInfoChanged: (Boolean) -> Unit,
-    onDisableDockBarChanged: (Boolean) -> Unit,
-    onDisableDockBackgroundChanged: (Boolean) -> Unit,
-    onLauncherNoLabelModeChanged: (Boolean) -> Unit,
-    onLauncherDrawerNoLabelModeChanged: (Boolean) -> Unit,
-    onLauncherHideBluePointChanged: (Boolean) -> Unit,
-    onCloudFolderDismissChanged: (Boolean) -> Unit,
-    onDisableRecentAppDisplayChanged: (Boolean) -> Unit,
-    onLauncherBatchUninstallChanged: (Boolean) -> Unit,
-    onBigFolderAlignChanged: (Boolean) -> Unit,
-    onBigFolderSquareStyleChanged: (Boolean) -> Unit,
-    onBigFolderStripStyleChanged: (Boolean) -> Unit,
-    onBigFolderWideStyleChanged: (Boolean) -> Unit,
-    onBigFolderExternalTitleChanged: (Boolean) -> Unit,
-    onBigFolderBlurGuardChanged: (Boolean) -> Unit,
-    onAppIconUnmaskChanged: (Boolean) -> Unit,
-    onAppIconUnmaskDynamicChanged: (Boolean) -> Unit,
-    onWideGridChanged: (Boolean) -> Unit,
-    onWideGridSquareChanged: (Boolean) -> Unit,
-    onWideGridSideInsetChanged: (Int) -> Unit,
-    onWideGridParityPreset: () -> Unit,
-    onIconScaleOverrideChanged: (Boolean) -> Unit,
-    onIconScaleValueChanged: (Float) -> Unit,
-    onIconPackEnabledChanged: (Boolean) -> Unit,
-    onIconPackPackageChanged: (String) -> Unit,
-    onQuickstepWallpaperZoomChanged: (Boolean) -> Unit,
-    onQuickstepWallpaperZoomModeChanged: (String) -> Unit,
+    onOpenGrid: () -> Unit,
+    onOpenIcon: () -> Unit,
+    onOpenBigFolder: () -> Unit,
+    onOpenDock: () -> Unit,
+    onOpenRecents: () -> Unit,
+    onOpenShortcuts: () -> Unit,
+    onOpenMisc: () -> Unit,
+    onRestartScope: () -> Unit,
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry,
 ) {
@@ -254,19 +179,17 @@ private fun LauncherSettingsScreen(
                 title = title,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = ZToolIcons.ArrowBack,
-                            contentDescription = null
-                        )
+                        Icon(ZToolIcons.ArrowBack, contentDescription = null)
                     }
                 }
             )
         },
         floatingActionButton = {
             ZToolExtendedFloatingActionButton(
-                onClick = onRestart,
-                icon = {Icon(imageVector = ZToolIcons.Refresh, contentDescription = null)},
-                text = {Text(stringResource(R.string.common_restart_yes))})
+                onClick = onRestartScope,
+                icon = { Icon(ZToolIcons.Refresh, contentDescription = null) },
+                text = { Text(stringResource(R.string.common_restart_yes)) }
+            )
         }
     ) { innerPadding ->
         Box(
@@ -277,57 +200,22 @@ private fun LauncherSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
-                LauncherPreviewCard(
-                    config = state.previewConfig,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
                 ZToolSettingsList(
                     sections = launcherSettingsSections(
-                        state = state,
-                        onForceStopModeChanged = onForceStopModeChanged,
-                        onSelectForceStopWhitelist = onSelectForceStopWhitelist,
-                        onMoreBigDockChanged = onMoreBigDockChanged,
-                        onCustomGridSizeChanged = onCustomGridSizeChanged,
-                        onCustomGridRowChanged = onCustomGridRowChanged,
-                        onCustomGridColumnChanged = onCustomGridColumnChanged,
-                        onCleanSearchChanged = onCleanSearchChanged,
-                        onRemoveSearchRecommendationChanged = onRemoveSearchRecommendationChanged,
-                        onRemoveHotWordViewChanged = onRemoveHotWordViewChanged,
-                        onShowRamInfoChanged = onShowRamInfoChanged,
-                        onBeautifyRamInfoChanged = onBeautifyRamInfoChanged,
-                        onDisableDockBarChanged = onDisableDockBarChanged,
-                        onDisableDockBackgroundChanged = onDisableDockBackgroundChanged,
-                        onLauncherNoLabelModeChanged = onLauncherNoLabelModeChanged,
-                        onLauncherDrawerNoLabelModeChanged = onLauncherDrawerNoLabelModeChanged,
-                        onLauncherHideBluePointChanged = onLauncherHideBluePointChanged,
-                        onCloudFolderDismissChanged = onCloudFolderDismissChanged,
-                        onDisableRecentAppDisplayChanged = onDisableRecentAppDisplayChanged,
-                        onLauncherBatchUninstallChanged = onLauncherBatchUninstallChanged,
-                        onBigFolderAlignChanged = onBigFolderAlignChanged,
-                        onBigFolderSquareStyleChanged = onBigFolderSquareStyleChanged,
-                        onBigFolderStripStyleChanged = onBigFolderStripStyleChanged,
-                        onBigFolderWideStyleChanged = onBigFolderWideStyleChanged,
-                        onBigFolderExternalTitleChanged = onBigFolderExternalTitleChanged,
-                        onBigFolderBlurGuardChanged = onBigFolderBlurGuardChanged,
-                        onAppIconUnmaskChanged = onAppIconUnmaskChanged,
-                        onAppIconUnmaskDynamicChanged = onAppIconUnmaskDynamicChanged,
-                        onWideGridChanged = onWideGridChanged,
-                        onWideGridSquareChanged = onWideGridSquareChanged,
-                        onWideGridSideInsetChanged = onWideGridSideInsetChanged,
-                        onWideGridParityPreset = onWideGridParityPreset,
-                        onIconScaleOverrideChanged = onIconScaleOverrideChanged,
-                        onIconScaleValueChanged = onIconScaleValueChanged,
-                        onIconPackEnabledChanged = onIconPackEnabledChanged,
-                        onIconPackPackageChanged = onIconPackPackageChanged,
-                        onQuickstepWallpaperZoomChanged = onQuickstepWallpaperZoomChanged,
-                        onQuickstepWallpaperZoomModeChanged = onQuickstepWallpaperZoomModeChanged,
+                        onOpenGrid = onOpenGrid,
+                        onOpenIcon = onOpenIcon,
+                        onOpenBigFolder = onOpenBigFolder,
+                        onOpenDock = onOpenDock,
+                        onOpenRecents = onOpenRecents,
+                        onOpenShortcuts = onOpenShortcuts,
+                        onOpenMisc = onOpenMisc,
                     ),
-                    bottomPadding = 96.dp,
+                    bottomPadding = 88.dp,
                     highlightRegistry = highlightRegistry
                 )
             }
@@ -337,582 +225,76 @@ private fun LauncherSettingsScreen(
 
 @Composable
 private fun launcherSettingsSections(
-    state: LauncherSettingsUiState,
-    onForceStopModeChanged: (ForceStopMode) -> Unit,
-    onSelectForceStopWhitelist: () -> Unit,
-    onMoreBigDockChanged: (Boolean) -> Unit,
-    onCustomGridSizeChanged: (Boolean) -> Unit,
-    onCustomGridRowChanged: (Int) -> Unit,
-    onCustomGridColumnChanged: (Int) -> Unit,
-    onCleanSearchChanged: (Boolean) -> Unit,
-    onRemoveSearchRecommendationChanged: (Boolean) -> Unit,
-    onRemoveHotWordViewChanged: (Boolean) -> Unit,
-    onShowRamInfoChanged: (Boolean) -> Unit,
-    onBeautifyRamInfoChanged: (Boolean) -> Unit,
-    onDisableDockBarChanged: (Boolean) -> Unit,
-    onDisableDockBackgroundChanged: (Boolean) -> Unit,
-    onLauncherNoLabelModeChanged: (Boolean) -> Unit,
-    onLauncherDrawerNoLabelModeChanged: (Boolean) -> Unit,
-    onLauncherHideBluePointChanged: (Boolean) -> Unit,
-    onCloudFolderDismissChanged: (Boolean) -> Unit,
-    onDisableRecentAppDisplayChanged: (Boolean) -> Unit,
-    onLauncherBatchUninstallChanged: (Boolean) -> Unit,
-    onBigFolderAlignChanged: (Boolean) -> Unit,
-    onBigFolderSquareStyleChanged: (Boolean) -> Unit,
-    onBigFolderStripStyleChanged: (Boolean) -> Unit,
-    onBigFolderWideStyleChanged: (Boolean) -> Unit,
-    onBigFolderExternalTitleChanged: (Boolean) -> Unit,
-    onBigFolderBlurGuardChanged: (Boolean) -> Unit,
-    onAppIconUnmaskChanged: (Boolean) -> Unit,
-    onAppIconUnmaskDynamicChanged: (Boolean) -> Unit,
-    onWideGridChanged: (Boolean) -> Unit,
-    onWideGridSquareChanged: (Boolean) -> Unit,
-    onWideGridSideInsetChanged: (Int) -> Unit,
-    onWideGridParityPreset: () -> Unit,
-    onIconScaleOverrideChanged: (Boolean) -> Unit,
-    onIconScaleValueChanged: (Float) -> Unit,
-    onIconPackEnabledChanged: (Boolean) -> Unit,
-    onIconPackPackageChanged: (String) -> Unit,
-    onQuickstepWallpaperZoomChanged: (Boolean) -> Unit,
-    onQuickstepWallpaperZoomModeChanged: (String) -> Unit,
+    onOpenGrid: () -> Unit,
+    onOpenIcon: () -> Unit,
+    onOpenBigFolder: () -> Unit,
+    onOpenDock: () -> Unit,
+    onOpenRecents: () -> Unit,
+    onOpenShortcuts: () -> Unit,
+    onOpenMisc: () -> Unit,
 ): List<SettingSection> {
-
-    val launcherLayoutItems = buildList {
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_launcher_no_label_mode_title),
-                checked = state.noLabelMode,
-                onCheckedChange = onLauncherNoLabelModeChanged,
-                key = "launcher_no_label_mode"
-            )
-        )
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_launcher_drawer_no_label_mode_title),
-                checked = state.drawerNoLabelMode,
-                onCheckedChange = onLauncherDrawerNoLabelModeChanged,
-                key = "launcher_drawer_no_label_mode"
-            )
-        )
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_launcher_hide_blue_point_title),
-                checked = state.hideBluePoint,
-                onCheckedChange = onLauncherHideBluePointChanged,
-                key = "launcher_hide_blue_point"
-            )
-        )
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_cloud_folder_auto_dismiss_title),
-                checked = state.cloudFolderDismiss,
-                onCheckedChange = onCloudFolderDismissChanged,
-                key = "launcher_cloud_folder_auto_dismiss"
-            )
-        )
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_custom_grid_title),
-                summary = stringResource(R.string.launcher_custom_grid_summary),
-                checked = state.customGridSize,
-                onCheckedChange = onCustomGridSizeChanged,
-                key = "launcher_custom_grid"
-            )
-        )
-        if (state.customGridSize) {
-            add(
-                SettingItem.Custom(
-                    content = {
-                        GridSliderRow(
-                            label = stringResource(R.string.launcher_input_row_number_here),
-                            value = state.customGridRow,
-                            onValueChanged = onCustomGridRowChanged
-                        )
-                    },
-                    key = "launcher_custom_grid_row"
-                )
-            )
-            add(
-                SettingItem.Custom(
-                    content = {
-                        GridSliderRow(
-                            label = stringResource(R.string.launcher_input_column_number_here),
-                            value = state.customGridColumn,
-                            onValueChanged = onCustomGridColumnChanged
-                        )
-                    },
-                    key = "launcher_custom_grid_column"
-                )
-            )
-        }
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_wide_grid_title),
-                summary = stringResource(R.string.launcher_wide_grid_summary),
-                checked = state.wideGrid,
-                onCheckedChange = onWideGridChanged,
-                key = "launcher_wide_grid"
-            )
-        )
-        if (state.wideGrid) {
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_wide_grid_square_title),
-                    summary = stringResource(R.string.launcher_wide_grid_square_summary),
-                    checked = state.wideGridSquare,
-                    onCheckedChange = onWideGridSquareChanged,
-                    key = "launcher_wide_grid_square"
-                )
-            )
-            add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.launcher_wide_grid_side_inset_title),
-                    summary = stringResource(R.string.launcher_wide_grid_side_inset_summary),
-                    value = state.wideGridSideInset.toFloat(),
-                    valueText = stringResource(
-                        R.string.launcher_wide_grid_side_inset_value,
-                        state.wideGridSideInset
-                    ),
-                    valueRange = LauncherSettingsRepository.WIDE_GRID_INSET_MIN.toFloat()..
-                        LauncherSettingsRepository.WIDE_GRID_INSET_MAX.toFloat(),
-                    steps = LauncherSettingsRepository.WIDE_GRID_INSET_MAX -
-                        LauncherSettingsRepository.WIDE_GRID_INSET_MIN - 1,
-                    enabled = !state.wideGridSquare,
-                    onValueChange = { onWideGridSideInsetChanged(it.toInt()) },
-                    key = "launcher_wide_grid_side_inset"
-                )
-            )
-            add(
-                SettingItem.Action(
-                    title = stringResource(R.string.launcher_wide_grid_parity_preset_title),
-                    summary = stringResource(R.string.launcher_wide_grid_parity_preset_summary),
-                    onClick = onWideGridParityPreset,
-                    enabled = !state.wideGridSquare,
-                    key = "launcher_wide_grid_parity_preset"
-                )
-            )
-        }
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_icon_scale_override_title),
-                summary = stringResource(R.string.launcher_icon_scale_override_summary),
-                checked = state.iconScaleOverride,
-                onCheckedChange = onIconScaleOverrideChanged,
-                key = "launcher_icon_scale_override"
-            )
-        )
-        if (state.iconScaleOverride) {
-            add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.launcher_icon_scale_value_title),
-                    value = state.iconScaleValue,
-                    valueText = String.format(java.util.Locale.US, "%.1f", state.iconScaleValue),
-                    valueRange = LauncherSettingsRepository.ICON_SCALE_MIN..
-                        LauncherSettingsRepository.ICON_SCALE_MAX,
-                    // 0.1 step from 0.5 to 3.0 -> 25 intermediate steps
-                    steps = 25,
-                    onValueChange = {
-                        onIconScaleValueChanged((it * 10).toInt() / 10f)
-                    },
-                    key = "launcher_icon_scale_value"
-                )
-            )
-        }
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_big_folder_align_title),
-                summary = stringResource(R.string.launcher_big_folder_align_summary),
-                checked = state.bigFolderAlign,
-                onCheckedChange = onBigFolderAlignChanged,
-                key = "launcher_big_folder_align"
-            )
-        )
-        if (state.bigFolderAlign) {
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_big_folder_square_style_title),
-                    summary = stringResource(R.string.launcher_big_folder_square_style_summary),
-                    checked = state.bigFolderSquareStyle,
-                    onCheckedChange = onBigFolderSquareStyleChanged,
-                    key = "launcher_big_folder_square_style"
-                )
-            )
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_big_folder_strip_style_title),
-                    summary = stringResource(R.string.launcher_big_folder_strip_style_summary),
-                    checked = state.bigFolderStripStyle,
-                    onCheckedChange = onBigFolderStripStyleChanged,
-                    key = "launcher_big_folder_strip_style"
-                )
-            )
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_big_folder_wide_style_title),
-                    summary = stringResource(R.string.launcher_big_folder_wide_style_summary),
-                    checked = state.bigFolderWideStyle,
-                    onCheckedChange = onBigFolderWideStyleChanged,
-                    key = "launcher_big_folder_wide_style"
-                )
-            )
-        }
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_big_folder_external_title_title),
-                summary = stringResource(R.string.launcher_big_folder_external_title_summary),
-                checked = state.bigFolderExternalTitle,
-                onCheckedChange = onBigFolderExternalTitleChanged,
-                key = "launcher_big_folder_external_title"
-            )
-        )
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_big_folder_blur_guard_title),
-                summary = stringResource(R.string.launcher_big_folder_blur_guard_summary),
-                checked = state.bigFolderBlurGuard,
-                onCheckedChange = onBigFolderBlurGuardChanged,
-                maxSdkVersion = Build.VERSION_CODES.BAKLAVA,
-                key = "launcher_big_folder_blur_guard"
-            )
-        )
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_app_icon_unmask_title),
-                summary = stringResource(R.string.launcher_app_icon_unmask_summary),
-                checked = state.appIconUnmask,
-                onCheckedChange = onAppIconUnmaskChanged,
-                key = "launcher_app_icon_unmask"
-            )
-        )
-        if (state.appIconUnmask) {
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_app_icon_unmask_dynamic_title),
-                    summary = stringResource(R.string.launcher_app_icon_unmask_dynamic_summary),
-                    checked = state.appIconUnmaskDynamic,
-                    onCheckedChange = onAppIconUnmaskDynamicChanged,
-                    key = "launcher_app_icon_unmask_dynamic"
-                )
-            )
-        }
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_icon_pack_title),
-                summary = stringResource(R.string.launcher_icon_pack_summary),
-                checked = state.iconPackEnabled,
-                onCheckedChange = onIconPackEnabledChanged,
-                key = "launcher_icon_pack"
-            )
-        )
-        if (state.iconPackEnabled) {
-            add(
-                SettingItem.Custom(
-                    key = "launcher_icon_pack_package",
-                    content = {
-                        IconPackRow(
-                            packs = state.iconPacks,
-                            selectedPackage = state.iconPackPackage,
-                            onSelect = onIconPackPackageChanged
-                        )
-                    }
-                )
-            )
-        }
-    }
-
-    val dockBarLayoutItems = buildList {
-        if (!state.disableDockBar) {
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_disable_recent_app_display),
-                    checked = state.disableRecentAppDisplay,
-                    onCheckedChange = onDisableRecentAppDisplayChanged,
-                    key = "launcher_disable_recent_app_display"
-                )
-            )
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_larger_dock_title),
-                    checked = state.moreBigDock,
-                    onCheckedChange = onMoreBigDockChanged,
-                    key = "launcher_larger_dock"
-                )
-            )
-        }
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_disable_dock_bar_title),
-                summary = stringResource(R.string.launcher_disable_dock_bar_summary),
-                checked = state.disableDockBar,
-                onCheckedChange = onDisableDockBarChanged,
-                key = "launcher_disable_dock_bar"
-            )
-        )
-        if (!state.disableDockBar) {
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_disable_dock_background_title),
-                    summary = stringResource(R.string.launcher_disable_dock_background_summary),
-                    checked = state.disableDockBackground,
-                    onCheckedChange = onDisableDockBackgroundChanged,
-                    key = "launcher_disable_dock_background"
-                )
-            )
-        }
-    }
-
-    val launcherMiscItems = buildList {
-        add(
-            SettingItem.Custom(
-                content = {
-                    ForceStopModeRow(
-                        selectedMode = state.forceStopMode,
-                        onModeChanged = onForceStopModeChanged
-                    )
-                },
-                key = "launcher_force_stop_mode"
-            )
-        )
-        if (state.forceStopMode == ForceStopMode.Whitelist) {
-            add(
-                SettingItem.Custom(
-                    key = "launcher_force_stop_whitelist",
-                    content = {
-                        WhitelistRow(
-                            whitelistCount = state.forceStopWhitelistCount,
-                            onClick = onSelectForceStopWhitelist
-                        )
-                    }
-                )
-            )
-        }
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_show_ram_info),
-                summary = stringResource(R.string.launcher_show_ram_info_summary),
-                checked = state.showRamInfo,
-                onCheckedChange = onShowRamInfoChanged,
-                key = "launcher_show_ram_info"
-            )
-        )
-        if (state.showRamInfo) {
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_beautify_ram_info),
-                    summary = stringResource(R.string.launcher_beautify_ram_info_summary),
-                    checked = state.beautifyRamInfo,
-                    onCheckedChange = onBeautifyRamInfoChanged,
-                    key = "launcher_beautify_ram_info"
-                )
-            )
-        }
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_launcher_batch_uninstall),
-                checked = state.launcherBatchUninstall,
-                onCheckedChange = onLauncherBatchUninstallChanged,
-                key = "launcher_batch_uninstall"
-            )
-        )
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_clean_search),
-                checked = state.cleanGlobalSearch,
-                onCheckedChange = onCleanSearchChanged,
-                key = "launcher_clean_search"
-            )
-        )
-        if (state.cleanGlobalSearch) {
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_remove_search_recommend),
-                    checked = state.removeSearchRecommend,
-                    onCheckedChange = onRemoveSearchRecommendationChanged,
-                    key = "launcher_remove_search_recommend"
-                )
-            )
-            add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.launcher_remove_hot_word_view),
-                    checked = state.removeHotWordView,
-                    onCheckedChange = onRemoveHotWordViewChanged,
-                    key = "launcher_remove_hot_word_view"
-                )
-            )
-        }
-        add(
-            SettingItem.Switch(
-                title = stringResource(R.string.launcher_quickstep_wallpaper_zoom_title),
-                summary = stringResource(R.string.launcher_quickstep_wallpaper_zoom_summary),
-                checked = state.quickstepWallpaperZoom,
-                onCheckedChange = onQuickstepWallpaperZoomChanged,
-                key = "launcher_quickstep_wallpaper_zoom"
-            )
-        )
-        if (state.quickstepWallpaperZoom) {
-            add(
-                wallpaperZoomModeDropdown(
-                    selectedMode = state.quickstepWallpaperZoomMode,
-                    onModeSelected = onQuickstepWallpaperZoomModeChanged,
-                    key = "launcher_quickstep_wallpaper_zoom_mode",
-                    options = WallpaperZoomModes.quickstepEntries
-                )
-            )
-        }
-    }
-
     return listOf(
         SettingSection(
-            title = stringResource(R.string.launcher_layout_title),
-            items = launcherLayoutItems
-        ),
-        SettingSection(
-            title = stringResource(R.string.launcher_dock_title),
-            items = dockBarLayoutItems
-        ),
-        SettingSection(
-            title = stringResource(R.string.launcher_misc_title),
-            items = launcherMiscItems
-        ),
-    )
-}
-
-@Composable
-private fun ForceStopModeRow(
-    selectedMode: ForceStopMode,
-    onModeChanged: (ForceStopMode) -> Unit
-) {
-    val options = listOf(
-        ForceStopMode.Default to stringResource(R.string.common_select_default),
-        ForceStopMode.AllApps to stringResource(R.string.launcher_select_all_app),
-        ForceStopMode.Whitelist to stringResource(R.string.common_select_white_list)
-    )
-    val selectedLabel = options.first { it.first == selectedMode }.second
-
-    ZToolPopupMenuSettingRow(
-        title = stringResource(R.string.launcher_disable_force_stop_enable_title),
-        summary = stringResource(R.string.launcher_disable_force_stop_enable_summary),
-        value = selectedLabel,
-        options = options,
-        optionLabel = { it.second },
-        onOptionSelected = { (mode, _) -> onModeChanged(mode) }
-    )
-}
-
-@Composable
-private fun WhitelistRow(
-    whitelistCount: Int,
-    onClick: () -> Unit,
-    labelRes: Int = R.string.launcher_protected_apps_summary
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = stringResource(labelRes, whitelistCount),
-            style = MaterialTheme.typography.bodyMedium,
-            color = LocalZToolColorScheme.current.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Icon(
-            imageVector = ZToolIcons.ArrowForward,
-            contentDescription = null,
-            tint = LocalZToolColorScheme.current.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun IconPackRow(
-    packs: List<IconPackInfo>,
-    selectedPackage: String,
-    onSelect: (String) -> Unit
-) {
-    val defaultLabel = stringResource(R.string.launcher_icon_pack_default)
-    val emptyLabel = stringResource(R.string.launcher_icon_pack_none_installed)
-    val options = remember(packs, defaultLabel) {
-        buildList {
-            add(IconPackChoice("", defaultLabel))
-            packs.forEach { add(IconPackChoice(it.packageName, it.label)) }
-        }
-    }
-    val value = options.firstOrNull { it.packageName == selectedPackage }?.label ?: defaultLabel
-    ZToolPopupMenuSettingRow(
-        title = stringResource(R.string.launcher_icon_pack_package_title),
-        summary = if (packs.isEmpty()) {
-            emptyLabel
-        } else {
-            stringResource(R.string.launcher_icon_pack_package_summary)
-        },
-        value = value,
-        options = options,
-        optionLabel = { it.label },
-        onOptionSelected = { onSelect(it.packageName) }
-    )
-}
-
-private data class IconPackChoice(val packageName: String, val label: String)
-
-@Composable
-private fun GridSliderRow(
-    label: String,
-    value: Int,
-    onValueChanged: (Int) -> Unit
-) {
-    ZToolSliderRow(
-        title = label,
-        value = value.toFloat(),
-        valueText = value.toString(),
-        onValueChange = { onValueChanged(it.toInt()) },
-        valueRange = 3f..10f,
-        steps = 6,
-    )
-}
-
-@Composable
-private fun RestartConfirmDialog(
-    packageName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_restart_xp_title)) },
-        text = {
-            Text(
-                stringResource(R.string.common_restart_xp_message_header) +
-                    packageName +
-                    stringResource(R.string.common_restart_xp_message)
+            items = listOf(
+                launcherNavigationItem(
+                    title = stringResource(R.string.launcher_grid_title),
+                    onClick = onOpenGrid,
+                    key = LauncherHubCatalog.HUB_GRID.id
+                ),
+                launcherNavigationItem(
+                    title = stringResource(R.string.launcher_icon_title),
+                    onClick = onOpenIcon,
+                    key = LauncherHubCatalog.HUB_ICON.id
+                ),
+                launcherNavigationItem(
+                    title = stringResource(R.string.launcher_big_folder_title),
+                    onClick = onOpenBigFolder,
+                    key = LauncherHubCatalog.HUB_BIG_FOLDER.id
+                ),
+                launcherNavigationItem(
+                    title = stringResource(R.string.launcher_dock_title),
+                    onClick = onOpenDock,
+                    key = LauncherHubCatalog.HUB_DOCK.id
+                ),
+                launcherNavigationItem(
+                    title = stringResource(R.string.launcher_recents_title),
+                    onClick = onOpenRecents,
+                    key = LauncherHubCatalog.HUB_RECENTS.id
+                ),
+                launcherNavigationItem(
+                    title = stringResource(R.string.launcher_shortcuts_title),
+                    onClick = onOpenShortcuts,
+                    key = LauncherHubCatalog.HUB_SHORTCUTS.id
+                ),
+                launcherNavigationItem(
+                    title = stringResource(R.string.launcher_misc_title),
+                    onClick = onOpenMisc,
+                    key = LauncherHubCatalog.HUB_MISC.id
+                ),
             )
-        },
-        confirmButton = {
-            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_restart_yes))
-        },
-        dismissButton = {
-            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
-        }
+        )
     )
 }
 
 @Composable
-private fun DisableDockWarningDialog(
-    onConfirm: () -> Unit,
-    onDoNotShowAgain: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onConfirm,
-        title = { Text(stringResource(R.string.launcher_disable_dock_warning_title)) },
-        text = { Text(stringResource(R.string.launcher_disable_dock_warning_message)) },
-        confirmButton = {
-            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_confirm))
+private fun launcherNavigationItem(
+    title: String,
+    onClick: () -> Unit,
+    key: String
+): SettingItem {
+    return SettingItem.Entry(
+        title = title,
+        onClick = onClick,
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = ZToolIcons.ArrowForward,
+                    contentDescription = null,
+                    tint = LocalZToolColorScheme.current.primary
+                )
+            }
         },
-        dismissButton = {
-            ZToolTextButton(onClick = onDoNotShowAgain, text = stringResource(R.string.common_do_not_show_again), isPrimary = false)
-        }
+        key = key
     )
 }

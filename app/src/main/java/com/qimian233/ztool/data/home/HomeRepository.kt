@@ -3,6 +3,7 @@ package com.qimian233.ztool.data.home
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import com.qimian233.ztool.BuildConfig
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.ModuleActivationProbe
 import com.qimian233.ztool.R
@@ -103,6 +104,23 @@ class HomeRepository(
     fun dismissNonZuxOsWarning() {
         context.getSharedPreferences(PREF_NAME_HOME_UI, Context.MODE_PRIVATE)
             .edit { putBoolean(KEY_NON_ZUXOS_WARNING_DISMISSED, true) }
+    }
+
+    /** Checks the highest launched version, persists updates, and returns the notice decision. */
+    fun checkAndUpdateHighestLaunchedVersion(isFreshInstall: Boolean): AppUpgradeNoticeDecision {
+        val prefs = context.getSharedPreferences(PREF_NAME_HOME_UI, Context.MODE_PRIVATE)
+        val storedHighest = prefs.getInt(KEY_HIGHEST_LAUNCHED_VERSION_CODE, 0)
+        val currentVersion = runCatching { getCurrentVersionCode() }
+            .getOrDefault(BuildConfig.VERSION_CODE)
+        val decision = evaluateAppVersionUpgrade(
+            storedHighestVersionCode = storedHighest,
+            currentVersionCode = currentVersion,
+            isFreshInstall = isFreshInstall
+        )
+        if (decision != AppUpgradeNoticeDecision.NO_CHANGE) {
+            prefs.edit { putInt(KEY_HIGHEST_LAUNCHED_VERSION_CODE, currentVersion) }
+        }
+        return decision
     }
 
     fun isAutoCheckUpdateEnabled(): Boolean {
@@ -232,7 +250,29 @@ class HomeRepository(
         private const val TAG = "HomeRepository"
         private const val PREF_NAME_HOME_UI = "home_ui_prefs"
         private const val KEY_NON_ZUXOS_WARNING_DISMISSED = "non_zuxos_warning_dismissed"
+        private const val KEY_HIGHEST_LAUNCHED_VERSION_CODE = "highest_launched_version_code"
         private const val SYSTEM_INFO_CACHE_DURATION = 60_000L
+
+        /** Decides whether entering Home should seed or bump the highest launched version. */
+        fun evaluateAppVersionUpgrade(
+            storedHighestVersionCode: Int,
+            currentVersionCode: Int,
+            isFreshInstall: Boolean
+        ): AppUpgradeNoticeDecision {
+            if (currentVersionCode <= 0) return AppUpgradeNoticeDecision.NO_CHANGE
+            if (storedHighestVersionCode <= 0) {
+                return if (isFreshInstall) {
+                    AppUpgradeNoticeDecision.SEED_WITHOUT_PROMPT
+                } else {
+                    AppUpgradeNoticeDecision.UPDATE_AND_PROMPT
+                }
+            }
+            return if (currentVersionCode > storedHighestVersionCode) {
+                AppUpgradeNoticeDecision.UPDATE_AND_PROMPT
+            } else {
+                AppUpgradeNoticeDecision.NO_CHANGE
+            }
+        }
 
         /** Identifiers recognized (after lowercasing) as a correct ROM if contained in any build-mark group. */
         private val ROM_IDENTIFIERS = listOf("zui", "zuxos", "helloui")
@@ -289,4 +329,11 @@ data class RebootResult(
 sealed class UpdateCheckResult {
     data class Success(val updateInfo: UpdateInfo?) : UpdateCheckResult()
     data class Failure(val reason: String) : UpdateCheckResult()
+}
+
+/** Action to take on Home entry for highest-version tracking and upgrade notice. */
+enum class AppUpgradeNoticeDecision {
+    NO_CHANGE,
+    SEED_WITHOUT_PROMPT,
+    UPDATE_AND_PROMPT
 }

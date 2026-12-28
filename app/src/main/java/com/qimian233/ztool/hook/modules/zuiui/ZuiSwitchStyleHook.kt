@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.zuiui
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.widget.Switch
@@ -23,6 +24,7 @@ import kotlin.math.roundToInt
  *
  * Anchor and geometry: docs/research/zui_switch_style.md.
  */
+@SuppressLint("PrivateApi")
 class ZuiSwitchStyleHook : AppHookModule() {
 
     @Volatile
@@ -51,7 +53,10 @@ class ZuiSwitchStyleHook : AppHookModule() {
         settings = loaded
 
         val constructors = Switch::class.java.declaredConstructors
-        if (constructors.isEmpty()) return
+        if (constructors.isEmpty()) {
+            logger.error("android.widget.Switch constructors not found")
+            return
+        }
 
         constructors.forEachIndexed { index, constructor ->
             hookWithId(constructor, "$HOOK_ID_PREFIX$index") { chain ->

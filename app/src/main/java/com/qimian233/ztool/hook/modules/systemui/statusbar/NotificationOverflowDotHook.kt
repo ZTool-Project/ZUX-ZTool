@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.systemui.statusbar
 
+import android.annotation.SuppressLint
 import android.view.View
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -12,6 +13,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * The dot is a visible state of the icon view that would hold the next notification,
  * not a separate view. Background: docs/research/systemui_notification_overflow_dot.md.
  */
+@SuppressLint("PrivateApi")
 class NotificationOverflowDotHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.HIDE_NOTIFICATION_OVERFLOW_DOT.name
@@ -21,7 +23,7 @@ class NotificationOverflowDotHook : AppHookModule() {
     override fun handleLoadPackage(param: PackageLoadedParam) {
         val classLoader = param.defaultClassLoader
         try {
-            val iconViewClass = classLoader.loadClass(STATUS_BAR_ICON_VIEW_CLASS)
+            val iconViewClass = classLoader.loadClass("com.android.systemui.statusbar.StatusBarIconView")
             // The third parameter is a compiler-generated lambda class, so match by arity.
             // Android 17 dropped the trailing delay argument; pick 3 before 4 when both exist.
             val setVisibleState = iconViewClass.declaredMethods
@@ -35,7 +37,7 @@ class NotificationOverflowDotHook : AppHookModule() {
                 }
 
             val statusBarIconsId = try {
-                classLoader.loadClass(SYSTEM_UI_R_ID_CLASS)
+                classLoader.loadClass("com.android.wm.shell.R\$id")
                     .getField("notificationIcons")
                     .getInt(null)
             } catch (t: Throwable) {
@@ -61,8 +63,6 @@ class NotificationOverflowDotHook : AppHookModule() {
     }
 
     companion object {
-        private const val STATUS_BAR_ICON_VIEW_CLASS = "com.android.systemui.statusbar.StatusBarIconView"
-        private const val SYSTEM_UI_R_ID_CLASS = "com.android.wm.shell.R\$id"
         // StatusIconDisplayable states: 0 = ICON, 1 = DOT, 2 = HIDDEN
         private const val DOT_STATE = 1
         private const val HIDDEN_STATE = 2

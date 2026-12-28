@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.tbengine
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
@@ -12,6 +13,7 @@ import java.util.Properties
  * Modification rule: only modify when the configured value is valid (non-empty),
  * otherwise keep the stock behavior
  */
+@SuppressLint("PrivateApi")
 class LenovoOTAHook : AppHookModule() {
     override fun getModuleName(): String = PreferenceKeys.CUSTOM_OTA_PARAMETERS.name
 

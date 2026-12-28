@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.freeformbar
 
+import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Message
 import com.qimian233.ztool.data.keys.PreferenceKeys
@@ -10,6 +11,7 @@ import com.qimian233.ztool.hook.base.DexIndexStore
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
 /** Prevents the freeform sidebar drawer from auto-collapsing after 3 seconds of inactivity. */
+@SuppressLint("PrivateApi")
 class SidebarDisableAutoHideHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.SIDEBAR_DISABLE_AUTO_HIDE.name

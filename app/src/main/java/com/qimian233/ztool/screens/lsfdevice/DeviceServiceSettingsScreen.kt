@@ -1,12 +1,11 @@
 package com.qimian233.ztool.screens.lsfdevice
 
-import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -27,24 +26,57 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.lsfdevice.DeviceServiceSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
-import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
-import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.viewmodel.DeviceServiceSettingsUiState
 import com.qimian233.ztool.viewmodel.DeviceServiceSettingsViewModel
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object DeviceServiceCatalog : ScreenCatalog(
+    route = FeatureDestination.DeviceService.route,
+    groupTitleRes = R.string.device_service_app_name,
+    requiresPackage = ScopeKeys.LENOVO_DEVICE_SERVICE.packageName
+) {
+    val DISABLE_PUSH = prefRow(
+        pref = PreferenceKeys.DISABLE_LSF_DEVICE_PUSH,
+        titleRes = R.string.device_service_disable_push_title,
+        summaryRes = R.string.device_service_disable_push_summary
+    )
+    val DISABLE_AUTO_INSTALL = prefRow(
+        pref = PreferenceKeys.DISABLE_LSF_DEVICE_AUTO_INSTALL,
+        titleRes = R.string.device_service_disable_auto_install_title,
+        summaryRes = R.string.device_service_disable_auto_install_summary
+    )
+    val DISABLE_APP_LIST_REPORTING = prefRow(
+        pref = PreferenceKeys.DISABLE_LSF_DEVICE_APP_LIST_REPORTING,
+        titleRes = R.string.device_service_disable_app_list_reporting_title,
+        summaryRes = R.string.device_service_disable_app_list_reporting_summary
+    )
+    val DISABLE_TAB_PUSHOUT_SDAC = prefRow(
+        pref = PreferenceKeys.DISABLE_TAB_PUSHOUT_SDAC,
+        titleRes = R.string.device_service_disable_tab_pushout_sdac_title,
+        summaryRes = R.string.device_service_disable_tab_pushout_sdac_summary
+    )
+}
 
 @Composable
 fun DeviceServiceSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     targetId: String? = null
 ) {
@@ -67,6 +99,7 @@ fun DeviceServiceSettingsRoute(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
+    val restartScopes = remember { listOf(ScopeKeys.LENOVO_DEVICE_SERVICE, ScopeKeys.TAB_PUSHOUT) }
 
     HighlightController(
         highlightTargetId = targetId,
@@ -82,48 +115,19 @@ fun DeviceServiceSettingsRoute(
             onDisableAutoInstallChanged = viewModel::setDisableAutoInstall,
             onDisableAppListReportingChanged = viewModel::setDisableAppListReporting,
             onDisableTabPushoutSdacChanged = viewModel::setDisableTabPushoutSdac,
-            onRestartScope = viewModel::showRestartDialog,
+            onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
     }
 
-    if (uiState.showRestartDialog) {
-        ZToolDialog(
-            onDismissRequest = viewModel::dismissRestartDialog,
-            title = { Text(stringResource(R.string.common_restart_xp_title)) },
-            text = {
-                Text(
-                    stringResource(R.string.common_restart_xp_message_header) +
-                            packageName + " " +
-                            stringResource(R.string.common_restart_xp_message)
-                )
-            },
-            confirmButton = {
-                ZToolTextButton(
-                    onClick = {
-                        viewModel.restartScope(
-                            onFailure = {
-                                Toast.makeText(
-                                    context,
-                                    R.string.system_update_restart_failed,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        )
-                    },
-                    text = stringResource(R.string.common_restart_yes)
-                )
-            },
-            dismissButton = {
-                ZToolTextButton(
-                    onClick = viewModel::dismissRestartDialog,
-                    text = stringResource(R.string.common_restart_no),
-                    isPrimary = false
-                )
-            }
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = restartScopes,
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog
+    )
 }
 
 private class DeviceServiceSettingsViewModelFactory(
@@ -178,10 +182,10 @@ private fun DeviceServiceSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = deviceServiceSettingsSections(
@@ -211,33 +215,21 @@ private fun deviceServiceSettingsSections(
         SettingSection(
             title = stringResource(R.string.device_service_setting_title),
             items = listOf(
-                SettingItem.Switch(
-                    title = stringResource(R.string.device_service_disable_push_title),
-                    summary = stringResource(R.string.device_service_disable_push_summary),
+                DeviceServiceCatalog.DISABLE_PUSH.switchItem(
                     checked = state.disablePush,
-                    onCheckedChange = onDisablePushChanged,
-                    key = "device_service_disable_push"
+                    onCheckedChange = onDisablePushChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.device_service_disable_auto_install_title),
-                    summary = stringResource(R.string.device_service_disable_auto_install_summary),
+                DeviceServiceCatalog.DISABLE_AUTO_INSTALL.switchItem(
                     checked = state.disableAutoInstall,
-                    onCheckedChange = onDisableAutoInstallChanged,
-                    key = "device_service_disable_auto_install"
+                    onCheckedChange = onDisableAutoInstallChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.device_service_disable_app_list_reporting_title),
-                    summary = stringResource(R.string.device_service_disable_app_list_reporting_summary),
+                DeviceServiceCatalog.DISABLE_APP_LIST_REPORTING.switchItem(
                     checked = state.disableAppListReporting,
-                    onCheckedChange = onDisableAppListReportingChanged,
-                    key = "device_service_disable_app_list_reporting"
+                    onCheckedChange = onDisableAppListReportingChanged
                 ),
-                SettingItem.Switch(
-                    title = stringResource(R.string.device_service_disable_tab_pushout_sdac_title),
-                    summary = stringResource(R.string.device_service_disable_tab_pushout_sdac_summary),
+                DeviceServiceCatalog.DISABLE_TAB_PUSHOUT_SDAC.switchItem(
                     checked = state.disableTabPushoutSdac,
-                    onCheckedChange = onDisableTabPushoutSdacChanged,
-                    key = "device_service_disable_tab_pushout_sdac"
+                    onCheckedChange = onDisableTabPushoutSdacChanged
                 )
             )
         )

@@ -3,7 +3,7 @@ package com.qimian233.ztool.data.resolver
 import android.content.Context
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.data.keys.PreferenceKeys
-import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.utils.ScopeUtils
 
@@ -20,6 +20,8 @@ data class ResolverSettingsSnapshot(
     val enabled: Boolean = false,
     val autoLaunchSingleOpen: Boolean = false,
     val hideAllDirectShare: Boolean = false,
+    val shareDeleteScreenshotEnabled: Boolean = false,
+    val shareDeleteScreenshotRemember: Boolean = false,
     val openBlocked: List<String> = emptyList(),
     val openPinned: List<String> = emptyList(),
     val shareBlocked: List<String> = emptyList(),
@@ -30,11 +32,6 @@ data class ResolverSettingsSnapshot(
     val observedShareCount: Int = 0,
     val observedDirectShareCount: Int = 0
 )
-
-sealed interface ResolverRestartResult {
-    data object Success : ResolverRestartResult
-    data class Failure(val message: String) : ResolverRestartResult
-}
 
 /** Persistence and discovery gateway for ZuiIntentResolver menu customization. */
 class ResolverSettingsRepository(
@@ -52,6 +49,14 @@ class ResolverSettingsRepository(
             enabled = prefsUtils.loadBooleanSetting(KEY_ENABLED, false),
             autoLaunchSingleOpen = prefsUtils.loadBooleanSetting(KEY_AUTO_LAUNCH_SINGLE, false),
             hideAllDirectShare = prefsUtils.loadBooleanSetting(KEY_HIDE_ALL_DIRECT_SHARE, false),
+            shareDeleteScreenshotEnabled = prefsUtils.loadBooleanSetting(
+                KEY_SHARE_DELETE_SCREENSHOT,
+                PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT.default
+            ),
+            shareDeleteScreenshotRemember = prefsUtils.loadBooleanSetting(
+                KEY_SHARE_DELETE_SCREENSHOT_REMEMBER,
+                PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT_REMEMBER.default
+            ),
             openBlocked = ResolverRules.decodeList(prefsUtils.loadStringSetting(KEY_OPEN_BLOCKED, "")),
             openPinned = ResolverRules.decodeList(prefsUtils.loadStringSetting(KEY_OPEN_PINNED, "")),
             shareBlocked = ResolverRules.decodeList(prefsUtils.loadStringSetting(KEY_SHARE_BLOCKED, "")),
@@ -74,6 +79,14 @@ class ResolverSettingsRepository(
 
     fun saveHideAllDirectShare(hidden: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_HIDE_ALL_DIRECT_SHARE, hidden)
+    }
+
+    fun saveShareDeleteScreenshotEnabled(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SHARE_DELETE_SCREENSHOT, enabled)
+    }
+
+    fun saveShareDeleteScreenshotRemember(remember: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SHARE_DELETE_SCREENSHOT_REMEMBER, remember)
     }
 
     fun saveRuleList(bucket: ResolverRuleBucket, items: List<String>) {
@@ -103,21 +116,22 @@ class ResolverSettingsRepository(
         observedStore.clear()
     }
 
-    /** Restarts only com.zui.resolver (system_server reboot is left to the user if single-target is toggled). */
-    fun restartResolverScope(): ResolverRestartResult {
-        return when (val result = ScopeUtils.restartScope(listOf(ScopeKeys.ZUI_RESOLVER), shellExecutor)) {
-            is ScopeUtils.RestartResult.Success -> ResolverRestartResult.Success
-            is ScopeUtils.RestartResult.PartialSuccess -> ResolverRestartResult.Failure(
-                result.failed.joinToString()
-            )
-            is ScopeUtils.RestartResult.Failure -> ResolverRestartResult.Failure(result.message)
-        }
-    }
+    /** Restarts selected app scopes; callers route `RebootSystem` plans to [restartSystem]. */
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
+
+    /** Triggers a full reboot for `SYSTEM_SERVER` / framework-level changes. */
+    fun restartSystem(): EnhancedShellExecutor.ShellResult =
+        shellExecutor.executeRootCommand("reboot", RESTART_TIMEOUT_SECONDS)
 
     companion object {
+        private const val RESTART_TIMEOUT_SECONDS = 5
         private val KEY_ENABLED = PreferenceKeys.RESOLVER_MENU_ENHANCE.name
         private val KEY_AUTO_LAUNCH_SINGLE = PreferenceKeys.RESOLVER_OPEN_AUTO_LAUNCH_SINGLE.name
         private val KEY_HIDE_ALL_DIRECT_SHARE = PreferenceKeys.RESOLVER_DIRECT_SHARE_HIDE_ALL.name
+        private val KEY_SHARE_DELETE_SCREENSHOT = PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT.name
+        private val KEY_SHARE_DELETE_SCREENSHOT_REMEMBER =
+            PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT_REMEMBER.name
         private val KEY_OPEN_BLOCKED = PreferenceKeys.RESOLVER_OPEN_BLOCKED.name
         private val KEY_OPEN_PINNED = PreferenceKeys.RESOLVER_OPEN_PINNED.name
         private val KEY_SHARE_BLOCKED = PreferenceKeys.RESOLVER_SHARE_BLOCKED.name

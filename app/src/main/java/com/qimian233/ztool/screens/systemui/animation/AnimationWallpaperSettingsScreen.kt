@@ -6,9 +6,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -29,21 +29,110 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.systemui.AnimationWallpaperSettingsRepository
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
-import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
-import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.components.wallpaperZoomModeDropdown
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.data.systemui.AnimationWallpaperSettingsUiState
 import com.qimian233.ztool.viewmodel.AnimationWallpaperSettingsViewModel
+import kotlin.math.roundToInt
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+import com.qimian233.ztool.ui.components.dropdownItem
+import com.qimian233.ztool.ui.components.sliderItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object AnimationWallpaperCatalog : ScreenCatalog(
+    route = HiddenRoute.SYSTEM_UI_ANIMATION_WALLPAPER,
+    groupTitleRes = R.string.system_ui_app_name,
+    groupSuffixRes = R.string.system_ui_animation_wallpaper_title_suffix,
+    requiresPackage = ScopeKeys.SYSTEM_UI.packageName
+) {
+    val NO_CHARGING_ANIMATION = prefRow(
+        pref = PreferenceKeys.NO_CHARGE_ANIMATION,
+        titleRes = R.string.system_ui_animation_no_charging_animation_enable_title
+    )
+    val CHARGE_ANIMATION_FIX = prefRow(
+        pref = PreferenceKeys.CHARGE_ANIMATION_FIX,
+        titleRes = R.string.system_ui_animation_charge_animation_fix
+    )
+    val CUSTOM_CHARGE_ANIMATION = prefRow(
+        pref = PreferenceKeys.CUSTOM_CHARGE_ANIMATION,
+        titleRes = R.string.system_ui_animation_custom_charge_animation_title
+    )
+    val CUSTOM_CHARGE_ANIMATION_PORTRAIT = row(
+        id = "animation_custom_charge_animation_portrait",
+        titleRes = R.string.system_ui_animation_custom_charge_animation_portrait_action_title,
+        parent = CUSTOM_CHARGE_ANIMATION
+    )
+    val CUSTOM_CHARGE_ANIMATION_LAND = row(
+        id = "animation_custom_charge_animation_land",
+        titleRes = R.string.system_ui_animation_custom_charge_animation_land_action_title,
+        parent = CUSTOM_CHARGE_ANIMATION
+    )
+    val CHARGE_ANIM_DURATION = prefRow(
+        pref = PreferenceKeys.CHARGE_ANIMATION_DURATION,
+        titleRes = R.string.system_ui_animation_charge_anim_duration_title
+    )
+    val CHARGE_ANIM_DURATION_SLIDER = prefRow(
+        pref = PreferenceKeys.CHARGE_ANIMATION_DURATION_MS,
+        titleRes = R.string.system_ui_animation_charge_anim_duration_slider_title,
+        parent = CHARGE_ANIM_DURATION
+    )
+    val DESKTOP_LIVE_WALLPAPER = prefRow(
+        pref = PreferenceKeys.DESKTOP_LIVE_WALLPAPER,
+        titleRes = R.string.system_ui_animation_desktop_live_wallpaper_title
+    )
+    val DESKTOP_LIVE_WALLPAPER_SCALE_MODE = prefRow(
+        pref = PreferenceKeys.DESKTOP_LIVE_WALLPAPER_SCALE_MODE,
+        titleRes = R.string.system_ui_animation_desktop_live_wallpaper_scale_mode_title,
+        parent = DESKTOP_LIVE_WALLPAPER
+    )
+    val DESKTOP_LIVE_WALLPAPER_PORTRAIT = row(
+        id = "animation_desktop_live_wallpaper_portrait",
+        titleRes = R.string.system_ui_animation_desktop_live_wallpaper_select_portrait,
+        parent = DESKTOP_LIVE_WALLPAPER
+    )
+    val DESKTOP_LIVE_WALLPAPER_LAND = row(
+        id = "animation_desktop_live_wallpaper_land",
+        titleRes = R.string.system_ui_animation_desktop_live_wallpaper_select_land,
+        parent = DESKTOP_LIVE_WALLPAPER
+    )
+    val SHADE_WALLPAPER_ZOOM = prefRow(
+        pref = PreferenceKeys.SHADE_WALLPAPER_ZOOM_FOLLOW,
+        titleRes = R.string.system_ui_animation_shade_wallpaper_zoom_title,
+        summaryRes = R.string.system_ui_animation_shade_wallpaper_zoom_summary
+    )
+    val SHADE_WALLPAPER_ZOOM_MODE = prefRow(
+        pref = PreferenceKeys.SHADE_WALLPAPER_ZOOM_MODE,
+        titleRes = R.string.common_wallpaper_zoom_mode_title,
+        parent = SHADE_WALLPAPER_ZOOM
+    )
+    val WINDOW_CORNER_RADIUS = prefRow(
+        pref = PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS,
+        titleRes = R.string.system_ui_animation_window_corner_radius_title,
+        summaryRes = R.string.system_ui_animation_window_corner_radius_summary
+    )
+    val WINDOW_CORNER_RADIUS_SLIDER = prefRow(
+        pref = PreferenceKeys.WINDOW_ANIMATION_CORNER_RADIUS_DP,
+        titleRes = R.string.system_ui_animation_window_corner_radius_slider_title,
+        parent = WINDOW_CORNER_RADIUS
+    )
+}
 
 @Composable
 fun AnimationWallpaperSettingsRoute(
@@ -143,6 +232,15 @@ fun AnimationWallpaperSettingsRoute(
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
 
+    val restartScopes = remember {
+        listOf(
+            ScopeKeys.SYSTEM_UI,
+            ScopeKeys.LAUNCHER,
+            ScopeKeys.WALLPAPER_SETTINGS,
+            ScopeKeys.SYSTEM_SERVER
+        )
+    }
+
     HighlightController(
         highlightTargetId = targetId,
         scrollState = scrollState,
@@ -162,7 +260,9 @@ fun AnimationWallpaperSettingsRoute(
             onWallpaperScaleModeChanged = viewModel::setWallpaperScaleMode,
             onShadeWallpaperZoomFollowChanged = viewModel::setShadeWallpaperZoomFollow,
             onShadeWallpaperZoomModeChanged = viewModel::setShadeWallpaperZoomMode,
-            onRestartScope = viewModel::showRestartDialog,
+            onWindowAnimCornerRadiusEnabledChanged = viewModel::setWindowAnimCornerRadiusEnabled,
+            onWindowAnimCornerRadiusDpChanged = viewModel::setWindowAnimCornerRadiusDp,
+            onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
             onSelectPortraitVideo = { portraitVideoLauncher.launch(arrayOf("video/*")) },
             onSelectLandVideo = { landVideoLauncher.launch(arrayOf("video/*")) },
             onSelectWpPortraitVideo = { wpPortraitLauncher.launch(arrayOf("video/*")) },
@@ -172,21 +272,15 @@ fun AnimationWallpaperSettingsRoute(
         )
     }
 
-    if (uiState.showRestartDialog) {
-        val restartFailString = stringResource(R.string.common_restart_fail)
-        RestartScopeDialog(
-            onConfirm = {
-                viewModel.forceStopScope { success, error ->
-                    if (success) {
-                        Toast.makeText(context, R.string.common_restart_success, Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(context, restartFailString + error, Toast.LENGTH_SHORT).show()
-                    }
-                }
-            },
-            onDismiss = viewModel::dismissRestartDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = restartScopes,
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog,
+        onConfirmSystemReboot = viewModel::restartSystem,
+        onDismissSystemDialog = viewModel::dismissRestartSystemDialog
+    )
 }
 
 private class AnimationWallpaperSettingsViewModelFactory(
@@ -215,6 +309,8 @@ private fun AnimationWallpaperSettingsScreen(
     onWallpaperScaleModeChanged: (String) -> Unit,
     onShadeWallpaperZoomFollowChanged: (Boolean) -> Unit,
     onShadeWallpaperZoomModeChanged: (String) -> Unit,
+    onWindowAnimCornerRadiusEnabledChanged: (Boolean) -> Unit,
+    onWindowAnimCornerRadiusDpChanged: (Int) -> Unit,
     onRestartScope: () -> Unit,
     onSelectPortraitVideo: () -> Unit,
     onSelectLandVideo: () -> Unit,
@@ -253,10 +349,10 @@ private fun AnimationWallpaperSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = animationWallpaperSettingsSections(
@@ -270,6 +366,8 @@ private fun AnimationWallpaperSettingsScreen(
                         onWallpaperScaleModeChanged = onWallpaperScaleModeChanged,
                         onShadeWallpaperZoomFollowChanged = onShadeWallpaperZoomFollowChanged,
                         onShadeWallpaperZoomModeChanged = onShadeWallpaperZoomModeChanged,
+                        onWindowAnimCornerRadiusEnabledChanged = onWindowAnimCornerRadiusEnabledChanged,
+                        onWindowAnimCornerRadiusDpChanged = onWindowAnimCornerRadiusDpChanged,
                         onSelectPortraitVideo = onSelectPortraitVideo,
                         onSelectLandVideo = onSelectLandVideo,
                         onSelectWpPortraitVideo = onSelectWpPortraitVideo,
@@ -295,6 +393,8 @@ private fun animationWallpaperSettingsSections(
     onWallpaperScaleModeChanged: (String) -> Unit,
     onShadeWallpaperZoomFollowChanged: (Boolean) -> Unit,
     onShadeWallpaperZoomModeChanged: (String) -> Unit,
+    onWindowAnimCornerRadiusEnabledChanged: (Boolean) -> Unit,
+    onWindowAnimCornerRadiusDpChanged: (Int) -> Unit,
     onSelectPortraitVideo: () -> Unit,
     onSelectLandVideo: () -> Unit,
     onSelectWpPortraitVideo: () -> Unit,
@@ -302,33 +402,26 @@ private fun animationWallpaperSettingsSections(
 ): List<SettingSection> {
     val chargeAnimItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_no_charging_animation_enable_title),
+            AnimationWallpaperCatalog.NO_CHARGING_ANIMATION.switchItem(
                 checked = state.noChargeAnimation,
-                onCheckedChange = onNoChargeAnimationChanged,
-                key = "animation_no_charging_animation"
+                onCheckedChange = onNoChargeAnimationChanged
             )
         )
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_charge_animation_fix),
+            AnimationWallpaperCatalog.CHARGE_ANIMATION_FIX.switchItem(
                 checked = state.chargeAnimationFix,
-                onCheckedChange = onChargeAnimationFixChanged,
-                key = "animation_charge_animation_fix"
+                onCheckedChange = onChargeAnimationFixChanged
             )
         )
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_custom_charge_animation_title),
+            AnimationWallpaperCatalog.CUSTOM_CHARGE_ANIMATION.switchItem(
                 checked = state.customChargeAnimation,
-                onCheckedChange = onCustomChargeAnimationChanged,
-                key = "animation_custom_charge_animation"
+                onCheckedChange = onCustomChargeAnimationChanged
             )
         )
         if (state.customChargeAnimation) {
             add(
-                SettingItem.Action(
-                    title = stringResource(R.string.system_ui_animation_custom_charge_animation_portrait_action_title),
+                AnimationWallpaperCatalog.CUSTOM_CHARGE_ANIMATION_PORTRAIT.actionItem(
                     onClick = onSelectPortraitVideo,
                     trailingContent = {
                         Icon(
@@ -336,13 +429,11 @@ private fun animationWallpaperSettingsSections(
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
-                    },
-                    key = "animation_custom_charge_animation_portrait"
+                    }
                 )
             )
             add(
-                SettingItem.Action(
-                    title = stringResource(R.string.system_ui_animation_custom_charge_animation_land_action_title),
+                AnimationWallpaperCatalog.CUSTOM_CHARGE_ANIMATION_LAND.actionItem(
                     onClick = onSelectLandVideo,
                     trailingContent = {
                         Icon(
@@ -350,23 +441,19 @@ private fun animationWallpaperSettingsSections(
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
-                    },
-                    key = "animation_custom_charge_animation_land"
+                    }
                 )
             )
         }
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_charge_anim_duration_title),
+            AnimationWallpaperCatalog.CHARGE_ANIM_DURATION.switchItem(
                 checked = state.chargeAnimDurationEnabled,
-                onCheckedChange = onChargeAnimDurationEnabledChanged,
-                key = "animation_charge_anim_duration"
+                onCheckedChange = onChargeAnimDurationEnabledChanged
             )
         )
         if (state.chargeAnimDurationEnabled) {
             add(
-                SettingItem.Slider(
-                    title = stringResource(R.string.system_ui_animation_charge_anim_duration_slider_title),
+                AnimationWallpaperCatalog.CHARGE_ANIM_DURATION_SLIDER.sliderItem(
                     value = state.chargeAnimDurationMs.toFloat(),
                     valueText = stringResource(
                         R.string.system_ui_animation_charge_anim_duration_value,
@@ -374,8 +461,7 @@ private fun animationWallpaperSettingsSections(
                     ),
                     valueRange = 1000f..15000f,
                     steps = 27,
-                    onValueChange = { onChargeAnimDurationMsChanged((it / 500).toInt() * 500) },
-                    key = "animation_charge_anim_duration_slider"
+                    onValueChange = { onChargeAnimDurationMsChanged((it / 500).toInt() * 500) }
                 )
             )
         }
@@ -383,20 +469,17 @@ private fun animationWallpaperSettingsSections(
 
     val desktopWallpaperItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_title),
+            AnimationWallpaperCatalog.DESKTOP_LIVE_WALLPAPER.switchItem(
                 summary = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_rotation_warning),
                 checked = state.desktopLiveWallpaper,
-                onCheckedChange = onDesktopLiveWallpaperChanged,
-                key = "animation_desktop_live_wallpaper"
+                onCheckedChange = onDesktopLiveWallpaperChanged
             )
         )
         if (state.desktopLiveWallpaper) {
             val scaleFitLabel = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_scale_mode_fit)
             val scaleCoverLabel = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_scale_mode_cover)
             add(
-                SettingItem.Dropdown(
-                    label = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_scale_mode_title),
+                AnimationWallpaperCatalog.DESKTOP_LIVE_WALLPAPER_SCALE_MODE.dropdownItem(
                     value = if (state.wallpaperScaleMode == "cover") {
                         scaleCoverLabel
                     } else {
@@ -408,13 +491,11 @@ private fun animationWallpaperSettingsSections(
                         onWallpaperScaleModeChanged(
                             if (selected == scaleCoverLabel) "cover" else "fit"
                         )
-                    },
-                    key = "animation_desktop_live_wallpaper_scale_mode"
+                    }
                 )
             )
             add(
-                SettingItem.Action(
-                    title = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_select_portrait),
+                AnimationWallpaperCatalog.DESKTOP_LIVE_WALLPAPER_PORTRAIT.actionItem(
                     onClick = onSelectWpPortraitVideo,
                     trailingContent = {
                         Icon(
@@ -422,13 +503,11 @@ private fun animationWallpaperSettingsSections(
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
-                    },
-                    key = "animation_desktop_live_wallpaper_portrait"
+                    }
                 )
             )
             add(
-                SettingItem.Action(
-                    title = stringResource(R.string.system_ui_animation_desktop_live_wallpaper_select_land),
+                AnimationWallpaperCatalog.DESKTOP_LIVE_WALLPAPER_LAND.actionItem(
                     onClick = onSelectWpLandVideo,
                     trailingContent = {
                         Icon(
@@ -436,8 +515,7 @@ private fun animationWallpaperSettingsSections(
                             contentDescription = null,
                             tint = LocalZToolColorScheme.current.onSurfaceVariant
                         )
-                    },
-                    key = "animation_desktop_live_wallpaper_land"
+                    }
                 )
             )
         }
@@ -445,12 +523,9 @@ private fun animationWallpaperSettingsSections(
 
     val wallpaperZoomItems = buildList {
         add(
-            SettingItem.Switch(
-                title = stringResource(R.string.system_ui_animation_shade_wallpaper_zoom_title),
-                summary = stringResource(R.string.system_ui_animation_shade_wallpaper_zoom_summary),
+            AnimationWallpaperCatalog.SHADE_WALLPAPER_ZOOM.switchItem(
                 checked = state.shadeWallpaperZoomFollow,
-                onCheckedChange = onShadeWallpaperZoomFollowChanged,
-                key = "animation_shade_wallpaper_zoom"
+                onCheckedChange = onShadeWallpaperZoomFollowChanged
             )
         )
         if (state.shadeWallpaperZoomFollow) {
@@ -458,7 +533,32 @@ private fun animationWallpaperSettingsSections(
                 wallpaperZoomModeDropdown(
                     selectedMode = state.shadeWallpaperZoomMode,
                     onModeSelected = onShadeWallpaperZoomModeChanged,
-                    key = "animation_shade_wallpaper_zoom_mode"
+                    key = AnimationWallpaperCatalog.SHADE_WALLPAPER_ZOOM_MODE.id
+                )
+            )
+        }
+    }
+
+    val windowCornerItems = buildList {
+        add(
+            AnimationWallpaperCatalog.WINDOW_CORNER_RADIUS.switchItem(
+                checked = state.windowAnimCornerRadiusEnabled,
+                onCheckedChange = onWindowAnimCornerRadiusEnabledChanged
+            )
+        )
+        if (state.windowAnimCornerRadiusEnabled) {
+            add(
+                AnimationWallpaperCatalog.WINDOW_CORNER_RADIUS_SLIDER.sliderItem(
+                    value = state.windowAnimCornerRadiusDp.toFloat(),
+                    valueText = stringResource(
+                        R.string.system_ui_animation_window_corner_radius_label,
+                        state.windowAnimCornerRadiusDp
+                    ),
+                    valueRange = AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MIN_DP.toFloat()..
+                        AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MAX_DP.toFloat(),
+                    steps = AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MAX_DP -
+                        AnimationWallpaperSettingsRepository.WINDOW_CORNER_RADIUS_MIN_DP - 1,
+                    onValueChange = { onWindowAnimCornerRadiusDpChanged(it.roundToInt()) }
                 )
             )
         }
@@ -476,30 +576,10 @@ private fun animationWallpaperSettingsSections(
         SettingSection(
             title = stringResource(R.string.system_ui_animation_wallpaper_zoom_title),
             items = wallpaperZoomItems
+        ),
+        SettingSection(
+            title = stringResource(R.string.system_ui_animation_window_corner_section_title),
+            items = windowCornerItems
         )
-    )
-}
-
-@Composable
-private fun RestartScopeDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ZToolDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.common_restart_xp_title)) },
-        text = {
-            Text(
-                stringResource(R.string.common_restart_xp_message_header) +
-                    "com.android.systemui，com.zui.wallpapersetting" +
-                    stringResource(R.string.common_restart_xp_message)
-            )
-        },
-        confirmButton = {
-            ZToolTextButton(onClick = onConfirm, text = stringResource(R.string.common_restart_yes))
-        },
-        dismissButton = {
-            ZToolTextButton(onClick = onDismiss, text = stringResource(R.string.common_restart_no), isPrimary = false)
-        }
     )
 }

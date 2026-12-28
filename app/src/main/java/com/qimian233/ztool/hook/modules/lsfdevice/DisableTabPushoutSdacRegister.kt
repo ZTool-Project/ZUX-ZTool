@@ -1,25 +1,16 @@
 package com.qimian233.ztool.hook.modules.lsfdevice
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 /**
- * Disables the SDAC activation registration of the Lenovo device service
- * companion app (com.tblenovo.tabpushout, "pushout" channel).
- *
- * The app's sole function is registering the device with
- * https://sdac.lenovo.com/DSS/api/Activation/Regist (device identifiers,
- * Wi-Fi access points, coarse region), which also lifts the 3-day push
- * deferral (lsf_start_time) inside com.lenovo.lsf.device. Its keep-alive is
- * an exact-alarm retry loop: UpgradeReceiver re-arms a
- * "com.lenovo.lsf.sdac.ALARM" alarm every 15 minutes until registration
- * succeeds.
- *
- * Both entry points are Manifest-anchored, non-obfuscated BroadcastReceivers;
- * swallowing onReceive on both stops the alarm cycle and the registration.
+ * Disables SDAC activation registration and its keep-alive alarm loop in `com.tblenovo.tabpushout`.
  */
+// See docs/research/zui_ota_and_policy_hooks.md
+@SuppressLint("PrivateApi")
 class DisableTabPushoutSdacRegister : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.DISABLE_TAB_PUSHOUT_SDAC.name

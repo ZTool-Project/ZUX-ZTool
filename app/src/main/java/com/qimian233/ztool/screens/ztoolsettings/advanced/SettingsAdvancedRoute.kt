@@ -5,10 +5,10 @@ import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -62,6 +62,51 @@ import com.qimian233.ztool.viewmodel.AdvancedSettingsViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.navigation.HiddenRoute
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+
+/** Searchable setting rows for this screen. */
+internal object SettingsAdvancedCatalog : ScreenCatalog(
+    route = HiddenRoute.SETTINGS_ADVANCED,
+    groupTitleRes = R.string.page_settings_advanced_title
+) {
+    val PREFERENCE_EDITOR = row(
+        id = "advanced_preference_editor",
+        titleRes = R.string.preference_editor_title,
+        summaryRes = R.string.preference_editor_summary
+    )
+    val IMPORT_XSHAREDPREFS = row(
+        id = "advanced_import_xsharedprefs",
+        titleRes = R.string.page_settings_advanced_import_title,
+        summaryRes = R.string.page_settings_advanced_import_summary
+    )
+    val REFRESH_DEX_INDEX = row(
+        id = "advanced_refresh_dex_index",
+        titleRes = R.string.page_settings_refresh_dex_index
+    )
+    val RESET_PERSISTENT_VALUES = row(
+        id = "advanced_reset_persistent_values",
+        titleRes = R.string.page_settings_advanced_reset_title
+    )
+    val HOT_RELOAD = row(
+        id = "advanced_hot_reload",
+        titleRes = R.string.page_settings_advanced_hot_reload_title
+    )
+    val OPEN_FIRSTRUN = row(
+        id = "advanced_open_firstrun",
+        titleRes = R.string.page_settings_advanced_open_firstrun_title,
+        summaryRes = R.string.page_settings_advanced_open_firstrun_summary
+    )
+    val HOME_CARD_PREVIEW = row(
+        id = "advanced_home_card_preview",
+        titleRes = R.string.page_settings_advanced_home_card_preview_title,
+        summaryRes = R.string.page_settings_advanced_home_card_preview_summary,
+        conditionNoteRes = R.string.search_condition_dev_build_only
+    )
+}
 
 @Composable
 fun SettingsAdvancedRoute(
@@ -226,10 +271,10 @@ private fun SettingsAdvancedScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     highlightRegistry = highlightRegistry,
@@ -277,16 +322,11 @@ private fun advancedSettingsSections(
     return listOf(
         SettingSection(
             items = listOf(
-                SettingItem.Action(
-                    key = "advanced_preference_editor",
-                    title = stringResource(R.string.preference_editor_title),
-                    summary = stringResource(R.string.preference_editor_summary),
+                SettingsAdvancedCatalog.PREFERENCE_EDITOR.actionItem(
                     onClick = onOpenPreferenceEditor,
                     icon = ZToolIcons.DataObject
                 ),
-                SettingItem.Action(
-                    key = "advanced_import_xsharedprefs",
-                    title = stringResource(R.string.page_settings_advanced_import_title),
+                SettingsAdvancedCatalog.IMPORT_XSHAREDPREFS.actionItem(
                     summary = buildImportSummary(inProgress = state.importInProgress),
                     onClick = onImportClick,
                     enabled = !state.importInProgress,
@@ -297,9 +337,7 @@ private fun advancedSettingsSections(
                         }
                     } else null
                 ),
-                SettingItem.Action(
-                    key = "advanced_refresh_dex_index",
-                    title = stringResource(R.string.page_settings_refresh_dex_index),
+                SettingsAdvancedCatalog.REFRESH_DEX_INDEX.actionItem(
                     summary = dexIndexSummary,
                     onClick = onRefreshDexIndex,
                     enabled = !dexIndexInProgress,
@@ -310,9 +348,7 @@ private fun advancedSettingsSections(
                         }
                     } else null
                 ),
-                SettingItem.Action(
-                    key = "advanced_reset_persistent_values",
-                    title = stringResource(R.string.page_settings_advanced_reset_title),
+                SettingsAdvancedCatalog.RESET_PERSISTENT_VALUES.actionItem(
                     summary = buildResetSummary(
                         inProgress = state.resetInProgress,
                         resultSummary = resetResultSummary
@@ -326,9 +362,7 @@ private fun advancedSettingsSections(
                         }
                     } else null
                 ),
-                SettingItem.Action(
-                    key = "advanced_hot_reload",
-                    title = stringResource(R.string.page_settings_advanced_hot_reload_title),
+                SettingsAdvancedCatalog.HOT_RELOAD.actionItem(
                     summary = buildHotReloadSummary(
                         hotReloadSupported = hotReloadSupported,
                         hasTargets = hasTargets,
@@ -345,10 +379,7 @@ private fun advancedSettingsSections(
                         }
                     } else null
                 ),
-                SettingItem.Action(
-                    key = "advanced_open_firstrun",
-                    title = stringResource(R.string.page_settings_advanced_open_firstrun_title),
-                    summary = stringResource(R.string.page_settings_advanced_open_firstrun_summary),
+                SettingsAdvancedCatalog.OPEN_FIRSTRUN.actionItem(
                     onClick = {
                         revealController.triggerReveal(
                             onAction = onOpenFirstrun,
@@ -377,10 +408,7 @@ private fun advancedSettingsSections(
 
 @Composable
 private fun devOnlyAdvancedRows(onOpenHomeCardPreview: () -> Unit): List<SettingItem> = listOf(
-    SettingItem.Action(
-        key = "advanced_home_card_preview",
-        title = stringResource(R.string.page_settings_advanced_home_card_preview_title),
-        summary = stringResource(R.string.page_settings_advanced_home_card_preview_summary),
+    SettingsAdvancedCatalog.HOME_CARD_PREVIEW.actionItem(
         onClick = onOpenHomeCardPreview,
         icon = ZToolIcons.Widgets
     )

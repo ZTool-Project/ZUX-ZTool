@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +43,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.resolver.CandidateSource
 import com.qimian233.ztool.data.resolver.ResolverCandidate
 import com.qimian233.ztool.data.resolver.ResolverSettingsRepository
@@ -52,20 +53,109 @@ import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolDialog
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSearchableListDialog
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTextButton
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.icons.ZToolIcons
+import com.qimian233.ztool.ui.layout.LocalZToolLayoutSpec
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
 import com.qimian233.ztool.viewmodel.ResolverDialogKind
 import com.qimian233.ztool.viewmodel.ResolverMenuSettingsUiState
 import com.qimian233.ztool.viewmodel.ResolverMenuSettingsViewModel
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.actionItem
+import com.qimian233.ztool.ui.components.entryItem
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object ResolverMenuCatalog : ScreenCatalog(
+    route = FeatureDestination.ResolverMenu.route,
+    groupTitleRes = R.string.resolver_app_name,
+    requiresPackage = ScopeKeys.ZUI_RESOLVER.packageName
+) {
+    val MENU_ENHANCE = prefRow(
+        pref = PreferenceKeys.RESOLVER_MENU_ENHANCE,
+        titleRes = R.string.resolver_menu_enhance_title,
+        summaryRes = R.string.resolver_menu_enhance_summary,
+        keywords = listOf("share", "open with", "resolver", "chooser", "分享", "打开方式")
+    )
+    val OPEN_AUTO_LAUNCH_SINGLE = prefRow(
+        pref = PreferenceKeys.RESOLVER_OPEN_AUTO_LAUNCH_SINGLE,
+        titleRes = R.string.resolver_open_auto_launch_single_title,
+        summaryRes = R.string.resolver_open_auto_launch_single_summary,
+        parent = MENU_ENHANCE
+    )
+    val OPEN_PINNED = prefRow(
+        pref = PreferenceKeys.RESOLVER_OPEN_PINNED,
+        titleRes = R.string.resolver_open_pinned_title,
+        parent = MENU_ENHANCE
+    )
+    val OPEN_BLOCKED = prefRow(
+        pref = PreferenceKeys.RESOLVER_OPEN_BLOCKED,
+        titleRes = R.string.resolver_open_blocked_title,
+        parent = MENU_ENHANCE
+    )
+    val SHARE_PINNED = prefRow(
+        pref = PreferenceKeys.RESOLVER_SHARE_PINNED,
+        titleRes = R.string.resolver_share_pinned_title,
+        parent = MENU_ENHANCE
+    )
+    val SHARE_BLOCKED = prefRow(
+        pref = PreferenceKeys.RESOLVER_SHARE_BLOCKED,
+        titleRes = R.string.resolver_share_blocked_title,
+        parent = MENU_ENHANCE
+    )
+    val DIRECT_SHARE_HIDE_ALL = prefRow(
+        pref = PreferenceKeys.RESOLVER_DIRECT_SHARE_HIDE_ALL,
+        titleRes = R.string.resolver_direct_share_hide_all_title,
+        summaryRes = R.string.resolver_direct_share_hide_all_summary,
+        parent = MENU_ENHANCE
+    )
+    val DIRECT_SHARE_PINNED = prefRow(
+        pref = PreferenceKeys.RESOLVER_DIRECT_SHARE_PINNED,
+        titleRes = R.string.resolver_direct_share_pinned_title,
+        parent = MENU_ENHANCE
+    )
+    val DIRECT_SHARE_BLOCKED = prefRow(
+        pref = PreferenceKeys.RESOLVER_DIRECT_SHARE_BLOCKED,
+        titleRes = R.string.resolver_direct_share_blocked_title,
+        parent = MENU_ENHANCE
+    )
+    val RESCAN_TARGETS = row(
+        id = "resolver_rescan_targets",
+        titleRes = R.string.resolver_rescan_targets_title,
+        parent = MENU_ENHANCE
+    )
+    val CLEAR_OBSERVED = row(
+        id = "resolver_clear_observed",
+        titleRes = R.string.resolver_clear_observed_title,
+        summaryRes = R.string.resolver_clear_observed_summary,
+        parent = MENU_ENHANCE
+    )
+    val SHARE_DELETE_SCREENSHOT = prefRow(
+        pref = PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT,
+        titleRes = R.string.resolver_share_delete_screenshot_title,
+        summaryRes = R.string.resolver_share_delete_screenshot_summary,
+        keywords = listOf("screenshot", "delete", "trash", "share", "截图", "截屏", "删除", "回收站", "分享")
+    )
+    val SHARE_DELETE_SCREENSHOT_REMEMBER = prefRow(
+        pref = PreferenceKeys.RESOLVER_SHARE_DELETE_SCREENSHOT_REMEMBER,
+        titleRes = R.string.resolver_share_delete_screenshot_remember_title,
+        summaryRes = R.string.resolver_share_delete_screenshot_remember_summary,
+        parent = SHARE_DELETE_SCREENSHOT,
+        keywords = listOf("remember", "persist", "screenshot", "记住", "记忆", "截图")
+    )
+}
 
 @Composable
 fun ResolverMenuSettingsRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     targetId: String? = null
 ) {
@@ -88,6 +178,7 @@ fun ResolverMenuSettingsRoute(
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
+    val restartScopes = remember { listOf(ScopeKeys.ZUI_RESOLVER, ScopeKeys.SYSTEM_SERVER) }
 
     HighlightController(
         highlightTargetId = targetId,
@@ -102,13 +193,15 @@ fun ResolverMenuSettingsRoute(
             onEnabledChanged = viewModel::setEnabled,
             onAutoLaunchSingleChanged = viewModel::setAutoLaunchSingleOpen,
             onHideAllDirectShareChanged = viewModel::setHideAllDirectShare,
+            onShareDeleteScreenshotChanged = viewModel::setShareDeleteScreenshotEnabled,
+            onShareDeleteScreenshotRememberChanged = viewModel::setShareDeleteScreenshotRemember,
             onOpenDialog = viewModel::openDialog,
             onRescanTargets = viewModel::refreshTargetsWithRoot,
             onClearObserved = {
                 viewModel.clearObservedCache()
                 Toast.makeText(context, R.string.resolver_observed_cleared_message, Toast.LENGTH_SHORT).show()
             },
-            onRestartScope = viewModel::showRestartDialog,
+            onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
             scrollState = scrollState,
             highlightRegistry = highlightRegistry
         )
@@ -127,42 +220,15 @@ fun ResolverMenuSettingsRoute(
         )
     }
 
-    if (uiState.showRestartDialog) {
-        ZToolDialog(
-            onDismissRequest = viewModel::dismissRestartDialog,
-            title = { Text(stringResource(R.string.common_restart_xp_title)) },
-            text = {
-                Text(
-                    stringResource(R.string.common_restart_xp_message_header) +
-                        packageName + " " +
-                        stringResource(R.string.common_restart_xp_message)
-                )
-            },
-            confirmButton = {
-                ZToolTextButton(
-                    onClick = {
-                        viewModel.restartScope(
-                            onFailure = {
-                                Toast.makeText(
-                                    context,
-                                    R.string.system_update_restart_failed,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        )
-                    },
-                    text = stringResource(R.string.common_restart_yes)
-                )
-            },
-            dismissButton = {
-                ZToolTextButton(
-                    onClick = viewModel::dismissRestartDialog,
-                    text = stringResource(R.string.common_restart_no),
-                    isPrimary = false
-                )
-            }
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = restartScopes,
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog,
+        onConfirmSystemReboot = viewModel::restartSystem,
+        onDismissSystemDialog = viewModel::dismissRestartSystemDialog
+    )
 }
 
 private class ResolverMenuSettingsViewModelFactory(
@@ -185,6 +251,8 @@ private fun ResolverMenuSettingsScreen(
     onEnabledChanged: (Boolean) -> Unit,
     onAutoLaunchSingleChanged: (Boolean) -> Unit,
     onHideAllDirectShareChanged: (Boolean) -> Unit,
+    onShareDeleteScreenshotChanged: (Boolean) -> Unit,
+    onShareDeleteScreenshotRememberChanged: (Boolean) -> Unit,
     onOpenDialog: (ResolverDialogKind) -> Unit,
     onRescanTargets: () -> Unit,
     onClearObserved: () -> Unit,
@@ -219,10 +287,10 @@ private fun ResolverMenuSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
             ) {
                 ZToolSettingsList(
                     sections = resolverSettingsSections(
@@ -230,6 +298,8 @@ private fun ResolverMenuSettingsScreen(
                         onEnabledChanged = onEnabledChanged,
                         onAutoLaunchSingleChanged = onAutoLaunchSingleChanged,
                         onHideAllDirectShareChanged = onHideAllDirectShareChanged,
+                        onShareDeleteScreenshotChanged = onShareDeleteScreenshotChanged,
+                        onShareDeleteScreenshotRememberChanged = onShareDeleteScreenshotRememberChanged,
                         onOpenDialog = onOpenDialog,
                         onRescanTargets = onRescanTargets,
                         onClearObserved = onClearObserved
@@ -248,6 +318,8 @@ private fun resolverSettingsSections(
     onEnabledChanged: (Boolean) -> Unit,
     onAutoLaunchSingleChanged: (Boolean) -> Unit,
     onHideAllDirectShareChanged: (Boolean) -> Unit,
+    onShareDeleteScreenshotChanged: (Boolean) -> Unit,
+    onShareDeleteScreenshotRememberChanged: (Boolean) -> Unit,
     onOpenDialog: (ResolverDialogKind) -> Unit,
     onRescanTargets: () -> Unit,
     onClearObserved: () -> Unit
@@ -256,24 +328,40 @@ private fun resolverSettingsSections(
         title = stringResource(R.string.resolver_general_section_title),
         items = buildList {
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.resolver_menu_enhance_title),
-                    summary = stringResource(R.string.resolver_menu_enhance_summary),
+                ResolverMenuCatalog.MENU_ENHANCE.switchItem(
                     checked = state.enabled,
                     onCheckedChange = onEnabledChanged,
-                    icon = ZToolIcons.Share,
-                    key = "resolver_menu_enhance"
+                    icon = ZToolIcons.Share
                 )
             )
             if (state.enabled) {
                 add(
-                    SettingItem.Switch(
-                        title = stringResource(R.string.resolver_open_auto_launch_single_title),
-                        summary = stringResource(R.string.resolver_open_auto_launch_single_summary),
+                    ResolverMenuCatalog.OPEN_AUTO_LAUNCH_SINGLE.switchItem(
                         checked = state.autoLaunchSingleOpen,
                         onCheckedChange = onAutoLaunchSingleChanged,
-                        icon = ZToolIcons.OpenInNew,
-                        key = "resolver_open_auto_launch_single"
+                        icon = ZToolIcons.OpenInNew
+                    )
+                )
+            }
+        }
+    )
+
+    val screenshotSection = SettingSection(
+        title = stringResource(R.string.resolver_screenshot_section_title),
+        items = buildList {
+            add(
+                ResolverMenuCatalog.SHARE_DELETE_SCREENSHOT.switchItem(
+                    checked = state.shareDeleteScreenshotEnabled,
+                    onCheckedChange = onShareDeleteScreenshotChanged,
+                    icon = ZToolIcons.Delete
+                )
+            )
+            if (state.shareDeleteScreenshotEnabled) {
+                add(
+                    ResolverMenuCatalog.SHARE_DELETE_SCREENSHOT_REMEMBER.switchItem(
+                        checked = state.shareDeleteScreenshotRemember,
+                        onCheckedChange = onShareDeleteScreenshotRememberChanged,
+                        icon = ZToolIcons.History
                     )
                 )
             }
@@ -281,33 +369,29 @@ private fun resolverSettingsSections(
     )
 
     if (!state.enabled) {
-        return listOf(generalSection)
+        return listOf(generalSection, screenshotSection)
     }
 
     val openSection = SettingSection(
         title = stringResource(R.string.resolver_open_section_title),
         items = listOf(
-            SettingItem.Entry(
-                title = stringResource(R.string.resolver_open_pinned_title),
+            ResolverMenuCatalog.OPEN_PINNED.entryItem(
                 summary = if (state.openPinned.isEmpty()) {
                     stringResource(R.string.resolver_open_pinned_summary_empty)
                 } else {
                     stringResource(R.string.resolver_open_pinned_summary_count, state.openPinned.size)
                 },
                 icon = ZToolIcons.PushPin,
-                onClick = { onOpenDialog(ResolverDialogKind.OpenPinned) },
-                key = "resolver_open_pinned"
+                onClick = { onOpenDialog(ResolverDialogKind.OpenPinned) }
             ),
-            SettingItem.Entry(
-                title = stringResource(R.string.resolver_open_blocked_title),
+            ResolverMenuCatalog.OPEN_BLOCKED.entryItem(
                 summary = if (state.openBlocked.isEmpty()) {
                     stringResource(R.string.resolver_open_blocked_summary_empty)
                 } else {
                     stringResource(R.string.resolver_open_blocked_summary_count, state.openBlocked.size)
                 },
                 icon = ZToolIcons.VisibilityOff,
-                onClick = { onOpenDialog(ResolverDialogKind.OpenBlocked) },
-                key = "resolver_open_blocked"
+                onClick = { onOpenDialog(ResolverDialogKind.OpenBlocked) }
             )
         )
     )
@@ -315,27 +399,23 @@ private fun resolverSettingsSections(
     val shareSection = SettingSection(
         title = stringResource(R.string.resolver_share_section_title),
         items = listOf(
-            SettingItem.Entry(
-                title = stringResource(R.string.resolver_share_pinned_title),
+            ResolverMenuCatalog.SHARE_PINNED.entryItem(
                 summary = if (state.sharePinned.isEmpty()) {
                     stringResource(R.string.resolver_share_pinned_summary_empty)
                 } else {
                     stringResource(R.string.resolver_share_pinned_summary_count, state.sharePinned.size)
                 },
                 icon = ZToolIcons.PushPin,
-                onClick = { onOpenDialog(ResolverDialogKind.SharePinned) },
-                key = "resolver_share_pinned"
+                onClick = { onOpenDialog(ResolverDialogKind.SharePinned) }
             ),
-            SettingItem.Entry(
-                title = stringResource(R.string.resolver_share_blocked_title),
+            ResolverMenuCatalog.SHARE_BLOCKED.entryItem(
                 summary = if (state.shareBlocked.isEmpty()) {
                     stringResource(R.string.resolver_share_blocked_summary_empty)
                 } else {
                     stringResource(R.string.resolver_share_blocked_summary_count, state.shareBlocked.size)
                 },
                 icon = ZToolIcons.VisibilityOff,
-                onClick = { onOpenDialog(ResolverDialogKind.ShareBlocked) },
-                key = "resolver_share_blocked"
+                onClick = { onOpenDialog(ResolverDialogKind.ShareBlocked) }
             )
         )
     )
@@ -344,40 +424,33 @@ private fun resolverSettingsSections(
         title = stringResource(R.string.resolver_direct_share_section_title),
         items = buildList {
             add(
-                SettingItem.Switch(
-                    title = stringResource(R.string.resolver_direct_share_hide_all_title),
-                    summary = stringResource(R.string.resolver_direct_share_hide_all_summary),
+                ResolverMenuCatalog.DIRECT_SHARE_HIDE_ALL.switchItem(
                     checked = state.hideAllDirectShare,
                     onCheckedChange = onHideAllDirectShareChanged,
-                    icon = ZToolIcons.HideSource,
-                    key = "resolver_direct_share_hide_all"
+                    icon = ZToolIcons.HideSource
                 )
             )
             if (!state.hideAllDirectShare) {
                 add(
-                    SettingItem.Entry(
-                        title = stringResource(R.string.resolver_direct_share_pinned_title),
+                    ResolverMenuCatalog.DIRECT_SHARE_PINNED.entryItem(
                         summary = if (state.directSharePinned.isEmpty()) {
                             stringResource(R.string.resolver_direct_share_pinned_summary_empty)
                         } else {
                             stringResource(R.string.resolver_direct_share_pinned_summary_count, state.directSharePinned.size)
                         },
                         icon = ZToolIcons.PushPin,
-                        onClick = { onOpenDialog(ResolverDialogKind.DirectSharePinned) },
-                        key = "resolver_direct_share_pinned"
+                        onClick = { onOpenDialog(ResolverDialogKind.DirectSharePinned) }
                     )
                 )
                 add(
-                    SettingItem.Entry(
-                        title = stringResource(R.string.resolver_direct_share_blocked_title),
+                    ResolverMenuCatalog.DIRECT_SHARE_BLOCKED.entryItem(
                         summary = if (state.directShareBlocked.isEmpty()) {
                             stringResource(R.string.resolver_direct_share_blocked_summary_empty)
                         } else {
                             stringResource(R.string.resolver_direct_share_blocked_summary_count, state.directShareBlocked.size)
                         },
                         icon = ZToolIcons.Delete,
-                        onClick = { onOpenDialog(ResolverDialogKind.DirectShareBlocked) },
-                        key = "resolver_direct_share_blocked"
+                        onClick = { onOpenDialog(ResolverDialogKind.DirectShareBlocked) }
                     )
                 )
             }
@@ -387,8 +460,7 @@ private fun resolverSettingsSections(
     val discoverySection = SettingSection(
         title = stringResource(R.string.resolver_discovery_section_title),
         items = listOf(
-            SettingItem.Action(
-                title = stringResource(R.string.resolver_rescan_targets_title),
+            ResolverMenuCatalog.RESCAN_TARGETS.actionItem(
                 summary = if (state.isScanning) {
                     stringResource(R.string.resolver_rescan_targets_scanning_summary)
                 } else {
@@ -404,21 +476,18 @@ private fun resolverSettingsSections(
                 },
                 icon = ZToolIcons.Refresh,
                 enabled = !state.isScanning,
-                onClick = onRescanTargets,
-                key = "resolver_rescan_targets"
+                onClick = onRescanTargets
             ),
-            SettingItem.Action(
-                title = stringResource(R.string.resolver_clear_observed_title),
-                summary = stringResource(R.string.resolver_clear_observed_summary),
+            ResolverMenuCatalog.CLEAR_OBSERVED.actionItem(
                 icon = ZToolIcons.DeleteForever,
-                onClick = onClearObserved,
-                key = "resolver_clear_observed"
+                onClick = onClearObserved
             )
         )
     )
 
     return listOf(
         generalSection,
+        screenshotSection,
         openSection,
         shareSection,
         directShareSection,
@@ -549,7 +618,10 @@ private fun BlockedPickerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { wholePackageMode = !wholePackageMode }
-                    .padding(horizontal = 24.dp, vertical = 4.dp),
+                    .padding(
+                        horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+                        vertical = 4.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -764,7 +836,10 @@ private fun OrderedPinnedManagerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { wholePackageMode = !wholePackageMode }
-                        .padding(horizontal = 24.dp, vertical = 4.dp),
+                        .padding(
+                            horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+                            vertical = 4.dp
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -832,7 +907,10 @@ private fun CandidatePickerRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 10.dp),
+            .padding(
+                horizontal = LocalZToolLayoutSpec.current.rowHorizontalPadding,
+                vertical = 10.dp
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {

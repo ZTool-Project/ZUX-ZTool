@@ -14,14 +14,10 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 
 /**
- * Binds the playing media session to the output dialog launched by a broadcast and switches the
- * dialog to its album-art palette.
- *
- * `MediaOutputDialogReceiver` always passes `useSystemColors = true` plus whatever package name the
- * sender supplied, so every broadcast launch is stuck with the system colour scheme. Wrapping
- * `onReceive` marks those launches; `createAndShow` then substitutes the active session package and
- * flips both dialog flags.
+ * Binds the active media session to broadcast-launched output dialogs and enables the
+ * album-art palette instead of forced system colors.
  */
+// See docs/research/media_output_dialog_broadcast_android17.md
 @SuppressLint("PrivateApi")
 class MediaOutputDialogColorHook : AppHookModule() {
 

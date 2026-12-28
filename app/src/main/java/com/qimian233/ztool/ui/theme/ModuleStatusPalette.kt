@@ -24,6 +24,25 @@ internal fun moduleStatusPalette(
 ): ModuleStatusPalette {
     val colorScheme = LocalZToolColorScheme.current
     val spec = LocalZToolThemeSpec.current
+    if (spec.style == FrontendStyle.Bios) {
+        return when {
+            bothActive -> ModuleStatusPalette(
+                container = BiosColors.Blue,
+                content = BiosColors.Green,
+                icon = BiosColors.Green
+            )
+            anyActive -> ModuleStatusPalette(
+                container = BiosColors.Blue,
+                content = BiosColors.Yellow,
+                icon = BiosColors.Yellow
+            )
+            else -> ModuleStatusPalette(
+                container = BiosColors.Red,
+                content = BiosColors.Yellow,
+                icon = BiosColors.White
+            )
+        }
+    }
     val isDefaultColor = !spec.dynamicColorEnabled && !spec.manualColorEnabled
     val isDark = colorScheme.surface.luminance() < 0.5f
 

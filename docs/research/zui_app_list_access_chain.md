@@ -5,7 +5,7 @@ Android 17 / SDK 37). Sources inspected via `services.jar` (Jadx MCP), pulled
 `/system/framework/framework.jar` (`dexdump`), and empirical device probes running as a regular
 `untrusted_app` without root.
 
-Related module: [AllowGetPackages.kt](../../app/src/main/java/com/qimian233/ztool/hook/modules/systemframework/AllowGetPackages.kt).
+Related module: [AllowGetPackages.kt](../../app/src/main/java/com/qimian233/ztool/hook/modules/systemframework/security/AllowGetPackages.kt).
 
 ## Summary
 

@@ -106,7 +106,7 @@ class LenovoPackageInstallerHook : AppHookModule() {
             install(handles)
             true
         } catch (failure: Throwable) {
-            handles.forEach { runCatching { it.unhook() } }
+            handles.forEach { try { it.unhook() } catch (_: Throwable) {} }
             logger.error("PackageInstaller $name hooks unavailable", failure)
             false
         }
@@ -411,7 +411,7 @@ class LenovoPackageInstallerHook : AppHookModule() {
                             checkBox.setOnCheckedChangeListener(null)
                             checkBox.isChecked = false
                             checkBox.setOnCheckedChangeListener { buttonView, isChecked ->
-                                runCatching { mDeleteApkField.setBoolean(instance, false) }
+                                try { mDeleteApkField.setBoolean(instance, false) } catch (_: Throwable) {}
                                 if (isChecked) buttonView.isChecked = false
                             }
                         }

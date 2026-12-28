@@ -46,43 +46,10 @@ import kotlin.math.roundToInt
 import androidx.core.graphics.withClip
 
 /**
- * Volume slider long-press panel: long-pressing the control-center media volume
- * slider opens a BrightnessDetailDialog-style controller with media / ring /
- * per-app volume sliders and three QS tiles (mute / DND / vibrate).
- *
- * The long-press gesture itself is owned by [ControlCenterLongPressHook]; its
- * volume trigger calls [onVolumeSliderLongPress]. The stock (normally GONE)
- * `volume_detail_indicator` ImageView next to the slider is revealed as a tap
- * entry point, unless HideDetailIndicatorHook is active (long-press only).
- * Everything here is reflection:
- * module classes cannot subclass SystemUI classes, and the relevant SystemUI
- * entry points (SystemUIDialog, CustomizeTileView) are only reachable that way.
- *
- * Container: stock `SystemUIDialog` (it self-wires Dependency-based
- * singletons, SCREEN_OFF dismissal and system window flags), themed like
- * BrightnessDetailDialog (Theme_SystemUI_Dialog_GlobalActionsLite). The
- * constructor signature differs across builds; see [newSystemDialog].
- *
- * Tiles: real QSTile instances created via the SystemUI QSFactoryImpl
- * (captured by hooking createTile) — "mute", "dnd", "vibrate" — each bound to
- * a stock `CustomizeTileView` exactly like the native BrightnessDetailDialog
- * does: refreshState + QSTile.Callback feeding the view + setListening. Click
- * and long-press delegate to the tile (click/longClick with an Expandable), so
- * native debounce, state lottie, press feedback, per-tile detail dialogs (DND)
- * and the keyguard unlock flow all come for free; the panel dismisses after a
- * long press like the native dialog.
- *
- * App volume: per-uid relative volume. The active-app list comes from the
- * framework callback `android.media.AudioSystem$AudioAppListCallback`
- * (payload: AudioSystem$PackageInfo[]). AudioSystem exposes a single
- * setAudioAppListCallback slot already owned by the stock volume dialog, so we
- * hook that setter to record the native callback, swap in our Proxy while the
- * panel is open (forwarding to the native callback to keep the stock panel
- * fresh), and restore the native callback on dismiss. Values are applied via
- * the hidden AudioManager.setParameters("uid=<uid>;app_volume=<v>") — the same
- * call RelativeVolumeHelper uses — and persisted to Settings.System
- * "zui_app_volume" ("uid/pct;uid/pct") with public Settings APIs.
+ * Opens a `BrightnessDetailDialog`-style panel with media, ring, per-app volume sliders,
+ * and mute/DND/vibrate QS tiles when long-pressing the control-center volume slider.
  */
+// See docs/research/qs_volume_slider_longpress_android17.md
 @SuppressLint("DiscouragedPrivateApi", "PrivateApi", "DiscouragedApi")
 class VolumeSliderLongPressHook : AppHookModule() {
 
@@ -102,14 +69,8 @@ class VolumeSliderLongPressHook : AppHookModule() {
     private val streamHandles = mutableMapOf<Int, SliderHandle>()
 
     /**
-     * Mirror of the stock ToggleSliderView.VolumeChangedReceiver while the
-     * panel is open: the stock slider re-reads getStreamVolume(3) on
-     * VOLUME_CHANGED / STREAM_DEVICES_CHANGED / STREAM_MUTE_CHANGED /
-     * HEADSET_PLUG / bluetooth connection events, which is what keeps it
-     * showing the ACTIVE output device's volume after a route switch — the
-     * per-device index only lands in the AudioManager-visible slot after
-     * those events. Without this the panel keeps the value snapshotted at
-     * open time (the speaker slot on route switches).
+     * Tracks active volume/routing broadcasts while the panel is open so stream sliders
+     * follow output-device switches instead of staying on the snapshotted open-time value.
      */
     private var volumeChangeReceiver: BroadcastReceiver? = null
 
@@ -159,7 +120,7 @@ class VolumeSliderLongPressHook : AppHookModule() {
             hookWithId(ctor, "volume_detail_indicator_show") { chain ->
                 chain.proceed()
                 try {
-                    val view = findField(chain.thisObject.javaClass, VOLUME_DETAIL_INDICATOR_FIELD)
+                    val view = findField(chain.thisObject.javaClass, "mVolumeDetailIndicator")
                         .get(chain.thisObject) as? ImageView
                     if (view != null) {
                         view.visibility = View.VISIBLE
@@ -195,22 +156,16 @@ class VolumeSliderLongPressHook : AppHookModule() {
             "com.android.systemui.settings.ToggleSliderView"
         private const val SEEK_BAR_NPS_CLASS =
             "zui.widget.SeekBarNps"
-        private const val VOLUME_DETAIL_INDICATOR_FIELD = "mVolumeDetailIndicator"
-        private const val VOLUME_DIALOG_IMPL_CLASS =
-            "com.android.systemui.volume.VolumeDialogImpl"
         private const val CUSTOMIZE_TILE_VIEW_CLASS =
             "com.android.systemui.qs.customize.CustomizeTileView"
         private const val QS_TILE_STATE_CLASS =
             $$"com.android.systemui.plugins.qs.QSTile$BooleanState"
         private const val RESOURCE_ICON_CLASS =
             $$"com.android.systemui.qs.tileimpl.QSTileImpl$ResourceIcon"
-        private const val QS_FACTORY_IMPL_CLASS =
-            "com.android.systemui.qs.tileimpl.QSFactoryImpl"
         private const val QS_TILE_CALLBACK_CLASS =
             $$"com.android.systemui.plugins.qs.QSTile$Callback"
         private const val EXPANDABLE_CLASS =
             "com.android.systemui.animation.Expandable"
-        private const val APP_SECTION_TAG = "ztool_volume_panel_app_section"
         private const val VOLUME_PANEL_SLIDER_TAG =
             ControlCenterLongPressHook.VOLUME_PANEL_SLIDER_TAG
         private const val APP_VOLUME_SETTINGS_KEY = "zui_app_volume"
@@ -226,14 +181,7 @@ class VolumeSliderLongPressHook : AppHookModule() {
         private const val SETTLE_ANIMATION_GUARD_MS = 200L
         private const val BASE_PERCENT_COLOR = 0xffd8d8d8.toInt()
         private const val ICON_BASE_COLOR = 0x4Dffffff
-        private const val SYSTEMUI_PACKAGE = "com.android.systemui"
-        private const val STRING_MEDIA_OUTPUT_LABEL = "ztool_media_output_label"
-        private const val FALLBACK_MEDIA_OUTPUT_LABEL = "媒体输出"
-        private const val MEDIA_OUTPUT_RECEIVER_CLASS =
-            "com.android.systemui.media.dialog.MediaOutputDialogReceiver"
         // Public AOSP SystemUI action consumed by MediaOutputDialogReceiver.
-        private const val ACTION_LAUNCH_MEDIA_OUTPUT_DIALOG =
-            "com.android.systemui.action.LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG"
 
         /** Called by [ControlCenterLongPressHook] on the volume slider long press. */
         @JvmStatic
@@ -280,7 +228,7 @@ class VolumeSliderLongPressHook : AppHookModule() {
     private fun hookVolumeDialogImpl() {
         val classLoader = systemUiClassLoader ?: return
         try {
-            val implClass = classLoader.loadClass(VOLUME_DIALOG_IMPL_CLASS)
+            val implClass = classLoader.loadClass("com.android.systemui.volume.VolumeDialogImpl")
             val callbackClass = classLoader.loadClass(
                 $$"com.android.systemui.plugins.VolumeDialog$Callback"
             )
@@ -410,15 +358,9 @@ class VolumeSliderLongPressHook : AppHookModule() {
             ?: android.R.style.Theme_DeviceDefault_Dialog
         val dialog = newSystemDialog(context, themeRes, classLoader)
 
-        // Fullscreen transparent root: the control-center blur behind the shade
-        // IS the background (BrightnessDetailDialog does the same; dim stays 0).
-        // Tapping anywhere outside the panel dismisses — a fullscreen window has
-        // no "outside", so outside-touch dismissal must be handled here.
-        // Layout mirrors BrightnessDetailDialog.updateConstraints$1: landscape
-        // anchors the panel at the QS frame's left edge (margin = qsFrameX -
-        // leftInset + qsMarginStart), portrait drops the margin to 0 and
-        // centers horizontally. Insets drive the re-layout, so rotation is
-        // covered without hooking configuration changes.
+        // Fullscreen transparent root keeps the shade blur as background (dim=0).
+        // Outside-touch dismissal is manual; insets re-layout landscape left-edge
+        // vs portrait centered positioning across rotations.
         val root = FrameLayout(context).apply {
             setOnClickListener { currentDialog?.dismiss() }
         }
@@ -686,16 +628,8 @@ class VolumeSliderLongPressHook : AppHookModule() {
     // ------------------------------------------------------------------
 
     /**
-     * Resolved icon set for one column's stock-mirror behavior. Drawables are
-     * resolved once per panel open (getIdentifier per drag frame would jank).
-     * The media column fills the full stock family (mute / wired / BT / level
-     * glyphs); the ring column only swaps normal <-> ringer-mute; app columns
-     * use a static icon (null mirror).
-     *
-     * tintToStockBase: the ring glyphs are opaque white while the stock
-     * speaker glyphs carry #ffffff@0.3 — when set, every drawable of this
-     * mirror gets a color filter recomputed by the stock ramp formula so the
-     * column's default shade matches the media column.
+     * Resolved icon set cached per panel open to avoid per-frame `getIdentifier` calls.
+     * `tintToStockBase` tints opaque ring glyphs to match stock speaker glyph alpha.
      */
     private class IconMirror(
         val baseline: Drawable?,
@@ -742,14 +676,8 @@ class VolumeSliderLongPressHook : AppHookModule() {
     }
 
     /**
-     * Vertical slider column matching the control-center vertical slider
-     * style: the bar spans the full column height, and the icon plus percent
-     * label float INSIDE the bar's bottom end (overlay, like the native
-     * slider), not as separate rows. The icon mirrors the stock slider icon
-     * pipeline via [mirror] (family swaps + color-filter ramp); the percent
-     * label only shows when VolumeSliderPercentageHook's switch is on. The
-     * bar is a horizontal SeekBar rotated 270deg: the progress-increasing
-     * axis points UP, so dragging up raises the value, dragging down lowers it.
+     * Builds a vertical slider column with overlaid bottom icon and optional percent label.
+     * Uses a horizontal `SeekBar` rotated 270deg so dragging up raises progress.
      */
     private fun buildSliderColumn(
         context: Context,
@@ -872,13 +800,8 @@ class VolumeSliderLongPressHook : AppHookModule() {
     }
 
     /**
-     * Mirror of the stock updateVolumeStartImgForAnimationFlag, restricted to
-     * what a static ImageView can express (no lottie): drawable swaps by
-     * headset state and volume band, plus the same color-filter ramp the
-     * percent label uses (level = ceil(raw/10000), filter from level 3).
-     * Lottie volume-zero animation and the animation-flag subtleties are
-     * intentionally dropped; the stock silent state also just shows a static
-     * icon in its non-animated branch.
+     * Static `ImageView` mirror of `updateVolumeStartImgForAnimationFlag` (swaps drawables
+     * by headset state and volume band plus color-filter ramp; drops Lottie animations).
      */
     private fun updateColumnIcon(iconView: ImageView, mirror: IconMirror, percent: Int) {
         val headset = resolveHeadSetState(iconView.context)
@@ -974,14 +897,8 @@ class VolumeSliderLongPressHook : AppHookModule() {
     }
 
     /**
-     * The column's draggable bar: the stock zui.widget.SeekBarNps when
-     * available, plain SeekBar otherwise. SeekBarNps only enables its
-     * relative-drag gesture (finger-delta driven, tap never repositions the
-     * thumb) when max >= 100 — and it rescales any such max to 1000 internally
-     * — so on the Nps path the bar runs on a 0..1000 scale and the percent
-     * [maxValue] contract is converted at the listener boundary. A plain
-     * SeekBar jumps straight to the tap point, which users reported as
-     * accidental volume jumps.
+     * Creates a `zui.widget.SeekBarNps` (relative-drag, internal 0..1000 scale when
+     * `max >= 100`) or falls back to a plain `SeekBar`.
      */
     private fun buildColumnBar(
         context: Context,
@@ -1123,13 +1040,8 @@ class VolumeSliderLongPressHook : AppHookModule() {
     }
 
     /**
-     * Snaps one stream column back to the level AudioManager actually holds.
-     *
-     * A write above the safe-volume limit is dropped rather than applied: the
-     * framework posts the high-volume warning and discards the command, and a
-     * dropped write emits no VOLUME_CHANGED_ACTION, so [refreshStreamColumns]
-     * never fires and the bar would keep the level the user dragged. Re-reading
-     * the stream level on release is the only way to realign it.
+     * Re-reads and snaps one stream column back to `AudioManager`'s real level after release
+     * (handles silently dropped writes above the safe-volume threshold).
      */
     private fun alignStreamColumn(stream: Int) {
         val am = panelAudioManager ?: return
@@ -1227,7 +1139,7 @@ class VolumeSliderLongPressHook : AppHookModule() {
             // App columns stand side by side with the media/ring columns.
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            tag = APP_SECTION_TAG
+            tag = "ztool_volume_panel_app_section"
         }
     }
 
@@ -1408,7 +1320,7 @@ class VolumeSliderLongPressHook : AppHookModule() {
      */
     private fun hookTileFactory(classLoader: ClassLoader) {
         try {
-            val factoryClass = classLoader.loadClass(QS_FACTORY_IMPL_CLASS)
+            val factoryClass = classLoader.loadClass("com.android.systemui.qs.tileimpl.QSFactoryImpl")
             val create = factoryClass.getDeclaredMethod("createTile", String::class.java)
             create.isAccessible = true
             hookWithId(create, "volume_panel_tile_factory") { chain ->
@@ -1544,8 +1456,8 @@ class VolumeSliderLongPressHook : AppHookModule() {
                 // Same path as the ZTool quick-settings tile: explicit
                 // broadcast to SystemUI's static receiver.
                 context.sendBroadcast(
-                    Intent(ACTION_LAUNCH_MEDIA_OUTPUT_DIALOG).apply {
-                        setClassName(SYSTEMUI_PACKAGE, MEDIA_OUTPUT_RECEIVER_CLASS)
+                    Intent("com.android.systemui.action.LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG").apply {
+                        setClassName("com.android.systemui", "com.android.systemui.media.dialog.MediaOutputDialogReceiver")
                     }
                 )
                 // The system dialog replaces this panel, matching the
@@ -1562,8 +1474,8 @@ class VolumeSliderLongPressHook : AppHookModule() {
     /** Reads the media output tile label from ZTool's package resources with Chinese fallback. */
     private fun moduleString(hostContext: Context): String = ModuleResources.getString(
         hostContext,
-        STRING_MEDIA_OUTPUT_LABEL,
-        FALLBACK_MEDIA_OUTPUT_LABEL,
+        "ztool_media_output_label",
+        "媒体输出",
         xposed,
         logger
     )
@@ -1650,15 +1562,8 @@ class VolumeSliderLongPressHook : AppHookModule() {
             }
 
             /**
-             * Synchronous fallback: push the tile's current state straight
-             * into the view. The async callback usually delivers updates, but
-             * if it never fires (handler/looper quirks on this ROM) the tile
-             * would stay a blank slab — this guarantees the view matches
-             * tile.getState() every time we ask for a refresh. On a state
-             * flip the tile's own lottie clip segment (min/maxFrame the tile
-             * wrote into its state, e.g. QMuteTile's silent_off) is played
-             * directly on the Lottie view, since CustomizeTileView kills the
-             * native startLottieAnimation path.
+             * Synchronously pushes `tile.getState()` into the view and replays its Lottie clip
+             * segment on state flip (fallback when async callbacks do not fire).
              */
             var lastAppliedState = Int.MIN_VALUE
             fun applyStateSync() {
@@ -1892,14 +1797,8 @@ class VolumeSliderLongPressHook : AppHookModule() {
     }
 
     /**
-     * A self-drawn press ripple for the tiles. The stock background ripple is
-     * unreachable from module code (CustomizeTileView disables the trigger
-     * chain and the ZUI background ignores external pressed flashes; a
-     * foreground RippleDrawable renders invisibly on this theme, and the tile
-     * view's own foreground/draw pipeline is equally unreliable). So the
-     * effect lives in the view's ViewOverlay — a draw layer independent of
-     * onDraw — as an expanding circle from the touch point that fades out,
-     * clipped to the tile's rounded bounds.
+     * Draws a fading circular press ripple in the tile's `ViewOverlay`, clipped to its
+     * rounded bounds (stock background and foreground ripples do not render here).
      */
     private class TileRippleDrawable(
         tintColor: Int,

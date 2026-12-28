@@ -1,25 +1,21 @@
 package com.qimian233.ztool.hook
 
 import android.os.Build
-
+import com.qimian233.ztool.hook.base.HookHealthReporter
 import com.qimian233.ztool.hook.base.HookManager
-
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface
-
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 /**
- * ZTool libxposed module main entry point (Kotlin).
- * <p>
- * Extends [XposedModule] (also an [XposedInterface]) and dispatches to each
- * Hook submodule via lifecycle callbacks.
+ * ZTool libxposed module entry point dispatching lifecycle callbacks through [HookManager].
  */
 class HookInit : XposedModule() {
 
     companion object {
         private const val TAG = "ZToolXposedModuleInit"
+
         @Volatile
         private var instance: HookInit? = null
 
@@ -39,8 +35,7 @@ class HookInit : XposedModule() {
             }
         }
 
-        // Pass this as the XposedInterface to HookManager
-        HookManager.initialize(this)
+        HookManager.initialize(this, param.processName)
         log(4, TAG, "ZTool Hook module loaded, process: " + param.processName)
     }
 
@@ -56,22 +51,22 @@ class HookInit : XposedModule() {
     }
 
     override fun onHotReloading(param: XposedModuleInterface.HotReloadingParam): Boolean {
-        // Hot reload creates a new generation of module code (new classloader);
-        // HookManager's static fields are not shared across generations.
-        // Lifecycle params are framework-created objects (classloader-neutral) and must be
-        // passed explicitly to the new code via savedInstanceState before the old code is
-        // frozen, so that onHotReloaded can replay hook installation.
+        // Shut down the old generation's background reporter so its thread cannot pin this classloader.
+        HookHealthReporter.shutdown()
+        // Framework-created lifecycle params are classloader-neutral and bridge across generations.
         param.setSavedInstanceState(
             arrayOf(
                 HookManager.getSavedPackageParams(),
-                HookManager.getSavedSystemServerParam()
+                HookManager.getSavedSystemServerParam(),
+                HookManager.getProcessName()
             )
         )
         log(
-            4, TAG,
-            "Hot reload requested, saved lifecycle params: "
-                    + HookManager.getSavedPackageParams().size
-                    + " packages, reload accepted"
+            4,
+            TAG,
+            "Hot reload requested, saved lifecycle params: " +
+                HookManager.getSavedPackageParams().size +
+                " packages, reload accepted"
         )
         return true
     }
@@ -79,15 +74,14 @@ class HookInit : XposedModule() {
     @Suppress("UNCHECKED_CAST")
     override fun onHotReloaded(param: XposedModuleInterface.HotReloadedParam) {
         instance = this
-        // Restore the lifecycle params passed by the old code (static fields are not shared
-        // across classloaders, otherwise replayAllHooks would see no params and all hooks would be lost).
         val saved = param.savedInstanceState
         if (saved is Array<*>) {
             val packages = saved.getOrNull(0)
-                    as? List<XposedModuleInterface.PackageLoadedParam>
+                as? List<XposedModuleInterface.PackageLoadedParam>
             val systemServer = saved.getOrNull(1)
-                    as? XposedModuleInterface.SystemServerStartingParam
-            HookManager.restoreLifecycleParams(packages, systemServer)
+                as? XposedModuleInterface.SystemServerStartingParam
+            val processName = saved.getOrNull(2) as? String
+            HookManager.restoreLifecycleParams(packages, systemServer, processName)
         }
         log(4, TAG, "Hot reload complete, re-registering modules and replaying hook installation")
         HookManager.reinitializeForHotReload(this)

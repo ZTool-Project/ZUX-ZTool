@@ -1,19 +1,16 @@
 package com.qimian233.ztool.hook.modules.tbengine
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 /**
- * Disables the UPS push channel of the UDS real-time connection engine
- * (com.lenovo.tbengine).
- *
- * Push initialization entry points (MyApplication onCreate / device activation
- * completion) all go through PushControls.initPushChannel() and
- * registerInitReceiver(); after interception no token is registered and no
- * device info is reported to the push server.
+ * Disables UPS push channel initialization in `com.lenovo.tbengine`.
  */
+// See docs/research/tbengine_hook_audit_261029.md
+@SuppressLint("PrivateApi")
 class DisableTbEnginePush : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.DISABLE_TB_ENGINE_PUSH.name

@@ -140,9 +140,9 @@ jobs:
 
           mkdir -p release-assets
           cp "$apk" "release-assets/ZTool_v${VERSION}_c${EXPECTED_CODE}.apk"
-          cp "$mapping" release-assets/mapping.txt
+          zip -j -9 release-assets/mapping.txt.zip "$mapping"
           echo "apk=release-assets/ZTool_v${VERSION}_c${EXPECTED_CODE}.apk" >> "$GITHUB_OUTPUT"
-          echo "mapping=release-assets/mapping.txt" >> "$GITHUB_OUTPUT"
+          echo "mapping=release-assets/mapping.txt.zip" >> "$GITHUB_OUTPUT"
 
       # ---- 创建草稿 Release（标签不存在时自动在当前提交上创建） ----
       - name: Create draft GitHub Release

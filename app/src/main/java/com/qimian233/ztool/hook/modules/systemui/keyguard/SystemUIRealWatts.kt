@@ -12,16 +12,8 @@ import java.io.IOException
 import java.text.DecimalFormat
 
 /**
- * SystemUI charging wattage display hook module.
- *
- * Appends real-time charging info (power, voltage, current, temperature) to the
- * lock screen charging indication.
- *
- * Read strategy: prefer direct Java IO reads of sysfs (SystemUI runs as system uid
- * and usually has permission); automatically falls back to the su command on failure.
- *
- * The display format is configurable via frontend sub-switches or an advanced custom
- * format (placeholder replacement, zero shell risk).
+ * Appends real-time charging metrics (power, voltage, current, temperature) to the
+ * lock screen charging indication. Reads sysfs directly with `su` fallback.
  */
 @SuppressLint("PrivateApi")
 class SystemUIRealWatts : AppHookModule() {

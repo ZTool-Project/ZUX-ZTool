@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.tbengine
 
+import android.annotation.SuppressLint
 import android.content.Context
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
@@ -7,15 +8,11 @@ import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 /**
- * Disables automatic pre-installed app/data package updates in the UDS
- * real-time connection engine (com.lenovo.tbengine).
- *
- * Both the AppData workflow auto-advance (AppDataNewVersionFound) and the
- * Whatsnew auto-confirm path converge on
- * ServiceController.startOrResumeAppDataDownload(Context);
- * the user's manual confirmation in Lenovo Center goes through
- * userStartOrResumeAppDataDownload(Context) and is left untouched.
+ * Disables automatic app/data package updates in `com.lenovo.tbengine`.
+ * Manual user-confirmed updates remain untouched.
  */
+// See docs/research/tbengine_hook_audit_261029.md
+@SuppressLint("PrivateApi")
 class DisableTbEngineAppUpdate : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.DISABLE_TB_ENGINE_APP_UPDATE.name

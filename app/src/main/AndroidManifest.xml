@@ -31,6 +31,7 @@
     <application
         android:name=".ZToolApplication"
         android:enableOnBackInvokedCallback="true"
+        android:forceQueryable="true"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:description="@string/common_splash_slogan"
@@ -159,7 +160,14 @@
             android:name=".provider.ResolverProbeProvider"
             android:authorities="com.qimian233.ztool.resolver_probe"
             android:exported="true"
-            android:multiprocess="false" />
+            android:multiprocess="false"
+            tools:ignore="ExportedContentProvider" />
+        <provider
+            android:name=".provider.HookHealthProvider"
+            android:authorities="com.qimian233.ztool.hook_health"
+            android:exported="true"
+            android:multiprocess="false"
+            tools:ignore="ExportedContentProvider" />
     </application>
 
 </manifest>

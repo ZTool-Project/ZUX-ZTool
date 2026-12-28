@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.ota
 
+import android.annotation.SuppressLint
 import android.view.Menu
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.keys.PreferenceKeys
@@ -10,6 +11,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * Hook module to disable the Lenovo OTA check.
  * Function: force-show the local install menu item and bypass the counter check logic.
  */
+@SuppressLint("PrivateApi")
 class DisableOtaCheck : AppHookModule() {
     override fun getModuleName(): String = PreferenceKeys.DISABLE_OTA_CHECK.name
 

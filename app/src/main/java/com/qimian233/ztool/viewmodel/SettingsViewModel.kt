@@ -177,6 +177,14 @@ class SettingsViewModel(
         )
     }
 
+    fun setUiScalePercent(percent: Int) {
+        val clamped = ZToolThemeSettings.clampUiScalePercent(percent)
+        repository.setUiScalePercent(clamped)
+        _uiState.value = _uiState.value.copy(
+            themeSettings = _uiState.value.themeSettings.copy(uiScalePercent = clamped)
+        )
+    }
+
     fun setManualColorEnabled(enabled: Boolean) {
         repository.setManualColorEnabled(enabled)
         _uiState.value = _uiState.value.copy(
@@ -210,6 +218,11 @@ class SettingsViewModel(
             manualSeedColorText = normalized,
             manualSeedColorError = false
         )
+    }
+
+    fun unlockBiosStyle() {
+        repository.unlockBiosStyle()
+        _uiState.value = _uiState.value.copy(isBiosStyleUnlocked = true)
     }
 
     fun exportFileName(): String = repository.exportFileName()
@@ -267,4 +280,5 @@ data class SettingsUiState(
     val isAutoCheckUpdateEnabled: Boolean = true,
     val isGhProxyUpdateEnabled: Boolean = false,
     val isPrereleaseUpdateEnabled: Boolean = false,
+    val isBiosStyleUnlocked: Boolean = false,
 )

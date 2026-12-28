@@ -1,20 +1,16 @@
 package com.qimian233.ztool.hook.modules.pp
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 /**
- * Blocks cloud-side synchronization and application of power-saving policies in
- * the ZUI performance service (com.zui.pp).
- *
- * PolicySyncCmp.checkPolicySync loads the cached cloud policy
- * (policy_sync_cmp_data) into mCloudPolicy and applies it via PolicyParser;
- * syncFromCloud pulls new policy versions from the cloud via XUICloudApi.
- * Swallowing both keeps only the local policies bundled in assets as fallback;
- * the local whitelist initialization (initWhiteList) is unaffected.
+ * Blocks cloud power-saving policy sync and application in `com.zui.pp`.
  */
+// See docs/research/zui_ota_and_policy_hooks.md
+@SuppressLint("PrivateApi")
 class BlockPowerPolicySync : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.PP_BLOCK_POWER_POLICY_SYNC.name

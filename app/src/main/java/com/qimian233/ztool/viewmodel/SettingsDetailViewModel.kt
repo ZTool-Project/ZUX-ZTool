@@ -1,15 +1,15 @@
 package com.qimian233.ztool.viewmodel
 
 import android.os.Build
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qimian233.ztool.data.freeform.FreeformEdgeBubbleConfig
-import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
+import com.qimian233.ztool.data.keys.Scope
 import com.qimian233.ztool.data.settings.OvConfigSelection
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
 import com.qimian233.ztool.utils.EmbeddingConfigManager
 import com.qimian233.ztool.utils.OvCommonConfigManager
+import com.qimian233.ztool.utils.ScopeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,8 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class SettingsDetailViewModel(
-    private val repository: SettingsDetailRepository,
-    private val aboutDeviceInfoRepository: CustomizeAboutDeviceInfoRepository
+    private val repository: SettingsDetailRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SettingsDetailUiState())
     val uiState: StateFlow<SettingsDetailUiState> = _uiState.asStateFlow()
@@ -29,7 +28,7 @@ class SettingsDetailViewModel(
             val state = repository.loadState()
             withContext(Dispatchers.Main) {
                 _uiState.value = state.copy(
-                    aboutDeviceInfoState = aboutDeviceInfoRepository.loadState()
+                    restartState = _uiState.value.restartState
                 )
             }
         }
@@ -100,88 +99,9 @@ class SettingsDetailViewModel(
         repository.saveAppIconUnmask(enabled)
     }
 
-    fun setAboutDeviceInfoEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(enabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoModelEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setModelEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(modelEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoCpuEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setCpuEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(cpuEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoRamEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setRamEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(ramEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoRomEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setRomEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(romEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoSoftwareEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setSoftwareEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(softwareEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoHeaderEnabled(enabled: Boolean) {
-        aboutDeviceInfoRepository.setHeaderEnabled(enabled)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(headerEnabled = enabled)
-        )
-    }
-
-    fun setAboutDeviceInfoModel(value: String) {
-        aboutDeviceInfoRepository.setModel(value)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(model = value)
-        )
-    }
-
-    fun setAboutDeviceInfoCpu(value: String) {
-        aboutDeviceInfoRepository.setCpu(value)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(cpu = value)
-        )
-    }
-
-    fun setAboutDeviceInfoRam(value: String) {
-        aboutDeviceInfoRepository.setRam(value)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(ram = value)
-        )
-    }
-
-    fun setAboutDeviceInfoRom(value: String) {
-        aboutDeviceInfoRepository.setRom(value)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(rom = value)
-        )
-    }
-
-    fun setAboutDeviceInfoSoftware(value: String) {
-        aboutDeviceInfoRepository.setSoftware(value)
-        _uiState.value = _uiState.value.copy(
-            aboutDeviceInfoState = _uiState.value.aboutDeviceInfoState.copy(software = value)
-        )
+    fun setKeyboardRepeatKeys(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(keyboardRepeatKeys = enabled)
+        repository.saveKeyboardRepeatKeys(enabled)
     }
 
     fun setAllowAddingLanguage(enabled: Boolean) {
@@ -189,22 +109,40 @@ class SettingsDetailViewModel(
         repository.saveAllowAddingLanguages(enabled)
     }
 
-    fun saveAboutDeviceInfoHeaderImage(uri: Uri): Boolean {
-        return aboutDeviceInfoRepository.saveDeviceHeaderImage(repository.context, uri)
+    fun showRestartScopeDialog(availableScopes: List<Scope>) {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.openScopeDialog(availableScopes))
     }
 
-    fun showRestartDialog() {
-        _uiState.value = _uiState.value.copy(showRestartDialog = true)
+    fun dismissRestartScopeDialog() {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.dismissScopeDialog())
     }
 
-    fun dismissRestartDialog() {
-        _uiState.value = _uiState.value.copy(showRestartDialog = false)
+    fun toggleRestartScope(scope: Scope) {
+        val current = _uiState.value
+        _uiState.value = current.copy(restartState = current.restartState.toggleScope(scope))
     }
 
-    fun restartScope() {
-        _uiState.value = _uiState.value.copy(showRestartDialog = false)
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.forceStopScope()
+    fun confirmRestartSelection(onResult: (ScopeUtils.RestartResult) -> Unit) {
+        val current = _uiState.value.restartState
+        if (current.isRestarting || current.selectedRestartScopes.isEmpty()) return
+
+        when (val plan = ScopeUtils.planRestart(current.selectedRestartScopes)) {
+            ScopeUtils.RestartPlan.RebootSystem -> Unit
+            is ScopeUtils.RestartPlan.RestartApps -> {
+                _uiState.value = _uiState.value.copy(restartState = current.beginAppRestart())
+                viewModelScope.launch(Dispatchers.IO) {
+                    val result = repository.restartScopes(plan.scopes)
+                    withContext(Dispatchers.Main) {
+                        val latest = _uiState.value
+                        _uiState.value = latest.copy(
+                            restartState = latest.restartState.finishAppRestart()
+                        )
+                        onResult(result)
+                    }
+                }
+            }
         }
     }
 
@@ -320,9 +258,9 @@ data class SettingsDetailUiState(
     val unlockOvCommonAppList: Boolean = false,
     val edgeBubbleEnabled: Boolean = false,
     val edgeBubbleTriggerPercent: Int = FreeformEdgeBubbleConfig.TRIGGER_PERCENT_DEFAULT,
-    val showRestartDialog: Boolean = false,
     val appDetail: Boolean = false,
     val appIconUnmask: Boolean = false,
+    val keyboardRepeatKeys: Boolean = false,
     val allowAddingLanguages: Boolean = false,
-    val aboutDeviceInfoState: com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState = com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState(),
+    val restartState: ScopeRestartUiState = ScopeRestartUiState(),
 )

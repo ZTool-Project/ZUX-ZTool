@@ -9,9 +9,11 @@ import android.provider.Settings
 import androidx.core.content.edit
 import com.qimian233.ztool.EnhancedShellExecutor
 import com.qimian233.ztool.service.EdgeBubbleService
-import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.data.freeform.FreeformEdgeBubbleConfig
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.Scope
+import com.qimian233.ztool.data.keys.ScopeKeys
+import com.qimian233.ztool.utils.DirtyScopeStore
 import com.qimian233.ztool.utils.EmbeddingConfigManager
 import com.qimian233.ztool.utils.MagiskModuleManager
 import com.qimian233.ztool.utils.ModulePreferencesUtils
@@ -39,6 +41,7 @@ class SettingsDetailRepository(
             allowNativePermissionController = prefsUtils.loadBooleanSetting(KEY_PERMISSION_CONTROLLER_HOOK, false),
             appDetail = prefsUtils.loadBooleanSetting(KEY_APP_DETAILS, false),
             appIconUnmask = prefsUtils.loadBooleanSetting(KEY_SETTINGS_APP_ICON_UNMASK, false),
+            keyboardRepeatKeys = prefsUtils.loadBooleanSetting(KEY_SETTINGS_KEYBOARD_REPEAT_KEYS, false),
             showZuiForceConfig = Build.VERSION.SDK_INT >= 36,
             forceFreeformEntryHookEnabled =
                 prefsUtils.loadBooleanSetting(KEY_LAUNCHER_FORCE_FREEFORM_ENTRY, false),
@@ -132,23 +135,29 @@ class SettingsDetailRepository(
         prefsUtils.saveBooleanSetting(KEY_SETTINGS_APP_ICON_UNMASK, enabled)
     }
 
+    fun saveKeyboardRepeatKeys(enabled: Boolean) {
+        prefsUtils.saveBooleanSetting(KEY_SETTINGS_KEYBOARD_REPEAT_KEYS, enabled)
+    }
+
     fun saveAllowAddingLanguages(enabled: Boolean) {
         prefsUtils.saveBooleanSetting(KEY_ALLOW_ADDING_LANGUAGE, enabled)
     }
 
-    fun forceStopScope() {
-        val scopes = ScopeUtils.getScopes(FeatureDestination.SettingsDetail)
-        ScopeUtils.restartScope(scopes, shellExecutor)
-    }
+    fun restartScopes(scopes: Collection<Scope>): ScopeUtils.RestartResult =
+        ScopeUtils.restartSelectedScopes(scopes, shellExecutor)
 
     fun isModuleEnabled(): Boolean = magiskManager.isModuleEnabled
 
     fun setModuleEnabled(enabled: Boolean): String {
-        return if (enabled) {
+        val result = if (enabled) {
             magiskManager.installModule(context)
         } else {
             magiskManager.removeModule(context)
         }
+        if (result == RESULT_SUCCESS) {
+            DirtyScopeStore.markDirty(ScopeKeys.SYSTEM_SERVER)
+        }
+        return result
     }
 
     fun restoreOriginalModule(): String {
@@ -156,6 +165,7 @@ class SettingsDetailRepository(
         val result = magiskManager.installModule(context)
         if (result == RESULT_SUCCESS) {
             clearFlashedConfigs()
+            DirtyScopeStore.markDirty(ScopeKeys.SYSTEM_SERVER)
         }
         return result
     }
@@ -194,6 +204,7 @@ class SettingsDetailRepository(
     fun flashEmbeddingConfigs(configs: List<EmbeddingConfigManager.ConfigFileInfo>) {
         embeddingConfigManager.flashConfigs(context, configs)
         addFlashedConfigKeys(configs.map { config -> config.toFlashedKey() })
+        DirtyScopeStore.markDirty(ScopeKeys.SYSTEM_SERVER)
     }
 
     fun loadOvConfigSelection(mode: Int): OvConfigSelection {
@@ -211,7 +222,11 @@ class SettingsDetailRepository(
         mode: Int
     ): String {
         ovConfigManager.updateConfigForMode(configMap, selectedPackages, mode)
-        return ovConfigManager.saveConfig(context, configMap)
+        val result = ovConfigManager.saveConfig(context, configMap)
+        if (result == RESULT_SUCCESS) {
+            DirtyScopeStore.markDirty(ScopeKeys.SYSTEM_SERVER)
+        }
+        return result
     }
 
     private fun saveFlashedConfigs(set: Set<String>) {
@@ -257,6 +272,7 @@ class SettingsDetailRepository(
         private val KEY_PERMISSION_CONTROLLER_HOOK = PreferenceKeys.PERMISSION_CONTROLLER_HOOK.name
         private val KEY_APP_DETAILS = PreferenceKeys.APP_DETAILS.name
         private val KEY_SETTINGS_APP_ICON_UNMASK = PreferenceKeys.SETTINGS_APP_ICON_UNMASK.name
+        private val KEY_SETTINGS_KEYBOARD_REPEAT_KEYS = PreferenceKeys.SETTINGS_KEYBOARD_REPEAT_KEYS.name
         private val KEY_LAUNCHER_FORCE_FREEFORM_ENTRY = PreferenceKeys.LAUNCHER_FORCE_FREEFORM_ENTRY.name
         private val KEY_UNLOCK_OV_COMMON_APP_LIST = PreferenceKeys.UNLOCK_OV_COMMON_APP_LIST.name
         private val KEY_FREEFORM_EDGE_BUBBLE = PreferenceKeys.FREEFORM_EDGE_BUBBLE.name

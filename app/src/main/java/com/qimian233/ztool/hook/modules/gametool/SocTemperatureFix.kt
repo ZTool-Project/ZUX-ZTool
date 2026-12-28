@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.gametool
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
@@ -9,6 +10,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * Hooks HWDataInterface.getTemp to return sysfs readings from the selected thermal zone.
  * See docs/research/gametool_hardware_telemetry.md
  */
+@SuppressLint("PrivateApi")
 class SocTemperatureFix : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.FIX_SOC_TEMP.name
@@ -27,7 +29,7 @@ class SocTemperatureFix : AppHookModule() {
         )
 
         try {
-            val hwDataInterfaceClass = param.defaultClassLoader.loadClass(HW_DATA_INTERFACE_CLASS)
+            val hwDataInterfaceClass = param.defaultClassLoader.loadClass("com.zui.game.service.util.HWDataInterface")
             val thermalSource = ThermalZoneSource(logger, preferredType, preferredIndexHint)
 
             val getTempMethod = hwDataInterfaceClass.getDeclaredMethod("getTemp")
@@ -42,6 +44,5 @@ class SocTemperatureFix : AppHookModule() {
     }
 
     companion object {
-        private const val HW_DATA_INTERFACE_CLASS = "com.zui.game.service.util.HWDataInterface"
     }
 }

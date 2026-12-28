@@ -5,11 +5,11 @@ import android.net.Uri
 import android.os.Environment
 import android.util.Log
 import com.qimian233.ztool.EnhancedShellExecutor
-import com.qimian233.ztool.data.features.FeatureDestination
 import com.qimian233.ztool.R
 import com.qimian233.ztool.data.keys.OwnerInfoQuoteSources
 import com.qimian233.ztool.utils.ModulePreferencesUtils
 import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.utils.ScopeUtils
 import com.qimian233.ztool.viewmodel.ApiTestResult
 import com.qimian233.ztool.viewmodel.LockScreenSettingsUiState
@@ -176,7 +176,7 @@ class LockScreenSettingsRepository(
     }
 
     fun forceStopScope(): ShellActionResult {
-        val scopes = ScopeUtils.getScopes(FeatureDestination.SystemUi)
+        val scopes = listOf(ScopeKeys.SYSTEM_UI)
         return when (val result = ScopeUtils.restartScope(scopes)) {
             is ScopeUtils.RestartResult.Success -> ShellActionResult(success = true, error = "", exitCode = 0)
             is ScopeUtils.RestartResult.PartialSuccess -> ShellActionResult(
@@ -205,10 +205,12 @@ class LockScreenSettingsRepository(
         }
     }
 
-    fun saveYiYanConfiguration(apiAddress: String, regex: String) {
+    fun saveApiAddress(apiAddress: String) {
         yiYanPrefs.saveStringSetting(KEY_API_URL, apiAddress.trim())
+    }
+
+    fun saveRegex(regex: String) {
         yiYanPrefs.saveStringSetting(KEY_REGULAR, regex.trim())
-        prefsUtils.saveBooleanSetting(KEY_AUTO_OWNER_INFO, true)
     }
 
     private fun performHttpGet(urlString: String): String {

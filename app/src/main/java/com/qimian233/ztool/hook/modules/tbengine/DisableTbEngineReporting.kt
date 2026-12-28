@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.tbengine
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.net.Uri
 import com.qimian233.ztool.data.keys.PreferenceKeys
@@ -8,22 +9,10 @@ import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface
 
 /**
- * Disables data reporting of the UDS real-time connection engine
- * (com.lenovo.tbengine).
- *
- * Covers three reporting channels (choke points):
- * 1. UE big-data analytics events: ContentResolver.insert into URIs under
- *    content://com.lenovo.ue.device.provider
- * 2. UPS push receipts: ContentResolver.insert into content://my.upsreport/upsreport
- * 3. Push registration reporting (UpsApp.registToken): device model + SN hash +
- *    token POSTed to tb-zui.lenovo.com/engine/push-message/register.
- *    Independent of the "disable UPS push" toggle — with only this toggle on,
- *    registration info is likewise not uploaded.
- *
- * Filtering is by ContentProvider authority of channels 1 and 2 (stable across
- * versions, immune to obfuscation); other ContentResolver.insert calls are
- * unaffected.
+ * Disables UE analytics, UPS push receipts, and push registration reporting in `com.lenovo.tbengine`.
  */
+// See docs/research/tbengine_hook_audit_261029.md
+@SuppressLint("PrivateApi")
 class DisableTbEngineReporting : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.DISABLE_TB_ENGINE_REPORTING.name

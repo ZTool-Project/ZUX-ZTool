@@ -11,6 +11,8 @@
 - 位置：`app/src/main/java/com/qimian233/ztool/hook/modules/<作用域>/`，按目标应用放入对应子包（如 `systemui/`、`launcher/`、`setting/`）。
 - 文件编码：显式使用 UTF-8（项目包含中文字符串）。
 - 测试 Hook：`getModuleName()` 返回 `PreferenceKeys.TEST_HOOK.name` 时恒启用，无需前端开关。
+- **Lint 注解**：全部 Hook 类必须在类上添加 `@SuppressLint("PrivateApi")`；若使用了涉及 `DiscouragedPrivateApi`、`SoonBlockedPrivateApi`、`SdkLintPrivateApi` 或 `BlockedPrivateApi` 的隐藏 API，需一并添加对应的 `@SuppressLint` 注解项。
+- **伴生对象约定**：不要将只使用一次的字符串值写入 `companion object` 字段（例如仅引用一次的类名、资源名、Hook ID 等应直接内联在调用处），只保留多处复用的常量或需要命名的魔法数值。
 
 ## 2. 继承 AppHookModule 或 SystemHookModule
 
@@ -22,12 +24,25 @@
 | `SystemHookModule` | 系统框架 Hook（`android` / `system`） | `handleSystemServerStarting(...)`（`handleLoadPackage` 按需实现） |
 
 ```kotlin
-class ExampleHook : AppHookModule() {
+// 推荐写法：直接向基类构造器传入主开关 BoolKey 与目标 Scope，自动推导 getModuleName()、getTargetPackages() 与默认开关值
+@SuppressLint("PrivateApi")
+class ExampleHook : AppHookModule(
+    PreferenceKeys.EXAMPLE_HOOK_ENABLED,
+    ScopeKeys.SYSTEM_UI
+) {
+    // ...
+}
+
+// 系统框架 Hook 默认目标作用域即 ScopeKeys.SYSTEM_SERVER，只需传 BoolKey：
+@SuppressLint("PrivateApi")
+class ExampleSystemHook : SystemHookModule(PreferenceKeys.EXAMPLE_SYSTEM_HOOK) {
     // ...
 }
 ```
 
-## 3. 实现 getModuleName() 与 getTargetPackages()
+## 3. getModuleName() 与 getTargetPackages()（构造器自动推导或手动覆写）
+
+当直接向 `AppHookModule(PreferenceKeys.KEY, ScopeKeys.TARGET)` 或 `SystemHookModule(PreferenceKeys.KEY)` 传参时，基类会自动完成以下工作，**无需再手写 `getModuleName()` 与 `getTargetPackages()` 样板方法**（历史模块或需要自定义逻辑的模块仍可继续 `override`）：
 
 ### getModuleName() —— 利用 PreferenceKeys
 
@@ -50,7 +65,7 @@ override fun getTargetPackages(): Array<String> = arrayOf(ScopeKeys.SYSTEM_UI.pa
 
 如果目标包尚未注册：
 
-1. 在 `app/src/main/java/com/qimian233/ztool/data/keys/ScopeKeys.kt` 注册新 `Scope`（含推荐重启方式 `HowToRestart`）。
+1. 在 `app/src/main/java/com/qimian233/ztool/data/keys/ScopeKeys.kt` 注册新 `Scope`（含推荐重启方式 `HowToRestart` 与显示名资源 `labelRes`）。
 2. 在 `getTargetPackages()` 中引用 `ScopeKeys.CONSTANT.packageName`。
 3. 将包名加入构建期资源 `app/src/main/resources/META-INF/xposed/scope.list`（LSPosed 注入声明，与 `ScopeKeys` 相互独立、两个都要维护）。
 
@@ -171,6 +186,8 @@ registerHookModule(ExampleHook())
 4. 前端默认值是否与 `PreferenceKeys` 中注册的默认值一致。
 5. 字符串、数值、列表格式是否与 Hook 侧解析方式一致。
 6. 目标应用重启后配置是否生效（重启方式见 `ScopeKeys` 中注册的 `HowToRestart`）。
+7. 新 Hook 的 `moduleKey` 是否已登记到 `app/src/main/java/com/qimian233/ztool/data/health/HookHealthEvaluator.kt`（普通布尔开关加入 `STANDARD_BOOL_FEATURES`，组合/联动开关添加 `HookFeatureBinding`，无前端开关的测试或内部 Hook 加入 `IGNORED_NON_UI_MODULE_KEYS`）。
+8. 运行 `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.health.HookHealthEvaluatorTest"`，确认 `HookManager` 与 `HookHealthEvaluator` 覆盖一致且输出的 UI row ID 均存在于 `SearchIndex`。
 
 ## 完整示例
 
@@ -179,11 +196,13 @@ registerHookModule(ExampleHook())
 ```kotlin
 package com.qimian233.ztool.hook.modules.example
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
 import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
 
+@SuppressLint("PrivateApi")
 class ExampleHook : AppHookModule() {
 
     override fun getModuleName(): String = PreferenceKeys.EXAMPLE_HOOK_ENABLED.name

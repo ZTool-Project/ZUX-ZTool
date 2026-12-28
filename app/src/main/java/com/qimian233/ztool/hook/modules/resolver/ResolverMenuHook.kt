@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.resolver
 
+import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -23,6 +24,7 @@ import java.util.concurrent.Executors
 
 /** Customizes Open-With, Share, and Direct Share target filtering/ordering in ZuiIntentResolver. */
 @Suppress("DEPRECATION")
+@SuppressLint("PrivateApi")
 class ResolverMenuHook : AppHookModule() {
 
     private val reportExecutor = Executors.newSingleThreadExecutor { runnable ->
@@ -243,7 +245,7 @@ class ResolverMenuHook : AppHookModule() {
                         ?: return@stableSortByPin Int.MAX_VALUE
                     val idx = ResolverRules.componentPinIndex(comp.packageName, comp.className, pinned)
                     if (isShare && idx != Int.MAX_VALUE) {
-                        runCatching { setPinned.invoke(item, true) }
+                        try { setPinned.invoke(item, true) } catch (_: Throwable) {}
                     }
                     idx
                 }
@@ -299,7 +301,7 @@ class ResolverMenuHook : AppHookModule() {
                             }
                         }
                         if (bestIdx != Int.MAX_VALUE) {
-                            runCatching { setPinned.invoke(item, true) }
+                            try { setPinned.invoke(item, true) } catch (_: Throwable) {}
                         }
                         bestIdx
                     }
@@ -457,9 +459,9 @@ class ResolverMenuHook : AppHookModule() {
                 }
                 targets.clear()
                 targets.addAll(reordered)
-                runCatching {
+                try {
                     findMethod(adapterClass, "notifyDataSetChanged").invoke(adapter)
-                }
+                } catch (_: Throwable) {}
                 result
             }
         } catch (t: Throwable) {

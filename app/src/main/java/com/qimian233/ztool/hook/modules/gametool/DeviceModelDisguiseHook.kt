@@ -1,5 +1,6 @@
 package com.qimian233.ztool.hook.modules.gametool
 
+import android.annotation.SuppressLint
 import com.qimian233.ztool.data.keys.PreferenceKeys
 import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.hook.base.AppHookModule
@@ -12,6 +13,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam
  * comparison, so one hook covers all of them; the selected code is read once at
  * package load and captured. Falls back to [FALLBACK_MODEL] when unset.
  */
+@SuppressLint("PrivateApi")
 class DeviceModelDisguiseHook : AppHookModule() {
     override fun getModuleName(): String = PreferenceKeys.DISGUISE_TB322FC.name
 

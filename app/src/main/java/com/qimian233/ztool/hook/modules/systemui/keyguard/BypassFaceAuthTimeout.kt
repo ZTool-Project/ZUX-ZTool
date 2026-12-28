@@ -16,7 +16,6 @@ class BypassFaceAuthTimeout : AppHookModule() {
         private val SYSTEMUI_PACKAGE = ScopeKeys.SYSTEM_UI.packageName
         private const val HOOK_ID = "zui_face_auth_timeout_bypass"
         private const val LEGACY_DELEGATE_CLASS = "com.android.keyguard.ZuiFaceAuthDelegate"
-        private const val LEGACY_MANAGER_CLASS = "com.android.keyguard.KeyguardFaceUnlockManager"
     }
 
     private var warnedNoHookPoint = false
@@ -48,7 +47,7 @@ class BypassFaceAuthTimeout : AppHookModule() {
     }
 
     private fun hookLegacyDelegate(classLoader: ClassLoader, delegateClass: Class<*>) {
-        val managerClass = classLoader.loadClass(LEGACY_MANAGER_CLASS)
+        val managerClass = classLoader.loadClass("com.android.keyguard.KeyguardFaceUnlockManager")
 
         val checkMethod = findMethod(
             delegateClass,

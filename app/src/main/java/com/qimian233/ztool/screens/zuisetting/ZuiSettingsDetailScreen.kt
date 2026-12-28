@@ -1,14 +1,10 @@
 package com.qimian233.ztool.screens.zuisetting
 
-import android.net.Uri
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.qimian233.ztool.ui.icons.ZToolIcons
@@ -29,28 +25,83 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.qimian233.ztool.R
-import com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoRepository
+import com.qimian233.ztool.data.keys.ScopeKeys
 import com.qimian233.ztool.data.settings.SettingsDetailRepository
-import com.qimian233.ztool.screens.safecenter.RestartConfirmDialog
 import com.qimian233.ztool.ui.components.HighlightAnchorRegistry
 import com.qimian233.ztool.ui.components.HighlightController
 import com.qimian233.ztool.ui.components.SettingItem
 import com.qimian233.ztool.ui.components.SettingSection
 import com.qimian233.ztool.ui.components.ZToolExtendedFloatingActionButton
 import com.qimian233.ztool.ui.components.ZToolPageSurface
+import com.qimian233.ztool.ui.components.ZToolRestartScopeDialogs
 import com.qimian233.ztool.ui.components.ZToolScaffold
 import com.qimian233.ztool.ui.components.ZToolSettingsList
 import com.qimian233.ztool.ui.components.ZToolTopAppBar
 import com.qimian233.ztool.ui.theme.LocalZToolColorScheme
 import com.qimian233.ztool.viewmodel.SettingsDetailUiState
 import com.qimian233.ztool.viewmodel.SettingsDetailViewModel
+import com.qimian233.ztool.ui.layout.zToolContentWidthCap
+import com.qimian233.ztool.ui.layout.zToolPagePadding
+import com.qimian233.ztool.data.features.FeatureDestination
+import com.qimian233.ztool.data.keys.PreferenceKeys
+import com.qimian233.ztool.search.ScreenCatalog
+import com.qimian233.ztool.ui.components.switchItem
+
+/** Searchable setting rows for this screen. */
+internal object ZuiSettingsDetailCatalog : ScreenCatalog(
+    route = FeatureDestination.SettingsDetail.route,
+    groupTitleRes = R.string.settings_app_name,
+    requiresPackage = ScopeKeys.SETTINGS.packageName
+) {
+    val FONT_MANAGER = row(
+        id = "settings_detail_font_manager",
+        titleRes = R.string.settings_font_manager_title,
+        summaryRes = R.string.settings_font_manager_summary,
+        keywords = listOf("font", "ttf", "otf", "字体", "导入字体", "导出字体", "export")
+    )
+    val ABOUT_DEVICE_INFO = row(
+        id = "settings_detail_about_device_info",
+        titleRes = R.string.settings_about_device_info_title,
+        summaryRes = R.string.settings_about_device_info_master_summary,
+        keywords = listOf("关于本机", "关于平板", "设备信息", "about device", "device info")
+    )
+    val NATIVE_PERMISSION_CONTROLLER = prefRow(
+        pref = PreferenceKeys.PERMISSION_CONTROLLER_HOOK,
+        titleRes = R.string.settings_native_permission_controller_enable_title,
+        summaryRes = R.string.settings_native_permission_controller_enable_summary
+    )
+    val ALLOW_ADDING_LANGUAGE = prefRow(
+        pref = PreferenceKeys.ALLOW_ADD_LANGUAGE,
+        titleRes = R.string.settings_allow_adding_language
+    )
+    val ALLOW_DISABLE_DOLBY = prefRow(
+        pref = PreferenceKeys.ALLOW_DISPLAY_DOLBY,
+        titleRes = R.string.settings_allow_disable_dolby,
+        summaryRes = R.string.settings_allow_disable_dolby_summary
+    )
+    val APP_DETAILS_COMPLETION = prefRow(
+        pref = PreferenceKeys.APP_DETAILS,
+        titleRes = R.string.settings_app_details_completion,
+        summaryRes = R.string.settings_app_details_completion_summary
+    )
+    val APP_ICON_UNMASK = prefRow(
+        pref = PreferenceKeys.SETTINGS_APP_ICON_UNMASK,
+        titleRes = R.string.settings_app_icon_unmask_title,
+        summaryRes = R.string.settings_app_icon_unmask_summary
+    )
+    val KEYBOARD_REPEAT_KEYS = prefRow(
+        pref = PreferenceKeys.SETTINGS_KEYBOARD_REPEAT_KEYS,
+        titleRes = R.string.settings_keyboard_repeat_keys_title,
+        summaryRes = R.string.settings_keyboard_repeat_keys_summary
+    )
+}
 
 @Composable
 fun SettingsDetailRoute(
     title: String,
-    packageName: String,
     onBack: () -> Unit,
     onOpenFontManager: () -> Unit = {},
+    onOpenAboutDeviceInfo: () -> Unit = {},
     targetId: String? = null
 ) {
     val context = LocalContext.current
@@ -60,24 +111,9 @@ fun SettingsDetailRoute(
         ViewModelProvider(
             owner,
             SettingsDetailViewModelFactory(
-                SettingsDetailRepository(context.applicationContext),
-                CustomizeAboutDeviceInfoRepository(context.applicationContext)
+                SettingsDetailRepository(context.applicationContext)
             )
         )[SettingsDetailViewModel::class.java]
-    }
-    val aboutDeviceInfoImageSavedText = stringResource(R.string.settings_about_device_info_image_saved)
-    val aboutDeviceInfoImageSaveFailedText = stringResource(R.string.settings_about_device_info_image_save_failed)
-    val aboutDeviceInfoImageLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            val saved = viewModel.saveAboutDeviceInfoHeaderImage(uri)
-            Toast.makeText(
-                context,
-                if (saved) aboutDeviceInfoImageSavedText else aboutDeviceInfoImageSaveFailedText,
-                Toast.LENGTH_SHORT
-            ).show()
-        }
     }
 
     LaunchedEffect(viewModel) {
@@ -88,6 +124,14 @@ fun SettingsDetailRoute(
 
     val scrollState = rememberScrollState()
     val highlightRegistry = remember { HighlightAnchorRegistry() }
+    val restartScopes = remember {
+        listOf(
+            ScopeKeys.SETTINGS,
+            ScopeKeys.PERMISSION_CONTROLLER,
+            ScopeKeys.ZUI_SAFE_CENTER,
+            ScopeKeys.SYSTEM_UI
+        )
+    }
 
     HighlightController(
         highlightTargetId = targetId,
@@ -102,48 +146,33 @@ fun SettingsDetailRoute(
             scrollState = scrollState,
             highlightRegistry = highlightRegistry,
             onOpenFontManager = onOpenFontManager,
-        onAllowNativePermissionControllerChanged = viewModel::setAllowNativePermissionController,
-        onAllowDisableDolbyChanged = viewModel::setAllowDisableDolby,
-        onAppDetailsChanged = viewModel::setAppDetails,
-        onAppIconUnmaskChanged = viewModel::setAppIconUnmask,
-        aboutDeviceInfoState = uiState.aboutDeviceInfoState,
-        onAboutDeviceInfoEnabledChanged = viewModel::setAboutDeviceInfoEnabled,
-        onAboutDeviceInfoModelEnabledChanged = viewModel::setAboutDeviceInfoModelEnabled,
-        onAboutDeviceInfoCpuEnabledChanged = viewModel::setAboutDeviceInfoCpuEnabled,
-        onAboutDeviceInfoRamEnabledChanged = viewModel::setAboutDeviceInfoRamEnabled,
-        onAboutDeviceInfoRomEnabledChanged = viewModel::setAboutDeviceInfoRomEnabled,
-        onAboutDeviceInfoSoftwareEnabledChanged = viewModel::setAboutDeviceInfoSoftwareEnabled,
-        onAboutDeviceInfoHeaderEnabledChanged = viewModel::setAboutDeviceInfoHeaderEnabled,
-        onAboutDeviceInfoModelChanged = viewModel::setAboutDeviceInfoModel,
-        onAboutDeviceInfoCpuChanged = viewModel::setAboutDeviceInfoCpu,
-        onAboutDeviceInfoRamChanged = viewModel::setAboutDeviceInfoRam,
-        onAboutDeviceInfoRomChanged = viewModel::setAboutDeviceInfoRom,
-        onAboutDeviceInfoSoftwareChanged = viewModel::setAboutDeviceInfoSoftware,
-        onAboutDeviceInfoHeaderSelected = { aboutDeviceInfoImageLauncher.launch(arrayOf("image/*")) },
-        onAllowAddingLanguageChanged = viewModel::setAllowAddingLanguage,
-        onRestartScope = viewModel::showRestartDialog,
+            onOpenAboutDeviceInfo = onOpenAboutDeviceInfo,
+            onAllowNativePermissionControllerChanged = viewModel::setAllowNativePermissionController,
+            onAllowDisableDolbyChanged = viewModel::setAllowDisableDolby,
+            onAppDetailsChanged = viewModel::setAppDetails,
+            onAppIconUnmaskChanged = viewModel::setAppIconUnmask,
+            onKeyboardRepeatKeysChanged = viewModel::setKeyboardRepeatKeys,
+            onAllowAddingLanguageChanged = viewModel::setAllowAddingLanguage,
+            onRestartScope = { viewModel.showRestartScopeDialog(restartScopes) },
         )
     }
 
-    if (uiState.showRestartDialog) {
-        RestartConfirmDialog(
-            packageName = packageName,
-            onConfirm = {
-                viewModel.restartScope()
-            },
-            onDismiss = viewModel::dismissRestartDialog
-        )
-    }
+    ZToolRestartScopeDialogs(
+        scopes = restartScopes,
+        state = uiState.restartState,
+        onToggleScope = viewModel::toggleRestartScope,
+        onConfirmSelection = viewModel::confirmRestartSelection,
+        onDismissScopeDialog = viewModel::dismissRestartScopeDialog
+    )
 }
 
 private class SettingsDetailViewModelFactory(
-    private val repository: SettingsDetailRepository,
-    private val aboutDeviceInfoRepository: CustomizeAboutDeviceInfoRepository
+    private val repository: SettingsDetailRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(SettingsDetailViewModel::class.java)) {
-            return SettingsDetailViewModel(repository, aboutDeviceInfoRepository) as T
+            return SettingsDetailViewModel(repository) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }
@@ -157,25 +186,13 @@ private fun SettingsDetailScreen(
     scrollState: ScrollState,
     highlightRegistry: HighlightAnchorRegistry,
     onOpenFontManager: () -> Unit,
+    onOpenAboutDeviceInfo: () -> Unit,
     onAllowNativePermissionControllerChanged: (Boolean) -> Unit,
     onAllowDisableDolbyChanged: (Boolean) -> Unit,
     onAppDetailsChanged: (Boolean) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
-    aboutDeviceInfoState: com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState,
-    onAboutDeviceInfoEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoModelEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoCpuEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoRamEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoRomEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoSoftwareEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoHeaderEnabledChanged: (Boolean) -> Unit,
+    onKeyboardRepeatKeysChanged: (Boolean) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoModelChanged: (String) -> Unit,
-    onAboutDeviceInfoCpuChanged: (String) -> Unit,
-    onAboutDeviceInfoRamChanged: (String) -> Unit,
-    onAboutDeviceInfoRomChanged: (String) -> Unit,
-    onAboutDeviceInfoSoftwareChanged: (String) -> Unit,
-    onAboutDeviceInfoHeaderSelected: (Uri) -> Unit,
     onRestartScope: () -> Unit
 ) {
     ZToolScaffold(
@@ -213,10 +230,10 @@ private fun SettingsDetailScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 960.dp)
+                    .fillMaxHeight()
+                    .zToolContentWidthCap()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .zToolPagePadding()
                     .padding(bottom = 88.dp)
             ) {
                 ZToolSettingsList(
@@ -224,24 +241,12 @@ private fun SettingsDetailScreen(
                     sections = settingsDetailSections(
                         state = state,
                         onOpenFontManager = onOpenFontManager,
+                        onOpenAboutDeviceInfo = onOpenAboutDeviceInfo,
                         onAllowNativePermissionControllerChanged = onAllowNativePermissionControllerChanged,
                         onAllowDisableDolbyChanged = onAllowDisableDolbyChanged,
                         onAppDetailsChanged = onAppDetailsChanged,
                         onAppIconUnmaskChanged = onAppIconUnmaskChanged,
-                        aboutDeviceInfoState = aboutDeviceInfoState,
-                        onAboutDeviceInfoEnabledChanged = onAboutDeviceInfoEnabledChanged,
-                        onAboutDeviceInfoModelEnabledChanged = onAboutDeviceInfoModelEnabledChanged,
-                        onAboutDeviceInfoCpuEnabledChanged = onAboutDeviceInfoCpuEnabledChanged,
-                        onAboutDeviceInfoRamEnabledChanged = onAboutDeviceInfoRamEnabledChanged,
-                        onAboutDeviceInfoRomEnabledChanged = onAboutDeviceInfoRomEnabledChanged,
-                        onAboutDeviceInfoSoftwareEnabledChanged = onAboutDeviceInfoSoftwareEnabledChanged,
-                        onAboutDeviceInfoHeaderEnabledChanged = onAboutDeviceInfoHeaderEnabledChanged,
-                        onAboutDeviceInfoModelChanged = onAboutDeviceInfoModelChanged,
-                        onAboutDeviceInfoCpuChanged = onAboutDeviceInfoCpuChanged,
-                        onAboutDeviceInfoRamChanged = onAboutDeviceInfoRamChanged,
-                        onAboutDeviceInfoRomChanged = onAboutDeviceInfoRomChanged,
-                        onAboutDeviceInfoSoftwareChanged = onAboutDeviceInfoSoftwareChanged,
-                        onAboutDeviceInfoHeaderSelected = onAboutDeviceInfoHeaderSelected,
+                        onKeyboardRepeatKeysChanged = onKeyboardRepeatKeysChanged,
                         onAllowAddingLanguageChanged = onAllowAddingLanguageChanged,
                     )
                 )
@@ -254,25 +259,13 @@ private fun SettingsDetailScreen(
 private fun settingsDetailSections(
     state: SettingsDetailUiState,
     onOpenFontManager: () -> Unit,
+    onOpenAboutDeviceInfo: () -> Unit,
     onAllowNativePermissionControllerChanged: (Boolean) -> Unit,
     onAllowDisableDolbyChanged: (Boolean) -> Unit,
     onAppDetailsChanged: (Boolean) -> Unit,
     onAppIconUnmaskChanged: (Boolean) -> Unit,
-    aboutDeviceInfoState: com.qimian233.ztool.data.settings.CustomizeAboutDeviceInfoState,
-    onAboutDeviceInfoEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoModelEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoCpuEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoRamEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoRomEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoSoftwareEnabledChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoHeaderEnabledChanged: (Boolean) -> Unit,
+    onKeyboardRepeatKeysChanged: (Boolean) -> Unit,
     onAllowAddingLanguageChanged: (Boolean) -> Unit,
-    onAboutDeviceInfoModelChanged: (String) -> Unit,
-    onAboutDeviceInfoCpuChanged: (String) -> Unit,
-    onAboutDeviceInfoRamChanged: (String) -> Unit,
-    onAboutDeviceInfoRomChanged: (String) -> Unit,
-    onAboutDeviceInfoSoftwareChanged: (String) -> Unit,
-    onAboutDeviceInfoHeaderSelected: (Uri) -> Unit,
 ): List<SettingSection> {
     return buildList {
         add(
@@ -280,7 +273,7 @@ private fun settingsDetailSections(
                 title = stringResource(R.string.settings_font_settings_title),
                 items = listOf(
                     settingsDetailActionItem(
-                        key = "settings_detail_font_manager",
+                        key = ZuiSettingsDetailCatalog.FONT_MANAGER.id,
                         title = stringResource(R.string.settings_font_manager_title),
                         summary = stringResource(R.string.settings_font_manager_summary),
                         onClick = onOpenFontManager
@@ -291,118 +284,15 @@ private fun settingsDetailSections(
 
         add(
             SettingSection(
-                title = stringResource(R.string.settings_about_device_info_title),
-                items = buildList {
-                    add(
-                        SettingItem.Switch(
-                            key = "settings_detail_about_device_info_master",
-                            title = stringResource(R.string.settings_about_device_info_master),
-                            summary = stringResource(R.string.settings_about_device_info_master_summary),
-                            checked = aboutDeviceInfoState.enabled,
-                            onCheckedChange = onAboutDeviceInfoEnabledChanged
-                        )
+                title = stringResource(R.string.settings_about_device_info_section_title),
+                items = listOf(
+                    settingsDetailActionItem(
+                        key = ZuiSettingsDetailCatalog.ABOUT_DEVICE_INFO.id,
+                        title = stringResource(R.string.settings_about_device_info_title),
+                        summary = stringResource(R.string.settings_about_device_info_master_summary),
+                        onClick = onOpenAboutDeviceInfo
                     )
-                    if (aboutDeviceInfoState.enabled) {
-                        add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_model",
-                                title = stringResource(R.string.settings_about_device_info_model_title),
-                                checked = aboutDeviceInfoState.modelEnabled,
-                                onCheckedChange = onAboutDeviceInfoModelEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.modelEnabled) {
-                            add(SettingItem.TextInput(
-                                key = "settings_detail_about_device_info_model_input",
-                                label = stringResource(R.string.settings_about_device_info_model_label),
-                                value = aboutDeviceInfoState.model,
-                                onValueChange = onAboutDeviceInfoModelChanged
-                            ))
-                        }
-                        add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_cpu",
-                                title = stringResource(R.string.settings_about_device_info_cpu_title),
-                                checked = aboutDeviceInfoState.cpuEnabled,
-                                onCheckedChange = onAboutDeviceInfoCpuEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.cpuEnabled) {
-                            add(SettingItem.TextInput(
-                                key = "settings_detail_about_device_info_cpu_input",
-                                label = stringResource(R.string.settings_about_device_info_cpu_label),
-                                value = aboutDeviceInfoState.cpu,
-                                onValueChange = onAboutDeviceInfoCpuChanged
-                            ))
-                        }
-                        add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_ram",
-                                title = stringResource(R.string.settings_about_device_info_ram_title),
-                                checked = aboutDeviceInfoState.ramEnabled,
-                                onCheckedChange = onAboutDeviceInfoRamEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.ramEnabled) {
-                            add(SettingItem.TextInput(
-                                key = "settings_detail_about_device_info_ram_input",
-                                label = stringResource(R.string.settings_about_device_info_ram_label),
-                                value = aboutDeviceInfoState.ram,
-                                onValueChange = onAboutDeviceInfoRamChanged
-                            ))
-                        }
-                        add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_rom",
-                                title = stringResource(R.string.settings_about_device_info_rom_title),
-                                checked = aboutDeviceInfoState.romEnabled,
-                                onCheckedChange = onAboutDeviceInfoRomEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.romEnabled) {
-                            add(SettingItem.TextInput(
-                                key = "settings_detail_about_device_info_rom_input",
-                                label = stringResource(R.string.settings_about_device_info_rom_label),
-                                value = aboutDeviceInfoState.rom,
-                                onValueChange = onAboutDeviceInfoRomChanged
-                            ))
-                        }
-                        add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_software",
-                                title = stringResource(R.string.settings_about_device_info_software_title),
-                                checked = aboutDeviceInfoState.softwareEnabled,
-                                onCheckedChange = onAboutDeviceInfoSoftwareEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.softwareEnabled) {
-                            add(SettingItem.TextInput(
-                                key = "settings_detail_about_device_info_software_input",
-                                label = stringResource(R.string.settings_about_device_info_software_label),
-                                value = aboutDeviceInfoState.software,
-                                onValueChange = onAboutDeviceInfoSoftwareChanged
-                            ))
-                        }
-                        add(
-                            SettingItem.Switch(
-                                key = "settings_detail_about_device_info_header",
-                                title = stringResource(R.string.settings_about_device_info_header_title),
-                                checked = aboutDeviceInfoState.headerEnabled,
-                                onCheckedChange = onAboutDeviceInfoHeaderEnabledChanged
-                            )
-                        )
-                        if (aboutDeviceInfoState.headerEnabled) {
-                            add(
-                                settingsDetailActionItem(
-                                    key = "settings_detail_about_device_info_header_action",
-                                    title = stringResource(R.string.settings_about_device_info_header_action),
-                                    summary = stringResource(R.string.settings_about_device_info_header_action_summary),
-                                    onClick = { onAboutDeviceInfoHeaderSelected(Uri.EMPTY) }
-                                )
-                            )
-                        }
-                    }
-                }
+                )
             )
         )
 
@@ -410,39 +300,29 @@ private fun settingsDetailSections(
             SettingSection(
                 title = stringResource(R.string.settings_misc),
                 items = listOf(
-                    SettingItem.Switch(
-                        key = "settings_detail_native_permission_controller",
-                        title = stringResource(R.string.settings_native_permission_controller_enable_title),
-                        summary = stringResource(R.string.settings_native_permission_controller_enable_summary),
+                    ZuiSettingsDetailCatalog.NATIVE_PERMISSION_CONTROLLER.switchItem(
                         checked = state.allowNativePermissionController,
                         onCheckedChange = onAllowNativePermissionControllerChanged
                     ),
-                    SettingItem.Switch(
-                        key = "settings_detail_allow_adding_language",
-                        title = stringResource(R.string.settings_allow_adding_language),
+                    ZuiSettingsDetailCatalog.ALLOW_ADDING_LANGUAGE.switchItem(
                         checked = state.allowAddingLanguages,
                         onCheckedChange = onAllowAddingLanguageChanged
                     ),
-                    SettingItem.Switch(
-                        key = "settings_detail_allow_disable_dolby",
-                        title = stringResource(R.string.settings_allow_disable_dolby),
-                        summary = stringResource(R.string.settings_allow_disable_dolby_summary),
+                    ZuiSettingsDetailCatalog.ALLOW_DISABLE_DOLBY.switchItem(
                         checked = state.allowDisableDolby,
                         onCheckedChange = onAllowDisableDolbyChanged
                     ),
-                    SettingItem.Switch(
-                        key = "settings_detail_app_details_completion",
-                        title = stringResource(R.string.settings_app_details_completion),
-                        summary = stringResource(R.string.settings_app_details_completion_summary),
+                    ZuiSettingsDetailCatalog.APP_DETAILS_COMPLETION.switchItem(
                         checked = state.appDetail,
                         onCheckedChange = onAppDetailsChanged
                     ),
-                    SettingItem.Switch(
-                        key = "settings_detail_app_icon_unmask",
-                        title = stringResource(R.string.settings_app_icon_unmask_title),
-                        summary = stringResource(R.string.settings_app_icon_unmask_summary),
+                    ZuiSettingsDetailCatalog.APP_ICON_UNMASK.switchItem(
                         checked = state.appIconUnmask,
                         onCheckedChange = onAppIconUnmaskChanged
+                    ),
+                    ZuiSettingsDetailCatalog.KEYBOARD_REPEAT_KEYS.switchItem(
+                        checked = state.keyboardRepeatKeys,
+                        onCheckedChange = onKeyboardRepeatKeysChanged
                     ),
                 )
             )
