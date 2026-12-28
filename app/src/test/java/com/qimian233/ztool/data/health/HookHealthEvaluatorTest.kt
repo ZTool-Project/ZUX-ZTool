@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 import java.lang.reflect.Modifier
@@ -50,6 +51,7 @@ class HookHealthEvaluatorTest {
             }
 
         val registeredModuleKeys = LinkedHashSet<String>()
+        val hookClassesByModuleKey = LinkedHashMap<String, MutableList<String>>()
         for (alias in registeredClasses) {
             val fqcn = importsByAlias[alias]
                 ?: error("Missing import for registered hook '$alias' in HookManager.kt")
@@ -59,16 +61,58 @@ class HookHealthEvaluatorTest {
             val moduleKey = extractModuleName(simpleName, source, keyNameByConst)
                 ?: error("Could not extract moduleKey from '$fqcn'")
             registeredModuleKeys.add(moduleKey)
+            hookClassesByModuleKey.getOrPut(moduleKey) { ArrayList() }.add(simpleName)
         }
 
         val expectedUiKeys = registeredModuleKeys - HookHealthEvaluator.IGNORED_NON_UI_MODULE_KEYS
         val evaluatorKeys = HookHealthEvaluator.features.flatMap { it.moduleKeys }.toSet()
 
-        assertEquals(
-            "HookHealthEvaluator must cover every UI-backed moduleKey in HookManager",
-            expectedUiKeys,
-            evaluatorKeys
-        )
+        val missingInEvaluator = (expectedUiKeys - evaluatorKeys).sorted()
+        val missingInHookManager = (evaluatorKeys - registeredModuleKeys).sorted()
+        val ignoredButInEvaluator = (
+            evaluatorKeys intersect registeredModuleKeys intersect
+                HookHealthEvaluator.IGNORED_NON_UI_MODULE_KEYS
+            ).sorted()
+
+        if (missingInEvaluator.isNotEmpty() ||
+            missingInHookManager.isNotEmpty() ||
+            ignoredButInEvaluator.isNotEmpty()
+        ) {
+            val report = buildString {
+                appendLine("HookHealthEvaluator and HookManager moduleKey sets are out of sync:")
+                if (missingInEvaluator.isNotEmpty()) {
+                    appendLine(
+                        "  Missing in HookHealthEvaluator (${missingInEvaluator.size}) — " +
+                            "registered in HookManager.kt but not covered by HookHealthEvaluator.features " +
+                            "or IGNORED_NON_UI_MODULE_KEYS:"
+                    )
+                    missingInEvaluator.forEach { key ->
+                        val classes = hookClassesByModuleKey[key].orEmpty().distinct().joinToString(", ")
+                        appendLine(if (classes.isNotEmpty()) "    - $key ($classes)" else "    - $key")
+                    }
+                }
+                if (missingInHookManager.isNotEmpty()) {
+                    appendLine(
+                        "  Missing in HookManager (${missingInHookManager.size}) — " +
+                            "present in HookHealthEvaluator.features but not registered in HookManager.kt:"
+                    )
+                    missingInHookManager.forEach { key ->
+                        appendLine("    - $key")
+                    }
+                }
+                if (ignoredButInEvaluator.isNotEmpty()) {
+                    appendLine(
+                        "  In both IGNORED_NON_UI_MODULE_KEYS and HookHealthEvaluator.features " +
+                            "(${ignoredButInEvaluator.size}):"
+                    )
+                    ignoredButInEvaluator.forEach { key ->
+                        val classes = hookClassesByModuleKey[key].orEmpty().distinct().joinToString(", ")
+                        appendLine(if (classes.isNotEmpty()) "    - $key ($classes)" else "    - $key")
+                    }
+                }
+            }
+            fail(report.trimEnd())
+        }
     }
 
     @Test
@@ -95,11 +139,20 @@ class HookHealthEvaluatorTest {
         }
 
         assertTrue("Expected non-empty emitted UI row IDs", emittedRowIds.isNotEmpty())
-        val missingFromSearchIndex = emittedRowIds.filter { SearchIndex.byId(it) == null }
-        assertTrue(
-            "UI row IDs missing from SearchIndex: $missingFromSearchIndex",
-            missingFromSearchIndex.isEmpty()
-        )
+        val missingFromSearchIndex = emittedRowIds.filter { SearchIndex.byId(it) == null }.sorted()
+        if (missingFromSearchIndex.isNotEmpty()) {
+            fail(
+                buildString {
+                    appendLine(
+                        "UI row IDs emitted by HookHealthEvaluator but missing from SearchIndex " +
+                            "(${missingFromSearchIndex.size}):"
+                    )
+                    missingFromSearchIndex.forEach { rowId ->
+                        appendLine("  - $rowId")
+                    }
+                }.trimEnd()
+            )
+        }
     }
 
     @Test
