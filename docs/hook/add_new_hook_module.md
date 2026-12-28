@@ -186,6 +186,8 @@ registerHookModule(ExampleHook())
 4. 前端默认值是否与 `PreferenceKeys` 中注册的默认值一致。
 5. 字符串、数值、列表格式是否与 Hook 侧解析方式一致。
 6. 目标应用重启后配置是否生效（重启方式见 `ScopeKeys` 中注册的 `HowToRestart`）。
+7. 新 Hook 的 `moduleKey` 是否已登记到 `app/src/main/java/com/qimian233/ztool/data/health/HookHealthEvaluator.kt`（普通布尔开关加入 `STANDARD_BOOL_FEATURES`，组合/联动开关添加 `HookFeatureBinding`，无前端开关的测试或内部 Hook 加入 `IGNORED_NON_UI_MODULE_KEYS`）。
+8. 运行 `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.health.HookHealthEvaluatorTest"`，确认 `HookManager` 与 `HookHealthEvaluator` 覆盖一致且输出的 UI row ID 均存在于 `SearchIndex`。
 
 ## 完整示例
 

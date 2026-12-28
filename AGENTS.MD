@@ -82,6 +82,7 @@ Hard rules:
 - **ScopeKeys**: never hardcode target package strings in Hooks, `FeatureCatalog`, or frontend entries; register new packages in `ScopeKeys.kt` and `scope.list` (`android`/`system` are already in scope). Do not edit `ScopeUtils` to register scopes, and do not remove scope entries unless their Hook modules are removed.
 - **DirtyScopeStore**: ViewModels must NOT manually call `markDirty`; `ModulePreferencesSyncEngine` tracks preference changes automatically. Only non-SharedPreferences writes (files, Magisk modules, system XML) call `DirtyScopeStore.markDirty(...)` in their Repository after a confirmed write.
 - **XML sync**: `utils/ModulePreferencesUtils.kt` treats local `xposed_module_config` as SSOT; manual `adb` edits require `am force-stop` + relaunch to sync.
+- **HookHealthEvaluator**: register every `HookManager` module's `moduleKey` in `data/health/HookHealthEvaluator.kt` (`STANDARD_BOOL_FEATURES`, custom `HookFeatureBinding`, or `IGNORED_NON_UI_MODULE_KEYS` if non-UI).
 
 ## Frontend Wiring
 
@@ -151,7 +152,8 @@ Out of scope: `reference/**`, `assets/embedding/**`, `tools/*.py`, `docs/changel
 3. Setting row or feature entry added/moved/renamed: run `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.SearchIndexConsistencyTest"`.
 4. UI icons added or screen icon imports changed: run `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.ui.icons.ZToolIconsContractTest"`.
 5. Preference key, Hook target package, or `ScopeKeys` entry added/changed: run `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.keys.PreferenceScopeRegistryTest"`.
-6. **Commit your changes** (per `.gitmessage`).
+6. Hook module added/removed/renamed in `HookManager`, or `HookHealthEvaluator` changed: run `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.health.HookHealthEvaluatorTest"`.
+7. **Commit your changes** (per `.gitmessage`).
 
 ## Common Commands
 

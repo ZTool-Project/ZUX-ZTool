@@ -482,4 +482,5 @@ Hook 的作用域包名**统一由 `ScopeKeys` 管理**（`app/src/main/java/com
 6. 如果新 Hook 的目标包尚未注册：在 `ScopeKeys.kt` 中注册该包（含 `HowToRestart` 与 `labelRes`），在 Hook 中引用 `ScopeKeys`，并加入构建期 `scope.list`。
 7. 在中英文 `strings.xml` 增加标题和说明。
 8. 若页面未接入多作用域重启弹窗或新增了受影响作用域，按「重启和生效提示」同步维护 Route 中的 `restartScopes` 与 `ZToolRestartScopeDialogs`。
-9. 运行 `.\gradlew.bat assembleDebug` 与 `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.keys.PreferenceScopeRegistryTest" --tests "com.qimian233.ztool.SearchIndexConsistencyTest"` 验证。
+9. 若本次同时新增/修改了 `HookManager` 中的 Hook 模块，将其 `moduleKey` 登记到 `data/health/HookHealthEvaluator.kt`（普通布尔开关加入 `STANDARD_BOOL_FEATURES`，联动/复合开关新增 `HookFeatureBinding`，无前端开关则加入 `IGNORED_NON_UI_MODULE_KEYS`）。
+10. 运行 `.\gradlew.bat assembleDebug` 与 `.\gradlew.bat testDebugUnitTest --tests "com.qimian233.ztool.data.keys.PreferenceScopeRegistryTest" --tests "com.qimian233.ztool.SearchIndexConsistencyTest" --tests "com.qimian233.ztool.data.health.HookHealthEvaluatorTest"` 验证。
