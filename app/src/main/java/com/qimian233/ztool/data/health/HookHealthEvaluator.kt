@@ -220,7 +220,13 @@ object HookHealthEvaluator {
         PreferenceKeys.DISABLE_TAB_PUSHOUT_SDAC,
         PreferenceKeys.PP_BLOCK_POWER_POLICY_SYNC,
         PreferenceKeys.PP_BLOCK_GAME_POLICY_UPDATE,
-        PreferenceKeys.SOGOU_ENTER_KEY
+        PreferenceKeys.SOGOU_ENTER_KEY,
+        PreferenceKeys.AUTO_BRIGHTNESS_OFFSET,
+        PreferenceKeys.DISABLE_SOFT_KEYBOARD_SUPPRESSION,
+        PreferenceKeys.LAUNCHER_INTERRUPT_SENSITIVITY,
+        PreferenceKeys.PREVENT_FREEWRITE_IME_HIJACK,
+        PreferenceKeys.SETTINGS_KEYBOARD_REPEAT_KEYS,
+        PreferenceKeys.SLIDER_COLOR
     )
 
     internal val features: List<HookFeatureBinding> by lazy {
