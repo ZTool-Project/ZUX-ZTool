@@ -85,7 +85,7 @@ class ZToolApplication : Application(), XposedServiceHelper.OnServiceListener {
     override fun onCreate() {
         super.onCreate()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            runCatching { HiddenApiBypass.addHiddenApiExemptions("") }
+            try { HiddenApiBypass.addHiddenApiExemptions("") } catch (_: Throwable) {}
         }
         LauncherIconAliasController.install(this)
 

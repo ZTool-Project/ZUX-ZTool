@@ -284,12 +284,12 @@ class FreeformEdgeBubbleHook : SystemHookModule() {
                 val context = resolveSystemContext(classLoader) ?: return false
                 val pm = context.packageManager
                 if (ztoolUid <= 0) {
-                    runCatching { ztoolUid = pm.getPackageUid(ZTOOL_PACKAGE, 0) }
+                    try { ztoolUid = pm.getPackageUid(ZTOOL_PACKAGE, 0) } catch (_: Throwable) {}
                 }
                 if (systemUiUid <= 0) {
-                    runCatching {
+                    try {
                         systemUiUid = pm.getPackageUid(ScopeKeys.SYSTEM_UI.packageName, 0)
-                    }
+                    } catch (_: Throwable) {}
                 }
                 uid == ztoolUid || uid == systemUiUid
             } catch (_: Throwable) {

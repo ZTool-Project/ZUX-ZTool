@@ -142,7 +142,7 @@ class LauncherShareAppApksHook : AppHookModule() {
             return
         }
         cacheDir.listFiles()?.forEach { child ->
-            runCatching { child.deleteRecursively() }
+            try { child.deleteRecursively() } catch (_: Throwable) {}
         }
     }
 

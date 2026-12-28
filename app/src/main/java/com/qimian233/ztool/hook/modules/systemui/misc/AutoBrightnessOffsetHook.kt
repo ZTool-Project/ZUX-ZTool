@@ -287,20 +287,20 @@ class AutoBrightnessOffsetHook : AppHookModule(
         pendingNudgeRunnable = null
         if (oldContext != null) {
             adjObserver?.let { observer ->
-                runCatching { oldContext.contentResolver.unregisterContentObserver(observer) }
+                try { oldContext.contentResolver.unregisterContentObserver(observer) } catch (_: Throwable) {}
             }
             modeObserver?.let { observer ->
-                runCatching { oldContext.contentResolver.unregisterContentObserver(observer) }
+                try { oldContext.contentResolver.unregisterContentObserver(observer) } catch (_: Throwable) {}
             }
             userSwitchReceiver?.let { receiver ->
-                runCatching { oldContext.unregisterReceiver(receiver) }
+                try { oldContext.unregisterReceiver(receiver) } catch (_: Throwable) {}
             }
         }
         adjObserver = null
         modeObserver = null
         userSwitchReceiver = null
         remotePrefsListener?.let { listener ->
-            runCatching { remotePreferences.unregisterOnSharedPreferenceChangeListener(listener) }
+            try { remotePreferences.unregisterOnSharedPreferenceChangeListener(listener) } catch (_: Throwable) {}
         }
         remotePrefsListener = null
         appContext = null

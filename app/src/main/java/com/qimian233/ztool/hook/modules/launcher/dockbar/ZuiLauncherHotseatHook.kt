@@ -106,11 +106,11 @@ class ZuiLauncherHotseatHook : AppHookModule() {
                     }
                     val profile = chain.proceed()
                     if (profile != null && profileShownField != null) {
-                        runCatching {
+                        try {
                             if (profileShownField.getInt(profile) != HOTSEAT_ITEM_LIMIT) {
                                 profileShownField.setInt(profile, HOTSEAT_ITEM_LIMIT)
                             }
-                        }
+                        } catch (_: Throwable) {}
                     }
                     profile
                 }
@@ -138,11 +138,11 @@ class ZuiLauncherHotseatHook : AppHookModule() {
                     }
                     val result = chain.proceed(args)
                     if (result != null && withBorderShownField != null) {
-                        runCatching {
+                        try {
                             if (withBorderShownField.getInt(result) != HOTSEAT_ITEM_LIMIT) {
                                 withBorderShownField.setInt(result, HOTSEAT_ITEM_LIMIT)
                             }
-                        }
+                        } catch (_: Throwable) {}
                     }
                     result
                 }

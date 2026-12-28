@@ -109,7 +109,7 @@ internal class SidebarIndexRail(
     /** Re-registers the grid's scroll listener that drives [syncToScroll]. */
     private fun watchScroll(grid: View) {
         scrollListener?.let { stale ->
-            runCatching { grid.viewTreeObserver.removeOnScrollChangedListener(stale) }
+            try { grid.viewTreeObserver.removeOnScrollChangedListener(stale) } catch (_: Throwable) {}
         }
         val listener = ViewTreeObserver.OnScrollChangedListener { syncToScroll() }
         scrollListener = listener

@@ -169,7 +169,7 @@ abstract class BaseHookModule(
         } catch (t: Throwable) {
             Log.e(TAG, "Error in hook module (${stage}): " + getModuleName(), t)
             logger.errorSink = null
-            runCatching { logger.logUncaughtErrorWithoutSink("Unhandled exception in $stage", t) }
+            try { logger.logUncaughtErrorWithoutSink("Unhandled exception in $stage", t) } catch (_: Throwable) {}
             capture.recordUncaught(t)
         } finally {
             logger.errorSink = previousSink

@@ -114,10 +114,10 @@ internal fun applyCornerRadiusToDrawable(
     val target = drawable.mutate()
 
     if (liquidBorderCornerField != null && liquidBorderCornerField.declaringClass.isInstance(target)) {
-        runCatching {
+        try {
             liquidBorderCornerField.setFloat(target, safeLiquidBorderRadius(clampedRadius))
             target.invalidateSelf()
-        }
+        } catch (_: Throwable) {}
         return target
     }
 

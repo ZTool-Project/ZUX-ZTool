@@ -99,10 +99,10 @@ internal class SidebarBadgeDecorator(
     /** Re-registers the redraw triggers on the observer the grid is attached to now. */
     private fun watchObserver(container: ViewGroup) {
         scrollListener?.let { stale ->
-            runCatching { container.viewTreeObserver.removeOnScrollChangedListener(stale) }
+            try { container.viewTreeObserver.removeOnScrollChangedListener(stale) } catch (_: Throwable) {}
         }
         layoutListener?.let { stale ->
-            runCatching { container.viewTreeObserver.removeOnGlobalLayoutListener(stale) }
+            try { container.viewTreeObserver.removeOnGlobalLayoutListener(stale) } catch (_: Throwable) {}
         }
         // A throw in either would run inside the host's own traversal and kill its process.
         val scroll = ViewTreeObserver.OnScrollChangedListener {
@@ -337,11 +337,11 @@ internal class SidebarBadgeDecorator(
     }
 
     private fun rebind(container: ViewGroup) {
-        runCatching {
+        try {
             container.javaClass.getMethod("getAdapter").invoke(container)?.let { adapter ->
                 adapter.javaClass.getMethod("notifyDataSetChanged").invoke(adapter)
             }
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun resourceId(view: View, name: String): Int =

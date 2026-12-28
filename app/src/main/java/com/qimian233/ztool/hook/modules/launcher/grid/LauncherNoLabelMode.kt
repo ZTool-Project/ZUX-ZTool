@@ -337,15 +337,15 @@ class LauncherNoLabelMode : AppHookModule() {
 
             hookWithId(createAnimatorSetMethod, "folder_name_fade_anim") { chain ->
                 if (nameAnimFlagField != null) {
-                    runCatching {
+                    try {
                         if (nameAnimFlagField.getBoolean(null)) {
                             nameAnimFlagField.setBoolean(null, false)
                         }
-                    }
+                    } catch (_: Throwable) {}
                 }
                 val result = chain.proceed()
                 if (result is AnimatorSet && chain.args.firstOrNull() == false) {
-                    runCatching {
+                    try {
                         val folder = famFolderField?.get(chain.thisObject)
                         val delegate = folder?.let { delegateField?.get(it) as? View }
                         if (delegate != null) {
@@ -354,7 +354,7 @@ class LauncherNoLabelMode : AppHookModule() {
                             }
                             result.play(fadeOut)
                         }
-                    }
+                    } catch (_: Throwable) {}
                 }
                 result
             }

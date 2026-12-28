@@ -278,7 +278,7 @@ class PackageManagerSignatureBypassHook : SystemHookModule() {
             } catch (t: Throwable) {
                 logger.error("Failed parsing certificates from $apkPath", t)
             } finally {
-                runCatching { support.closeJarFile.invoke(jarFile) }
+                try { support.closeJarFile.invoke(jarFile) } catch (_: Throwable) {}
             }
         }
         return arrayOf(Signature(FALLBACK_SIGNATURE_HEX))

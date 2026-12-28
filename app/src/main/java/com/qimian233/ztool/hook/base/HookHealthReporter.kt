@@ -129,7 +129,7 @@ internal object HookHealthReporter {
             execToStop = executor
             executor = null
         }
-        runCatching { execToStop?.shutdownNow() }
+        try { execToStop?.shutdownNow() } catch (_: Throwable) {}
     }
 
     private fun putBoundedLocked(key: HookRecordKey, entry: PendingEntry) {

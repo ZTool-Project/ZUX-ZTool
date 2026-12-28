@@ -400,7 +400,7 @@ class CustomHeadUpTilesHook : AppHookModule() {
                         isAvailableMethod.invoke(tile) as? Boolean ?: false
                     }.getOrDefault(false)
                     if (!available) {
-                        runCatching { destroyMethod.invoke(tile) }
+                        try { destroyMethod.invoke(tile) } catch (_: Throwable) {}
                         continue
                     }
 
@@ -410,15 +410,15 @@ class CustomHeadUpTilesHook : AppHookModule() {
                     val finishTile = Runnable {
                         if (!completed.compareAndSet(false, true)) return@Runnable
                         try {
-                            runCatching { removeCallbackMethod.invoke(tile, callbackProxy) }
-                            runCatching { setListeningMethod.invoke(tile, callbackProxy, false) }
+                            try { removeCallbackMethod.invoke(tile, callbackProxy) } catch (_: Throwable) {}
+                            try { setListeningMethod.invoke(tile, callbackProxy, false) } catch (_: Throwable) {}
                             val rawState = getStateMethod.invoke(tile)
                             val copiedState = copyStateMethod.invoke(rawState)
                             val tileLabel = getTileLabelMethod.invoke(tile) as? CharSequence
                             if (!tileLabel.isNullOrBlank()) {
                                 labelStateField.set(copiedState, tileLabel)
                             }
-                            runCatching { destroyMethod.invoke(tile) }
+                            try { destroyMethod.invoke(tile) } catch (_: Throwable) {}
                             if (spec !in effectiveActiveFixedSpecs(classLoader)) {
                                 addTileMethod.invoke(helper, spec, null, copiedState, true)
                                 val finished = finishedField.getBoolean(helper)
@@ -426,7 +426,7 @@ class CustomHeadUpTilesHook : AppHookModule() {
                             }
                         } catch (t: Throwable) {
                             logger.error("Failed to restore displaced tile '$spec' in editor", t)
-                            runCatching { destroyMethod.invoke(tile) }
+                            try { destroyMethod.invoke(tile) } catch (_: Throwable) {}
                         }
                     }
 
@@ -576,7 +576,7 @@ class CustomHeadUpTilesHook : AppHookModule() {
                     continue
                 } finally {
                     if (tempTile != null) {
-                        runCatching { findMethod(tempTile.javaClass, "destroy").invoke(tempTile) }
+                        try { findMethod(tempTile.javaClass, "destroy").invoke(tempTile) } catch (_: Throwable) {}
                     }
                 }
             }
@@ -708,7 +708,7 @@ class CustomHeadUpTilesHook : AppHookModule() {
         for (spec in active) {
             // Only auto-remove built-in fallback specs here; CustomTile removal triggers onCustomTileRemoved.
             if (!spec.startsWith("custom(") && spec in currentNormalSpecs) {
-                runCatching { removeTileMethod.invoke(host, spec) }
+                try { removeTileMethod.invoke(host, spec) } catch (_: Throwable) {}
             }
         }
     }
@@ -741,7 +741,7 @@ class CustomHeadUpTilesHook : AppHookModule() {
                     findField(controller.javaClass, "mDestroyed").getBoolean(controller)
                 }.getOrDefault(false)
                 if (!destroyed) {
-                    runCatching { findMethod(controller.javaClass, "setTiles").invoke(controller) }
+                    try { findMethod(controller.javaClass, "setTiles").invoke(controller) } catch (_: Throwable) {}
                 }
             }
         }

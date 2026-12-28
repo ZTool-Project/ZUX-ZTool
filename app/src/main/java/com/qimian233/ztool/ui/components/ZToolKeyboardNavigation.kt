@@ -337,7 +337,7 @@ internal fun ZToolTwoStageTextEditBox(
     LaunchedEffect(isEditing, pendingFocusField) {
         if (isEditing && pendingFocusField) {
             pendingFocusField = false
-            runCatching { fieldFocusRequester.requestFocus() }
+            try { fieldFocusRequester.requestFocus() } catch (_: Throwable) {}
             if (!readOnly) keyboardController?.show()
         }
     }
@@ -345,7 +345,7 @@ internal fun ZToolTwoStageTextEditBox(
     LaunchedEffect(isEditing, pendingReturnToBrowse) {
         if (!isEditing && pendingReturnToBrowse) {
             pendingReturnToBrowse = false
-            runCatching { browseFocusRequester.requestFocus() }
+            try { browseFocusRequester.requestFocus() } catch (_: Throwable) {}
         }
     }
 

@@ -59,7 +59,7 @@ class ZuiComponentScanStore(context: Context) {
     }
 
     fun save(snapshot: ZuiComponentScanSnapshot) {
-        runCatching {
+        try {
             val root = JsonObject().apply {
                 addProperty(JSON_SCHEMA, SCHEMA_VERSION)
                 addProperty(JSON_GATE, snapshot.firstScanStarted)
@@ -80,7 +80,7 @@ class ZuiComponentScanStore(context: Context) {
                 file.writeText(root.toString())
                 tmp.delete()
             }
-        }
+        } catch (_: Throwable) {}
     }
 
     companion object {

@@ -110,7 +110,7 @@ class PenServiceDirectFreewriteHook :
                 result
             }
 
-            runCatching {
+            try {
                 val configChangedMethod = findMethod(
                     penHwClass,
                     "onConfigurationChanged",
@@ -125,7 +125,7 @@ class PenServiceDirectFreewriteHook :
                     }
                     result
                 }
-            }
+            } catch (_: Throwable) {}
         } catch (t: Throwable) {
             logger.error("Failed to install PenHandwriting hooks", t)
         }
@@ -665,7 +665,7 @@ private class DirectFreewriteController(
     }
 
     private fun registerSystemObservers() {
-        runCatching {
+        try {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
                     if (intent?.action == "com.lenovo.pen.intent.action.DISMISS_PEN_TOOL_VIEW") {
@@ -678,12 +678,12 @@ private class DirectFreewriteController(
                 IntentFilter("com.lenovo.pen.intent.action.DISMISS_PEN_TOOL_VIEW"),
                 Context.RECEIVER_NOT_EXPORTED
             )
-        }
-        runCatching {
+        } catch (_: Throwable) {}
+        try {
             val cr = app.contentResolver
             val observer = object : ContentObserver(mainHandler) {
                 override fun onChange(selfChange: Boolean) {
-                    inkView?.let { runCatching { inkSetPaintColorMethod.invoke(it) } }
+                    inkView?.let { try { inkSetPaintColorMethod.invoke(it) } catch (_: Throwable) {} }
                 }
             }
             cr.registerContentObserver(
@@ -691,7 +691,7 @@ private class DirectFreewriteController(
                 false,
                 observer
             )
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun registerWithSystemServer() {
@@ -733,11 +733,11 @@ private class DirectFreewriteController(
 
         if (ok) {
             registerRetryCount = 0
-            runCatching {
+            try {
                 serviceBinder.linkToDeath({
                     mainHandler.postDelayed({ registerWithSystemServer() }, 1000L)
                 }, 0)
-            }
+            } catch (_: Throwable) {}
             logInfo("PenService direct Freewrite bridge connected to system_server")
         } else {
             scheduleRegisterRetry()
@@ -754,8 +754,8 @@ private class DirectFreewriteController(
         mainHandler.post {
             if (newConfig.uiMode != lastUiMode) {
                 lastUiMode = newConfig.uiMode
-                toolView?.let { runCatching { toolUpdateUiMethod.invoke(it) } }
-                inkView?.let { runCatching { inkSetPaintColorMethod.invoke(it) } }
+                toolView?.let { try { toolUpdateUiMethod.invoke(it) } catch (_: Throwable) {} }
+                inkView?.let { try { inkSetPaintColorMethod.invoke(it) } catch (_: Throwable) {} }
             }
             if (toolOverlayAdded && !currentInputViewRect.isEmpty) {
                 showOrUpdateToolbar()
@@ -790,13 +790,13 @@ private class DirectFreewriteController(
                 "attachBaseContext",
                 Context::class.java
             ).apply { isAccessible = true }
-            runCatching {
+            try {
                 val baseField = ContextWrapper::class.java.getDeclaredField("mBase").apply {
                     isAccessible = true
                 }
                 baseField.set(hostFacade, null)
                 attachMethod.invoke(hostFacade, windowContext)
-            }
+            } catch (_: Throwable) {}
             inkView = null
             inkContainer = null
             toolView = null
@@ -832,12 +832,12 @@ private class DirectFreewriteController(
         val pkgName = editorInfo?.packageName
         syncPackageToUiState(pkgName)
 
-        runCatching {
+        try {
             val dispatcher = getRecognizeDispatcherMethod.invoke(engineInstance)
             if (dispatcher != null) {
                 dispatcherChangePartTypeMethod.invoke(dispatcher, editorInfo?.inputType ?: 0)
             }
-        }
+        } catch (_: Throwable) {}
         directIc.requestCursorUpdates(CURSOR_UPDATE_MODE_FREEWRITE)
 
         recordedEvents.firstOrNull()?.let { first ->
@@ -889,7 +889,7 @@ private class DirectFreewriteController(
             Choreographer.getInstance(),
             listenerProxy
         )
-        runCatching { receiverSetBatchingMethod.invoke(receiver, false) }
+        try { receiverSetBatchingMethod.invoke(receiver, false) } catch (_: Throwable) {}
         activeEventReceiver = receiver
     }
 
@@ -975,15 +975,15 @@ private class DirectFreewriteController(
             return
         }
 
-        runCatching {
+        try {
             val dispatcher = getRecognizeDispatcherMethod.invoke(engineInstance)
             dispatcher?.let { dispatcherHandleTouchMethod.invoke(it, event) }
-        }
+        } catch (_: Throwable) {}
         inkView?.let { ink ->
-            runCatching {
+            try {
                 inkSetInterceptMethod.invoke(ink, false)
                 inkDispatchEventMethod.invoke(ink, event)
-            }
+            } catch (_: Throwable) {}
         }
     }
 
@@ -1033,7 +1033,7 @@ private class DirectFreewriteController(
             updateFacadeCursorPoint(cx, cy)
         }
 
-        runCatching {
+        try {
             val dispatcher = getRecognizeDispatcherMethod.invoke(engineInstance)
             if (dispatcher != null) {
                 dispatcherSetVisibleBoundsMethod.invoke(
@@ -1045,7 +1045,7 @@ private class DirectFreewriteController(
                     scaleY
                 )
             }
-        }
+        } catch (_: Throwable) {}
 
         if (!isEasyJotActive() && (activeRequestId >= 0 || toolOverlayAdded)) {
             showOrUpdateToolbar()
@@ -1054,27 +1054,27 @@ private class DirectFreewriteController(
 
     private fun updateFacadeCursorPoint(x: Int, y: Int) {
         cursorPoint.set(x, y)
-        runCatching {
+        try {
             (facadeCursorPointField.get(hostFacade) as? Point)?.set(x, y)
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun syncPackageToUiState(pkgName: String?) {
-        runCatching {
+        try {
             val oldPkg = uiStateGetPackageMethod.invoke(uiStateInstance) as? String
             if (oldPkg != pkgName) {
                 uiStateSetMovedMethod.invoke(uiStateInstance, false)
                 currentInputViewRect.setEmpty()
             }
             uiStateSetPackageMethod.invoke(uiStateInstance, pkgName)
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun showInkOverlay() {
         ensureInkViews()
         val ink = inkView ?: return
         val container = inkContainer ?: return
-        runCatching { inkSetPaintColorMethod.invoke(ink) }
+        try { inkSetPaintColorMethod.invoke(ink) } catch (_: Throwable) {}
         if (inkOverlayAdded) return
 
         val lp = WindowManager.LayoutParams(
@@ -1106,14 +1106,14 @@ private class DirectFreewriteController(
     private fun hideInkOverlay() {
         val ink = inkView
         if (ink != null) {
-            runCatching {
+            try {
                 inkResetCanvasMethod.invoke(ink)
                 ink.invalidate()
-            }
+            } catch (_: Throwable) {}
         }
         if (!inkOverlayAdded) return
         val container = inkContainer ?: return
-        runCatching { windowManager.removeViewImmediate(container) }
+        try { windowManager.removeViewImmediate(container) } catch (_: Throwable) {}
         inkOverlayAdded = false
     }
 
@@ -1170,7 +1170,7 @@ private class DirectFreewriteController(
         val imeAction = (currentEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION
         val isSearch = imeAction == EditorInfo.IME_ACTION_GO ||
             imeAction == EditorInfo.IME_ACTION_SEARCH
-        runCatching { toolSetSearchDrawableMethod.invoke(tv, isSearch) }
+        try { toolSetSearchDrawableMethod.invoke(tv, isSearch) } catch (_: Throwable) {}
 
         val existingLp = toolLayoutParams
         if (toolOverlayAdded && existingLp != null) {
@@ -1181,7 +1181,7 @@ private class DirectFreewriteController(
                 existingLp.y = targetY
                 existingLp.width = toolW
                 existingLp.height = toolH
-                runCatching { windowManager.updateViewLayout(container, existingLp) }
+                try { windowManager.updateViewLayout(container, existingLp) } catch (_: Throwable) {}
             }
         } else {
             val lp = WindowManager.LayoutParams(
@@ -1213,7 +1213,7 @@ private class DirectFreewriteController(
             }
         }
 
-        runCatching { uiStateSetToolPointMethod.invoke(uiStateInstance, targetX, targetY) }
+        try { uiStateSetToolPointMethod.invoke(uiStateInstance, targetX, targetY) } catch (_: Throwable) {}
     }
 
     private fun onToolbarDragged(x: Int, y: Int) {
@@ -1222,17 +1222,17 @@ private class DirectFreewriteController(
         if (!toolOverlayAdded) return
         lp.x = x
         lp.y = y
-        runCatching {
+        try {
             uiStateSetMovedMethod.invoke(uiStateInstance, true)
             uiStateSetToolPointMethod.invoke(uiStateInstance, x, y)
             windowManager.updateViewLayout(container, lp)
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun dismissToolbar() {
         if (!toolOverlayAdded) return
         val container = toolContainer ?: return
-        runCatching { windowManager.removeViewImmediate(container) }
+        try { windowManager.removeViewImmediate(container) } catch (_: Throwable) {}
         toolOverlayAdded = false
     }
 
@@ -1270,17 +1270,17 @@ private class DirectFreewriteController(
         val ic = currentInputConnection
         currentInputConnection = null
         currentEditorInfo = null
-        runCatching { ic?.requestCursorUpdates(0) }
-        runCatching {
+        try { ic?.requestCursorUpdates(0) } catch (_: Throwable) {}
+        try {
             val dispatcher = getRecognizeDispatcherMethod.invoke(engineInstance)
             dispatcher?.let { dispatcherClearEditorMethod.invoke(it) }
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun disposeActiveReceiverOnly() {
         val receiver = activeEventReceiver ?: return
         activeEventReceiver = null
-        runCatching { receiverDisposeMethod.invoke(receiver) }
+        try { receiverDisposeMethod.invoke(receiver) } catch (_: Throwable) {}
     }
 
     private fun removeAllOverlays() {
@@ -1335,13 +1335,13 @@ private class DirectFreewriteController(
 
     private fun applyTrustedOverlayFlags(lp: WindowManager.LayoutParams, noMoveAnim: Boolean) {
         val field = lpPrivateFlagsField ?: return
-        runCatching {
+        try {
             var flags = field.getInt(lp) or PRIVATE_FLAG_TRUSTED_OVERLAY
             if (noMoveAnim) {
                 flags = flags or PRIVATE_FLAG_NO_MOVE_ANIMATION
             }
             field.setInt(lp, flags)
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun handleObjectMethod(owner: Any, method: Method, args: Array<out Any?>?): Any? {
@@ -1710,7 +1710,7 @@ private class DirectRemoteInputConnection(
         executor: Executor?,
         consumer: IntConsumer?
     ) {
-        runCatching { f.performHandwritingGesture.invoke(invoker, gesture, executor, consumer) }
+        try { f.performHandwritingGesture.invoke(invoker, gesture, executor, consumer) } catch (_: Throwable) {}
     }
 
     override fun previewHandwritingGesture(
@@ -1740,7 +1740,7 @@ private class DirectRemoteInputConnection(
         executor: Executor,
         consumer: Consumer<TextBoundsInfoResult>
     ) {
-        runCatching { f.requestTextBoundsInfo.invoke(invoker, bounds, executor, consumer) }
+        try { f.requestTextBoundsInfo.invoke(invoker, bounds, executor, consumer) } catch (_: Throwable) {}
     }
 
     override fun replaceText(

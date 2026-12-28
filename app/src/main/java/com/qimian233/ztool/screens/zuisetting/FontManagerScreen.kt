@@ -194,7 +194,7 @@ fun FontManagerRoute(
         val filter = IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED)
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
         onDispose {
-            runCatching { context.unregisterReceiver(receiver) }
+            try { context.unregisterReceiver(receiver) } catch (_: Throwable) {}
         }
     }
 

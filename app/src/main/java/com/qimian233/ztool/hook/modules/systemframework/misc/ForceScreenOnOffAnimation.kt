@@ -165,10 +165,10 @@ class ForceScreenOnOffAnimation : SystemHookModule() {
             logger.warn("Could not rebuild the screen-on color fade")
             return false
         }
-        runCatching {
+        try {
             findMethod(powerState.javaClass, "setColorFadeLevel", Float::class.javaPrimitiveType)
                 .invoke(powerState, colorFadeLevel)
-        }
+        } catch (_: Throwable) {}
         return try {
             onAnimator.duration = SCREEN_ON_ANIMATION_DURATION_MS
             onAnimator.setFloatValues(colorFadeLevel, 1.0f)

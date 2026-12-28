@@ -491,7 +491,7 @@ class ShareDeleteScreenshotResolverHook : AppHookModule() {
         displayName: String?
     ): Uri? {
         if (!dataPath.isNullOrBlank()) {
-            runCatching {
+            try {
                 resolver.query(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                     arrayOf(MediaStore.Images.Media._ID),
@@ -507,10 +507,10 @@ class ShareDeleteScreenshotResolverHook : AppHookModule() {
                         )
                     }
                 }
-            }
+            } catch (_: Throwable) {}
         }
         if (!displayName.isNullOrBlank()) {
-            runCatching {
+            try {
                 resolver.query(
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                     arrayOf(MediaStore.Images.Media._ID),
@@ -526,7 +526,7 @@ class ShareDeleteScreenshotResolverHook : AppHookModule() {
                         )
                     }
                 }
-            }
+            } catch (_: Throwable) {}
         }
         return null
     }

@@ -198,7 +198,7 @@ class HookHealthFileStore(
                 tempFile.delete()
             }
         } catch (_: Throwable) {
-            runCatching { tempFile.delete() }
+            try { tempFile.delete() } catch (_: Throwable) {}
         }
     }
 

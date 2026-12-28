@@ -249,7 +249,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                 result
             }
 
-            runCatching {
+            try {
                 val updateUiMethod = findMethod(sizeFragClass, "updateUI")
                 hookWithId(updateUiMethod, "zui_sr_enhance_size_update_ui") { chain ->
                     val result = chain.proceed()
@@ -257,10 +257,10 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                     val fragment = chain.thisObject as? Fragment ?: return@hookWithId result
                     val activity = fragment.activity ?: return@hookWithId result
                     val state = sizePageStates[fragment] ?: return@hookWithId result
-                    runCatching { applySizePageCheckedState(activity, state, setCheckedMethod) }
+                    try { applySizePageCheckedState(activity, state, setCheckedMethod) } catch (_: Throwable) {}
                     result
                 }
-            }
+            } catch (_: Throwable) {}
 
             val treeClickMethod = findMethod(sizeFragClass, "onPreferenceTreeClick", prefClass)
             hookWithId(treeClickMethod, "zui_sr_enhance_size_pref_click") { chain ->
@@ -285,7 +285,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                 if (clicked === state.pref1080 || clicked === state.pref720 || clicked === state.pref640) {
                     if (!ZuiScreenRecordConfig.isRecording(activity)) {
                         ZuiScreenRecordConfig.setUltraResolutionEnabled(activity, false)
-                        runCatching { setCheckedMethod.invoke(state.ultraPref, false) }
+                        try { setCheckedMethod.invoke(state.ultraPref, false) } catch (_: Throwable) {}
                     }
                     val handled = chain.proceed()
                     if (!ZuiScreenRecordConfig.isRecording(activity)) {
@@ -334,7 +334,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
             injectedPrefPadding[ultraPref] = pad to pad
         }
         if (added && reattachCategory) {
-            runCatching { onAttachedMethod.invoke(category) }
+            try { onAttachedMethod.invoke(category) } catch (_: Throwable) {}
         }
         val base1080 = ZuiScreenRecordConfig.readHostString(activity, "settings_1080p", "1080P")
         val base720 = ZuiScreenRecordConfig.readHostString(activity, "settings_720p", "720P")
@@ -400,11 +400,11 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                         override fun onChange(selfChange: Boolean) {
                             val act = fragment.activity ?: return
                             act.runOnUiThread {
-                                runCatching {
+                                try {
                                     refreshMainPage(
                                         act, fragment, state, findPrefMethod, setSummaryMethod, setEnabledMethod
                                     )
-                                }
+                                } catch (_: Throwable) {}
                             }
                         }
                     }
@@ -418,7 +418,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                         Settings.System.getUriFor(ZuiScreenRecordConfig.KEY_DISABLE_SCREENRECORD_CSDK),
                     )
                     uris.forEach { uri ->
-                        runCatching { resolver.registerContentObserver(uri, false, observer) }
+                        try { resolver.registerContentObserver(uri, false, observer) } catch (_: Throwable) {}
                     }
                     state.observer = observer
                 }
@@ -431,7 +431,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
                 val state = fragment?.let { mainPageStates.remove(it) }
                 val observer = state?.observer
                 if (observer != null) {
-                    runCatching { fragment.activity?.contentResolver?.unregisterContentObserver(observer) }
+                    try { fragment.activity?.contentResolver?.unregisterContentObserver(observer) } catch (_: Throwable) {}
                     state.observer = null
                 }
                 chain.proceed()
@@ -552,7 +552,7 @@ class ZuiScreenRecordEnhanceHook : AppHookModule() {
             injectedPrefPadding[bitratePref] = padStart to padEnd
         }
         if (added && reattachCategory) {
-            runCatching { onAttachedMethod.invoke(category) }
+            try { onAttachedMethod.invoke(category) } catch (_: Throwable) {}
         }
         return MainPageState(fpsPref, bitratePref).also {
             mainPageStates[fragment] = it

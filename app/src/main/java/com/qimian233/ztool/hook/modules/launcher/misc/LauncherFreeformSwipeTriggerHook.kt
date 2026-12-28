@@ -369,7 +369,7 @@ class LauncherFreeformSwipeTriggerHook : AppHookModule() {
 
     private fun resolveHandlerClass(classLoader: ClassLoader, module: JsonObject?): Class<*>? {
         readString(module, DexIndexConstants.Keys.SWIPE_TRIGGER_HANDLER_CLASS)?.let { name ->
-            runCatching { return classLoader.loadClass(name) }
+            try { return classLoader.loadClass(name) } catch (_: Throwable) {}
         }
         var current: Class<*>? = classLoader.loadClass(LAUNCHER_SWIPE_HANDLER_V2).superclass
         while (current != null && current.name != ABS_SWIPE_UP_HANDLER && current != Any::class.java) {
@@ -385,7 +385,7 @@ class LauncherFreeformSwipeTriggerHook : AppHookModule() {
     private fun resolveUiLongSwipeField(handlerClass: Class<*>, module: JsonObject?): Field {
         val indexedName = readString(module, DexIndexConstants.Keys.SWIPE_TRIGGER_UI_LONG_SWIPE_FIELD)
         if (indexedName != null) {
-            runCatching { return findField(handlerClass, indexedName) }
+            try { return findField(handlerClass, indexedName) } catch (_: Throwable) {}
         }
         return findField(handlerClass, "mUiLongSwipeMode")
     }
@@ -397,7 +397,7 @@ class LauncherFreeformSwipeTriggerHook : AppHookModule() {
     ): Field {
         val indexedName = readString(module, DexIndexConstants.Keys.SWIPE_TRIGGER_LONG_SWIPE_VIEW_FIELD)
         if (indexedName != null) {
-            runCatching { return findField(handlerClass, indexedName) }
+            try { return findField(handlerClass, indexedName) } catch (_: Throwable) {}
         }
         return runCatching { findField(handlerClass, "mLongSwipeView") }.getOrElse {
             handlerClass.declaredFields
@@ -411,14 +411,14 @@ class LauncherFreeformSwipeTriggerHook : AppHookModule() {
         val indexedName =
             readString(module, DexIndexConstants.Keys.SWIPE_TRIGGER_LONG_SWIPE_VIEW_UPDATE_METHOD)
         if (indexedName != null) {
-            runCatching {
+            try {
                 return findMethod(
                     longSwipeViewClass,
                     indexedName,
                     Float::class.javaPrimitiveType,
                     Int::class.javaPrimitiveType
                 )
-            }
+            } catch (_: Throwable) {}
         }
         return longSwipeViewClass.declaredMethods.singleOrNull {
             !Modifier.isStatic(it.modifiers) &&
@@ -434,10 +434,10 @@ class LauncherFreeformSwipeTriggerHook : AppHookModule() {
         val indexedName =
             readString(module, DexIndexConstants.Keys.SWIPE_TRIGGER_LONG_SWIPE_VIEW_SET_PERCENT_METHOD)
         if (indexedName != null) {
-            runCatching {
+            try {
                 return findMethod(longSwipeViewClass, indexedName, Float::class.javaPrimitiveType)
                     .apply { isAccessible = true }
-            }
+            } catch (_: Throwable) {}
         }
         return runCatching {
             findMethod(longSwipeViewClass, "setViewPercent", Float::class.javaPrimitiveType)
@@ -459,12 +459,12 @@ class LauncherFreeformSwipeTriggerHook : AppHookModule() {
     ): Field {
         val absHandlerClass = runCatching { classLoader.loadClass(ABS_SWIPE_UP_HANDLER) }.getOrNull()
         readString(module, DexIndexConstants.Keys.SWIPE_TRIGGER_CONSUMER_HANDLER_FIELD)?.let { name ->
-            runCatching {
+            try {
                 val field = findField(consumerClass, name)
                 if (absHandlerClass == null || absHandlerClass.isAssignableFrom(field.type)) {
                     return field
                 }
-            }
+            } catch (_: Throwable) {}
         }
         if (absHandlerClass != null) {
             consumerClass.declaredFields
@@ -480,12 +480,12 @@ class LauncherFreeformSwipeTriggerHook : AppHookModule() {
         module: JsonObject?
     ): Field {
         readString(module, DexIndexConstants.Keys.SWIPE_TRIGGER_CONSUMER_POINTER_ID_FIELD)?.let { name ->
-            runCatching {
+            try {
                 val field = findField(consumerClass, name)
                 if (field.type == Int::class.javaPrimitiveType) {
                     return field
                 }
-            }
+            } catch (_: Throwable) {}
         }
         return findField(consumerClass, "mActivePointerId")
     }

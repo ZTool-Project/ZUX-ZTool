@@ -185,13 +185,13 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
             runCatching { motionEventGetDisplayId?.invoke(event) as? Int }.getOrNull() ?: 0
 
         fun setCornerRadius(tx: SurfaceControl.Transaction, leash: SurfaceControl, radius: Float) {
-            runCatching { txSetCornerRadius?.invoke(tx, leash, radius) }
+            try { txSetCornerRadius?.invoke(tx, leash, radius) } catch (_: Throwable) {}
         }
 
         fun showSurface(tx: SurfaceControl.Transaction, leash: SurfaceControl) {
             val showMethod = txShow
             if (showMethod != null) {
-                runCatching { showMethod.invoke(tx, leash) }
+                try { showMethod.invoke(tx, leash) } catch (_: Throwable) {}
             } else {
                 tx.setVisibility(leash, true)
             }
@@ -200,7 +200,7 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
         fun hideSurface(tx: SurfaceControl.Transaction, leash: SurfaceControl) {
             val hideMethod = txHide
             if (hideMethod != null) {
-                runCatching { hideMethod.invoke(tx, leash) }
+                try { hideMethod.invoke(tx, leash) } catch (_: Throwable) {}
             } else {
                 tx.setVisibility(leash, false)
             }
@@ -383,7 +383,7 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
             install(handles)
             true
         } catch (failure: Throwable) {
-            handles.forEach { runCatching { it.unhook() } }
+            handles.forEach { try { it.unhook() } catch (_: Throwable) {} }
             logger.warn("Freeform nonlinear $name failed: ${failure.message}")
             false
         }
@@ -1363,7 +1363,7 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
                 ?: controller?.let { drag.controllerOrganizerField?.get(it) }
         }.getOrNull()
 
-        runCatching { (drag.listenerCurrentBounds?.get(listener) as? Rect)?.set(snapped) }
+        try { (drag.listenerCurrentBounds?.get(listener) as? Rect)?.set(snapped) } catch (_: Throwable) {}
         updatePositionerBounds(positioner, snapped, drag)
 
         if (isScaled && organizer != null && drag.organizerScaleTaskSurface != null) {
@@ -2840,15 +2840,15 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
     private fun updatePositionerBounds(positioner: Any?, snapped: Rect, drag: DragReflect) {
         if (positioner == null) return
         positionerFieldsFor(positioner, drag)?.let { fields ->
-            runCatching { (fields.repositionBounds?.get(positioner) as? Rect)?.set(snapped) }
+            try { (fields.repositionBounds?.get(positioner) as? Rect)?.set(snapped) } catch (_: Throwable) {}
         }
         val session = runCatching { drag.posDragSession?.get(positioner) }.getOrNull()
         if (session != null) {
-            runCatching { (drag.sessionRepositionBounds?.get(session) as? Rect)?.set(snapped) }
+            try { (drag.sessionRepositionBounds?.get(session) as? Rect)?.set(snapped) } catch (_: Throwable) {}
         }
         runCatching { drag.posDelegate?.get(positioner) }.getOrNull()?.let { delegate ->
             positionerFieldsFor(delegate, drag)?.let { fields ->
-                runCatching { (fields.repositionBounds?.get(delegate) as? Rect)?.set(snapped) }
+                try { (fields.repositionBounds?.get(delegate) as? Rect)?.set(snapped) } catch (_: Throwable) {}
             }
         }
     }
@@ -2993,9 +2993,9 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
         taskId: Int,
         drag: DragReflect
     ) {
-        runCatching { drag.setTaskDragging?.invoke(null, taskId, false) }
+        try { drag.setTaskDragging?.invoke(null, taskId, false) } catch (_: Throwable) {}
         if (controller != null && drag.controllerReleaseVisualIndicator != null) {
-            runCatching {
+            try {
                 when (drag.controllerReleaseVisualIndicator.parameterTypes.size) {
                     0 -> drag.controllerReleaseVisualIndicator.invoke(controller)
                     1 -> drag.controllerReleaseVisualIndicator.invoke(
@@ -3003,7 +3003,7 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
                         SurfaceControl.Transaction()
                     )
                 }
-            }
+            } catch (_: Throwable) {}
         }
         var isDraggingReset = false
         if (drag.listenerSetIsDragging != null) {
@@ -3013,23 +3013,23 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
             }.getOrDefault(false)
         }
         if (!isDraggingReset) {
-            runCatching {
+            try {
                 if (drag.decorSetIsDragging != null) {
                     drag.decorSetIsDragging.invoke(decoration, false)
                 } else {
                     drag.decorIsDraggingField?.setBoolean(decoration, false)
                 }
-            }
-            runCatching { drag.listenerIsDragging?.setBoolean(listener, false) }
+            } catch (_: Throwable) {}
+            try { drag.listenerIsDragging?.setBoolean(listener, false) } catch (_: Throwable) {}
         }
-        runCatching { drag.listenerDragInterrupted?.setBoolean(listener, false) }
-        runCatching { drag.listenerSameMode?.setBoolean(listener, false) }
-        runCatching {
+        try { drag.listenerDragInterrupted?.setBoolean(listener, false) } catch (_: Throwable) {}
+        try { drag.listenerSameMode?.setBoolean(listener, false) } catch (_: Throwable) {}
+        try {
             val status = drag.listenerCaptionTouchStatus?.get(listener)
             if (status != null) {
                 drag.captionIsPressed?.setBoolean(status, false)
             }
-        }
+        } catch (_: Throwable) {}
         val multiDisplayCtrl = runCatching { drag.listenerMultiDisplayIndicator?.get(listener) }
             .getOrNull()
         if (multiDisplayCtrl != null && drag.multiDisplayOnDragEnd != null) {
@@ -3037,30 +3037,30 @@ class FreeformNonlinearAnimationHook : AppHookModule() {
                 val factory = drag.listenerTransactionFactory?.get(listener)
                 factory?.let { drag.supplierGet?.invoke(it) as? SurfaceControl.Transaction }
             }.getOrNull() ?: SurfaceControl.Transaction()
-            runCatching {
+            try {
                 drag.multiDisplayOnDragEnd.invoke(multiDisplayCtrl, taskId, tx)
                 tx.apply()
-            }
+            } catch (_: Throwable) {}
         }
 
         fun resetPositionerFields(target: Any?) {
             if (target == null) return
             positionerFieldsFor(target, drag)?.let { fields ->
-                runCatching {
+                try {
                     val monitor = fields.jankMonitor?.get(target)
                     if (monitor != null) {
                         drag.jankMonitorEnd?.invoke(monitor, CUJ_FREEFORM_DRAG)
                     }
-                }
-                runCatching { fields.ctrlType?.setInt(target, 0) }
-                runCatching { (fields.startPoint?.get(target) as? PointF)?.set(0f, 0f) }
-                runCatching { (fields.startBounds?.get(target) as? Rect)?.setEmpty() }
+                } catch (_: Throwable) {}
+                try { fields.ctrlType?.setInt(target, 0) } catch (_: Throwable) {}
+                try { (fields.startPoint?.get(target) as? PointF)?.set(0f, 0f) } catch (_: Throwable) {}
+                try { (fields.startBounds?.get(target) as? Rect)?.setEmpty() } catch (_: Throwable) {}
             }
             val session = runCatching { drag.posDragSession?.get(target) }.getOrNull()
             if (session != null) {
-                runCatching { drag.sessionCtrlType?.setInt(session, 0) }
-                runCatching { (drag.sessionStartPoint?.get(session) as? PointF)?.set(0f, 0f) }
-                runCatching { (drag.sessionStartBounds?.get(session) as? Rect)?.setEmpty() }
+                try { drag.sessionCtrlType?.setInt(session, 0) } catch (_: Throwable) {}
+                try { (drag.sessionStartPoint?.get(session) as? PointF)?.set(0f, 0f) } catch (_: Throwable) {}
+                try { (drag.sessionStartBounds?.get(session) as? Rect)?.setEmpty() } catch (_: Throwable) {}
             }
         }
         resetPositionerFields(positioner)

@@ -52,7 +52,7 @@ class ModuleLog(
     private fun notifyErrorSink(msg: String, t: Throwable?) {
         val sink = errorSink ?: return
         val syntheticStack = if (t == null) captureCallSiteStack() else null
-        runCatching { sink.invoke(msg, t, syntheticStack) }
+        try { sink.invoke(msg, t, syntheticStack) } catch (_: Throwable) {}
     }
 
     private fun captureCallSiteStack(): String = runCatching {

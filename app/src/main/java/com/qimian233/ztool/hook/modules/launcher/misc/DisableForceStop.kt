@@ -189,9 +189,9 @@ class DisableForceStop : AppHookModule() {
         val hasTaskKeys = readString(module, DexIndexConstants.Keys.FORCE_STOP_SYNC_METHOD) != null ||
             readString(module, DexIndexConstants.Keys.FORCE_STOP_BATCH_FILTER_METHOD) != null
         if (indexedClassName != null && (hasTaskKeys || indexedClassName == DEFAULT_FORCE_STOP_TASK_CLASS)) {
-            runCatching { return classLoader.loadClass(indexedClassName) }
+            try { return classLoader.loadClass(indexedClassName) } catch (_: Throwable) {}
         }
-        runCatching { return classLoader.loadClass(DEFAULT_FORCE_STOP_TASK_CLASS) }
+        try { return classLoader.loadClass(DEFAULT_FORCE_STOP_TASK_CLASS) } catch (_: Throwable) {}
         if (indexedClassName != null && !hasTaskKeys) {
             val candidate = runCatching { classLoader.loadClass(indexedClassName) }.getOrNull()
             if (candidate != null && (
@@ -220,12 +220,12 @@ class DisableForceStop : AppHookModule() {
             List::class.java
         )
         if (indexedName != null) {
-            runCatching {
+            try {
                 val method = clazz.getDeclaredMethod(indexedName, *expectedParams)
                 if (method.returnType == Boolean::class.javaPrimitiveType) {
                     return method
                 }
-            }
+            } catch (_: Throwable) {}
         }
         return clazz.declaredMethods.singleOrNull {
             !Modifier.isStatic(it.modifiers) &&

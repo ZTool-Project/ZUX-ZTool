@@ -377,7 +377,7 @@ internal object ZuiScreenRecordConfig {
             method.invoke(null, resolver, key, value, getCurrentUserId())
         }.isSuccess
         if (!ok) {
-            runCatching { Settings.System.putInt(resolver, key, value) }
+            try { Settings.System.putInt(resolver, key, value) } catch (_: Throwable) {}
         }
     }
 }

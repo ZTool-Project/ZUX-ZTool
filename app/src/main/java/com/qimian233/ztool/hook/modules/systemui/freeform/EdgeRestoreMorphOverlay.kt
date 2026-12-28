@@ -77,11 +77,11 @@ class EdgeRestoreMorphOverlay(
             y = winTop
             alpha = 1f
             title = "ZToolEdgeRestoreMorph"
-            runCatching {
+            try {
                 WindowManager.LayoutParams::class.java
                     .getMethod("setTrustedOverlay")
                     .invoke(this)
-            }
+            } catch (_: Throwable) {}
         }
     }
 
@@ -113,7 +113,7 @@ class EdgeRestoreMorphOverlay(
         if (!attached || wm == null) return
         attached = false
         runCatching { wm.removeViewImmediate(canvasView) }
-            .onFailure { runCatching { wm.removeView(canvasView) } }
+            .onFailure { try { wm.removeView(canvasView) } catch (_: Throwable) {} }
     }
 
     private inner class MorphCanvasView(

@@ -222,7 +222,7 @@ private object ArtStaticFieldPatcher {
 
     fun putStaticBoolean(field: Field, value: Boolean) {
         field.isAccessible = true
-        runCatching { field.get(null) }
+        try { field.get(null) } catch (_: Throwable) {}
         val artFieldOffset = (getInt.invoke(unsafe, field, offsetOfOffset) as Int).toLong()
         putBoolean.invoke(unsafe, field.declaringClass, artFieldOffset, value)
     }

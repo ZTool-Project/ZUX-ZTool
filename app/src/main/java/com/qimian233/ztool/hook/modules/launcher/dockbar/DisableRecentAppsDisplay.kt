@@ -83,13 +83,13 @@ class DisableRecentAppsDisplay : AppHookModule() {
                 val instance = chain.thisObject
                 if (instance != null) {
                     if (canShowField != null) {
-                        runCatching { canShowField.setBoolean(instance, false) }
+                        try { canShowField.setBoolean(instance, false) } catch (_: Throwable) {}
                     } else if (setCanShowMethod != null && getCanShowMethod != null) {
-                        runCatching {
+                        try {
                             if (getCanShowMethod.invoke(instance) as? Boolean == true) {
                                 setCanShowMethod.invoke(instance, false)
                             }
-                        }
+                        } catch (_: Throwable) {}
                     }
                 }
                 chain.proceed()

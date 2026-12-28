@@ -56,12 +56,12 @@ object FreewriteBridgeProtocol {
 
     fun disposeInputChannel(channel: Any?) {
         if (channel == null) return
-        runCatching {
+        try {
             val dispose = inputChannelDisposeMethod ?: channel.javaClass
                 .getMethod("dispose")
                 .also { inputChannelDisposeMethod = it }
             dispose.invoke(channel)
-        }
+        } catch (_: Throwable) {}
     }
 
     fun writeMotionEvents(parcel: Parcel, events: List<*>?) {

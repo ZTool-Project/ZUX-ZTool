@@ -603,7 +603,7 @@ class FreeformHandleMenuAnimHook : AppHookModule() {
             startOpenness <= 0.01f
         ) {
             restoreCaptionHandle(captionHandle)
-            runCatching { reflect.containerReleaseViewMethod.invoke(container) }
+            try { reflect.containerReleaseViewMethod.invoke(container) } catch (_: Throwable) {}
             pendingAction?.run()
             return
         }
@@ -646,7 +646,7 @@ class FreeformHandleMenuAnimHook : AppHookModule() {
                     restoreCaptionHandle(session.captionHandle)
                     if (!session.released) {
                         session.released = true
-                        runCatching { reflect.containerReleaseViewMethod.invoke(session.container) }
+                        try { reflect.containerReleaseViewMethod.invoke(session.container) } catch (_: Throwable) {}
                     }
                     if (!cancelled) {
                         session.pendingAction?.run()
@@ -810,16 +810,16 @@ class FreeformHandleMenuAnimHook : AppHookModule() {
         restoreCaptionHandle(session.captionHandle)
         if (!session.released) {
             session.released = true
-            runCatching { reflect.containerReleaseViewMethod.invoke(session.container) }
+            try { reflect.containerReleaseViewMethod.invoke(session.container) } catch (_: Throwable) {}
         }
     }
 
     private fun clearHostDelayCallbacks(controller: Any, reflect: HostReflect) {
-        runCatching {
+        try {
             val injector = reflect.ovWinDecorInjectorField?.get(controller) ?: return
             val coordinator = reflect.coordinatorField?.get(injector) ?: return
             reflect.clearAllCallbacksMethod?.invoke(coordinator)
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun getCaptionHandle(controller: Any, reflect: HostReflect): View? =

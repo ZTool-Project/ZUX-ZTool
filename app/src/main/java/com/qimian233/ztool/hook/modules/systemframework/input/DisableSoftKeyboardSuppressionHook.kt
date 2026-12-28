@@ -97,7 +97,7 @@ class DisableSoftKeyboardSuppressionHook :
     }
 
     private fun registerPreferenceObserver() {
-        runCatching {
+        try {
             val prefs = remotePreferences
             val keyName = PreferenceKeys.DISABLE_SOFT_KEYBOARD_SUPPRESSION.name
             val defaultVal = PreferenceKeys.DISABLE_SOFT_KEYBOARD_SUPPRESSION.default
@@ -119,7 +119,7 @@ class DisableSoftKeyboardSuppressionHook :
             }
             prefListener = listener
             prefs.registerOnSharedPreferenceChangeListener(listener)
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun installImmsHooks(classLoader: ClassLoader) {

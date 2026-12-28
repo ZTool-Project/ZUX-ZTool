@@ -1252,7 +1252,7 @@ class BigFolderAlignHook : AppHookModule() {
                                 for (i in animParams.indices) {
                                     val p = animParams[i] ?: continue
                                     val scale = startScales[i] + (targetScales[i] - startScales[i]) * frac
-                                    runCatching { paramResizeScale.setFloat(p, scale) }
+                                    try { paramResizeScale.setFloat(p, scale) } catch (_: Throwable) {}
                                 }
                                 iconView?.invalidate()
                             }
@@ -1262,7 +1262,7 @@ class BigFolderAlignHook : AppHookModule() {
                     }
                 }
 
-                runCatching { fiUpdateBgBlur?.invoke(icon) }
+                try { fiUpdateBgBlur?.invoke(icon) } catch (_: Throwable) {}
                 (icon as? View)?.invalidate()
             } catch (t: Throwable) {
                 logger.error("FolderIcon.onAfterResize override failed", t)
@@ -1336,7 +1336,7 @@ class BigFolderAlignHook : AppHookModule() {
     private fun resolveFirstField(owner: Class<*>, indexed: String?, vararg fallbacks: String): Field {
         if (indexed != null) return findField(owner, indexed)
         for (name in fallbacks) {
-            runCatching { return findField(owner, name) }
+            try { return findField(owner, name) } catch (_: Throwable) {}
         }
         throw NoSuchFieldException("${fallbacks.joinToString()} in $owner")
     }
@@ -1363,7 +1363,7 @@ class BigFolderAlignHook : AppHookModule() {
     private fun resolveOptionalField(owner: Class<*>, indexed: String?, vararg fallbacks: String): Field? {
         if (indexed != null) return runCatching { findField(owner, indexed) }.getOrNull()
         for (name in fallbacks) {
-            runCatching { return findField(owner, name) }
+            try { return findField(owner, name) } catch (_: Throwable) {}
         }
         return null
     }
@@ -1390,7 +1390,7 @@ class BigFolderAlignHook : AppHookModule() {
     private fun resolveOptionalMethod(owner: Class<*>, indexed: String?, fallbacks: List<String>): Method? {
         if (indexed != null) return runCatching { findMethod(owner, indexed) }.getOrNull()
         for (name in fallbacks) {
-            runCatching { return findMethod(owner, name) }
+            try { return findMethod(owner, name) } catch (_: Throwable) {}
         }
         return null
     }

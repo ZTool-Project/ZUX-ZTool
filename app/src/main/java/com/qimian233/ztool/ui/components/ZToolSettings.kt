@@ -1620,7 +1620,7 @@ private fun <T> ZToolMiuixPopupMenuField(
 
     LaunchedEffect(expanded) {
         if (expanded && options.isNotEmpty()) {
-            runCatching { popupFocusRequester.requestFocus() }
+            try { popupFocusRequester.requestFocus() } catch (_: Throwable) {}
         }
     }
 
@@ -1802,7 +1802,7 @@ private fun <T> ZToolMaterialPopupMenuField(
 
     LaunchedEffect(expanded, options.size) {
         if (expanded && options.isNotEmpty()) {
-            runCatching { itemFocusRequesters[initialSelectedIndex].requestFocus() }
+            try { itemFocusRequesters[initialSelectedIndex].requestFocus() } catch (_: Throwable) {}
         }
     }
 
@@ -1898,7 +1898,7 @@ private fun <T> ZToolMaterialPopupMenuField(
                                     if (options.isNotEmpty()) {
                                         val base = if (focusedIndex >= 0) focusedIndex else initialSelectedIndex
                                         val next = cycleMenuHighlightIndex(base, options.size, -1)
-                                        runCatching { itemFocusRequesters[next].requestFocus() }
+                                        try { itemFocusRequesters[next].requestFocus() } catch (_: Throwable) {}
                                         true
                                     } else {
                                         false
@@ -1908,7 +1908,7 @@ private fun <T> ZToolMaterialPopupMenuField(
                                     if (options.isNotEmpty()) {
                                         val base = if (focusedIndex >= 0) focusedIndex else initialSelectedIndex
                                         val next = cycleMenuHighlightIndex(base, options.size, 1)
-                                        runCatching { itemFocusRequesters[next].requestFocus() }
+                                        try { itemFocusRequesters[next].requestFocus() } catch (_: Throwable) {}
                                         true
                                     } else {
                                         false

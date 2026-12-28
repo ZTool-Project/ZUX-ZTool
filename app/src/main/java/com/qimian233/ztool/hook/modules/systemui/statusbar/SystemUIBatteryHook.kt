@@ -838,7 +838,7 @@ class SystemUIBatteryHook : AppHookModule() {
             if (iconView.drawable is ZToolBatteryDrawable) {
                 stockDrawables[iconView]?.let { iconView.setImageDrawable(it) }
                 iconView.tag = -1
-                runCatching { host.updateBatteryIconMethod.invoke(view, true) }
+                try { host.updateBatteryIconMethod.invoke(view, true) } catch (_: Throwable) {}
                 iconView.parent?.requestLayout()
                 view.requestLayout()
             }
@@ -929,21 +929,21 @@ class SystemUIBatteryHook : AppHookModule() {
                 syncBatteryDrawable(host, view, latestOptions)
             }
         }
-        runCatching {
+        try {
             appContentResolver(view.context).registerContentObserver(uri, false, observer)
             gameModeObservers[view] = observer
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun unregisterGameModeObserver(view: LinearLayout) {
         val observer = gameModeObservers.remove(view) ?: return
-        runCatching {
+        try {
             appContentResolver(view.context).unregisterContentObserver(observer)
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun registerRemotePreferenceRefresh(host: Host) {
-        runCatching {
+        try {
             val prefs = xposed.getRemotePreferences(PREFS_NAME)
             remotePrefsListener?.let { prefs.unregisterOnSharedPreferenceChangeListener(it) }
             val mainHandler = Handler(Looper.getMainLooper())
@@ -959,7 +959,7 @@ class SystemUIBatteryHook : AppHookModule() {
             }
             prefs.registerOnSharedPreferenceChangeListener(listener)
             remotePrefsListener = listener
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun appContentResolver(context: Context): ContentResolver =

@@ -216,10 +216,10 @@ class ZuiScreenRecordLiveChipHook : AppHookModule() {
         flowClass: Class<*>,
         function3Class: Class<*>
     ): Method? {
-        runCatching {
+        try {
             return flowKtClass.getDeclaredMethod("flowCombine", flowClass, flowClass, function3Class)
                 .apply { isAccessible = true }
-        }
+        } catch (_: Throwable) {}
         return flowKtClass.declaredMethods.firstOrNull { m ->
             Modifier.isStatic(m.modifiers) &&
                 m.parameterTypes.size == 3 &&

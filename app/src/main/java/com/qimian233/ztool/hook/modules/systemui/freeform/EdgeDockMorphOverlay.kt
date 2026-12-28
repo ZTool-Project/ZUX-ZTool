@@ -106,11 +106,11 @@ class EdgeDockMorphOverlay(
             y = winTop
             alpha = 1f
             title = "ZToolEdgeDockMorph"
-            runCatching {
+            try {
                 WindowManager.LayoutParams::class.java
                     .getMethod("setTrustedOverlay")
                     .invoke(this)
-            }
+            } catch (_: Throwable) {}
         }
     }
 
@@ -139,7 +139,7 @@ class EdgeDockMorphOverlay(
         if (!attached || wm == null) return
         attached = false
         runCatching { wm.removeViewImmediate(host) }
-            .onFailure { runCatching { wm.removeView(host) } }
+            .onFailure { try { wm.removeView(host) } catch (_: Throwable) {} }
     }
 
     private inner class MorphCapsuleView(

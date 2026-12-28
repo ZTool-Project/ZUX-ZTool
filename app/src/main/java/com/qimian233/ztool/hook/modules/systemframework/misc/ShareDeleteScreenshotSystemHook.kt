@@ -587,13 +587,13 @@ class ShareDeleteScreenshotSystemHook : SystemHookModule() {
             for (cls in generateSequence(internal.javaClass) { it.superclass }) {
                 for (field in cls.declaredFields) {
                     if (!Modifier.isStatic(field.modifiers)) {
-                        runCatching {
+                        try {
                             field.isAccessible = true
                             val value = field.get(internal)
                             if (value != null && value.javaClass.name == atmsClass.name) {
                                 return value
                             }
-                        }
+                        } catch (_: Throwable) {}
                     }
                 }
             }
@@ -762,14 +762,14 @@ class ShareDeleteScreenshotSystemHook : SystemHookModule() {
         filePath: String,
         trashedPath: String?
     ) {
-        runCatching { resolver.notifyChange(uri, null) }
-        runCatching { resolver.notifyChange(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, null) }
+        try { resolver.notifyChange(uri, null) } catch (_: Throwable) {}
+        try { resolver.notifyChange(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, null) } catch (_: Throwable) {}
         val scanPaths = listOfNotNull(
             filePath.takeIf { it.isNotBlank() },
             trashedPath?.takeIf { it.isNotBlank() }
         ).distinct()
         if (scanPaths.isNotEmpty()) {
-            runCatching {
+            try {
                 MediaScannerConnection.scanFile(
                     context,
                     scanPaths.toTypedArray(),
@@ -777,7 +777,7 @@ class ShareDeleteScreenshotSystemHook : SystemHookModule() {
                 ) { path, scannedUri ->
                     logger.debug("MediaScanner refreshed: path=$path uri=$scannedUri")
                 }
-            }
+            } catch (_: Throwable) {}
         }
     }
 

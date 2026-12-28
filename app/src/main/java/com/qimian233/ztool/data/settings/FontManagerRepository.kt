@@ -102,7 +102,7 @@ class FontManagerRepository(
     }
 
     fun clearPreparedFont(fontFile: File?) {
-        runCatching { fontFile?.delete() }
+        try { fontFile?.delete() } catch (_: Throwable) {}
     }
 
     /** Applies [font] via ZUI's theme service and waits briefly for the active font to switch. */

@@ -779,8 +779,8 @@ class FontInstallerManager {
             if (trimmed.isEmpty()) return null
             return runCatching {
                 val factory = DocumentBuilderFactory.newInstance().apply {
-                    runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
-                    runCatching { isExpandEntityReferences = false }
+                    try { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) } catch (_: Throwable) {}
+                    try { isExpandEntityReferences = false } catch (_: Throwable) {}
                 }
                 val doc = factory.newDocumentBuilder().parse(InputSource(StringReader(trimmed)))
                 val root = doc.documentElement ?: return@runCatching null

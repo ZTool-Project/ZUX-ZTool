@@ -167,12 +167,12 @@ class LauncherPopupShortcutColumnsHook : AppHookModule() {
             for (field in current.declaredFields) {
                 if (Modifier.isStatic(field.modifiers)) continue
                 if (!View::class.java.isAssignableFrom(field.type)) continue
-                runCatching {
+                try {
                     field.isAccessible = true
                     if (field.get(target) === container) {
                         fields.add(field)
                     }
-                }
+                } catch (_: Throwable) {}
             }
             current = current.superclass
         }

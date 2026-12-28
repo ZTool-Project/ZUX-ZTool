@@ -197,7 +197,7 @@ class LauncherShareAppShortcutHook : AppHookModule() {
         hookWithId(onClickMethod, "launcher_share_app_on_click") { chain ->
             val instance = chain.thisObject
             val target = instance?.let { shareTargets[it] } ?: return@hookWithId chain.proceed()
-            runCatching { dismissTaskMenuViewMethod.invoke(instance) }
+            try { dismissTaskMenuViewMethod.invoke(instance) } catch (_: Throwable) {}
             val ctx = (chain.args[0] as? View)?.context ?: return@hookWithId null
             launchApkShare(ctx, target, fileProviderHandle)
             null

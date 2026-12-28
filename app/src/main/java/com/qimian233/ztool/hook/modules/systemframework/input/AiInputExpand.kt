@@ -318,7 +318,7 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
             classLoader.loadClass(IMMS_CLASS)
         }.getOrNull() ?: return
 
-        runCatching {
+        try {
             val remoteCallbackClass = classLoader.loadClass(REMOTE_CALLBACK_CLASS)
             val requestGenMethod = immsClass.getMethod(
                 "requestAITaskGenerate",
@@ -332,9 +332,9 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
                 synchronized(taskLock) { activeTask = null }
                 chain.proceed()
             }
-        }
+        } catch (_: Throwable) {}
 
-        runCatching {
+        try {
             val deleteMethod = immsClass.getDeclaredMethod(
                 "deleteAIInputText",
                 Int::class.javaPrimitiveType
@@ -364,7 +364,7 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
                 handles.resetAiResultLength()
                 null
             }
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun getWorkerHandler(): Handler {
@@ -485,15 +485,15 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
         private fun currentDelegate(): Any? = runCatching { sInstanceField.get(null) }.getOrNull()
 
         fun notifyStartAiTask() {
-            runCatching { currentDelegate()?.let { delegateNotifyStartMethod.invoke(it) } }
+            try { currentDelegate()?.let { delegateNotifyStartMethod.invoke(it) } } catch (_: Throwable) {}
         }
 
         fun notifyInvalidAiCommand() {
-            runCatching { currentDelegate()?.let { delegateNotifyInvalidMethod.invoke(it) } }
+            try { currentDelegate()?.let { delegateNotifyInvalidMethod.invoke(it) } } catch (_: Throwable) {}
         }
 
         fun notifyAiBlacklistHit() {
-            runCatching { currentDelegate()?.let { delegateNotifyBlacklistMethod.invoke(it) } }
+            try { currentDelegate()?.let { delegateNotifyBlacklistMethod.invoke(it) } } catch (_: Throwable) {}
         }
 
         fun getAiResultLength(): Int = runCatching {
@@ -502,7 +502,7 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
         }.getOrDefault(0)
 
         fun resetAiResultLength() {
-            runCatching { currentDelegate()?.let { delegateResetResultLengthMethod.invoke(it) } }
+            try { currentDelegate()?.let { delegateResetResultLengthMethod.invoke(it) } } catch (_: Throwable) {}
         }
 
         fun requestAiTaskGenerate(
@@ -511,7 +511,7 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
             after: String,
             callback: Any
         ) {
-            runCatching {
+            try {
                 val delegate = currentDelegate() ?: return
                 // Ensure mZuiService exists before requesting generation.
                 mZuiServiceField.get(delegate) ?: return
@@ -536,7 +536,7 @@ class AiInputExpand : SystemHookModule(), InputConnectionInterceptor {
                     callback,
                     clientUid
                 )
-            }
+            } catch (_: Throwable) {}
         }
 
         companion object {

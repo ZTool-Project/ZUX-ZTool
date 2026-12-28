@@ -474,9 +474,9 @@ class FreeformForeheadColorSampleHook : AppHookModule() {
                     swBitmap?.let(::extractDominantColor) ?: SampleOutcome.Uncertain
                 }
             } finally {
-                runCatching { swBitmap?.recycle() }
-                runCatching { hwBitmap?.recycle() }
-                runCatching { hwBuffer?.close() }
+                try { swBitmap?.recycle() } catch (_: Throwable) {}
+                try { hwBitmap?.recycle() } catch (_: Throwable) {}
+                try { hwBuffer?.close() } catch (_: Throwable) {}
             }
 
             if (state.closed || state.generation.get() != expectedGen || !taskSurface.isValid) {

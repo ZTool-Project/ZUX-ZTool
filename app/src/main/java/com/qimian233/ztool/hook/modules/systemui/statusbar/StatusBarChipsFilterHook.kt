@@ -286,9 +286,9 @@ class StatusBarChipsFilterHook : AppHookModule() {
     }.getOrNull()
 
     private fun resolveStateFlowGetValue(classLoader: ClassLoader, fieldType: Class<*>?): Method? {
-        runCatching {
+        try {
             return classLoader.loadClass("kotlinx.coroutines.flow.StateFlow").getMethod("getValue")
-        }
+        } catch (_: Throwable) {}
         return runCatching { fieldType?.getMethod("getValue") }.getOrNull()
     }
 
@@ -356,12 +356,12 @@ class StatusBarChipsFilterHook : AppHookModule() {
                 hookWithId(updateChipState, "statusbar_chips_filter_media_update") { chain ->
                     val config = readConfig()
                     if (config.enabled && config.hideMedia) {
-                        runCatching {
+                        try {
                             val customInteractor = customInteractorField?.get(chain.thisObject)
                             if (customInteractor != null) {
                                 removeChipMethod?.invoke(customInteractor, "media")
                             }
-                        }
+                        } catch (_: Throwable) {}
                         return@hookWithId null
                     }
                     chain.proceed()

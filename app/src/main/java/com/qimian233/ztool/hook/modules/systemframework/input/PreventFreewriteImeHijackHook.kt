@@ -125,7 +125,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
     }
 
     private fun registerPreferenceObserver() {
-        runCatching {
+        try {
             val prefs = remotePreferences
             val keyName = PreferenceKeys.PREVENT_FREEWRITE_IME_HIJACK.name
             val defaultVal = PreferenceKeys.PREVENT_FREEWRITE_IME_HIJACK.default
@@ -142,7 +142,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
             }
             prefListener = listener
             prefs.registerOnSharedPreferenceChangeListener(listener)
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun onActiveChanged(nowActive: Boolean) {
@@ -245,27 +245,27 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
                 null
             }
 
-            runCatching {
+            try {
                 val tryResetMethod = findMethod(hwClass, "tryToResetIme")
                 hookWithId(tryResetMethod, "prevent_freewrite_hw_try_reset") { chain ->
                     if (!active) return@hookWithId chain.proceed()
                     null
                 }
-            }
+            } catch (_: Throwable) {}
 
-            runCatching {
+            try {
                 val isBlockQwerMethod = findMethod(hwClass, "isBlockQWER", String::class.java)
                 hookWithId(isBlockQwerMethod, "prevent_freewrite_hw_block_qwer") { chain ->
                     if (active) false else chain.proceed()
                 }
-            }
+            } catch (_: Throwable) {}
 
-            runCatching {
+            try {
                 val useNewInkWinMethod = findMethod(hwClass, "useNewInkWin")
                 hookWithId(useNewInkWinMethod, "prevent_freewrite_hw_use_new_ink") { chain ->
                     if (active) false else chain.proceed()
                 }
-            }
+            } catch (_: Throwable) {}
 
             val setInterceptFingerMethod = findMethod(
                 hwClass,
@@ -292,7 +292,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
                 null
             }
 
-            runCatching {
+            try {
                 val statusChangedMethod = findMethod(hwClass, "onHandwritingStatusChanged")
                 hookWithId(statusChangedMethod, "prevent_freewrite_hw_status_changed") { chain ->
                     val result = chain.proceed()
@@ -306,9 +306,9 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
                     }
                     result
                 }
-            }
+            } catch (_: Throwable) {}
 
-            runCatching {
+            try {
                 val icClosedMethod = findMethod(hwClass, "onInputConnectionClosed")
                 hookWithId(icClosedMethod, "prevent_freewrite_hw_ic_closed") { chain ->
                     val result = chain.proceed()
@@ -317,7 +317,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
                     }
                     result
                 }
-            }
+            } catch (_: Throwable) {}
 
             logger.info("Installed ZuiHandWritingService direct Freewrite bridge hooks")
         } catch (t: Throwable) {
@@ -359,7 +359,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
             logger.error("Failed to hook IMMS.filterInputMethodServices", it)
         }
 
-        runCatching {
+        try {
             val systemRunningMethod = immsClass.declaredMethods.firstOrNull {
                 it.name == "systemRunning"
             }
@@ -375,15 +375,15 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
                     result
                 }
             }
-        }
+        } catch (_: Throwable) {}
 
-        runCatching {
+        try {
             val isEnableMethod = findMethod(immsClass, "isLenovoHandwritingEnable")
             hookWithId(isEnableMethod, "prevent_freewrite_imms_enable") { chain ->
                 immsInstance = chain.thisObject
                 if (active) false else chain.proceed()
             }
-        }
+        } catch (_: Throwable) {}
 
         runCatching {
             val attachMethod = findMethod(
@@ -398,7 +398,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
                 immsInstance = imms
                 val result = chain.proceed()
                 if (isDirectFreewriteReady(hwServiceInstance)) {
-                    runCatching {
+                    try {
                         val hwCtrl = immsHwControllerField?.get(imms)
                         if (hwCtrl != null) {
                             hwCtrlSetInkInitMethod?.invoke(hwCtrl, null)
@@ -407,7 +407,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
                                 immsScheduleResetHwMethod?.invoke(imms)
                             }
                         }
-                    }
+                    } catch (_: Throwable) {}
                 }
                 result
             }
@@ -669,7 +669,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
             val oldClient = bridgeClient
             val oldRecipient = bridgeDeathRecipient
             if (oldClient != null && oldRecipient != null) {
-                runCatching { oldClient.unlinkToDeath(oldRecipient, 0) }
+                try { oldClient.unlinkToDeath(oldRecipient, 0) } catch (_: Throwable) {}
             }
             bridgeClient = client
             bridgeClientPid = if (client != null) pid else -1
@@ -821,7 +821,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
     }
 
     private fun requestCursorUpdatesDirect(remoteIc: Any, displayId: Int) {
-        runCatching {
+        try {
             val header = icHeaderCtor?.newInstance(WILDCARD_SESSION_ID) ?: return
             val future = androidFutureCtor?.newInstance() ?: return
             remoteIcRequestCursorUpdatesMethod?.invoke(
@@ -831,7 +831,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
                 displayId,
                 future
             )
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun sendStartSessionToClient(
@@ -905,7 +905,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
         val lock = imfLockClass ?: return
         val handler = runCatching { immsHandlerField?.get(imms) as? Handler }.getOrNull()
         val action = Runnable {
-            runCatching {
+            try {
                 synchronized(lock) {
                     if (requestId >= 0 && immsResetHwLockedMethod != null) {
                         immsResetHwLockedMethod?.invoke(imms, requestId)
@@ -913,7 +913,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
                         immsScheduleResetHwMethod?.invoke(imms)
                     }
                 }
-            }
+            } catch (_: Throwable) {}
         }
         if (handler != null) {
             handler.post(action)
@@ -924,9 +924,9 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
 
     private fun scheduleResetStylusHandwritingOnImms() {
         val imms = immsInstance ?: return
-        runCatching {
+        try {
             immsScheduleResetHwMethod?.invoke(imms)
-        }
+        } catch (_: Throwable) {}
     }
 
     private fun refreshImmsMethodListAndSpy() {
@@ -934,13 +934,13 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
         val lock = imfLockClass ?: return
         val handler = runCatching { immsHandlerField?.get(imms) as? Handler }.getOrNull()
         val action = Runnable {
-            runCatching {
+            try {
                 synchronized(lock) {
                     val userId = immsCurrentUserIdField?.getInt(imms) ?: 0
                     immsPostSettingUpdatedMethod?.invoke(imms, true, userId)
                 }
                 immsScheduleResetHwMethod?.invoke(imms)
-            }
+            } catch (_: Throwable) {}
         }
         if (handler != null) {
             handler.post(action)
@@ -1004,7 +1004,7 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
         if (healedInitialState) return
         val target = service ?: hwServiceInstance ?: return
         hwServiceInstance = target
-        runCatching { hwInterceptFingerField?.setBoolean(target, false) }
+        try { hwInterceptFingerField?.setBoolean(target, false) } catch (_: Throwable) {}
 
         val context = runCatching { hwContextField?.get(target) as? Context }.getOrNull()
         if (context == null) {
@@ -1029,11 +1029,11 @@ class PreventFreewriteImeHijackHook : SystemHookModule(PreferenceKeys.PREVENT_FR
                 }
             }
 
-            runCatching {
+            try {
                 if (Settings.System.getInt(cr, "handwriting_running", 0) != 0) {
                     Settings.System.putInt(cr, "handwriting_running", 0)
                 }
-            }
+            } catch (_: Throwable) {}
 
             val enabledImes = Settings.Secure.getString(cr, Settings.Secure.ENABLED_INPUT_METHODS)
             if (!enabledImes.isNullOrEmpty() &&

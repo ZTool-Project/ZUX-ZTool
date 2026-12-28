@@ -1019,7 +1019,7 @@ internal fun <T> BiosOptionDialog(
 
     LaunchedEffect(options.size) {
         if (options.isNotEmpty()) {
-            runCatching { focusRequesters[initialIndex].requestFocus() }
+            try { focusRequesters[initialIndex].requestFocus() } catch (_: Throwable) {}
         }
     }
 
@@ -1043,7 +1043,7 @@ internal fun <T> BiosOptionDialog(
                                 if (options.isNotEmpty()) {
                                     val base = if (focusedOptionIndex >= 0) focusedOptionIndex else initialIndex
                                     val next = cycleMenuHighlightIndex(base, options.size, -1)
-                                    runCatching { focusRequesters[next].requestFocus() }
+                                    try { focusRequesters[next].requestFocus() } catch (_: Throwable) {}
                                     true
                                 } else {
                                     false
@@ -1053,7 +1053,7 @@ internal fun <T> BiosOptionDialog(
                                 if (options.isNotEmpty()) {
                                     val base = if (focusedOptionIndex >= 0) focusedOptionIndex else initialIndex
                                     val next = cycleMenuHighlightIndex(base, options.size, 1)
-                                    runCatching { focusRequesters[next].requestFocus() }
+                                    try { focusRequesters[next].requestFocus() } catch (_: Throwable) {}
                                     true
                                 } else {
                                     false

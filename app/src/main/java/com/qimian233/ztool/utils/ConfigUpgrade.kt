@@ -104,7 +104,7 @@ object ConfigUpgrade {
                 @Suppress("UNCHECKED_CAST")
                 tempPrefs.all.filterValues { it != null } as Map<String, Any>
             } finally {
-                runCatching { appContext.deleteSharedPreferences(LEGACY_IMPORT_PREFS_NAME) }
+                try { appContext.deleteSharedPreferences(LEGACY_IMPORT_PREFS_NAME) } catch (_: Throwable) {}
             }
 
             if (oldSettings.isEmpty()) {

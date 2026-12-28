@@ -245,7 +245,7 @@ class ResolverMenuHook : AppHookModule() {
                         ?: return@stableSortByPin Int.MAX_VALUE
                     val idx = ResolverRules.componentPinIndex(comp.packageName, comp.className, pinned)
                     if (isShare && idx != Int.MAX_VALUE) {
-                        runCatching { setPinned.invoke(item, true) }
+                        try { setPinned.invoke(item, true) } catch (_: Throwable) {}
                     }
                     idx
                 }
@@ -301,7 +301,7 @@ class ResolverMenuHook : AppHookModule() {
                             }
                         }
                         if (bestIdx != Int.MAX_VALUE) {
-                            runCatching { setPinned.invoke(item, true) }
+                            try { setPinned.invoke(item, true) } catch (_: Throwable) {}
                         }
                         bestIdx
                     }
@@ -459,9 +459,9 @@ class ResolverMenuHook : AppHookModule() {
                 }
                 targets.clear()
                 targets.addAll(reordered)
-                runCatching {
+                try {
                     findMethod(adapterClass, "notifyDataSetChanged").invoke(adapter)
-                }
+                } catch (_: Throwable) {}
                 result
             }
         } catch (t: Throwable) {

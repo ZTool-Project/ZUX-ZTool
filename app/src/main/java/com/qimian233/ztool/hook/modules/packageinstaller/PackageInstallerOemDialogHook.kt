@@ -108,12 +108,12 @@ class PackageInstallerOemDialogHook : AppHookModule() {
                 hookWithId(method, "pi_oem_dlg_navbar_dark") { chain ->
                     val activity = chain.args.getOrNull(0) as? Activity
                     if (isEnabled() && activity != null && isAnyOemExtraActivity(activity)) {
-                        runCatching {
+                        try {
                             enforceTransparentWindowChrome(
                                 activity,
                                 isCardActivity = isTargetExtraActivity(activity),
                             )
-                        }
+                        } catch (_: Throwable) {}
                         null
                     } else {
                         chain.proceed()
@@ -131,12 +131,12 @@ class PackageInstallerOemDialogHook : AppHookModule() {
                 hookWithId(method, "pi_oem_dlg_status_bar_style") { chain ->
                     val activity = chain.args.getOrNull(0) as? Activity
                     if (isEnabled() && activity != null && isAnyOemExtraActivity(activity)) {
-                        runCatching {
+                        try {
                             enforceTransparentWindowChrome(
                                 activity,
                                 isCardActivity = isTargetExtraActivity(activity),
                             )
-                        }
+                        } catch (_: Throwable) {}
                         true
                     } else {
                         chain.proceed()
@@ -213,7 +213,7 @@ class PackageInstallerOemDialogHook : AppHookModule() {
                     val activity = chain.thisObject as? Activity
                     if (activity != null && isAnyOemExtraActivity(activity)) {
                         @Suppress("DEPRECATION")
-                        runCatching { activity.overridePendingTransition(0, 0) }
+                        try { activity.overridePendingTransition(0, 0) } catch (_: Throwable) {}
                     }
                 }
                 result

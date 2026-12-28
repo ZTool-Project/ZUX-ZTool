@@ -164,7 +164,7 @@ object CustomDateFormatter {
             val expanded = expandCustomPatterns(pattern, date, locale, labels)
             formatStandardWithHourRanges(expanded, date, locale)
         } catch (e: Exception) {
-            runCatching { Log.e(TAG, "Error formatting date: ${e.message}", e) }
+            try { Log.e(TAG, "Error formatting date: ${e.message}", e) } catch (_: Throwable) {}
             formatStandardWithHourRanges("HH:mm", date, locale)
         }
     }
@@ -347,7 +347,7 @@ object CustomDateFormatter {
                 lunar.monthInChinese + "月" + lunar.dayInChinese
             }
         } catch (e: Exception) {
-            runCatching { Log.e(TAG, "Error getting lunar date", e) }
+            try { Log.e(TAG, "Error getting lunar date", e) } catch (_: Throwable) {}
             ""
         }
     }
@@ -357,7 +357,7 @@ object CustomDateFormatter {
             val raw = lunar.jieQi.orEmpty()
             if (raw.isEmpty()) "" else SOLAR_TERM_KEY_TO_INDEX[raw]?.let { labels.solarTerms[it] } ?: raw
         } catch (e: Exception) {
-            runCatching { Log.e(TAG, "Error getting solar term", e) }
+            try { Log.e(TAG, "Error getting solar term", e) } catch (_: Throwable) {}
             ""
         }
     }
@@ -368,7 +368,7 @@ object CustomDateFormatter {
             val hourIndex = (hour + 1) / 2 % 12
             labels.chineseHours[hourIndex]
         } catch (e: Exception) {
-            runCatching { Log.e(TAG, "Error getting Chinese hour", e) }
+            try { Log.e(TAG, "Error getting Chinese hour", e) } catch (_: Throwable) {}
             ""
         }
     }
@@ -379,7 +379,7 @@ object CustomDateFormatter {
             val idx = constellationIndex(solar.month, solar.day)
             if (idx in labels.constellations.indices) labels.constellations[idx] else ""
         } catch (e: Exception) {
-            runCatching { Log.e(TAG, "Error getting constellation", e) }
+            try { Log.e(TAG, "Error getting constellation", e) } catch (_: Throwable) {}
             ""
         }
     }
@@ -405,7 +405,7 @@ object CustomDateFormatter {
             val raw = lunar.yearShengXiao.orEmpty()
             if (raw.isEmpty()) "" else ZODIAC_KEY_TO_INDEX[raw]?.let { labels.zodiacAnimals[it] } ?: raw
         } catch (e: Exception) {
-            runCatching { Log.e(TAG, "Error getting zodiac animal", e) }
+            try { Log.e(TAG, "Error getting zodiac animal", e) } catch (_: Throwable) {}
             ""
         }
     }
@@ -415,7 +415,7 @@ object CustomDateFormatter {
             val idx = calendar.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY
             if (idx in labels.weekdays.indices) labels.weekdays[idx] else ""
         } catch (e: Exception) {
-            runCatching { Log.e(TAG, "Error getting weekday", e) }
+            try { Log.e(TAG, "Error getting weekday", e) } catch (_: Throwable) {}
             ""
         }
     }
@@ -433,7 +433,7 @@ object CustomDateFormatter {
             }
             if (idx in labels.timePeriods.indices) labels.timePeriods[idx] else ""
         } catch (e: Exception) {
-            runCatching { Log.e(TAG, "Error getting time period", e) }
+            try { Log.e(TAG, "Error getting time period", e) } catch (_: Throwable) {}
             ""
         }
     }

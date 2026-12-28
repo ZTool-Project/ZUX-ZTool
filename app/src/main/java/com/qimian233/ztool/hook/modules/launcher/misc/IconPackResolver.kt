@@ -74,7 +74,7 @@ internal class IconPackResolver(private val packPackage: String) {
                     try {
                         parse(parser)
                     } finally {
-                        runCatching { parser.close() }
+                        try { parser.close() } catch (_: Throwable) {}
                     }
                 }
                 resources = packResources

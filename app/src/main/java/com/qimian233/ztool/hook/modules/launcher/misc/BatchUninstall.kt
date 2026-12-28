@@ -758,13 +758,13 @@ class BatchUninstall : AppHookModule() {
             // The Builder has no setMessage (mirroring EditModeRemoveDropTarget usage);
             // MessageDialog.setMessage must be called after create; the title swallows newlines
             dialogClass.getMethod("setMessage", CharSequence::class.java).invoke(dialog, message)
-            runCatching {
+            try {
                 // Long lists (up to 24 items) need the height restriction lifted
                 dialogClass.getMethod("disableHeightRestrictions", Boolean::class.javaPrimitiveType)
                     .invoke(dialog, true)
-            }
+            } catch (_: Throwable) {}
             dialog.setCanceledOnTouchOutside(true)
-            runCatching { dialog.window?.setType(DIALOG_WINDOW_TYPE) }
+            try { dialog.window?.setType(DIALOG_WINDOW_TYPE) } catch (_: Throwable) {}
             dialog.show()
             true
         } catch (t: Throwable) {
@@ -822,7 +822,7 @@ class BatchUninstall : AppHookModule() {
                 }
                 .create()
             dialog.setCanceledOnTouchOutside(true)
-            runCatching { dialog.window?.setType(DIALOG_WINDOW_TYPE) }
+            try { dialog.window?.setType(DIALOG_WINDOW_TYPE) } catch (_: Throwable) {}
             dialog.show()
             true
         } catch (t: Throwable) {
@@ -915,7 +915,7 @@ class BatchUninstall : AppHookModule() {
                         it.parameterCount == 2 &&
                         it.parameterTypes[1] == Boolean::class.javaPrimitiveType
                 }
-                runCatching { saveMethod?.invoke(m, null, true) }
+                try { saveMethod?.invoke(m, null, true) } catch (_: Throwable) {}
             }
 
             val workspace = runCatching { findField(launcherClass, "mWorkspace").get(launcher) }.getOrNull()
@@ -938,23 +938,23 @@ class BatchUninstall : AppHookModule() {
             handles.clearMethod?.invoke(panel)
 
             if (workspace != null) {
-                runCatching { workspace.javaClass.getMethod("stripEmptyScreens").invoke(workspace) }
-                runCatching { workspace.javaClass.getMethod("addExtraEmptyScreens").invoke(workspace) }
+                try { workspace.javaClass.getMethod("stripEmptyScreens").invoke(workspace) } catch (_: Throwable) {}
+                try { workspace.javaClass.getMethod("addExtraEmptyScreens").invoke(workspace) } catch (_: Throwable) {}
                 val currentPage = runCatching {
                     workspace.javaClass.getMethod("getCurrentPage").invoke(workspace) as? Int
                 }.getOrNull()
                 if (currentPage != null) {
-                    runCatching {
+                    try {
                         workspace.javaClass.getMethod("setCurrentPage", Int::class.javaPrimitiveType)
                             .invoke(workspace, currentPage)
-                    }
+                    } catch (_: Throwable) {}
                 }
             }
-            runCatching { launcherClass.getMethod("autoReorderAfterMultiRemove").invoke(launcher) }
+            try { launcherClass.getMethod("autoReorderAfterMultiRemove").invoke(launcher) } catch (_: Throwable) {}
         } catch (t: Throwable) {
             logger.error("BatchUninstall: A17 removeSelectedIcons failed", t)
         } finally {
-            runCatching { handles.clearMethod?.invoke(panel) }
+            try { handles.clearMethod?.invoke(panel) } catch (_: Throwable) {}
         }
     }
 

@@ -116,12 +116,12 @@ class LauncherLiquidGlassHook : AppHookModule() {
     }
 
     private fun clearMaterialCache(classLoader: ClassLoader) {
-        runCatching {
+        try {
             val observerClass = classLoader.loadClass(LIQUID_GLASS_OBSERVER_CLASS)
             val cachedField = findField(observerClass, "sCachedValue")
             cachedField.set(null, null)
             logger.debug("Cleared $LIQUID_GLASS_OBSERVER_CLASS.sCachedValue")
-        }
+        } catch (_: Throwable) {}
     }
 
     private companion object {
