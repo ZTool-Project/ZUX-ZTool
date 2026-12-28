@@ -82,7 +82,11 @@ val isOfficialReleaseBuild = System.getenv("ZTOOL_OFFICIAL_RELEASE") == "1" ||
 
 android {
     namespace = "com.qimian233.ztool"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     // Official releases provide the exact tag; everything else derives a
     // channel-suffixed identity from the base version in gradle.properties.
