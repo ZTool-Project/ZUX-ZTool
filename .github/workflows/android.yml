@@ -36,8 +36,9 @@ jobs:
 
     steps:
       # ---- 解析本次实际构建的目标 ----
-      # 定时构建（schedule）：优先读取仓库变量 vars.NIGHTLY_BRANCH；未配置时若存在
-      # dev 分支则构建 dev，否则回退到当前默认分支。
+      # 定时构建（schedule）：优先读取仓库变量 vars.NIGHTLY_BRANCH，未配置时默认目标为 dev。
+      # 绝不回退或直接构建默认分支（master），否则每夜 canary 会把已发布版本计数器拉高到
+      # master 的提交数，阻挡 Draft a Release 正常发布；目标分支不存在时直接跳过构建。
       # Draft a Release（workflow_call）始终使用事件自带的 ref；
       # 手动触发可通过 inputs.ref 临时指定任意分支、标签或 SHA。
       - name: Resolve build target
@@ -48,19 +49,28 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          skip="false"
+          skip_reason=""
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && -n "$REQUESTED_REF" ]]; then
             target="$REQUESTED_REF"
             ref="$REQUESTED_REF"
           elif [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
-            if [[ -n "$NIGHTLY_BRANCH" ]]; then
-              target="$NIGHTLY_BRANCH"
-              ref="$NIGHTLY_BRANCH"
-            elif gh api "repos/${GITHUB_REPOSITORY}/branches/dev" >/dev/null 2>&1; then
-              target="dev"
-              ref="dev"
-            else
-              target="$GITHUB_REF_NAME"
+            candidate="${NIGHTLY_BRANCH:-dev}"
+            if [[ "$candidate" == "$GITHUB_REF_NAME" || "$candidate" == "master" ]]; then
+              target="$candidate"
               ref=""
+              skip="true"
+              skip_reason="refusing to run nightly canary build on release branch '$candidate'"
+              echo "::warning::$skip_reason"
+            elif gh api "repos/${GITHUB_REPOSITORY}/branches/${candidate}" >/dev/null 2>&1; then
+              target="$candidate"
+              ref="$candidate"
+            else
+              target="$candidate"
+              ref=""
+              skip="true"
+              skip_reason="nightly target branch '$candidate' does not exist; refusing to fall back to '$GITHUB_REF_NAME'"
+              echo "::notice::$skip_reason"
             fi
           else
             target="$GITHUB_REF_NAME"
@@ -70,9 +80,16 @@ jobs:
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "branch=$target" >> "$GITHUB_OUTPUT"
           echo "cache_key=$(printf '%s' "$target" | tr '/' '-')" >> "$GITHUB_OUTPUT"
-          echo "Building $target${ref:+ (ref: $ref)}"
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "skip_reason=$skip_reason" >> "$GITHUB_OUTPUT"
+          if [[ "$skip" == "true" ]]; then
+            echo "Skipping scheduled build: $skip_reason"
+          else
+            echo "Building $target${ref:+ (ref: $ref)}"
+          fi
 
       - name: Checkout code
+        if: steps.target.outputs.skip != 'true'
         uses: actions/checkout@v7
         with:
           ref: ${{ steps.target.outputs.ref }}
@@ -80,6 +97,7 @@ jobs:
 
       # ---- 获取当前 commit 信息 ----
       - name: Get current commit info
+        if: steps.target.outputs.skip != 'true'
         id: commit-info
         run: |
           echo "sha=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
@@ -87,7 +105,7 @@ jobs:
 
       # ---- 对于 schedule 和 workflow_dispatch 事件，尝试恢复上次构建的 SHA ----
       - name: Restore previous build commit SHA
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.target.outputs.skip != 'true'
         id: cache-restore
         uses: actions/cache/restore@v6
         with:
@@ -100,6 +118,7 @@ jobs:
 
       # ---- 获取从上次构建以来的全部提交记录 ----
       - name: Get commit range for summary
+        if: steps.target.outputs.skip != 'true'
         id: commit-range
         run: |
           last_sha=""
@@ -122,29 +141,50 @@ jobs:
       # ---- 决定是否要构建 ----
       - name: Determine if build is needed
         id: check
+        env:
+          TARGET_SKIP: ${{ steps.target.outputs.skip }}
+          TARGET_SKIP_REASON: ${{ steps.target.outputs.skip_reason }}
+          TARGET_BRANCH: ${{ steps.target.outputs.branch }}
+          CURRENT_SHA: ${{ steps.commit-info.outputs.sha }}
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            echo "should_build=true" >> $GITHUB_OUTPUT
-            echo "Event ${{ github.event_name }} → building."
-          elif [[ "${{ github.event_name }}" == "schedule" ]]; then
-            if [[ -f .last-build-sha ]]; then
+          set -euo pipefail
+          if [[ "$TARGET_SKIP" == "true" ]]; then
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            echo "skip_reason=$TARGET_SKIP_REASON" >> "$GITHUB_OUTPUT"
+            echo "$TARGET_SKIP_REASON"
+            exit 0
+          fi
+
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "Event $GITHUB_EVENT_NAME → building."
+          elif [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            # 目标分支与默认分支（master）重合或已被合并进 master 时不发 canary，
+            # 避免把 canary 版本计数器拉高到与 master 相同从而阻挡正式发布。
+            git fetch --no-tags origin "$GITHUB_REF_NAME"
+            if git merge-base --is-ancestor HEAD FETCH_HEAD; then
+              reason="branch '$TARGET_BRANCH' has no commits ahead of '$GITHUB_REF_NAME'"
+              echo "should_build=false" >> "$GITHUB_OUTPUT"
+              echo "skip_reason=$reason" >> "$GITHUB_OUTPUT"
+              echo "$reason; skipping nightly build."
+            elif [[ -f .last-build-sha ]]; then
               last_sha=$(cat .last-build-sha)
-              current_sha="${{ steps.commit-info.outputs.sha }}"
-              if [[ "$last_sha" == "$current_sha" ]]; then
-                echo "should_build=false" >> $GITHUB_OUTPUT
+              if [[ "$last_sha" == "$CURRENT_SHA" ]]; then
+                echo "should_build=false" >> "$GITHUB_OUTPUT"
+                echo "skip_reason=no new commits since last nightly" >> "$GITHUB_OUTPUT"
                 echo "No new commits since last nightly, skipping build."
               else
-                echo "should_build=true" >> $GITHUB_OUTPUT
+                echo "should_build=true" >> "$GITHUB_OUTPUT"
                 echo "New commits detected, building."
               fi
             else
-              echo "should_build=true" >> $GITHUB_OUTPUT
+              echo "should_build=true" >> "$GITHUB_OUTPUT"
               echo "No previous build SHA found, building."
             fi
           else
             # workflow_call 由 draft-release.yml 触发，必须构建
-            echo "should_build=true" >> $GITHUB_OUTPUT
-            echo "Event ${{ github.event_name }} → building."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "Event $GITHUB_EVENT_NAME → building."
           fi
 
       # ---- 只在需要构建时才 setup JDK 和准备 gradlew ----
@@ -336,15 +376,22 @@ jobs:
           # 多行值必须经 env 传递：run 内联的 ${{ }} 会移除换行，
           # 且反引号在 bash 双引号内会触发命令替换，破坏 markdown
           COMMITS: ${{ steps.commit-range.outputs.commits }}
+          SKIP_REASON: ${{ steps.check.outputs.skip_reason }}
         run: |
           echo "## Build Details" >> $GITHUB_STEP_SUMMARY
           echo "**Event:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
           echo "**Target branch:** \`${{ steps.target.outputs.branch }}\`" >> $GITHUB_STEP_SUMMARY
-          echo '**Commit SHA:** `${{ steps.commit-info.outputs.sha }}`' >> $GITHUB_STEP_SUMMARY
-          echo "### Commits" >> $GITHUB_STEP_SUMMARY
-          echo "$COMMITS" >> $GITHUB_STEP_SUMMARY
+          if [[ -n "${{ steps.commit-info.outputs.sha }}" ]]; then
+            echo '**Commit SHA:** `${{ steps.commit-info.outputs.sha }}`' >> $GITHUB_STEP_SUMMARY
+          fi
+          if [[ -n "$COMMITS" ]]; then
+            echo "### Commits" >> $GITHUB_STEP_SUMMARY
+            echo "$COMMITS" >> $GITHUB_STEP_SUMMARY
+          fi
           if [[ "${{ steps.check.outputs.should_build }}" == "true" ]]; then
             echo "**Status:** ✅ Built" >> $GITHUB_STEP_SUMMARY
+          elif [[ -n "$SKIP_REASON" ]]; then
+            echo "**Status:** ⏭️ Skipped ($SKIP_REASON)" >> $GITHUB_STEP_SUMMARY
           else
             echo "**Status:** ⏭️ Skipped (no new commits)" >> $GITHUB_STEP_SUMMARY
           fi
